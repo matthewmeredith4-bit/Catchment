@@ -23,6 +23,8 @@ function makeModel(FIG, RULES) {
   const f = id => { const r = FIG[id]; if (!r) throw new Error('figures.csv has no row "' + id + '"'); used[id] = 1; const v = parseFloat(r.value); if (isNaN(v)) throw new Error('figures.csv row "' + id + '" is not a number'); return v; };
   const fl = id => { const r = FIG[id]; if (!r) throw new Error('figures.csv has no row "' + id + '"'); used[id] = 1; return r.value.split('|').map(Number); };
   const on = id => !!RULES[id] && RULES[id].status.toLowerCase() === 'on';
+  // Each rule's min_effect and max_effect from the bank. Applied wherever the game's quantity is in the rule's own effect unit
+  const bound = (id, v) => { const r = RULES[id]; if (!r || !isFinite(r.min) || !isFinite(r.max)) return v; return Math.max(r.min, Math.min(r.max, v)); };
   const KINDS = ['ed', 'bed', 'stroke', 'stemi', 'trauma', 'care', 'planned'];
   const K = { bands: fl('pop_bands'), rates: {}, totals: {}, growth: {} };
   KINDS.forEach(k => { K.rates[k] = fl('rate_' + k); K.totals[k] = f('tot_' + k); K.growth[k] = f('grow_' + k); });
@@ -41,8 +43,8 @@ function makeModel(FIG, RULES) {
   const bedYear = P.cost_bed_day * 365 * M;
   let kFit = P.p12_k; // R13 steepness, re-fitted at load so today's network reproduces the published 12-hour share
 
-  function travelMin(d) { return P.travel_base + 60 * (Math.min(d, 30) / P.travel_v1 + Math.max(d - 30, 0) / P.travel_v2); } // R01
-  function p12of(occ) { return Math.min(P.p12_max, P.p12_p0 + kFit * Math.pow(Math.max(0, occ - P.p12_occ0), 2)); } // R13
+  function travelMin(d) { return bound('R01', P.travel_base + 60 * (Math.min(d, 30) / P.travel_v1 + Math.max(d - 30, 0) / P.travel_v2)); } // R01
+  function p12of(occ) { return bound('R13', Math.min(P.p12_max, P.p12_p0 + kFit * Math.pow(Math.max(0, occ - P.p12_occ0), 2))); } // R13
   function edInTimeShare(occ) { const lim = P.p12_occ0 + Math.sqrt((P.p12_max - P.p12_p0) / kFit); if (occ <= lim) return 1 - p12of(occ); return (1 - P.p12_max) * lim / occ; }
   function mulberry(a) { return function () { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
 
@@ -103,10 +105,10 @@ function makeModel(FIG, RULES) {
       // R17: GP access schemes within reach trim ED visits, up to the cap
       let lat = p.d.ed;
       if (on('R17') && gps.length) { let n = 0; gps.forEach(g => { if (tr(p, g) <= P.gp_reach) { n++; A.h[g.id].gpPop += p.pop25; } });
-        const cut = Math.min(P.gp_cap, P.gp_per10 * P.gp_points * n / 10); info.gp = cut; A.gpCut += lat * cut; if (n) A.gpPop += p.pop25; lat *= 1 - cut; }
+        const cut = -bound('R17', -100 * Math.min(P.gp_cap, P.gp_per10 * P.gp_points * n / 10)) / 100; info.gp = cut; A.gpCut += lat * cut; if (n) A.gpPop += p.pop25; lat *= 1 - cut; }
       // R16a: an urgent care unit within reach sees avoidable visits; 1 ED visit is avoided per 5 it sees
       let div = 0; if (uccs.length) { const [ub, ut] = near(p, uccs);
-        if (ut <= P.miu_reach) { const act = lat * P.miu_avoidable * P.miu_capture / P.miu_new; A.h[ub.id].uccAtt += act; info.ucc = ub; if (on('R16a')) div = act * P.miu_avoid_per_att; } }
+        if (ut <= P.miu_reach) { const act = lat * P.miu_avoidable * P.miu_capture / P.miu_new; A.h[ub.id].uccAtt += act; info.ucc = ub; if (on('R16a')) div = act * bound('R16a', P.miu_avoid_per_att); } }
       L.edL += lat; L.edDiv += div;
       if (eds.length) { const ts = TS[pi], tmin = Math.min.apply(null, ts), ws = WS[pi];
         info.ed = eds[ts.indexOf(tmin)]; info.edT = tmin; info.w = ws; A.tED.push([tmin, p.pop25]); L.tSum += tmin * p.pop25;
@@ -135,7 +137,7 @@ function makeModel(FIG, RULES) {
     // R11: rotas
     let nurseNeed = 0, consNeed = 0, consW = 0, beds = 0;
     eds.forEach(e => { const H = A.h[e.id], r = R.h[e.id] = {};
-      r.att = H.ed * C.kEd * g('ed'); r.consNeed = Math.max(P.cons_floor, r.att / P.cons_per_att); r.w = Math.min(1.2, Math.max(0.6, Math.pow(r.att / 60000, 0.3)));
+      r.att = H.ed * C.kEd * g('ed'); r.consNeed = bound('R11', Math.max(P.cons_floor, r.att / P.cons_per_att)); r.w = Math.min(1.2, Math.max(0.6, Math.pow(r.att / 60000, 0.3)));
       r.nurseNeed = e.beds * P.nurse_per_bed + Math.max(P.nurse_per_ed, r.att / P.nurse_ed_ref * P.nurse_per_ed);
       nurseNeed += r.nurseNeed; consNeed += r.consNeed; consW += r.consNeed * r.w; beds += e.beds; });
     const nurses = st.nurses != null ? st.nurses : nurseNeed * (1 - P.nurse_vacancy), cons = st.cons != null ? st.cons : P.cons_pool;
@@ -157,7 +159,8 @@ function makeModel(FIG, RULES) {
       r.strokes = H.stroke * g('stroke'); r.stemi = H.stemi * g('stemi') + (A.xb === e.id && st.crossBorder ? P.xborder_stemi : 0); r.trauma = H.trauma * g('trauma');
       r.strokeFast = !on('R07') || r.strokes >= P.stroke_fastvol; r.heartOk = !on('R08') || r.stemi >= P.stemi_minvol; r.mtcOk = r.trauma >= P.mtc_minvol;
       const locumGap = Math.max(0, P.locum_from - r.fill) * r.consNeed;
-      r.cost = P.cost_ed_fixed + r.att * P.cost_ed_att * M + e.beds * bedYear + P.cost_spec[e.spec] + locumGap * P.locum_premium; // R10 (building costs come from the build budget, R38)
+      const perAtt = r.att > 0 ? bound('R10', (P.cost_ed_fixed / M + r.att * P.cost_ed_att) / r.att) : 0; // R10: £ per visit, within the bank's range
+      r.cost = r.att * perAtt * M + e.beds * bedYear + P.cost_spec[e.spec] + locumGap * P.locum_premium; // R10 (building costs come from the build budget, R38)
       cost += r.cost; occBeds += Math.min(r.need, r.beds * 1.05); effBeds += r.beds; att12 += r.att * (1 - r.inTime); attAll += r.att; delayedBeds += r.delayed;
       if (r.occ > P.retain_occ) hot += e.beds;
       cancelW += r.beds * (1 - P.inpatient_share * Math.min(1, Math.max(0, (r.occ - P.cancel_from) * P.cancel_slope))); });
@@ -172,7 +175,7 @@ function makeModel(FIG, RULES) {
     R.cost = cost; R.beds = beds; R.effBeds = effBeds; R.occ = effBeds ? occBeds / effBeds : 0; R.delayedBeds = delayedBeds; R.hotShare = beds ? hot / beds : 0;
     R.edAtt = attAll; R.uccAtt = uccAtt; R.att12 = att12; R.p12 = attAll ? att12 / attAll : 0; R.gpCut = A.gpCut * C.kEd * g('ed');
     // R21: full EDs hold ambulances; journeys to specialist centres lengthen (or shorten) against today's level
-    R.ambLost = P.handover_lost * R.p12 / P.p12_today;
+    R.ambLost = bound('R20', 100 * P.handover_lost * R.p12 / P.p12_today) / 100; // R20: % of ambulance capacity lost
     R.ambDelta = on('R21') && eds.length ? Math.max(-P.handover_cap, Math.min(P.handover_cap, P.handover_min_per_pt * (R.ambLost - P.handover_lost) * 100)) : 0;
     const amb = R.ambDelta;
     let edL = 0, edOk = 0, tcAll = 0, tcOk = 0, stOk = 0, stAll = 0, heOk = 0, heAll = 0, trOk = 0, trAll = 0;
@@ -218,7 +221,7 @@ function makeModel(FIG, RULES) {
     R.score = 100 * (P.w_deaths * S.deaths + P.w_time * S.time + P.w_staff * S.staff + P.w_budget * S.budget) * S.vfm;
     return R;
   }
-  const seasonOf = w => (w >= 30 && w < 46 ? P.season_winter : w >= 8 && w < 24 ? P.season_summer : 1) / 1.0125; // week 0 = April
+  const seasonOf = w => bound('R29', w >= 30 && w < 46 ? P.season_winter : w >= 8 && w < 24 ? P.season_summer : 1) / 1.0125; // R29; week 0 = April
 
   function backtestYear(W, net) { const A = assign(W, net); const acc = { p12: 0, occ: 0, delayed: 0, edAtt: 0 };
     for (let w = 0; w < 52; w++) { const R = evaluate(W, net, A, 0, { season: seasonOf(w) }); acc.p12 += R.p12 / 52; acc.occ += R.occ / 52; acc.delayed += R.delayedBeds / 52; acc.edAtt += R.edAtt / 52; } return acc; }
@@ -285,12 +288,12 @@ function makeModel(FIG, RULES) {
   // The weekly update, in order: 1 demand and who goes where (R01, R16a, R17) 2 rotas (R11, R26) 3 beds, delays and 12-hour waits (R15, R13)
   // 4 handovers and specialist reach (R21, R02 to R08) 5 planned care and the list (R16, R30) 6 money (R10, R38) 7 deaths and score (R14, R36) 8 rota failures (R12); yearly: staff (R27), budget, event (R37)
   function stepWeek(run) { const R = runEval(run);
-    run.list = Math.min(K.bands.reduce((a, b) => a + b, 0), Math.max(0, run.list + (R.plannedDemand - Math.min(R.plannedCap, R.plannedDemand + run.list)) / 52)); // never more people than live here
+    run.list = Math.min(K.bands.reduce((a, b) => a + b, 0), Math.max(0, run.list + bound('R30', R.plannedDemand - Math.min(R.plannedCap, R.plannedDemand + run.list)) / 52)); // R30: yearly change within the bank's range; never more people than live here
     const a = run.acc || (run.acc = { n: 0, score: 0, time: 0, ed: 0, tc: 0, planned: 0, p12: 0, gap: 0, free: 0, occ: 0, deaths: 0, cost: 0, hot: 0, sDeaths: 0, sStaff: 0, sBudget: 0, vfm: 0, amb: 0, delayed: 0 });
     a.n++; a.score += R.score; a.time += R.time; a.ed += R.ed; a.tc += R.tc; a.planned += R.planned; a.p12 += R.p12; a.gap += R.gap; a.free += R.free; a.occ += R.occ; a.deaths += R.deaths / 52; a.cost += R.cost; a.hot += R.hotShare;
     a.sDeaths += R.parts.deaths; a.sStaff += R.parts.staff; a.sBudget += R.parts.budget; a.vfm += R.parts.vfm; a.amb += R.ambLost; a.delayed += R.delayedBeds;
     run.flash = null;
-    run.A.eds.forEach(e => { const r = R.h[e.id]; if (r.fragile) { const h = P.cons_h0 * (P.cons_fragile - r.fill) / P.cons_fragile; if (run.rnd() < h) { e.off = P.rota_weeks; run.dirty = true; run.log.push({ y: run.year, k: 'rota', id: e.id }); run.flash = e; } } }); // R12
+    run.A.eds.forEach(e => { const r = R.h[e.id]; if (r.fragile) { const h = bound('R12', P.cons_h0 * (P.cons_fragile - r.fill) / P.cons_fragile); if (run.rnd() < h) { e.off = P.rota_weeks; run.dirty = true; run.log.push({ y: run.year, k: 'rota', id: e.id }); run.flash = e; } } }); // R12
     run.net.forEach(s => { if (s.off > 0) { s.off--; if (s.off === 0) run.dirty = true; }
       if (s.building > 0) { s.building--; if (s.building === 0) { run.dirty = true; run.opened = s; } }
       if (s.bedsWait > 0) { s.bedsWait--; if (s.bedsWait === 0) { s.beds = s.bedsTo; s.bedsTo = null; run.dirty = true; } } });
