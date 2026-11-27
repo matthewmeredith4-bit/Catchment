@@ -65,6 +65,7 @@ function buildGeo() {
   const SHOW = ['Belfast', 'Derry/Londonderry', 'Enniskillen', 'Omagh', 'Newry', 'Coleraine', 'Ballymena', 'Craigavon', 'Armagh', 'Downpatrick'];
   W.pts.forEach(p => { if (p.name) { p.label = NAMES[p.name] || p.name; p.show = SHOW.indexOf(p.label) >= 0; } });
   let c = 0; W.cum = W.pts.map(p => (c += p.pop25)); W.popAll = c;
+  W.sites = W.pts.filter(p => p.town); // services go in towns (the 60 largest settlements, 2021 Census)
 }
 const inPoly = (pts, x, y) => { let c = false; for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) { const a = pts[i], b = pts[j]; if ((a[1] > y) !== (b[1] > y) && x < (b[0] - a[0]) * (y - a[1]) / (b[1] - a[1]) + a[0]) c = !c; } return c; };
 const onLand = (x, y) => (inPoly(GEO.out, x, y) || inPoly(GEO.rath, x, y)) && !GEO.lakes.some(l => inPoly(l, x, y));
@@ -139,6 +140,9 @@ function draw(now) {
   W.pts.forEach(p => { if (!p.town) return; const X = p._X, Y = p._Y, r = p._r;
     if (p.show || cam.zf > 2.2 && p.pop > 9000) { ctx.fillStyle = T.ink2; const left = p.label === 'Belfast' || p.label === 'Downpatrick' || p.label === 'Coleraine'; ctx.textAlign = left ? 'left' : 'right'; ctx.lineWidth = 3; ctx.strokeStyle = T.paper; ctx.strokeText(p.label, X + (left ? r + 5 : -r - 5), Y + (p.label === 'Craigavon' ? 9 : 0)); ctx.fillText(p.label, X + (left ? r + 5 : -r - 5), Y + (p.label === 'Craigavon' ? 9 : 0)); } });
   ctx.font = 'italic 500 12.5px Barlow, sans-serif'; ctx.textAlign = 'center'; ctx.fillStyle = T.water; ctx.fillText('Lough Neagh', sx(W.px(-6.42)), sy(W.py(54.61)));
+  // valid towns light up while a service is being placed or moved
+  if (G.tool && G.tool.t !== 'spec' || G.drag && G.drag.t !== 'spec' || G.moving) { const hv = G.moving || G.drag || (G.hover && G.hover.on ? G.hover : null), near = hv ? nearestSite(wx(hv.X), wy(hv.Y)) : null;
+    W.sites.forEach(p => { const X = sx(p.x), Y = sy(p.y), hot = p === near; ctx.beginPath(); ctx.arc(X, Y, hot ? 11 : 8, 0, 7); ctx.lineWidth = hot ? 2 : 1.2; ctx.strokeStyle = hot ? T.ink : T.ink2; ctx.setLineDash(hot ? [] : [2, 3]); ctx.stroke(); ctx.setLineDash([]); }); }
   // reach ring for the armed or dragged service
   const tool = G.drag || G.tool, hover = G.drag ? G.drag : G.hover;
   if (tool && hover && hover.on) { const def = tools().find(t => t.t === tool.t); if (def && def.reach) { const X = hover.X, Y = hover.Y, rr = kmFor(def.reach) * z;
@@ -187,10 +191,14 @@ function hint(html, ms) { const h = $('#hint'); clearTimeout(G.hintT); if (!html
 function rotaFlash(e) { const r = G.run.R && G.run.R.h[e.id]; hint('An emergency hospital lost 24/7 cover: too few consultants for its rota. Tap it to see.', 6000); }
 
 // ---------- guided first year ----------
-const TUT = ['Tap <b>Emergency hospital</b> below, then tap the map near Belfast.', 'People now travel to it. Towns marked in red are over an hour away.', 'Add a second service where the red towns are.', 'Tap a hospital to change its size. Spend most of your budget, then press <b>Start</b>.', 'Year 1 is running. A red ring round a hospital means its beds are filling. You can build at any time.'];
+const TUT = ['Tap <b>Emergency hospital</b> below, then tap a circled town. Belfast is a good start.',
+  'Drag the <b>Beds</b> slider to size it. Watch the build cost, and how full the beds get.',
+  'Now tap <b>Add</b> next to <b>Stroke unit</b>. Each unit says what it improves.',
+  'Red towns are over an hour from a hospital. Add more where you can afford it, then press <b>Start</b>.',
+  'Year 1 is running. A red ring round a hospital means its beds are filling. You can still build, but it costs the capital fund and takes months.'];
 function tutShow() { if (G.tut == null) { hint(''); return; } hint(TUT[G.tut] + (G.tut < 4 ? '<button data-a="skip">Skip</button>' : ''));
   document.querySelectorAll('.tool').forEach(b => b.classList.toggle('nudge', G.tut === 0 && b.dataset.t === 'ed' && !G.tool)); $('#play').classList.toggle('pulse', G.tut === 3 && !$('#play').disabled); }
-function tutGo(to) { if (G.tut == null) return; G.tut = to; clearTimeout(G.tutT); if (to === 1) G.tutT = setTimeout(() => { if (G.tut === 1) tutGo(2); }, 5500); if (to === 4) G.tutT = setTimeout(() => tutEnd(), 9000); tutShow(); }
+function tutGo(to) { if (G.tut == null) return; G.tut = to; clearTimeout(G.tutT); if (to === 4) G.tutT = setTimeout(() => tutEnd(), 9000); tutShow(); }
 function tutEnd() { G.tut = null; clearTimeout(G.tutT); hint(''); document.querySelectorAll('.tool').forEach(b => b.classList.remove('nudge')); $('#play').classList.remove('pulse'); }
 
 // ---------- building ----------
@@ -206,7 +214,7 @@ function place(t, x, y) { const run = G.run; if (locked()) { hint('No Executive:
   if (!M.canBuild(run, cost)) { hint(noMoney(cost), 5000); return false; }
   if (run.started) { M.buildDuring(run, s, cost); hint(SVCNAME[t] + ' ordered: it opens in ' + Math.round(s.building / 4.33) + ' months.', 4000); }
   s.grow = 0; run.net.push(s); changed();
-  if (G.tut === 0 && t === 'ed') { arm(null); tutGo(1); } else if (G.tut === 1 || G.tut === 2) { arm(null); tutGo(3); } else if (G.tut == null) select(s);
+  if (G.tut === 0 && t === 'ed') { arm(null); select(s); tutGo(1); } else select(s);
   return true; }
 const SVCNAME = { ed: 'Emergency hospital', ucc: 'Urgent care unit', hub: 'Planned care hub', care: 'Community care', gp: 'GP access' };
 function noMoney(cost) { const run = G.run; return run.started ? 'Not enough in the capital fund (' + money(run.capital) + ') for ' + money(cost) + '. It grows by ' + money(run.fundPerYear) + ' each year.'
@@ -216,13 +224,24 @@ function setBeds(s, beds) { const run = G.run, extra = M.capitalOf(s, beds) - M.
   if (beds <= s.beds) { s.beds = beds; s.bedsTo = null; s.bedsWait = 0; return true; }
   if (!M.canBuild(run, extra)) { hint(noMoney(extra), 5000); return false; }
   M.expandDuring(run, s, beds); hint('Extra beds ordered: they open in ' + Math.round(s.bedsWait / 4.33) + ' months.', 4000); return true; }
-function siteFor(t, x, y) { if (!onLand(x, y)) { hint('Place it on land in Northern Ireland.', 3000); return null; } return { x, y }; }
+function nearestSite(x, y) { let best = null, bd = Math.max(30 / cam.z, 4); W.sites.forEach(p => { const d = Math.hypot(p.x - x, p.y - y); if (d < bd) { bd = d; best = p; } }); return best; }
+function siteFor(t, x, y, self) { const p = nearestSite(x, y);
+  if (!p) { hint('Services go in towns. Pick one of the circled towns.', 3500); return null; }
+  if (G.run.net.some(o => o !== self && o.type === t && Math.hypot(o.x - p.x, o.y - p.y) < .5)) { hint('There is already one in ' + (p.label || 'that town') + '. Pick another town.', 3500); return null; }
+  return { x: p.x, y: p.y }; }
 function moveSvc(s, x, y) { // planning phase only: services can be picked up and put down anywhere valid, free of charge
-  const spot = siteFor(s.type, x, y); if (!spot) { changed(); return; }
+  const spot = siteFor(s.type, x, y, s); if (!spot) { changed(); return; }
   s.x = spot.x; s.y = spot.y; changed(); select(s); }
 function removeSvc(s) { const run = G.run; if (locked()) { hint('No Executive: nothing can be opened, closed or changed until it returns.', 4000); return; } run.net.splice(run.net.indexOf(s), 1); select(null); changed(); }
 function arm(t) { G.tool = t ? { t } : null; document.querySelectorAll('.tool').forEach(b => b.classList.toggle('armed', !!t && b.dataset.t === t)); if (t) select(null);
-  if (G.tut != null) tutShow(); else if (t) hint(t === 'spec' ? 'Tap an emergency hospital to add a specialist centre.' : 'Tap the map to place it. Tap the strip again to put it down.', 5000); else hint(''); }
+  if (G.tut != null) tutShow(); else if (t) { const first = !(G.seen = G.seen || {})[t]; G.seen[t] = 1;
+    hint((first ? TOOLHELP[t] + ' ' : '') + (t === 'spec' ? 'Tap an emergency hospital to add one.' : 'Tap a circled town to place it.'), first ? 7000 : 4000); } else hint(''); }
+const TOOLHELP = { ed: '<b>Emergency hospital:</b> a 24/7 emergency department with beds. Size it with the slider; specialist units go inside it.',
+  ucc: '<b>Urgent care unit:</b> sees minor injuries nearby, which takes a little pressure off emergency departments.',
+  spec: '<b>Specialist unit:</b> a stroke unit, heart attack centre or major trauma centre inside an emergency hospital. Each needs a big enough hospital.',
+  hub: '<b>Planned care hub:</b> operations protected from emergency pressure, which keeps the waiting list moving.',
+  care: '<b>Community care:</b> care home places and home care, so people fit to leave hospital can go home and free beds.',
+  gp: '<b>GP access:</b> better access to a GP nearby trims emergency visits a little.' };
 function buildTray() { $('#tools').innerHTML = tools().map(t => '<button class="tool" data-t="' + t.t + '">' + symSVG(t.t) + '<em>' + t.l + '</em><small>' + t.cost + '</small></button>').join(''); fit(); }
 
 // ---------- detail sheet ----------
@@ -264,7 +283,7 @@ function edSheet(s, h) { const run = G.run, B = W.base, min = Math.max(P.ed_beds
     H += '<div class="unit' + (have ? ' on' : '') + '"><div><b>' + UNIT[i].name + '</b> <span class="fine">' + n('cost_spec', money(cost) + '/yr') + (have ? ' · added' : '') + '</span><span class="d">' + unitDoes(i) + more + '</span></div>' + act + '</div>'; }
   H += '</div><div class="acts"><button class="act q" data-a="toucc">Downgrade to urgent care</button>' + rmBtn() + '</div>';
   return H; }
-function tutEvent(k) { if (G.tut == null) return; }
+function tutEvent(k) { if (G.tut == null) return; if (k === 'resize' && G.tut === 1) tutGo(2); else if (k === 'unit' && G.tut <= 2 && G.tut >= 1) tutGo(3); }
 function rmBtn() { return '<button class="act q" data-a="rm">' + (G.run.started ? 'Close' : 'Remove') + '</button>'; }
 function specLine(s, h) { const b = []; b.push(n('o:strokes:' + s.id, fmt(h.strokes)) + ' strokes a year' + (h.strokeFast ? '' : ' (under ' + n('stroke_fastvol', fmt(P.stroke_fastvol)) + ', so a slower start)'));
   if (s.spec >= 2) b.push(n('o:stemi:' + s.id, fmt(h.stemi)) + ' heart attacks' + (h.heartOk ? '' : ' (under ' + n('stemi_minvol', fmt(P.stemi_minvol)) + ': too few to run)'));
