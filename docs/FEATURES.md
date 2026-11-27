@@ -40,6 +40,8 @@ Matt found specialist units confusing and not intuitive: you only learn that str
 | Community care | house | people waiting to leave hospital | yes: R15, R24 |
 | Later: maternity, ICU | — | — | needs evidence in the bank first |
 
+**Where patients are and where they go (Matt's priority).** It must be obvious at a glance where each type of patient lives and which hospital they end up at. When a patient has to go past their nearest hospital to reach one with the right department (e.g. a stroke patient in Enniskillen sent to Altnagelvin), their dot visibly travels the longer route and the extra distance shows as a thin trail, so diverted patients stand out from those treated locally. Tapping a department highlights all its patients and the towns they come from.
+
 **Hospitals built from departments.** A hospital is a site plus the departments you add to it, each one a click (e.g. a ring of small department icons round the hospital). Every department shows its caseload and whether it meets its minimum size, so the "many small hospitals" problem is visible on the map, not buried in a card. This replaces today's fixed order (stroke, then heart, then trauma).
 
 **Nudges.** One-line prompts when a department is the main problem, e.g. "Strokes in the west aren't reaching a unit in time", tied to the red dots.
