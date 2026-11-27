@@ -80,3 +80,7 @@
 2026-11-27,figures.csv,debt_repay_share,,0.5,New game figure for the v3 build.,Claude (v3 build)
 2026-11-27,figures.csv,debt_floor,,0.1,New game figure for the v3 build.,Claude (v3 build)
 2026-11-27,rules.csv,R39,,added,Budget that bites (v3): replaces cutting planned work to cover an overspend.,Claude (v3 build)
+2026-11-27,figures.csv,ed_beds_min,,50,New game figure for the v3 build.,Claude (v3 build)
+2026-11-27,figures.csv,ed_beds_max,,1200,New game figure for the v3 build.,Claude (v3 build)
+2026-11-27,figures.csv,ed_beds_step,,25,New game figure for the v3 build.,Claude (v3 build)
+2026-11-27,figures.csv,ed_beds_default,,300,New game figure for the v3 build.,Claude (v3 build)

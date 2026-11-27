@@ -146,7 +146,11 @@ const FIGMAP = {
   "build_weeks_minor": {"id": "build_weeks_minor", "rule": "R38"},
   "debt_interest": {"id": "debt_interest", "rule": "R39"},
   "debt_repay_share": {"id": "debt_repay_share", "rule": "R39"},
-  "debt_floor": {"id": "debt_floor", "rule": "R39"}
+  "debt_floor": {"id": "debt_floor", "rule": "R39"},
+  "ed_beds_min": {"id": "ed_beds_min", "rule": "R11"},
+  "ed_beds_max": {"id": "ed_beds_max", "rule": "R11"},
+  "ed_beds_step": {"id": "ed_beds_step", "rule": "R11"},
+  "ed_beds_default": {"id": "ed_beds_default", "rule": "R11"}
 };
 
 // Builds the figure and rule tables the model reads, keyed by game key, from the bank rows.

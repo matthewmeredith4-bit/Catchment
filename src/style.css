@@ -127,3 +127,8 @@ body.intro #bar,body.intro #tray{visibility:hidden}
   #hint{font-size:15px}
 }
 @media (prefers-reduced-motion:reduce){#play.pulse,.tool.nudge{animation:none}}
+.beds{margin:10px 0 4px}.beds label{display:flex;justify-content:space-between;font-size:15px;color:var(--ink2)}.beds label b{color:var(--ink);font-variant-numeric:tabular-nums}
+.beds input{width:100%;accent-color:var(--ink);height:28px;margin:2px 0}.beds .fine{margin-top:0}
+#sheet h3{font-size:15px;margin:12px 0 4px;font-weight:600}
+.units{display:grid;gap:6px}.unit{display:flex;gap:10px;align-items:center;justify-content:space-between;border-top:1px solid var(--rule,rgba(0,0,0,.12));padding-top:6px}
+.unit .d{display:block;font-size:14px;color:var(--ink2);line-height:1.35}.unit.on b{text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:3px}.unit .act{flex:none}

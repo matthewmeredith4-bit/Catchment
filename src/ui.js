@@ -81,10 +81,9 @@ function zoomAt(X, Y, f) { const x = wx(X), y = wy(Y); cam.zf = Math.max(1, Math
 
 // ---------- services ----------
 const SPEC = ['', 'stroke unit', 'stroke unit and heart centre', 'stroke unit, heart centre and major trauma centre'], SPEC1 = ['', 'stroke unit', 'heart centre', 'major trauma centre'];
-const BEDS = [200, 400, 600, 800, 1200];
 function tools() { const edCost = b => M.capitalOf({ type: 'ed' }, b);
   return [
-    { t: 'ed', name: 'Emergency hospital', l: 'Emergency<span class="l"> hospital</span>', tier: 1, cost: '<span class="l">from </span>' + money(edCost(BEDS[0])), reach: P.ed_access_min },
+    { t: 'ed', name: 'Emergency hospital', l: 'Emergency<span class="l"> hospital</span>', tier: 1, cost: '<span class="l">from </span>' + money(edCost(P.ed_beds_min)), reach: P.ed_access_min },
     { t: 'ucc', name: 'Urgent care unit', l: 'Urgent<span class="l"> care</span>', tier: 1, cost: money(P.cap_ucc), reach: P.miu_reach },
     { t: 'spec', name: 'Specialist centre', l: 'Specialist<span class="l"> centre</span>', tier: 1, cost: money(P.cost_spec[1]) + '/yr' },
     { t: 'hub', name: 'Planned care hub', l: 'Planned<span class="l"> care hub</span>', tier: 2, cost: money(P.cap_hub), reach: P.hub_reach },
@@ -145,7 +144,7 @@ function draw(now) {
   if (tool && hover && hover.on) { const def = tools().find(t => t.t === tool.t); if (def && def.reach) { const X = hover.X, Y = hover.Y, rr = kmFor(def.reach) * z;
       ctx.beginPath(); ctx.arc(X, Y, rr, 0, 7); ctx.setLineDash([4, 5]); ctx.lineWidth = 1.2; ctx.strokeStyle = T.ink2; ctx.stroke(); ctx.setLineDash([]);
       ctx.font = '500 12.5px Barlow, sans-serif'; ctx.fillStyle = T.ink2; ctx.textAlign = 'center'; ctx.lineWidth = 3; ctx.strokeStyle = T.paper; ctx.strokeText(def.reach + ' minutes', X, Y - rr - 9); ctx.fillText(def.reach + ' minutes', X, Y - rr - 9); }
-    if (tool.t !== 'spec') drawSym(ctx, { type: tool.t, beds: BEDS[1] }, hover.X, hover.Y, 1, true); else { ctx.globalAlpha = .6; drawSym(ctx, { type: 'ed', beds: 200, spec: 1 }, hover.X, hover.Y, .9, true); ctx.globalAlpha = 1; } }
+    if (tool.t !== 'spec') drawSym(ctx, { type: tool.t, beds: P.ed_beds_default }, hover.X, hover.Y, 1, true); else { ctx.globalAlpha = .6; drawSym(ctx, { type: 'ed', beds: 200, spec: 1 }, hover.X, hover.Y, .9, true); ctx.globalAlpha = 1; } }
   // travelling people
   G.parts.forEach(q => { const u = q.t / q.dur, e = u < .5 ? 2 * u * u : 1 - Math.pow(-2 * u + 2, 2) / 2, X = sx(q.x0 + (q.x1 - q.x0) * e), Y = sy(q.y0 + (q.y1 - q.y0) * e) - Math.sin(e * Math.PI) * q.arc;
     ctx.globalAlpha = Math.min(1, u * 6, (1 - u) * 6) * .75; ctx.fillStyle = ctx.strokeStyle = q.late ? T.brick : T.ink; ctx.lineWidth = 1.1;
@@ -203,7 +202,7 @@ function place(t, x, y) { const run = G.run; if (locked()) { hint('No Executive:
     if (best.spec >= 3) { hint('That hospital already has every specialist centre.', 3500); return false; }
     best.spec++; changed(); select(best); return true; }
   const spot = siteFor(t, x, y); if (!spot) return false; x = spot.x; y = spot.y;
-  const s = M.svc(t, x, y, t === 'ed' ? { beds: BEDS[1] } : {}), cost = M.capitalOf(s);
+  const s = M.svc(t, x, y, t === 'ed' ? { beds: P.ed_beds_default } : {}), cost = M.capitalOf(s);
   if (!M.canBuild(run, cost)) { hint(noMoney(cost), 5000); return false; }
   if (run.started) { M.buildDuring(run, s, cost); hint(SVCNAME[t] + ' ordered: it opens in ' + Math.round(s.building / 4.33) + ' months.', 4000); }
   s.grow = 0; run.net.push(s); changed();
@@ -230,28 +229,58 @@ function buildTray() { $('#tools').innerHTML = tools().map(t => '<button class="
 function select(s) { G.sel = s; if (s) sheetFor(s); else $('#sheet').hidden = true; }
 function sheetFor(s, keep) { const el = $('#sheet'), run = G.run, R = run.R, h = R.h[s.id] || {}, A = run.A; let H = '<button class="x" data-a="close" aria-label="Close">×</button>';
   if (keep && el.contains(document.activeElement) && document.activeElement.tagName === 'BUTTON') return;
-  if (s.type === 'ed') { const next = s.spec < 3 ? SPEC1[s.spec + 1] : null, add = next ? P.cost_spec[s.spec + 1] - P.cost_spec[s.spec] : 0;
-    H += '<h2>Emergency hospital</h2>' + (s.spec ? '<p>With a ' + SPEC[s.spec] + '.</p>' : '');
-    if (s.off) H += '<p><span class="tag">24/7 cover suspended</span> Too few consultants for the rota (' + n('o:fill:' + s.id, pct(h.fill || 0)) + ' of the standard). It runs as urgent care for ' + s.off + ' more weeks.</p>';
-    else { H += '<p>Beds ' + n('o:occ:' + s.id, pct(Math.min(h.occ, 9.99)), h.occ > .95 ? 'r' : '') + ' full, so ' + n('o:p12:' + s.id, pct(1 - h.inTime), h.p12 > .1 ? 'r' : '') + ' wait over 12 hours. ' + n('o:att:' + s.id, fmt(h.att)) + ' visits a year.</p>';
-      if (h.occ > P.p12_occ0) H += '<p>About ' + n('o:delayed:' + s.id, fmt(h.delayed)) + ' of its beds are held by people fit to leave but waiting for care.</p>';
-      H += '<p>Consultant rota ' + n('o:fill:' + s.id, pct(h.fill), h.fragile ? 'r' : '') + ' of the standard' + (h.fragile ? ' <span class="tag">at risk</span>' : '') + '. Costs ' + n('o:cost:' + s.id, money(h.cost)) + ' a year.' + (s.spec >= 1 ? ' ' + specLine(s, h) : '') + '</p>'; }
-    H += '<div class="acts"><span>Beds</span>' + BEDS.concat(BEDS.indexOf(s.beds) < 0 ? [s.beds] : []).sort((a, b) => a - b).map(b => '<button class="act' + (b === s.beds ? ' cur' : '') + '" data-a="beds" data-v="' + b + '">' + fmt(b) + '</button>').join('') + '</div><div class="acts">';
-    if (next) H += '<button class="act" data-a="up">Add ' + next + ' · ' + money(add) + '</button>'; if (s.spec) H += '<button class="act q" data-a="down">Remove ' + SPEC1[s.spec] + '</button>';
-    H += '<button class="act q" data-a="toucc">Downgrade to urgent care</button>' + rmBtn() + '</div>'; }
+  if (s.type === 'ed') H += edSheet(s, h);
   else if (s.type === 'ucc') H += '<h2>Urgent care unit</h2><p>Sees ' + n('o:ucc:' + s.id, fmt(h.uccAtt || 0)) + ' minor injuries and illnesses a year from people within ' + n('miu_reach', P.miu_reach + ' minutes') + ', which avoids about ' + n('miu_avoid_per_att', fmt((h.uccAtt || 0) * P.miu_avoid_per_att)) + ' emergency department visits <span class="tag">speculative</span>. Costs ' + money(h.cost || 0) + ' a year.</p><div class="acts">' + rmBtn() + '</div>';
   else if (s.type === 'hub') H += '<h2>Planned care hub</h2><p>Treats ' + n('o:hub:' + s.id, fmt(h.yield || 0)) + ' planned patients a year, protected from emergency pressure. A full hub treats ' + n('hub_yield', fmt(P.hub_yield)) + '.' + ((h.yield || 0) < P.hub_yield * .98 ? ' Too few people live within ' + n('hub_reach', P.hub_reach + ' minutes') + ' for it to run full.' : '') + ' Costs ' + money(h.cost || 0) + ' a year.</p><div class="acts">' + rmBtn() + '</div>';
   else if (s.type === 'care') H += '<h2>Community care</h2><p>Adds ' + n('care_unit', fmt(P.care_unit)) + ' care home places and home care packages for people within ' + n('care_reach', P.care_reach + ' minutes') + '. Nearby hospitals discharge people sooner, which frees beds: ' + n('care_elasticity', '0.35% fewer delays') + ' for each 1% more care. The effect is modest. Costs ' + n('cost_care_unit', money(P.cost_care_unit)) + ' a year.</p><div class="acts">' + rmBtn() + '</div>';
   else if (s.type === 'gp') H += '<h2>GP access</h2><p>Better access and continuity for ' + n('o:gp:' + s.id, fmt(h.pop || 0)) + ' people within ' + n('gp_reach', P.gp_reach + ' minutes') + '. They make about ' + n('gp_per10', pct(P.gp_per10 * P.gp_points / 10, 1)) + ' fewer emergency department visits; the effect is small and capped at ' + n('gp_cap', pct(P.gp_cap)) + '. Costs ' + n('cost_gp', money(P.cost_gp)) + ' a year.</p><div class="acts">' + rmBtn() + '</div>';
   el.innerHTML = H; el.hidden = false; }
+const UNIT = [null,
+  { name: 'Stroke unit', does: 'Strokes reached within {stroke_max} get clot-busting treatment in time.' },
+  { name: 'Heart attack centre', does: 'Major heart attacks reached within {stemi_max} get their artery opened in time.' },
+  { name: 'Major trauma centre', does: 'Severe injuries do better at a centre treating at least {mtc_minvol} a year.' }];
+function unitDoes(i) { return UNIT[i].does.replace('{stroke_max}', n('stroke_max', P.stroke_max + ' minutes')).replace('{stemi_max}', n('stemi_max', P.stemi_max + ' minutes')).replace('{mtc_minvol}', n('mtc_minvol', fmt(P.mtc_minvol))); }
+function upgradePreview(s) { const run = G.run, key = [s.id, s.spec, s.beds, run.net.length, run.net.map(x => x.spec + ':' + x.beds + ':' + Math.round(x.x)).join(',')].join('|'); if (G.pv && G.pv.key === key) return G.pv;
+  const R0 = run.R; s.spec++; run.dirty = true; const R1 = M.runEval(run); s.spec--; run.dirty = true; M.runEval(run);
+  return (G.pv = { key, deaths: R0.deaths - R1.deaths, tc: R1.tc - R0.tc }); }
+function bedLine(s, h) { const run = G.run, b = s.bedsTo || s.beds;
+  const build = run.started ? 'Extra beds cost ' + n('cap_bed', money(P.cap_bed)) + ' each from the capital fund and open after ' + n('build_weeks_minor', Math.round(P.build_weeks_minor / 4.33) + ' months') : 'Build ' + n('o:cap', money(M.capitalOf(s, b)));
+  return build + ' · runs ' + n('o:cost:' + s.id, money(h.cost || 0)) + ' a year · serves about ' + n('o:pop:' + s.id, fmt(run.A && run.A.h[s.id] ? run.A.h[s.id].pop : 0)) + ' people'; }
+function edSheet(s, h) { const run = G.run, B = W.base, min = Math.max(P.ed_beds_min, B.specMin[s.spec] || 0), cur = s.bedsTo || s.beds; let H = '<h2>Emergency hospital</h2>';
+  H += '<p><b>Includes</b> a 24/7 emergency department and ' + fmt(s.beds) + ' acute beds' + (s.bedsWait ? ', rising to ' + fmt(s.bedsTo) + ' in ' + Math.max(1, Math.round(s.bedsWait / 4.33)) + ' months' : '') + (s.spec ? ', with a ' + SPEC[s.spec] : '') + '.' + (h.consNeed ? ' Needs about ' + n('o:cons:' + s.id, fmt(h.consNeed)) + ' emergency consultants and ' + n('o:nurses:' + s.id, fmt(h.nurseNeed)) + ' nurses.' : '') + '</p>';
+  if (s.building > 0) H += '<p><span class="tag">being built</span> Opens in ' + Math.max(1, Math.round(s.building / 4.33)) + ' months.</p>';
+  else if (s.off) H += '<p><span class="tag">24/7 cover suspended</span> Too few consultants for the rota (' + n('o:fill:' + s.id, pct(h.fill || 0)) + ' of the standard). It runs as urgent care for ' + s.off + ' more weeks.</p>';
+  else if (h.occ != null) { H += '<p>Beds ' + n('o:occ:' + s.id, pct(Math.min(h.occ, 9.99)), h.occ > .95 ? 'r' : '') + ' full, so ' + n('o:p12:' + s.id, pct(1 - h.inTime), h.p12 > .1 ? 'r' : '') + ' wait over 12 hours. ' + n('o:att:' + s.id, fmt(h.att)) + ' visits a year.' + (h.occ > P.p12_occ0 ? ' About ' + n('o:delayed:' + s.id, fmt(h.delayed)) + ' beds are held by people fit to leave but waiting for care.' : '') + '</p>';
+    H += '<p>Consultant rota ' + n('o:fill:' + s.id, pct(h.fill), h.fragile ? 'r' : '') + ' of the standard' + (h.fragile ? ' <span class="tag">at risk</span>' : '') + '.' + (s.spec >= 1 ? ' ' + specLine(s, h) : '') + '</p>'; }
+  H += '<div class="beds"><label for="bs">Beds <b id="bv">' + fmt(cur) + '</b></label><input id="bs" type="range" data-a="bedslider" min="' + min + '" max="' + P.ed_beds_max + '" step="' + P.ed_beds_step + '" value="' + cur + '"><p class="fine" id="bprev">' + bedLine(s, h) + '</p></div>';
+  H += '<h3>Specialist units</h3><div class="units">';
+  for (let i = 1; i <= 3; i++) { const have = i <= s.spec, next = i === s.spec + 1, need = B.specMin[i], small = cur < need, cost = P.cost_spec[i] - P.cost_spec[i - 1], cid = 'cost_spec_' + ['', 'stroke', 'heart', 'trauma'][i];
+    let act = '', more = '';
+    if (have && i === s.spec) act = '<button class="act q" data-a="down">Remove</button>';
+    else if (next && !small && !s.building) { act = '<button class="act" data-a="up">Add</button>'; const pv = run.started || G.playing ? null : upgradePreview(s);
+      if (pv) more = ' On your map now: ' + (pv.deaths >= .5 ? 'about ' + fmt(pv.deaths) + ' fewer avoidable deaths a year' : 'little change in avoidable deaths') + (Math.abs(pv.tc) >= .005 ? ', ' + pct(Math.abs(pv.tc)) + (pv.tc > 0 ? ' more' : ' fewer') + ' time-critical patients treated in time' : '') + '.'; }
+    else if (next && small) more = ' Needs at least ' + fmt(need) + ' beds: the smallest NI hospital running one today' + (B.specSite[i] ? ' (' + esc(B.specSite[i]) + ')' : '') + ' has about that many.';
+    else if (!have) more = ' Add the ' + UNIT[i - 1].name.toLowerCase() + ' first.';
+    H += '<div class="unit' + (have ? ' on' : '') + '"><div><b>' + UNIT[i].name + '</b> <span class="fine">' + n('cost_spec', money(cost) + '/yr') + (have ? ' · added' : '') + '</span><span class="d">' + unitDoes(i) + more + '</span></div>' + act + '</div>'; }
+  H += '</div><div class="acts"><button class="act q" data-a="toucc">Downgrade to urgent care</button>' + rmBtn() + '</div>';
+  return H; }
+function tutEvent(k) { if (G.tut == null) return; }
 function rmBtn() { return '<button class="act q" data-a="rm">' + (G.run.started ? 'Close' : 'Remove') + '</button>'; }
 function specLine(s, h) { const b = []; b.push(n('o:strokes:' + s.id, fmt(h.strokes)) + ' strokes a year' + (h.strokeFast ? '' : ' (under ' + n('stroke_fastvol', fmt(P.stroke_fastvol)) + ', so a slower start)'));
   if (s.spec >= 2) b.push(n('o:stemi:' + s.id, fmt(h.stemi)) + ' heart attacks' + (h.heartOk ? '' : ' (under ' + n('stemi_minvol', fmt(P.stemi_minvol)) + ': too few to run)'));
   if (s.spec >= 3) b.push(n('o:trauma:' + s.id, fmt(h.trauma)) + ' severe injuries' + (h.mtcOk ? '' : ' (under ' + n('mtc_minvol', fmt(P.mtc_minvol)) + ': no survival benefit)')); return 'Treats ' + b.join(', ') + '.'; }
+let bsT = 0;
+$('#sheet').addEventListener('input', e => { if (!e.target.matches('#bs')) return; const s = G.sel, run = G.run, v = +e.target.value; $('#bv').textContent = fmt(v);
+  if (run.started) return; // during the run the order is placed on release
+  if (!setBeds(s, v)) { e.target.value = s.beds; $('#bv').textContent = fmt(s.beds); return; }
+  cancelAnimationFrame(bsT); bsT = requestAnimationFrame(() => { changed(); const h = run.R.h[s.id] || {}; $('#bprev').innerHTML = bedLine(s, h); }); });
+$('#sheet').addEventListener('change', e => { if (!e.target.matches('#bs')) return; const s = G.sel, run = G.run, v = +e.target.value;
+  if (run.started) { if (locked()) { hint('No Executive: nothing can be opened, closed or changed until it returns.', 4000); return sheetFor(s); } setBeds(s, v); }
+  changed(); sheetFor(s); tutEvent('resize'); });
 $('#sheet').addEventListener('click', e => { const b = e.target.closest('[data-a]'); if (!b) return; const a = b.dataset.a, s = G.sel, run = G.run;
   if (a === 'close') return select(null); if (!s) return; if (a === 'rm') return removeSvc(s);
   if (locked()) return hint('No Executive: nothing can be opened, closed or changed until it returns.', 4000);
-  if (a === 'beds') setBeds(s, +b.dataset.v); if (a === 'up') s.spec = Math.min(3, s.spec + 1); if (a === 'down') s.spec = Math.max(0, s.spec - 1);
+  if (a === 'up') { s.spec = Math.min(3, s.spec + 1); G.pv = null; tutEvent('unit'); } if (a === 'down') { s.spec = Math.max(0, s.spec - 1); G.pv = null; }
   if (a === 'toucc') { const u = M.svc('ucc', s.x, s.y); run.net[run.net.indexOf(s)] = u; changed(); return select(u); }
   changed(); sheetFor(s); });
 
@@ -281,6 +310,9 @@ function factHTML(key) {
     case 'trauma': return O('Severe injuries treated here', fmt(h.trauma) + ' a year', 'A centre needs ' + fig('mtc_minvol', P.mtc_minvol) + ' a year for the survival benefit: odds of death times ' + fig('mtc_odds', P.mtc_odds) + '.', ['R05']);
     case 'deaths': return O('Avoidable deaths', fmt(+k[2]), 'Long waits for a bed: one death for every ' + fig('nnh', P.nnh) + ' admitted patients delayed. Strokes, heart attacks and severe injuries not reached in time add ' + fig('stroke_miss_death', 'about 1 in 90') + ', ' + fig('stemi_miss_death', 'about 1 in 90') + ' and ' + fig('trauma_mortality', '1.5 in 100') + '. These are rough estimates from associations, not counts of real people.', ['R14', 'R02', 'R04', 'R05']);
     case 'amb': return O('Ambulance capacity lost to handovers', pct(+k[2]), 'NI lost ' + fig('handover_lost', pct(P.handover_lost)) + ' in 2025/26. The game scales this with the 12-hour share, and each point adds ' + fig('handover_min_per_pt', P.handover_min_per_pt + ' minutes') + ' to journeys to specialist centres, within ' + fig('handover_cap', P.handover_cap + ' minutes') + ' either way.', ['R21']);
+    case 'pop': return O('People served', fmt(G.run.A.h[k[2]] ? G.run.A.h[k[2]].pop : 0), 'People share their visits between hospitals within half an hour of their nearest one, weighted by size and distance, so this is a share of nearby people, not a boundary.', ['R01', 'R28']);
+    case 'cons': return O('Emergency consultants needed', fmt(h.consNeed), 'At least ' + fig('cons_floor', P.cons_floor) + ' for any 24/7 emergency department, or one for every ' + fig('cons_per_att', fmt(P.cons_per_att)) + ' visits if more. NI has ' + fig('cons_pool', P.cons_pool) + ' in all, about half the college standard, so every extra site thins the rota.', ['R11', 'R12']);
+    case 'nurses': return O('Nurses needed', fmt(h.nurseNeed), fig('nurse_per_bed', P.nurse_per_bed) + ' per acute bed plus the emergency department team (' + fig('nurse_per_ed', P.nurse_per_ed) + ' for a department seeing ' + fig('nurse_ed_ref', fmt(P.nurse_ed_ref)) + ' visits).', ['R11', 'R26']);
     case 'list': return O('Waiting list', fmt(+k[2]), 'Starts at ' + fig('list_today', fmt(P.list_today)) + ' and changes each week by new referrals less patients treated. Hospitals cancel operations above ' + fig('cancel_from', pct(P.cancel_from)) + ' full; hubs are protected.', ['R30', 'R16']);
   }
   return '<h3>No detail for this number</h3>'; }

@@ -34,7 +34,7 @@ function makeModel(FIG, RULES) {
     'cost_ucc_fixed', 'cost_ucc_att', 'cost_hub_case', 'cost_care_unit', 'cap_ed', 'cap_bed', 'cap_hub', 'cap_ucc', 'list_today', 'list_growth', 'wait_median', 'inpatient_share',
     'cancel_from', 'cancel_slope', 'hub_yield', 'hub_pop', 'hub_reach', 'handover_lost', 'handover_min_per_pt', 'handover_cap', 'budget_topup', 'budget_rebuild', 'w_deaths', 'w_time', 'w_staff',
     'w_budget', 'vfm_min', 'vfm_max', 'budget_slack', 'badge_year_wait', 'badge_fair_gap', 'badge_pandemic', 'ev_flu_surge', 'ev_flu_beds_cost', 'ev_flu_surge_cut', 'ev_strike_loss',
-    'ev_strike_settle_loss', 'ev_strike_settle_cost', 'ev_recruit', 'ev_retention_cost', 'ev_carehomes', 'ev_carehomes_cost', 'ev_pay', 'ev_noexec_weeks', 'ev_pandemic_beds', 'ev_pandemic_planned', 'xborder_stemi', 'build_weeks_major', 'build_weeks_minor', 'debt_interest', 'debt_repay_share', 'debt_floor'
+    'ev_strike_settle_loss', 'ev_strike_settle_cost', 'ev_recruit', 'ev_retention_cost', 'ev_carehomes', 'ev_carehomes_cost', 'ev_pay', 'ev_noexec_weeks', 'ev_pandemic_beds', 'ev_pandemic_planned', 'xborder_stemi', 'build_weeks_major', 'build_weeks_minor', 'debt_interest', 'debt_repay_share', 'debt_floor', 'ed_beds_min', 'ed_beds_max', 'ed_beds_step', 'ed_beds_default'
   ].forEach(k => { P[k] = f(k); });
   P.cost_spec = [0].concat(fl('cost_spec'));
   const M = 1e-6; // pounds to £m
@@ -233,7 +233,10 @@ function makeModel(FIG, RULES) {
     let lo = 4, hi = 30; for (let i = 0; i < 30; i++) { kFit = (lo + hi) / 2; if (backtestYear(W, net).p12 > P.p12_today) hi = kFit; else lo = kFit; }
     const R2 = evaluate(W, net, A, 0, {}), bt = backtestYear(W, net);
     const capital = net.reduce((a, x) => a + capitalOf(x), 0);
-    W.base = { capital, budget: R2.cost, nurses: R2.nurseNeed * (1 - P.nurse_vacancy), cons: P.cons_pool, hubYield: R2.hubYield, vfmRef: R2.time / R2.cost, R: R2, backtest: bt, kFit, eds: A.eds.length };
+    const minOf = test => { const b = DATA.sites.filter(r => r[9] === 'Type 1' && test(r)).map(r => r[7]); return b.length ? Math.floor(Math.min.apply(null, b) / P.ed_beds_step) * P.ed_beds_step : P.ed_beds_max; };
+    const specMin = [P.ed_beds_min, minOf(r => r[14] === true), minOf(r => r[17] === true), minOf(r => r[19] === 'MTC')], specSite = [null, 'r14', 'r17', 'r19'].map((k, i) => {
+      if (!i) return null; const t = [null, r => r[14] === true, r => r[17] === true, r => r[19] === 'MTC'][i], s2 = DATA.sites.filter(r => r[9] === 'Type 1' && t(r)).sort((a, b) => a[7] - b[7])[0]; return s2 ? s2[1] : null; });
+    W.base = { capital, specMin, specSite, budget: R2.cost, nurses: R2.nurseNeed * (1 - P.nurse_vacancy), cons: P.cons_pool, hubYield: R2.hubYield, vfmRef: R2.time / R2.cost, R: R2, backtest: bt, kFit, eds: A.eds.length };
     return W.base;
   }
 
