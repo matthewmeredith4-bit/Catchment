@@ -116,7 +116,6 @@ const FIGMAP = {
   "handover_cap": {"id": "handover_cap", "rule": "R21"},
   "budget_topup": {"id": "budget_topup", "rule": "R38"},
   "budget_rebuild": {"id": "budget_rebuild", "rule": "R38"},
-  "overspend_cut_max": {"id": "overspend_cut_max", "rule": "R38"},
   "budget_real": {"id": "ni_doh_budget_2025_26_resource_del_gbp_m", "rule": "R38"},
   "w_deaths": {"id": "score_weight_deaths", "rule": "R36"},
   "w_time": {"id": "score_weight_treated_in_time", "rule": "R36"},
@@ -144,7 +143,10 @@ const FIGMAP = {
   "ev_pandemic_planned": {"id": "ev_pandemic_planned", "rule": "R37"},
   "xborder_stemi": {"id": "xborder_stemi", "rule": "R08"},
   "build_weeks_major": {"id": "build_weeks_major", "rule": "R38"},
-  "build_weeks_minor": {"id": "build_weeks_minor", "rule": "R38"}
+  "build_weeks_minor": {"id": "build_weeks_minor", "rule": "R38"},
+  "debt_interest": {"id": "debt_interest", "rule": "R39"},
+  "debt_repay_share": {"id": "debt_repay_share", "rule": "R39"},
+  "debt_floor": {"id": "debt_floor", "rule": "R39"}
 };
 
 // Builds the figure and rule tables the model reads, keyed by game key, from the bank rows.

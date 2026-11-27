@@ -24,3 +24,7 @@ const t2 = [['hub', -5.97, 54.57], ['hub', -6.04, 54.5], ['hub', -7.29, 54.6], [
   trial('one default ED', t, [['ed', -5.95, 54.59, { beds: 300 }]]);
   trial('nothing', t, []);
 });
+// R39 check: a network that overspends every year should be stopped by the Department
+{ const run = M.newRun(W, 1, 7); for (let i = 0; i < 14; i++) run.net.push(M.svc('ed', W.px(D.settle[i][3]), W.py(D.settle[i][4]), { beds: 300, spec: i < 2 ? 2 : 0 }));
+  run.dirty = true; const R0 = M.runEval(run); M.start(run); let g = 0; while (!run.done && g++ < 600) M.stepWeek(run);
+  console.log('overspender: start free', f(R0.free, 0), 'ended', run.ended || 'ran 10 years', 'after', run.years.length, 'years, debt', f(run.debt, 0), 'final', f(M.finalScore(run).score)); }

@@ -32,9 +32,9 @@ function makeModel(FIG, RULES) {
     'stemi_miss_death', 'mtc_minvol', 'mtc_odds', 'trauma_mortality', 'cons_floor', 'cons_per_att', 'cons_pool', 'cons_growth', 'cons_fragile', 'cons_h0', 'rota_weeks', 'locum_premium', 'locum_from',
     'nurse_per_bed', 'nurse_per_ed', 'nurse_ed_ref', 'nurse_vacancy', 'agency_cap', 'agency_premium', 'nurse_growth', 'retain_occ', 'retain_drift', 'cost_ed_fixed', 'cost_ed_att', 'cost_bed_day',
     'cost_ucc_fixed', 'cost_ucc_att', 'cost_hub_case', 'cost_care_unit', 'cap_ed', 'cap_bed', 'cap_hub', 'cap_ucc', 'list_today', 'list_growth', 'wait_median', 'inpatient_share',
-    'cancel_from', 'cancel_slope', 'hub_yield', 'hub_pop', 'hub_reach', 'handover_lost', 'handover_min_per_pt', 'handover_cap', 'budget_topup', 'budget_rebuild', 'overspend_cut_max', 'w_deaths', 'w_time', 'w_staff',
+    'cancel_from', 'cancel_slope', 'hub_yield', 'hub_pop', 'hub_reach', 'handover_lost', 'handover_min_per_pt', 'handover_cap', 'budget_topup', 'budget_rebuild', 'w_deaths', 'w_time', 'w_staff',
     'w_budget', 'vfm_min', 'vfm_max', 'budget_slack', 'badge_year_wait', 'badge_fair_gap', 'badge_pandemic', 'ev_flu_surge', 'ev_flu_beds_cost', 'ev_flu_surge_cut', 'ev_strike_loss',
-    'ev_strike_settle_loss', 'ev_strike_settle_cost', 'ev_recruit', 'ev_retention_cost', 'ev_carehomes', 'ev_carehomes_cost', 'ev_pay', 'ev_noexec_weeks', 'ev_pandemic_beds', 'ev_pandemic_planned', 'xborder_stemi', 'build_weeks_major', 'build_weeks_minor'
+    'ev_strike_settle_loss', 'ev_strike_settle_cost', 'ev_recruit', 'ev_retention_cost', 'ev_carehomes', 'ev_carehomes_cost', 'ev_pay', 'ev_noexec_weeks', 'ev_pandemic_beds', 'ev_pandemic_planned', 'xborder_stemi', 'build_weeks_major', 'build_weeks_minor', 'debt_interest', 'debt_repay_share', 'debt_floor'
   ].forEach(k => { P[k] = f(k); });
   P.cost_spec = [0].concat(fl('cost_spec'));
   const M = 1e-6; // pounds to £m
@@ -191,7 +191,6 @@ function makeModel(FIG, RULES) {
     R.plannedDemand = K.totals.planned * g('planned');
     let cap = (C.tau * cancelW + hubYield) * (st.plannedMult || 1);
     const budget = st.budget != null ? st.budget : cost; R.budget = budget; R.free = budget - cost;
-    if (R.free < 0) cap = Math.max(cap * (1 - P.overspend_cut_max), cap + R.free / (P.cost_hub_case * M)); // R38: overspend is recovered by cutting planned work, up to a bound
     R.plannedCap = cap; R.hubYield = hubYield;
     const list = st.list != null ? st.list : P.list_today; R.list = list;
     const cap0 = K.totals.planned - P.list_growth;
@@ -254,7 +253,7 @@ function makeModel(FIG, RULES) {
 
   function newRun(W, tier, seed) {
     const run = { W, net: [], tier, week: 0, year: 1, seed, rnd: mulberry(seed), dirty: true, started: false, done: false,
-      budget: W.base.budget * P.budget_rebuild * (1 + P.budget_topup), capBudget: W.base.capital, capital: 0, fundPerYear: 0, nurses: W.base.nurses, cons: W.base.cons, list: P.list_today,
+      budget: W.base.budget * P.budget_rebuild * (1 + P.budget_topup), capBudget: W.base.capital, capital: 0, fundPerYear: 0, debt: 0, repay: 0, ended: null, nurses: W.base.nurses, cons: W.base.cons, list: P.list_today,
       careMult: 1, costMult: 1, plannedMult: 1, crossBorder: false, lockUntil: -1, extraCost: 0, years: [], acc: null, log: [], events: [] };
     const order = EVENTS.map((e, i) => i).filter(i => i > 0); // flu first, then a seeded shuffle of the rest
     for (let i = order.length - 1; i > 0; i--) { const j = Math.floor(run.rnd() * (i + 1)), x = order[i]; order[i] = order[j]; order[j] = x; }
@@ -275,7 +274,7 @@ function makeModel(FIG, RULES) {
   function buildDuring(run, s, cost) { run.capital -= cost; s.building = s.type === 'ed' || s.type === 'hub' ? P.build_weeks_major : P.build_weeks_minor; run.dirty = true; }
   function expandDuring(run, s, beds) { run.capital -= capitalOf(s, beds) - capitalOf(s); s.bedsTo = beds; s.bedsWait = P.build_weeks_minor; }
   function runState(run) { const w = run.week % 52, winter = w >= 30 && w < 46;
-    return { season: seasonOf(w), surge: (winter ? run.surge : 1) * run.surgeAll, nurses: run.nurses, cons: run.cons, budget: run.budget, list: run.list, careMult: run.careMult, costMult: run.costMult,
+    return { season: seasonOf(w), surge: (winter ? run.surge : 1) * run.surgeAll, nurses: run.nurses, cons: run.cons, budget: run.budget - run.repay, list: run.list, careMult: run.careMult, costMult: run.costMult,
       plannedMult: run.plannedMult, crossBorder: run.crossBorder, extra: run.extraCost + (run.oneOff || 0), auto: run.tier === 1 ? { hubYield: run.W.base.hubYield } : null }; }
   function runEval(run) { if (run.dirty || !run.A) { run.A = assign(run.W, run.net); run.dirty = false; }
     const t = run.started ? (run.year - 1) + (run.week % 52) / 52 + 0.5 : 0.5; // game year 1 = 2026
@@ -299,10 +298,14 @@ function makeModel(FIG, RULES) {
       run.nurses *= 1 + run.nurseGrowth - (on('R27') ? P.retain_drift * y.hot : 0); // R27
       run.cons *= 1 + P.cons_growth; run.year++;
       if (run.year > 10) { run.done = true; run.year = 10; return 'end'; }
+      // R39: an overspend becomes debt with interest; half is taken back from next year's budget; past the floor the Department steps in
+      if (on('R39')) { run.debt = run.debt * (1 + P.debt_interest) + Math.max(0, -y.free); y.debt = run.debt;
+        if (run.debt > P.debt_floor * run.budget) { run.done = true; run.ended = 'department'; return 'end'; }
+        run.repay = run.debt * P.debt_repay_share; run.debt -= run.repay; y.repay = run.repay; }
       applyEvent(run); run.budget *= 1 + run.topUp; run.capital += run.fundPerYear; return 'year'; }
     return null;
   }
-  function finalScore(run) { const ys = run.years, n = ys.length || 1, avg = k => ys.reduce((a, y) => a + y[k], 0) / n;
+  function finalScore(run) { const ys = run.years, n = run.ended === 'department' ? 10 : ys.length || 1, avg = k => ys.reduce((a, y) => a + y[k], 0) / n; // R39: years lost to an intervention score nothing
     const out = { score: avg('score'), time: avg('time'), deaths: ys.reduce((a, y) => a + y.deaths, 0), sDeaths: avg('sDeaths'), sStaff: avg('sStaff'), sBudget: avg('sBudget'), vfm: avg('vfm'), gap: avg('gap'), planned: ys.length ? ys[ys.length - 1].planned : 0, badges: [] };
     const pan = ys.find(y => y.event && y.event.k === 'pandemic');
     out.badges = [

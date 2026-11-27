@@ -76,3 +76,7 @@
 2026-11-27,figures.csv,build_weeks_minor,,26,New game figure for the v3 build.,Claude (v3 build)
 2026-11-27,figures.csv,budget_rebuild,"label=Rebuild budget against today's network cost; notes=Covers building charges. Game parameter from the run 2 build, added to the master bank on 27 Nov 2026.","label=Running budget against today's network running cost; notes=Rebuild mode: the yearly running budget is what the real network costs to run in the model, plus 5% headroom. Building costs now come from a separate one-off build budget (R38). Design choice.","Rebuild now has a separate build budget, so this is only running-budget headroom.",Claude (v3 build)
 2026-11-27,rules.csv,R38,,"updated: rule_plain_english, formula, figure_ids_used, game_formula","Two budgets (v3): a one-off build budget and a yearly running budget, replacing the hidden yearly building charge.",Claude (v3 build)
+2026-11-27,figures.csv,debt_interest,,0.05,New game figure for the v3 build.,Claude (v3 build)
+2026-11-27,figures.csv,debt_repay_share,,0.5,New game figure for the v3 build.,Claude (v3 build)
+2026-11-27,figures.csv,debt_floor,,0.1,New game figure for the v3 build.,Claude (v3 build)
+2026-11-27,rules.csv,R39,,added,Budget that bites (v3): replaces cutting planned work to cover an overspend.,Claude (v3 build)
