@@ -5,7 +5,7 @@ Catchment is an educational browser game: the player rebuilds or reforms Norther
 Owner: Matt. Use British English throughout (code comments, UI text, commit messages).
 
 ## Golden rules
-1. **The data bank is the single source of truth.** The game reads every figure from `data/`. No hard-coded numbers in game code. Research updates only the data files, never the logic.
+1. **The data bank is the single source of truth.** The game reads every figure from `bank/` (until the first job below is done, the game still reads the temporary `data/`). No hard-coded numbers in game code. Research updates only the data files, never the logic.
 2. **Assumptions follow from the data.** Rough figures are fine, but every effect must trace back to a data entry.
 3. **Defensible over fun.** Never change an accurate figure to make the game more fun.
 4. **Politically neutral.** Show trade-offs and evidence, never a verdict on a real hospital, trust or party. Avoid recent politically awkward events (e.g. COVID) as scenarios.
