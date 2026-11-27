@@ -47,4 +47,10 @@ const srv = http.createServer((q, s) => { const f = path.join(root, decodeURICom
     await page.waitForTimeout(300); await page.screenshot({ path: path.join(shots, name + '-10-end.png') });
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1); say(!overflow, name + ' no horizontal overflow');
     say(errs.length === 0, name + ' console errors: ' + (errs.length ? errs.join(' | ') : 'none')); await ctx.close(); }
+  { // the published Claude artifact (dist/artifact.html, opened on its own): choosing a mode must close the start screen
+    const page = await browser.newPage(), errs = []; page.on('pageerror', e => errs.push(String(e)));
+    await page.goto('file://' + path.join(__dirname, '../dist/artifact.html')); await page.waitForFunction(() => window.__catchment && window.__catchment.ready);
+    for (const sel of ['[data-a="tier"][data-v="1"]', '[data-a="tier"][data-v="2"]', '[data-a="reform"]']) { await page.click(sel); await page.waitForTimeout(250);
+      say(!(await page.isVisible('#modal')) && errs.length === 0, 'artifact page: ' + sel + ' opens the game'); await page.reload(); await page.waitForFunction(() => window.__catchment && window.__catchment.ready); }
+    await page.close(); }
   await browser.close(); srv.close(); console.log(fail ? fail + ' FAILED' : 'ALL PASSED'); process.exit(fail ? 1 : 0); })();
