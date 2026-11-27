@@ -13,12 +13,16 @@ Owner: Matt. Use British English throughout (code comments, UI text, commit mess
 6. **Scope discipline.** Fix and finish the core loop before adding modes or features. Matt playtests himself, so don't build persona playtest panels.
 
 ## Repo layout
-- `data/figures.csv`: every figure (`id,label,value,unit,year,grade,source,source_link,rule,notes`). Multi-value figures are pipe-separated.
-- `data/rules.csv`: every model rule (`id,rule,formula,strength,mechanic,status,evidence,evidence_link,notes`).
+- `bank/`: **the master data bank** (run 1, 27 Nov 2026), and the long-term single source of truth. `figures.csv` (~3,200 sourced figures, incl. the 2016 baseline for Reform mode and real events 2016–2026), `rules.csv` (R01–R35 with min/max effect bounds and tiers), `changelog.csv` (log every value change here), `README.md` (plain-English guide and mechanic → rule map).
+- `docs/MODEL_SPEC.md`: the model spec for tiers 1–2 (mechanics, rule ids, weekly update order, score formula, badges). `docs/HOSTING.md`: GitHub Pages notes (written for the old repo; adapt paths).
+- `scripts/check_bank.py` + `.github/workflows/catchment-check.yml`: validates `bank/` on every push. Run `python3 scripts/check_bank.py` after any bank edit; it must pass.
+- `data/`: a **temporary** smaller bank (run 2 rebuilt it from docs because it couldn't reach the repo). The current game reads this one. Its figure ids don't match `bank/`.
+  - `data/figures.csv`: `id,label,value,unit,year,grade,source,source_link,rule,notes`. Multi-value figures are pipe-separated.
+  - `data/rules.csv`: `id,rule,formula,strength,mechanic,status,evidence,evidence_link,notes`.
 - `src/model.js`: the rules (no constants; reads figures by id). `src/ui.js`: map and interface (one `THEMES` object holds every colour). `src/geo.json`: map geometry. `src/style.css`, `src/body.html`: page shell.
 - `src/gen_data.js` + `src/build.js`: build the page. `src/trial.js`: scripted strategy runs. `src/selftest.js`: checks.
 - `index.html` (root): the playable built page. `dist/`: build output, not committed.
-- Known issue: the figure ids in this bank were rebuilt in run 2 and differ from the run 1 bank (see the "Catchment run 1: data bank" doc). Reconcile them before adding new data.
+- Never add new figures to `data/`; add them to `bank/` (with a changelog row).
 
 **Build and test after every change:**
 ```
@@ -28,7 +32,8 @@ node src/trial.js && node src/selftest.js
 ```
 
 ## Data bank rules
-- Every figure row needs a source, a link and a grade, and names the rule (`R..`) that uses it.
+- Every figure row needs a source, a link and a grade. Every rule lists the figure ids it uses.
+- R18 and R19 stay off until the missing NI figures they need are added. Don't invent stand-ins.
 - Grades: **A** = published NI figure · **B** = UK/England figure applied to NI · **C** = derived (show the working in `notes`) · **D** = assumption.
 - Weak evidence (C/D) is tagged `"speculative": true` and its in-game effect is kept modest.
 - In game, every number is tappable and shows its value, source and grade.
@@ -39,6 +44,9 @@ node src/trial.js && node src/selftest.js
 - **Rebuild** (main): blank NI map. A separate **one-off build budget** (roughly what the system costs to build) and a **yearly running budget**. Build, then survive 10 years of random events.
 - **Reform** (next to build): starts from the real ~2015/16 system and is scored against what actually happened.
 - Later, not now: difficulty tiers, historical scenarios (e.g. Black Death), Sandbox, competitive scoring for students, a daily ~5-minute challenge.
+
+## First job: one data bank
+- [ ] Switch the game to read `bank/` instead of `data/`: map each `data/` figure and rule id to its `bank/` equivalent, keep any `data/` row that has no match by adding it to `bank/` (with its source, grade and a changelog row), update `src/model.js`, `src/gen_data.js`, `src/build.js` and the runtime loader, and handle the extra columns and `min_effect`/`max_effect` bounds. Where the two banks disagree on a value, keep the better-sourced one and log it. Then delete `data/`. The trial runs should give similar scores before and after; explain any big change in `NOTES.md`.
 
 ## Current fix list (from Matt's 27 Nov 2026 playtest)
 - [ ] Placed items can be moved (and removed) before pressing start.

@@ -1,0 +1,30 @@
+name: Catchment data bank check
+
+# Validates the master data bank and runs the do-nothing back-test check
+# whenever the bank or the check changes. Free on GitHub Actions.
+
+on:
+  push:
+    paths:
+      - "bank/**"
+      - "scripts/check_bank.py"
+      - ".github/workflows/catchment-check.yml"
+  pull_request:
+    paths:
+      - "bank/**"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check-bank:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Validate the data bank and run the back-test
+        run: python3 scripts/check_bank.py

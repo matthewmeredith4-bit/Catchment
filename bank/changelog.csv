@@ -1,0 +1,7 @@
+﻿date,file,row_id,old_value,new_value,reason,by
+2026-11-27,figures.csv,(all rows),,3227 rows,"Initial load: v0 data pack migrated (figures, time series, demand rates, curve parameters, back-test targets, 2026 sites, population) plus the 2016 baseline, yearly paths, events and v2 evidence researched in run 1.",Claude (run 1)
+2026-11-27,rules.csv,(all rows),,37 rows,"Initial load: the 16 v0 relationships (R01 to R16, with R05a and R16a split out as the speculative parts) plus v2 rules R17 to R35.",Claude (run 1)
+2026-11-27,changelog.csv,(all rows),,created,Initial load.,Claude (run 1)
+2026-11-27,rules.csv,R16a,"0.5 ED attendances avoided per minor injury unit attendance (v0 assumption, grade D)","0.205 (Tammes et al. 2017, Table 3, grade B)",A published estimate replaces an unsourced assumption. The v0 value is kept as the top of the allowed range.,Claude (run 1)
+2026-11-27,rules.csv,R17,"Evidence cited as ""Cowling et al. 2017"" in the game plan","Tammes et al. 2017 (same link, PMC5549356); Cowling et al. 2013 added for the cap",The linked page is Tammes et al.; attribution corrected after opening it.,Claude (run 1)
+2026-11-27,figures.csv,ni_outpatient_waiting_mar2016_original,"214,953 (DoH release of 26 May 2016)","kept; the revised 215,151 (DoH release of 25 May 2017) is in ts_wl_op_total_waiting_2016_03_31 and is the one the rules use",DoH revised the 31 March 2016 outpatient figure by +198 a year later. Both are recorded.,Claude (run 1)
