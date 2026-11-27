@@ -125,6 +125,7 @@ const FIGMAP = {
   "vfm_max": {"id": "score_vfm_max", "rule": "R36"},
   "budget_slack": {"id": "score_budget_zero_at_overspend_pct", "scale": 0.01, "rule": "R36"},
   "badge_year_wait": {"id": "badge_year_wait", "rule": "R36"},
+  "par_band": {"id": "ui_par_band", "rule": "R36"},
   "badge_fair_gap": {"id": "badge_fair_gap", "rule": "R36"},
   "badge_pandemic": {"id": "badge_pandemic", "rule": "R36"},
   "ev_flu_surge": {"id": "ev_flu_surge", "rule": "R37"},

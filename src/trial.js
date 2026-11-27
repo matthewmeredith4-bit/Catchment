@@ -24,6 +24,8 @@ const t2 = [['hub', -5.97, 54.57], ['hub', -6.04, 54.5], ['hub', -7.29, 54.6], [
   trial('one default ED', t, [['ed', -5.95, 54.59, { beds: 300 }]]);
   trial('nothing', t, []);
 });
+// Par: NI's real network run through the same years and events. The target a player must beat.
+[1, 2].forEach(t => { const p = M.parRun(W, D, t, 20261127 + t); console.log('PAR (NI real network) T' + t, 'FINAL', f(p.final), 'yearly', p.years.map(y => Math.round(y.score)).join(' ')); });
 // R39 check: a network that overspends every year should be stopped by the Department
 { const run = M.newRun(W, 1, 7); for (let i = 0; i < 14; i++) run.net.push(M.svc('ed', W.px(D.settle[i][3]), W.py(D.settle[i][4]), { beds: 300, spec: i < 2 ? 2 : 0 }));
   run.dirty = true; const R0 = M.runEval(run); M.start(run); let g = 0; while (!run.done && g++ < 600) M.stepWeek(run);
