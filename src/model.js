@@ -332,7 +332,7 @@ function makeModel(FIG, RULES) {
     Object.keys(SITE_NAMES).forEach(k => { const r = by[k], nm = SITE_NAMES[k]; if (!r) return; const x = W.px(r[4]), y = W.py(r[5]);
       if (has('reform_t1', nm)) { const u = { stroke: r[14] === true || k === 'daisyhill', heart: r[17] === true }; // no major trauma centre until 26 Oct 2020 (mtc_opened); Daisy Hill's stroke admissions moved to Craigavon only on 31 May 2023 (event_daisy_hill_stroke_diverted)
         const bk = Object.keys(beds).find(b => b.indexOf(nm) === 0);
-        net.push(svc('ed', x, y, { beds: Math.round(bk ? beds[bk] : r[7]), u, isNew: false, name: r[1] })); }
+        net.push(svc('ed', x, y, { beds: Math.round(bk ? beds[bk] : r[7]), u, isNew: false, name: r[1], site: k })); }
       else if (has('reform_t2', nm) || has('reform_t3', nm)) net.push(svc('ucc', x, y, { isNew: false, name: r[1] })); }); // Type 2 sites ran limited hours, so they count as urgent care
     ['bch', 'mph', 'lvh', 'downe', 'midulster', 'sth', 'omagh'].forEach(k => { const r = by[k]; net.push(svc('hub', W.px(r[4]), W.py(r[5]), { isNew: false, name: r[1] })); });
     return net;

@@ -114,7 +114,7 @@ Suggested on 27 Nov 2026 to add depth through real NI constraints rather than mo
 ---
 
 ## Suggested by review (27 Nov 2026): not yet chosen
-Each item is from the playtest and genre review: `docs/reviews/2026-11-27-playtest-and-genre-review.md` (see that file for the problem it solves, the game that inspired it and the bugs list K1–K15). Status for every item: **suggested**. Matt chooses; nothing here is in the build order. Effort S/M/L · impact · model (no = UI only; existing = uses rules already on; needs evidence = new bank row or rule first).
+Each item is from the playtest and genre review: `docs/reviews/2026-11-27-playtest-and-genre-review.md` (see that file for the problem it solves, the game that inspired it and the bugs list K1–K15). **Bugs K1–K13 and K15 were fixed on 27 Nov 2026 (see NOTES.md); K14, the pandemic event, waits for Matt's decision.** Status for every item: **suggested**. Matt chooses; nothing here is in the build order. Effort S/M/L · impact · model (no = UI only; existing = uses rules already on; needs evidence = new bank row or rule first).
 
 
 **Onboarding and first minute**
@@ -124,7 +124,7 @@ Each item is from the playtest and genre review: `docs/reviews/2026-11-27-playte
 - A3: Draw towns as small ink ticks or squares with labels; keep circles only for patients · S/med · model: no · suggested
 - A4: One big "Play" button (Tier 1); Tier 2, Reform and How to play go under "More ways to play" · S/med · model: no · suggested
 - A5: When a type first turns green, give a short celebration line plus a bar animation: "Strokes: ahead of NI" · S/med · model: no · suggested
-- A6: Remember that it was finished (localStorage) and offer "Show tips" in Help · S/med · model: no · suggested
+- A6: Remember that it was finished (localStorage) and offer "Show tips" in Help · S/med · model: no · **partly done** (remembered, with the K8 fix; no "Show tips" button yet)
 - A7: Half-height bottom sheet that pans the map so the selected hospital sits above it; departments before the stats · M/high · model: no · suggested
 - A8: Round to "1.3m"; lead with the patient type that changes most · S/low · model: no · suggested
 - A9: Hint: "Place at least one emergency hospital to start" · S/low · model: no · suggested
@@ -145,7 +145,7 @@ Each item is from the playtest and genre review: `docs/reviews/2026-11-27-playte
 - B12: Money shows "spent 23% of budget: unspent money treats nobody"; amber when under about 80% · S/med · model: no · suggested
 - B13: One-line toast when a unit splits volume below its threshold: "Two trauma centres: neither sees 240 a year" · S/high · model: existing (R05, R07, R08) · suggested
 - B14: Show labels for the first 10 seconds, or a tiny initial under each shape · S/med · model: no · suggested
-- B15: On the phone, drop the date line; show "Y3" in small text under the score · S/med · model: no · suggested
+- B15: On the phone, drop the date line; show "Y3" in small text under the score · S/med · model: no · **done differently** (K2 fix: the phone bar drops filler words instead)
 - B16: Preview the patient type's change ("heart attacks in time 0% → 78%") first, the score second · S/low · model: no · suggested
 - B17: Rename and explain on tap: "Value for money: outcome per £ against NI's network" with your £ and theirs · S/med · model: no · suggested
 
@@ -195,7 +195,7 @@ Each item is from the playtest and genre review: `docs/reviews/2026-11-27-playte
 
 **Visuals, motion and sound**
 
-- G1: Fit NI's land bounds to the visible area between bar and tray (portrait), not the full canvas · S/high · model: no · suggested
+- G1: Fit NI's land bounds to the visible area between bar and tray (portrait), not the full canvas · S/high · model: no · **partly done** (K12 fix: the map sits under the strip and the spare space goes to the card; a bigger zoom would crop the coast)
 - G2: Label collision: push the label to a free side of the icon; hide minor town labels near a placed site · M/high · model: no · suggested
 - G3: Paper card with an ink rule border, the same as the hospital card · S/med · model: no · suggested
 - G4: An OS-style map symbol (a bold "H" in a square, or the OS hospital glyph) in theme ink · S/med · model: no · suggested

@@ -51,6 +51,8 @@ node src/trial.js && node src/selftest.js   # selftest needs Playwright: npm i p
 - [x] v3 fix list 1–9 (27 Nov 2026), see NOTES.md: free planning phase (drag, resize, remove with full refund); two budgets (build budget = capital cost of today's network, leftover → capital fund over 10 years, builds after Start take `build_weeks_*`); overspend → debt with interest, Department ends the run past `debt_floor` (R39); bed slider; default units card with minimum sizes from the smallest real NI site running each unit; town-only placement; guided first turn and first-use tool help; rule bounds enforced where units match; Reform mode v1.
 - [x] v4 legibility (27 Nov 2026, brief in `docs/briefs/2026-11-27-legibility.md`), see NOTES.md: patient types as shapes and colours (● emergency ▲ stroke ■ heart ◆ trauma ▬ planned) that travel to the hospital that treats them, with trails, late and stuck patients; independent departments (`svc.u`); a top strip of each type treated in time against NI's real hospitals (par run, `parRun`), tappable to show where it misses; score shown against par; pressure rings grey/amber/red; placement preview; one-type-at-a-time guided start; 1–3 star win condition.
 
+- [x] v4.1 bug fixes (27 Nov 2026), from the review's section K: K1–K13 and K15, see NOTES.md. K14 (pandemic event) waits for Matt.
+
 ## Current fix list
 Empty. Matt adds items after playtesting; new ideas go in `docs/FEATURES.md` first.
 

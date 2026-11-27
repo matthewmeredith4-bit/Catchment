@@ -11,7 +11,9 @@ if (!CM.bankFits(res.figs, res.rules)) { console.error('the bank does not carry 
 const keep = {}; CB.bankIds().forEach(id => { keep[id] = figs[id]; });
 const embed = { geo: JSON.parse(r('geo.json')), figs: keep, rules, built: new Date().toISOString().slice(0, 10) };
 delete embed.geo.src;
-const head = '<title>Catchment</title>\n<meta name="claude:viewport-fit-sides" content="cover">\n<link rel="preconnect" href="https://fonts.googleapis.com">\n<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:ital,wght@0,400;0,500;0,600;1,500&display=swap">\n<style>\n' + r('style.css') + '</style>\n';
+// K1: an inline icon (a hospital cross on a square), so browsers do not ask the server for /favicon.ico
+const icon = '<link rel="icon" href="data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><rect width="16" height="16" rx="2" fill="#22292E"/><path d="M8 3.5v9M3.5 8h9" stroke="#FCFAF0" stroke-width="2.4"/></svg>') + '">\n';
+const head = '<title>Catchment</title>\n' + icon + '<meta name="claude:viewport-fit-sides" content="cover">\n<link rel="preconnect" href="https://fonts.googleapis.com">\n<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:ital,wght@0,400;0,500;0,600;1,500&display=swap">\n<style>\n' + r('style.css') + '</style>\n';
 const body = r('body.html') + '\n<script>window.CATCHMENT_EMBED=' + JSON.stringify(embed).replace(/</g, '\\u003c') + ';</script>\n<script>\n' + r('figmap.js') + '</script>\n<script>\n' + r('model.js') + '</script>\n<script>\n' + r('ui.js') + '</script>\n';
 const out = path.join(__dirname, '../dist'); fs.mkdirSync(out, { recursive: true });
 const page = '<!doctype html>\n<html lang="en-GB">\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">\n<style>:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);box-sizing:border-box}body{margin:0}[hidden]{display:none!important}</style>\n' + head + '</head>\n<body>\n' + body + '</body>\n</html>\n';

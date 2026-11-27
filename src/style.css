@@ -133,8 +133,10 @@ body.intro #bar,body.intro #tray,body.intro #depts{visibility:hidden}
 .tool .s{display:none}
 @media (min-width:900px){#sheet{left:16px;transform:none;width:400px}}
 @media (max-width:620px){
-  #sheet{padding:12px 14px 11px;max-height:50%}#sheet h2{font-size:17px}#sheet p{font-size:14.5px;margin-top:5px}.act{padding:5px 9px;font-size:14px}
+  #sheet{padding:12px 14px 11px;max-height:max(42%,var(--mapfree,0px))}#sheet h2{font-size:17px}#sheet p{font-size:14.5px;margin-top:5px}.act{padding:5px 9px;font-size:14px}
   #bar{gap:8px;height:50px}#depts{top:50px;height:32px;justify-content:space-between;gap:0}.dept{padding:0 4px;gap:4px;font-size:13px}.dept .nm{display:none}.dept .bar{width:26px}#speed{display:none}.right{gap:11px}
+  #depts[data-n="5"] .dept .bar{display:none} /* five types do not fit with bars on a phone: shape and percentage only */
+  #bar .l{display:none}#when{flex:none;overflow:visible}
   .fig b{font-size:16px}.fig span{font-size:12px}#scoreB b{font-size:23px}
   #play{padding:0 10px 0 9px;font-size:14.5px}#when{font-size:14px}#when small{display:none}
   .tools{width:100%;justify-content:space-between;gap:0}
@@ -157,3 +159,5 @@ body.intro #bar,body.intro #tray,body.intro #depts{visibility:hidden}
 .stars{font-size:34px;letter-spacing:4px;color:var(--line);margin:6px 0 0;line-height:1}.stars .won{color:var(--amber)}
 .starkey{margin:6px 0 8px;padding-left:18px}.starkey li{color:var(--ink3)}.starkey li.won{color:var(--ink)}
 .key svg{justify-self:center}
+/* hospital card status word, matching the pressure ring (K10) */
+#sheet .lvl0{color:var(--ink)}#sheet .lvl1{color:var(--amber)}#sheet .lvl2{color:var(--brick)}

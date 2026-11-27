@@ -1,5 +1,32 @@
 # Catchment notes
 
+## 27 Nov 2026: v4.1, bug fixes from the playtest review
+
+Matt asked for the bugs in `docs/reviews/2026-11-27-playtest-and-genre-review.md` (section K) to be fixed. K1–K13 and K15 are fixed; K14 is his call. No figure in the bank changed and no model rule changed, so every trial score is the same as v4 (Tier 1 par 54.4, Tier 2 par 56.1, five big 59.3 / 60.1).
+
+| Bug | Fix |
+| --- | --- |
+| K1 favicon 404 | The page carries its own small icon, so the browser no longer asks for `/favicon.ico`. |
+| K2 phone bar cut to "Se…", "Y…" | On a phone the bar drops filler words ("capital", "left", "of 10", "score ·"): it reads "Year 3", "fund", "a year", "NI 54". In Tier 2 and Reform the phone strip drops its little bars so all five types fit. |
+| K3 end bar 45 · NI 44 v card 54 v 54 | After the tenth year the bar shows the final score and NI's final score, the same as the end card. |
+| K4 54 v 54 tie | The end card gives the gap to one decimal place ("Just 0.4 points behind NI's real hospitals (53.6 against 54.0), so the second star was missed", or "Level with" / "points ahead of"). |
+| K5 Royal hard to tap | A tap picks the emergency hospital first where services crowd together; tapping the same spot again steps through the rest, with a one-line hint. |
+| K6 Reform hint stays after Start | The set-up hint clears when the clock starts. |
+| K7 placement priced at 300 beds | A new emergency hospital is built at 300 beds or the largest size the money left allows (never below the minimum), with a hint saying so. The placement preview uses the same size. |
+| K8 tutorial replays | The guided start runs once and is remembered in the browser (`localStorage`, with a fallback for this visit if storage is blocked). Later games show every patient type from the start, with a one-line reminder of the goal. |
+| K9 trauma centre impossible in Reform | A department needs a hospital at least as big as the smallest real NI site running it today. A real hospital that runs that department today (the Royal, for major trauma) can now add it at its own size, as the Royal really did on 26 Oct 2020 (`mtc_opened`). Rebuild is unchanged. |
+| K10 "989% full", "rota 195%" | The card leads with one word that matches the ring: **Coping**, **Stretched** (amber, past R13's threshold) or **Overwhelmed** (red, "needs about 836 beds a day but has 300 staffed"). Over 100% on the rota now reads "a full rota (195% of the standard: NI's consultants are shared across fewer emergency departments, so they go further)". |
+| K11 town labels under hospitals | Town names are drawn after the services; where a service sits on a town, the name goes underneath it. |
+| K12 phone map not fitted | On a tall screen the map sits just under the strip, so all the spare space is at the bottom, where the hospital card opens. The phone card is a little shorter (42% of the screen, or the free space below the map if that is more). |
+| K13 set-up score 78, year 1 70 | Before Start, the target in the bar and the strip is NI's real hospitals measured the same way (a calm week before winter and before the year's event), so both numbers are like for like. The year 1 card explains the drop: "Your set-up estimate was 78… NI's real hospitals went from 81 to 69 the same way." |
+| K15 same events every run | The first Rebuild in a tier uses the tested seed; each later one draws a new order of events (flu still first). NI's real hospitals are run through the same events, so the target stays fair. |
+
+Checked with `trial.js` (unchanged results), `selftest.js` (all 30 checks pass, no console errors) and a separate run that checks each fix on a phone and on a desktop.
+
+### Questions for Matt
+1. **K14:** the "novel pandemic" event and its "Survived the pandemic" badge sit close to the no-COVID rule. Keep them, rename them (e.g. "a severe new infection") or remove them?
+2. Happy for every game after the first to have new events? The catch is that two players' scores are only comparable on the same events. The planned daily challenge would fix that with one shared seed a day.
+
 ## 27 Nov 2026: v4, making it legible ("am I winning?")
 
 Matt's playtest: the game was hard to read. Fast dots, hospitals that always looked full, no way to tell stroke patients from anyone else, and no way to know whether you were winning. Brief: `docs/briefs/2026-11-27-legibility.md`. This run builds the "Departments, Mini Metro style" item from `docs/FEATURES.md` plus the feedback items in the brief. The model's rules and numbers are unchanged apart from the two points under *Model changes*.
