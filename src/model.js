@@ -21,7 +21,7 @@ function bankFits(figs, rules) { return !!figs && !!rules && REQUIRED.every(k =>
 function makeModel(FIG, RULES) {
   const used = {};
   const f = id => { const r = FIG[id]; if (!r) throw new Error('figures.csv has no row "' + id + '"'); used[id] = 1; const v = parseFloat(r.value); if (isNaN(v)) throw new Error('figures.csv row "' + id + '" is not a number'); return v; };
-  const fl = id => { const r = FIG[id]; if (!r) throw new Error('figures.csv has no row "' + id + '"'); used[id] = 1; return r.value.split('|').map(Number); };
+  const flRaw = id => { const r = FIG[id]; if (!r) throw new Error('figures.csv has no row "' + id + '"'); used[id] = 1; return r.value.split('|').map(Number); }, fl = flRaw;
   const on = id => !!RULES[id] && RULES[id].status.toLowerCase() === 'on';
   // Each rule's min_effect and max_effect from the bank. Applied wherever the game's quantity is in the rule's own effect unit
   const bound = (id, v) => { const r = RULES[id]; if (!r || !isFinite(r.min) || !isFinite(r.max)) return v; return Math.max(r.min, Math.min(r.max, v)); };
@@ -36,7 +36,7 @@ function makeModel(FIG, RULES) {
     'cost_ucc_fixed', 'cost_ucc_att', 'cost_hub_case', 'cost_care_unit', 'cap_ed', 'cap_bed', 'cap_hub', 'cap_ucc', 'list_today', 'list_growth', 'wait_median', 'inpatient_share',
     'cancel_from', 'cancel_slope', 'hub_yield', 'hub_pop', 'hub_reach', 'handover_lost', 'handover_min_per_pt', 'handover_cap', 'budget_topup', 'budget_rebuild', 'w_deaths', 'w_time', 'w_staff',
     'w_budget', 'vfm_min', 'vfm_max', 'budget_slack', 'badge_year_wait', 'badge_fair_gap', 'badge_pandemic', 'ev_flu_surge', 'ev_flu_beds_cost', 'ev_flu_surge_cut', 'ev_strike_loss',
-    'ev_strike_settle_loss', 'ev_strike_settle_cost', 'ev_recruit', 'ev_retention_cost', 'ev_carehomes', 'ev_carehomes_cost', 'ev_pay', 'ev_noexec_weeks', 'ev_pandemic_beds', 'ev_pandemic_planned', 'xborder_stemi', 'build_weeks_major', 'build_weeks_minor', 'debt_interest', 'debt_repay_share', 'debt_floor', 'ed_beds_min', 'ed_beds_max', 'ed_beds_step', 'ed_beds_default'
+    'ev_strike_settle_loss', 'ev_strike_settle_cost', 'ev_recruit', 'ev_retention_cost', 'ev_carehomes', 'ev_carehomes_cost', 'ev_pay', 'ev_noexec_weeks', 'ev_pandemic_beds', 'ev_pandemic_planned', 'xborder_stemi', 'build_weeks_major', 'build_weeks_minor', 'debt_interest', 'debt_repay_share', 'debt_floor', 'ed_beds_min', 'ed_beds_max', 'ed_beds_step', 'ed_beds_default', 'capital_del'
   ].forEach(k => { P[k] = f(k); });
   P.cost_spec = [0].concat(fl('cost_spec'));
   const M = 1e-6; // pounds to £m
@@ -274,16 +274,19 @@ function makeModel(FIG, RULES) {
     if (e.k === 'flu') { run.oneOff = P.ev_flu_beds_cost; run.surge = 1 + P.ev_flu_surge_cut; } if (e.k === 'strike') { run.plannedMult = 1 - P.ev_strike_settle_loss; run.costMult *= 1 + P.ev_strike_settle_cost; }
     if (e.k === 'recruitfail') { run.oneOff = P.ev_retention_cost; run.nurseGrowth = P.nurse_growth; } if (e.k === 'carehomes') { run.careMult /= 1 - P.ev_carehomes; run.extraCost += P.ev_carehomes_cost; } }
   // R38: the build budget is spent in planning; what is left becomes a capital fund paid out in equal shares over the 10 years
-  function capitalSpent(run) { return run.net.reduce((a, x) => a + capitalOf(x), 0); }
-  function start(run) { const left = Math.max(0, run.capBudget - capitalSpent(run)); run.fundPerYear = left / 10; run.capital = run.fundPerYear; run.started = true; run.net.forEach(x => { x.isNew = false; }); }
-  function canBuild(run, cost) { return !run.started ? capitalSpent(run) + cost <= run.capBudget + 1e-6 : run.capital + 1e-6 >= cost; }
+  function capitalSpent(run) { return run.net.reduce((a, x) => a + (x.isNew ? capitalOf(x) : 0), 0); }
+  function start(run) { const left = Math.max(0, run.capBudget - capitalSpent(run));
+    if (run.mode === 'reform') { run.fundPerYear = run.fund; run.capital = Math.max(0, run.fund - capitalSpent(run)); } else { run.fundPerYear = left / 10; run.capital = run.fundPerYear; }
+    run.started = true; run.net.forEach(x => { x.isNew = false; }); }
+  function canBuildReform(run, cost) { return run.mode === 'reform' && !run.started ? capitalSpent(run) + cost <= run.fund + 1e-6 : null; }
+  function canBuild(run, cost) { const r = canBuildReform(run, cost); if (r !== null) return r; return !run.started ? capitalSpent(run) + cost <= run.capBudget + 1e-6 : run.capital + 1e-6 >= cost; }
   function buildDuring(run, s, cost) { run.capital -= cost; s.building = s.type === 'ed' || s.type === 'hub' ? P.build_weeks_major : P.build_weeks_minor; run.dirty = true; }
   function expandDuring(run, s, beds) { run.capital -= capitalOf(s, beds) - capitalOf(s); s.bedsTo = beds; s.bedsWait = P.build_weeks_minor; }
   function runState(run) { const w = run.week % 52, winter = w >= 30 && w < 46;
     return { season: seasonOf(w), surge: (winter ? run.surge : 1) * run.surgeAll, nurses: run.nurses, cons: run.cons, budget: run.budget - run.repay, list: run.list, careMult: run.careMult, costMult: run.costMult,
-      plannedMult: run.plannedMult, crossBorder: run.crossBorder, extra: run.extraCost + (run.oneOff || 0), auto: run.tier === 1 ? { hubYield: run.W.base.hubYield } : null }; }
+      plannedMult: run.plannedMult * (run.capScale || 1), crossBorder: run.crossBorder, extra: run.extraCost + (run.oneOff || 0), auto: run.tier === 1 ? { hubYield: run.W.base.hubYield } : null }; }
   function runEval(run) { if (run.dirty || !run.A) { run.A = assign(run.W, run.net); run.dirty = false; }
-    const t = run.started ? (run.year - 1) + (run.week % 52) / 52 + 0.5 : 0.5; // game year 1 = 2026
+    const t = (run.t0 || 0) + (run.started ? (run.year - 1) + (run.week % 52) / 52 + 0.5 : 0.5); // Rebuild year 1 = 2026/27; Reform year 1 = 2016/17
     run.R = evaluate(run.W, run.net, run.A, t, runState(run)); return run.R; }
   // The weekly update, in order: 1 demand and who goes where (R01, R16a, R17) 2 rotas (R11, R26) 3 beds, delays and 12-hour waits (R15, R13)
   // 4 handovers and specialist reach (R21, R02 to R08) 5 planned care and the list (R16, R30) 6 money (R10, R38) 7 deaths and score (R14, R36) 8 rota failures (R12); yearly: staff (R27), budget, event (R37)
@@ -311,6 +314,43 @@ function makeModel(FIG, RULES) {
       applyEvent(run); run.budget *= 1 + run.topUp; run.capital += run.fundPerYear; return 'year'; }
     return null;
   }
+  // ---------- Reform mode (R34): NI's real 2015/16 network, real Executive gaps, scored against leaving it as it was ----------
+  const txt = id => { const r = FIG[id]; if (!r) throw new Error('figures.csv has no row "' + id + '"'); used[id] = 1; return r.value; };
+  // map sites (geo.json) named in the bank's 2015/16 lists. Whiteabbey's MIU closed on 1 Dec 2014 (event_whiteabbey_miu_closed_2014); Armagh has no map site
+  const SITE_NAMES = { rvh: 'Royal Victoria', mater: 'Mater', antrim: 'Antrim', causeway: 'Causeway', ulster: 'Ulster', craigavon: 'Craigavon', daisyhill: 'Daisy Hill', altnagelvin: 'Altnagelvin',
+    swah: 'South West Acute', lvh: 'Lagan Valley', downe: 'Downe', midulster: 'Mid Ulster', ards: 'Ards', bangor: 'Bangor', sth: 'South Tyrone', omagh: 'Tyrone County' };
+  function reformNetwork(W, DATA) {
+    const beds = {}; txt('reform_beds').split(';').forEach(x => { const m = x.trim().match(/^(.*?)\s*(\([^)]*\))?\s*([\d.]+)$/); if (m) beds[m[1].trim()] = +m[3]; });
+    const has = (list, name) => txt(list).split(';').some(x => x.trim().indexOf(name) === 0);
+    const net = [], by = {}; DATA.sites.forEach(r => { by[r[0]] = r; });
+    Object.keys(SITE_NAMES).forEach(k => { const r = by[k], nm = SITE_NAMES[k]; if (!r) return; const x = W.px(r[4]), y = W.py(r[5]);
+      if (has('reform_t1', nm)) { let spec = 0; if (r[14] === true) spec = 1; if (r[17] === true) spec = 2; // no major trauma centre until 26 Oct 2020 (mtc_opened)
+        if (k === 'daisyhill') spec = Math.max(spec, 1); // its stroke admissions moved to Craigavon only on 31 May 2023 (event_daisy_hill_stroke_diverted)
+        const bk = Object.keys(beds).find(b => b.indexOf(nm) === 0);
+        net.push(svc('ed', x, y, { beds: Math.round(bk ? beds[bk] : r[7]), spec, isNew: false, name: r[1] })); }
+      else if (has('reform_t2', nm) || has('reform_t3', nm)) net.push(svc('ucc', x, y, { isNew: false, name: r[1] })); }); // Type 2 sites ran limited hours, so they count as urgent care
+    ['bch', 'mph', 'lvh', 'downe', 'midulster', 'sth', 'omagh'].forEach(k => { const r = by[k]; net.push(svc('hub', W.px(r[4]), W.py(r[5]), { isNew: false, name: r[1] })); });
+    return net;
+  }
+  const REFORM_START = Date.UTC(2016, 3, 1), weekOf = iso => Math.round((Date.parse(iso) - REFORM_START) / 6048e5);
+  function reformLocks() { const d = txt('exec_dates').split('|'); return [[weekOf(d[0]), weekOf(d[1])], [weekOf(d[2]), weekOf(d[3])]]; }
+  function reformYearLabel(y) { const a = 2015 + y; return a + '/' + String(a + 1).slice(2); }
+  function simulate(run) { let g = 0; while (!run.done && g++ < 600) stepWeek(run); return run; }
+  function newReform(W, DATA, tier, seed) {
+    const run = newRun(W, tier, seed); run.mode = 'reform'; run.t0 = -10; run.events = []; run.ev = null;
+    run.net = reformNetwork(W, DATA); run.capBudget = 0; run.locks = on('R34') ? reformLocks() : [];
+    run.fund = P.capital_del * W.base.budget / fl('real_del')[10]; // the bank's capital budget, scaled to the share of spending the map covers
+    run.real = { p12: fl('real_p12'), list: fl('real_list'), del: fl('real_del') };
+    run.list = run.real.list[0]; // the real first outpatient list at 31 March 2016
+    // what would have happened in this model had nothing changed
+    const base = newRun(W, tier, seed); base.mode = 'reform'; base.t0 = -10; base.events = []; base.ev = null; base.locks = []; base.net = reformNetwork(W, DATA); base.dirty = true; base.fund = 0; base.list = run.real.list[0];
+    let cost16 = 0; const scale = r => { r.dirty = true; r.started = true; const R = runEval(r); r.started = false; cost16 = R.cost; return Math.max(0, (R.plannedDemand - P.list_growth) / R.plannedCap); };
+    run.capScale = base.capScale = scale(base);
+    run.budget = base.budget = cost16 * (1 + P.budget_topup); // R38: Reform's running budget is what the real 2016 network costs to run, rising by budget_topup a year // R30: planned capacity set so that, left alone, the list grows as it really did from 2016 to 2023
+    start(base); simulate(base); run.baseline = base.years.map(y => ({ score: y.score, p12: y.p12, list: y.list, deaths: y.deaths })); run.baseFinal = finalScore(base).score;
+    return run;
+  }
+  const lockedAt = (run, w) => (run.locks || []).some(l => w >= l[0] && w < l[1]);
   function finalScore(run) { const ys = run.years, n = run.ended === 'department' ? 10 : ys.length || 1, avg = k => ys.reduce((a, y) => a + y[k], 0) / n; // R39: years lost to an intervention score nothing
     const out = { score: avg('score'), time: avg('time'), deaths: ys.reduce((a, y) => a + y.deaths, 0), sDeaths: avg('sDeaths'), sStaff: avg('sStaff'), sBudget: avg('sBudget'), vfm: avg('vfm'), gap: avg('gap'), planned: ys.length ? ys[ys.length - 1].planned : 0, badges: [] };
     const pan = ys.find(y => y.event && y.event.k === 'pandemic');
@@ -320,7 +360,7 @@ function makeModel(FIG, RULES) {
       { k: 'fair', t: 'Fairest map', won: ys.length > 0 && out.gap <= P.badge_fair_gap && out.time >= run.W.base.R.time, why: 'Best and worst districts within ' + pc(P.badge_fair_gap) + ' of each other, while treating at least as many in time as today\'s real network.', fig: 'badge_fair_gap' },
       { k: 'pandemic', t: 'Survived the pandemic', won: !!pan && pan.score >= P.badge_pandemic, why: 'Scored ' + P.badge_pandemic + ' or more in the pandemic year.', fig: 'badge_pandemic' }];
     return out; }
-  return { K, P, on, used, capitalOf, capitalSpent, start, canBuild, buildDuring, expandDuring, travelMin, p12of, makeWorld, calibrate, realNetwork, assign, evaluate, newRun, runEval, stepWeek, chooseOption, finalScore, svc, EVENTS, pc, bedYear, M, kFit: () => kFit };
+  return { K, P, on, used, newReform, reformYearLabel, lockedAt, capitalOf, capitalSpent, start, canBuild, buildDuring, expandDuring, travelMin, p12of, makeWorld, calibrate, realNetwork, assign, evaluate, newRun, runEval, stepWeek, chooseOption, finalScore, svc, EVENTS, pc, bedYear, M, kFit: () => kFit };
 }
 const api = { parseCSV, bankFits, makeModel, REQUIRED };
 if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.CatchmentModel = api;

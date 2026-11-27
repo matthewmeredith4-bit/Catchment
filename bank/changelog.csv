@@ -85,3 +85,4 @@
 2026-11-27,figures.csv,ed_beds_step,,25,New game figure for the v3 build.,Claude (v3 build)
 2026-11-27,figures.csv,ed_beds_default,,300,New game figure for the v3 build.,Claude (v3 build)
 2026-11-27,rules.csv,R38,,"updated: formula, min_effect, max_effect",Effect unit now matches the two-budget rule.,Claude (v3 build)
+2026-11-27,rules.csv,R34,,"updated: status, game_formula",Reform mode v1 applies the real Executive gaps.,Claude (v3 build)

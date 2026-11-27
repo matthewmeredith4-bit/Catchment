@@ -180,8 +180,8 @@ function tick(dt) { const run = G.run; if (!run) return;
 
 // ---------- top strip ----------
 function bar() { const run = G.run; if (!run) return; const R = run.R || M.runEval(run), w = run.week % 52;
-  $('#when').innerHTML = run.started ? 'Year ' + run.year + ' of 10<small>' + MONTHS[Math.min(11, Math.floor(w / 4.34))] + (run.week < run.lockUntil ? ' · no Executive' : '') + '</small>' : 'Set-up<small>' + (run.A && run.A.eds.length ? 'build, then start' : 'no patients yet') + '</small>';
-  $('#cap').textContent = money(run.started ? run.capital : run.capBudget - M.capitalSpent(run)); $('#capL').textContent = run.started ? 'capital fund' : 'left to build';
+  $('#when').innerHTML = run.mode === 'reform' ? (run.started ? M.reformYearLabel(run.year) : 'Spring 2016') + '<small>' + (run.started ? MONTHS[Math.min(11, Math.floor(w / 4.34))] + (reformLock() ? ' · no Executive' : '') : 'change, then start') + '</small>' : run.started ? 'Year ' + run.year + ' of 10<small>' + MONTHS[Math.min(11, Math.floor(w / 4.34))] + (run.week < run.lockUntil ? ' · no Executive' : '') + '</small>' : 'Set-up<small>' + (run.A && run.A.eds.length ? 'build, then start' : 'no patients yet') + '</small>';
+  $('#cap').textContent = money(run.started ? run.capital : (run.mode === 'reform' ? run.fund : run.capBudget) - M.capitalSpent(run)); $('#capL').textContent = run.started || run.mode === 'reform' ? 'capital fund' : 'left to build';
   $('#free').textContent = money(Math.abs(R.free)); $('#freeL').textContent = (R.free < 0 ? 'over budget' : 'left a year') + (run.debt > 0.5 ? ' · ' + money(run.debt) + ' debt' : ''); $('#freeB').classList.toggle('over', R.free < 0);
   $('#score').textContent = Math.round(R.score);
   $('#playT').textContent = !run.started ? 'Start' : run.done ? 'Done' : G.playing ? 'Pause' : 'Go';
@@ -203,8 +203,10 @@ function tutEnd() { G.tut = null; clearTimeout(G.tutT); hint(''); document.query
 
 // ---------- building ----------
 const locked = () => G.run.started && G.run.week < G.run.lockUntil;
+const reformLock = () => G.run.mode === 'reform' && G.run.started && M.lockedAt(G.run, G.run.week);
+const LOCKMSG = 'No Executive: new hospitals, closures and bed changes need a minister, so they wait. Urgent care, community care and GP access can still go ahead.';
 function changed() { const run = G.run; run.dirty = true; M.runEval(run); bar(); }
-function place(t, x, y) { const run = G.run; if (locked()) { hint('No Executive: nothing can be opened, closed or changed until it returns.', 4000); return false; }
+function place(t, x, y) { const run = G.run; if (reformLock() && (t === 'ed' || t === 'hub' || t === 'spec')) { hint(LOCKMSG, 5000); return false; } if (locked()) { hint('No Executive: nothing can be opened, closed or changed until it returns.', 4000); return false; }
   if (t === 'spec') { let best = null, bd = 26 / cam.z; run.net.forEach(s => { if (s.type !== 'ed') return; const dd = Math.hypot(s.x - x, s.y - y); if (dd < bd) { bd = dd; best = s; } });
     if (!best) { hint(run.net.some(s => s.type === 'ed') ? 'A specialist centre sits inside an emergency hospital. Tap one to add it.' : 'Place an emergency hospital first; specialist centres sit inside one.', 4500); return false; }
     if (best.spec >= 3) { hint('That hospital already has every specialist centre.', 3500); return false; }
@@ -218,7 +220,7 @@ function place(t, x, y) { const run = G.run; if (locked()) { hint('No Executive:
   return true; }
 const SVCNAME = { ed: 'Emergency hospital', ucc: 'Urgent care unit', hub: 'Planned care hub', care: 'Community care', gp: 'GP access' };
 function noMoney(cost) { const run = G.run; return run.started ? 'Not enough in the capital fund (' + money(run.capital) + ') for ' + money(cost) + '. It grows by ' + money(run.fundPerYear) + ' each year.'
-  : 'That needs ' + money(cost) + ' to build and only ' + money(run.capBudget - M.capitalSpent(run)) + ' of the build budget is left. Make something smaller or remove something.'; }
+  : 'That needs ' + money(cost) + ' to build and only ' + money((run.mode === 'reform' ? run.fund : run.capBudget) - M.capitalSpent(run)) + (run.mode === 'reform' ? ' of this year\'s capital fund is left.' : ' of the build budget is left. Make something smaller or remove something.'); }
 function setBeds(s, beds) { const run = G.run, extra = M.capitalOf(s, beds) - M.capitalOf(s);
   if (!run.started) { if (extra > 0 && !M.canBuild(run, extra)) { hint(noMoney(extra), 5000); return false; } s.beds = beds; return true; }
   if (beds <= s.beds) { s.beds = beds; s.bedsTo = null; s.bedsWait = 0; return true; }
@@ -230,9 +232,10 @@ function siteFor(t, x, y, self) { const p = nearestSite(x, y);
   if (G.run.net.some(o => o !== self && o.type === t && Math.hypot(o.x - p.x, o.y - p.y) < .5)) { hint('There is already one in ' + (p.label || 'that town') + '. Pick another town.', 3500); return null; }
   return { x: p.x, y: p.y }; }
 function moveSvc(s, x, y) { // planning phase only: services can be picked up and put down anywhere valid, free of charge
+  if (!s.isNew) { hint('Real hospitals stay where they are. Close one and build elsewhere instead.', 4000); changed(); return; }
   const spot = siteFor(s.type, x, y, s); if (!spot) { changed(); return; }
   s.x = spot.x; s.y = spot.y; changed(); select(s); }
-function removeSvc(s) { const run = G.run; if (locked()) { hint('No Executive: nothing can be opened, closed or changed until it returns.', 4000); return; } run.net.splice(run.net.indexOf(s), 1); select(null); changed(); }
+function removeSvc(s) { const run = G.run; if (reformLock() && (s.type === 'ed' || s.type === 'hub')) { hint(LOCKMSG, 5000); return; } if (locked()) { hint('No Executive: nothing can be opened, closed or changed until it returns.', 4000); return; } run.net.splice(run.net.indexOf(s), 1); select(null); changed(); }
 function arm(t) { G.tool = t ? { t } : null; document.querySelectorAll('.tool').forEach(b => b.classList.toggle('armed', !!t && b.dataset.t === t)); if (t) select(null);
   if (G.tut != null) tutShow(); else if (t) { const first = !(G.seen = G.seen || {})[t]; G.seen[t] = 1;
     hint((first ? TOOLHELP[t] + ' ' : '') + (t === 'spec' ? 'Tap an emergency hospital to add one.' : 'Tap a circled town to place it.'), first ? 7000 : 4000); } else hint(''); }
@@ -294,11 +297,12 @@ $('#sheet').addEventListener('input', e => { if (!e.target.matches('#bs')) retur
   if (!setBeds(s, v)) { e.target.value = s.beds; $('#bv').textContent = fmt(s.beds); return; }
   cancelAnimationFrame(bsT); bsT = requestAnimationFrame(() => { changed(); const h = run.R.h[s.id] || {}; $('#bprev').innerHTML = bedLine(s, h); }); });
 $('#sheet').addEventListener('change', e => { if (!e.target.matches('#bs')) return; const s = G.sel, run = G.run, v = +e.target.value;
-  if (run.started) { if (locked()) { hint('No Executive: nothing can be opened, closed or changed until it returns.', 4000); return sheetFor(s); } setBeds(s, v); }
+  if (run.started) { if (locked() || reformLock()) { hint('No Executive: nothing can be opened, closed or changed until it returns.', 4000); return sheetFor(s); } setBeds(s, v); }
   changed(); sheetFor(s); tutEvent('resize'); });
 $('#sheet').addEventListener('click', e => { const b = e.target.closest('[data-a]'); if (!b) return; const a = b.dataset.a, s = G.sel, run = G.run;
   if (a === 'close') return select(null); if (!s) return; if (a === 'rm') return removeSvc(s);
   if (locked()) return hint('No Executive: nothing can be opened, closed or changed until it returns.', 4000);
+  if (reformLock() && s.type === 'ed') return hint(LOCKMSG, 5000);
   if (a === 'up') { s.spec = Math.min(3, s.spec + 1); G.pv = null; tutEvent('unit'); } if (a === 'down') { s.spec = Math.max(0, s.spec - 1); G.pv = null; }
   if (a === 'toucc') { const u = M.svc('ucc', s.x, s.y); run.net[run.net.indexOf(s)] = u; changed(); return select(u); }
   changed(); sheetFor(s); });
@@ -346,6 +350,7 @@ function introCard() { document.body.classList.add('intro');
   modal('<h1>Catchment</h1><p>Rebuild Northern Ireland\'s health system on a blank map, then keep it running for 10 years. Close to people, or big enough to staff: you cannot have both everywhere.</p>' +
     '<button class="choice" data-a="tier" data-v="1"><b>Tier 1: Hospitals</b><span>Place emergency hospitals, urgent care and specialist centres. Planned care, social care and GPs run at today\'s levels.</span></button>' +
     '<button class="choice" data-a="tier" data-v="2"><b>Tier 2: The system</b><span>You also run planned care hubs, community care and GP access, and see patients flow between them.</span></button>' +
+    '<button class="choice" data-a="reform"><b>Reform: 2016 to 2026</b><span>Start from Northern Ireland\'s real hospitals in 2016 and change them. Beat what would have happened if nothing changed.</span></button>' +
     '<button class="link" data-a="how">How to play</button><button class="link" data-a="method">Sources and method</button>'); }
 function howCard() { const key = [['ed', '<b>Emergency hospital</b> 24/7 emergency department with beds. Diamonds above it are specialist centres.'], ['ucc', '<b>Urgent care unit</b> minor injuries; takes a little pressure off.'], ['hub', '<b>Planned care hub</b> operations protected from emergencies (Tier 2).'], ['care', '<b>Community care</b> gets people home, which frees beds (Tier 2).'], ['gp', '<b>GP access</b> trims emergency visits slightly (Tier 2).']];
   modal('<button class="x" data-a="closem" aria-label="Close">×</button><h2>How to play</h2><ol><li><b>Place services.</b> Tap one in the strip below, then tap the map. You can also drag it.</li><li><b>Watch the dots.</b> They are people travelling for care. Towns marked in red are over an hour from an emergency hospital.</li><li><b>Watch the red ring.</b> It closes round a hospital as its beds fill. Full beds mean long waits: add beds, or free them with community care.</li><li><b>Mind money and staff.</b> Both are limited, so you cannot build everywhere. Small hospitals are hard to staff.</li><li><b>Press Start</b> and keep it running for 10 years. A new event arrives each year. One score at the end.</li></ol><p>Tap any underlined number to see its value, source and grade. Pinch or scroll to zoom.</p><div class="key">' + key.map(k => symSVG(k[0]) + '<span>' + k[1] + '</span>').join('') + '</div><button class="go" data-a="closem">Got it</button><button class="link" data-a="method">Sources and method</button>'); }
@@ -367,6 +372,7 @@ function why(y) { const R = G.run.R, A = G.run.A; let over = 0; A.eds.forEach(e 
   if (y.planned < .5) return 'Planned care cannot keep up with referrals, so the waiting list reached ' + fmt(y.list) + '.';
   return 'Beds averaged ' + pct(y.occ) + ' full. Waits rise steeply above ' + pct(P.p12_occ0) + '.'; }
 function yearCard() { const run = G.run, y = run.years[run.years.length - 1], e = run.ev, prev = run.years[run.years.length - 2];
+  if (run.mode === 'reform') return reformYearCard(run, y);
   let H = '<h2>Year ' + y.year + ' review</h2><div class="big">' + Math.round(y.score) + '<small>score this year' + (prev ? ' (' + (y.score >= prev.score ? '+' : '−') + Math.abs(Math.round(y.score - prev.score)) + ')' : '') + '</small></div>' +
     '<div class="rows"><div class="row"><span class="lab">Treated in time</span><span class="val">' + pct(y.time) + '</span></div><div class="row"><span class="lab">Waited over 12 hours in an emergency department</span><span class="val">' + pct(y.p12) + '</span></div><div class="row"><span class="lab">Avoidable deaths (rough estimate)</span><span class="val">' + n('o:deaths:' + Math.round(y.deaths), fmt(y.deaths)) + '</span></div><div class="row"><span class="lab">Waiting list</span><span class="val">' + n('o:list:' + Math.round(y.list), fmt(y.list)) + '</span></div>' +
     (G.tier === 2 ? '<div class="row"><span class="lab">Ambulance capacity lost to handovers</span><span class="val">' + n('o:amb:' + y.amb.toFixed(3), pct(y.amb)) + '</span></div>' : '') +
@@ -374,18 +380,33 @@ function yearCard() { const run = G.run, y = run.years[run.years.length - 1], e 
   if (e) { const opts = e.opts ? e.opts() : null; H += '<div class="event"><b>Year ' + run.year + ': ' + e.t + '</b><span>' + e.d() + ' ' + n(e.figs[0], 'source') + ' <span class="tag">speculative</span></span></div>' + (opts ? opts.map((o, i) => '<button class="choice" data-a="opt" data-v="' + i + '"><b>' + o[0] + '</b><span>' + o[1] + '</span></button>').join('') : '<button class="go" data-a="next">Start year ' + run.year + '</button>'); }
   else H += '<button class="go" data-a="next">Start year ' + run.year + '</button>';
   modal(H); }
-function endCard() { const run = G.run, F = M.finalScore(run), ys = run.years, yl = ys[ys.length - 1], A = run.A, reach = 1 - A.far / A.popAll, avgDelayed = ys.reduce((a, y) => a + y.delayed, 0) / ys.length;
+function reformYearCard(run, y) { const b = run.baseline[y.year - 1], i = y.year, d = Math.round(y.score - b.score);
+  modal('<h2>' + M.reformYearLabel(i) + ' review</h2><div class="big">' + (d >= 0 ? '+' : '−') + Math.abs(d) + '<small> points against leaving it as it was (' + Math.round(y.score) + ' vs ' + Math.round(b.score) + ')</small></div>' +
+    '<div class="rows"><div class="row"><span class="lab">Waited over 12 hours (you · left alone · real)</span><span class="val">' + pct(y.p12) + ' · ' + pct(b.p12) + ' · ' + n('real_p12', run.real.p12[i].toFixed(1) + '%') + '</span></div>' +
+    '<div class="row"><span class="lab">Outpatient waiting list (you · left alone · real)</span><span class="val">' + fmt(y.list) + ' · ' + fmt(b.list) + ' · ' + n('real_list', fmt(run.real.list[i])) + '</span></div>' +
+    '<div class="row"><span class="lab">Avoidable deaths (you · left alone)</span><span class="val">' + fmt(y.deaths) + ' · ' + fmt(b.deaths) + '</span></div>' +
+    '<div class="row"><span class="lab">Money</span><span class="val">' + (y.free < 0 ? money(-y.free) + ' over' : money(y.free) + ' left') + '</span></div></div><p>' + why(y) + '</p>' +
+    (M.lockedAt(run, run.week) ? '<p><span class="tag">no Executive</span> ' + LOCKMSG + '</p>' : '') + '<button class="go" data-a="next">Start ' + M.reformYearLabel(run.year) + '</button>'); }
+function reformEnd(run) { const F = M.finalScore(run), d = F.score - run.baseFinal, yl = run.years[run.years.length - 1], b = run.baseline[run.baseline.length - 1];
+  const verdict = d >= 5 ? 'You beat what would have happened.' : d >= 1 ? 'A little better than leaving it alone. In this system, that counts.' : d > -1 ? 'About the same as leaving it alone.' : 'Worse than leaving it alone.';
+  modal('<h2>2016 to 2026</h2><div class="big">' + (d >= 0 ? '+' : '−') + Math.abs(d).toFixed(1) + '<small> points against leaving it as it was (' + Math.round(F.score) + ' vs ' + Math.round(run.baseFinal) + ')</small></div><p><b>' + verdict + '</b></p>' +
+    '<div class="rows"><div class="row"><span class="lab">12-hour waits in 2025/26 (you · left alone · real)</span><span class="val">' + pct(yl.p12) + ' · ' + pct(b.p12) + ' · ' + n('real_p12', run.real.p12[10].toFixed(1) + '%') + '</span></div>' +
+    '<div class="row"><span class="lab">Outpatient list in March 2026 (you · left alone · real)</span><span class="val">' + fmt(yl.list) + ' · ' + fmt(b.list) + ' · ' + n('real_list', fmt(run.real.list[10])) + '</span></div></div>' +
+    '<p class="fine">Rough first version. Left alone, the model\'s waiting list tracks the real one closely, because planned capacity is set to match its real 2016–2023 growth. Its 12-hour waits start far too high (about 14% in 2016/17 against a real 1%), because the bed-occupancy rule cannot explain the 2016–2026 rise. Scoring against the same model left alone cancels most of that bias. Real events other than the Executive gaps are not yet in the game.</p>' +
+    '<button class="go" data-a="again">Play again</button><button class="link" data-a="method">Sources and method</button>'); }
+function endCard() { if (G.run.mode === 'reform') return reformEnd(G.run); const run = G.run, F = M.finalScore(run), ys = run.years, yl = ys[ys.length - 1], A = run.A, reach = 1 - A.far / A.popAll, avgDelayed = ys.reduce((a, y) => a + y.delayed, 0) / ys.length;
   const dep = run.ended === 'department';
   modal((dep ? '<h2>The Department has stepped in</h2><p>Your debt passed ' + n('debt_floor', pct(P.debt_floor)) + ' of the yearly budget in year ' + yl.year + ', so the run ends here. The years you did not reach score nothing.</p>' : '<h2>Ten years on</h2>') + '<div class="big">' + Math.round(F.score) + '<small>final score, Tier ' + G.tier + '</small></div><div class="badges">' + F.badges.filter(b => b.won).map(b => '<span class="badge" title="' + esc(b.why) + '">' + b.t + '</span>').join('') + '</div>' + (F.badges.some(b => !b.won) ? '<p class="fine">Badges still to win: ' + F.badges.filter(b => !b.won).map(b => b.t + ' ' + n(b.fig, 'rule')).join(', ') + '.</p>' : '') +
     '<div class="rows"><div class="row"><span class="lab">Avoidable deaths prevented ' + n('w_deaths', '× ' + P.w_deaths) + '</span><span class="val">' + pct(F.sDeaths) + '</span></div><div class="row"><span class="lab">Treated in time ' + n('w_time', '× ' + P.w_time) + '</span><span class="val">' + pct(F.time) + '</span></div><div class="row"><span class="lab">Staff ' + n('w_staff', '× ' + P.w_staff) + '</span><span class="val">' + pct(F.sStaff) + '</span></div><div class="row"><span class="lab">Budget balance ' + n('w_budget', '× ' + P.w_budget) + '</span><span class="val">' + pct(F.sBudget) + '</span></div><div class="row"><span class="lab">Value for money against today\'s network</span><span class="val">× ' + F.vfm.toFixed(2) + '</span></div></div>' +
     '<h3>What your map shows</h3><ul><li><b>Close or big.</b> You ran ' + A.eds.length + ' emergency hospital' + (A.eds.length === 1 ? '' : 's') + '; Northern Ireland has 10. ' + pct(reach) + ' of people lived within an hour of one.</li><li><b>Full beds make queues.</b> ' + pct(yl.p12) + ' waited over 12 hours in year 10 (' + n('p12_today', pct(P.p12_today, 1)) + ' in NI today), with about ' + fmt(avgDelayed) + ' beds a day held by people waiting for care.</li><li><b>Planned care pays for the rest.</b> The waiting list ended at ' + fmt(yl.list) + ' (' + n('list_today', fmt(P.list_today)) + ' today).</li></ul>' +
     '<p class="fine">The model applies published relationships; it does not predict a real hospital. Deaths are rough estimates.</p><button class="go" data-a="again">Play again</button><button class="link" data-a="method">Sources and method</button>'); }
 $('#modal').addEventListener('click', e => { const b = e.target.closest('[data-a]'); if (!b) return; const a = b.dataset.a, run = G.run;
-  if (a === 'tier') { closeModal(); startGame(+b.dataset.v); } else if (a === 'how') { G.back = !run; howCard(); } else if (a === 'method') { G.back = !run || $('#modal .big') ? $('#modal').innerHTML : G.back; methodCard(); }
+  if (a === 'tier') { closeModal(); startGame(+b.dataset.v); } else if (a === 'reform') { closeModal(); startGame(2, 'reform'); } else if (a === 'how') { G.back = !run; howCard(); } else if (a === 'method') { G.back = !run || $('#modal .big') ? $('#modal').innerHTML : G.back; methodCard(); }
   else if (a === 'closem') { if (!run) introCard(); else if (typeof G.back === 'string') { $('#modal').innerHTML = G.back; G.back = null; } else closeModal(); }
   else if (a === 'opt') { M.chooseOption(run, +b.dataset.v); closeModal(); resume(); } else if (a === 'next') { closeModal(); resume(); } else if (a === 'again') { G.run = null; G.parts = []; select(null); introCard(); } });
 function resume() { M.runEval(G.run); G.playing = true; bar(); if (G.run.week < G.run.lockUntil) hint('No Executive: nothing can be opened, closed or changed for now.', 5000); }
-function startGame(tier) { document.body.classList.remove('intro'); G.tier = tier; G.run = M.newRun(W, tier, 20261127 + tier); G.playing = false; G.speed = 1; G.parts = []; cam.zf = 1; buildTray(); M.runEval(G.run); bar(); G.tut = 0; tutShow(); }
+function startGame(tier, mode) { document.body.classList.remove('intro'); G.tier = tier; G.run = mode === 'reform' ? M.newReform(W, DATA, tier, 20160401) : M.newRun(W, tier, 20261127 + tier); G.playing = false; G.speed = 1; G.parts = []; cam.zf = 1; buildTray(); M.runEval(G.run); bar();
+  if (mode === 'reform') { G.tut = null; hint('Spring 2016: these are NI\'s real hospitals. Tap one to change it, add services from the strip, then press <b>Start</b>. Beat what happens if nothing changes.', 9000); } else { G.tut = 0; tutShow(); } }
 
 // ---------- input ----------
 $('#play').addEventListener('click', () => { const run = G.run; if (!run || run.done) return; if (!run.started) { M.start(run); arm(null); select(null); if (G.tut != null) tutGo(4); } G.playing = !G.playing; M.runEval(run); bar(); $('#play').classList.remove('pulse'); });

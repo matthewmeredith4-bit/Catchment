@@ -150,7 +150,17 @@ const FIGMAP = {
   "ed_beds_min": {"id": "ed_beds_min", "rule": "R11"},
   "ed_beds_max": {"id": "ed_beds_max", "rule": "R11"},
   "ed_beds_step": {"id": "ed_beds_step", "rule": "R11"},
-  "ed_beds_default": {"id": "ed_beds_default", "rule": "R11"}
+  "ed_beds_default": {"id": "ed_beds_default", "rule": "R11"},
+  "reform_beds": {"id": "hospitals_with_acute_beds_2015_16", "rule": "R34"},
+  "reform_t1": {"id": "ed_type1_sites_2015_16", "rule": "R34"},
+  "reform_t2": {"id": "ed_type2_sites_2015_16", "rule": "R34"},
+  "reform_t3": {"id": "ed_type3_sites_2015_16", "rule": "R34"},
+  "real_p12": {"list": ["ts_ed_over_12h_type1_pct_2015_16", "ts_ed_over_12h_type1_pct_2016_17", "ts_ed_over_12h_type1_pct_2017_18", "ts_ed_over_12h_type1_pct_2018_19", "ts_ed_over_12h_type1_pct_2019_20", "ts_ed_over_12h_type1_pct_2020_21", "ts_ed_over_12h_type1_pct_2021_22", "ts_ed_over_12h_type1_pct_2022_23", "ts_ed_over_12h_type1_pct_2023_24", "ts_ed_over_12h_type1_pct_2024_25", "ts_ed_over_12h_type1_pct_2025_26"], "rule": "R13"},
+  "real_list": {"list": ["ts_wl_op_total_waiting_2016_03_31", "ts_wl_op_total_waiting_2017_03_31", "ts_wl_op_total_waiting_2018_03_31", "ts_wl_op_total_waiting_2019_03_31", "ts_wl_op_total_waiting_2020_03_31", "ts_wl_op_total_waiting_2021_03_31", "ts_wl_op_total_waiting_2022_03_31", "ts_wl_op_total_waiting_2023_03_31", "ts_wl_op_total_waiting_2024_03_31", "ts_wl_op_total_waiting_2025_03_31", "ts_wl_op_total_waiting_2026_03_31"], "rule": "R30"},
+  "real_del": {"list": ["doh_resource_del_2015_16", "doh_resource_del_2016_17", "doh_resource_del_2017_18", "doh_resource_del_2018_19", "doh_resource_del_2019_20", "doh_resource_del_2020_21", "doh_resource_del_2021_22", "doh_resource_del_2022_23", "doh_resource_del_2023_24", "doh_resource_del_2024_25", "ni_doh_budget_2025_26_resource_del_gbp_m"], "rule": "R33"},
+  "capital_del": {"id": "ni_doh_budget_2025_26_capital_del_gbp_m", "rule": "R34"},
+  "exec_dates": {"list": ["event_executive_collapse_2017", "event_executive_restored_2020", "event_executive_collapse_2022", "event_executive_restored_2024"], "rule": "R34"},
+  "mtc_opened": {"id": "event_major_trauma_centre_live", "rule": "R05"}
 };
 
 // Builds the figure and rule tables the model reads, keyed by game key, from the bank rows.

@@ -28,3 +28,13 @@ const t2 = [['hub', -5.97, 54.57], ['hub', -6.04, 54.5], ['hub', -7.29, 54.6], [
 { const run = M.newRun(W, 1, 7); for (let i = 0; i < 14; i++) run.net.push(M.svc('ed', W.px(D.settle[i][3]), W.py(D.settle[i][4]), { beds: 300, spec: i < 2 ? 2 : 0 }));
   run.dirty = true; const R0 = M.runEval(run); M.start(run); let g = 0; while (!run.done && g++ < 600) M.stepWeek(run);
   console.log('overspender: start free', f(R0.free, 0), 'ended', run.ended || 'ran 10 years', 'after', run.years.length, 'years, debt', f(run.debt, 0), 'final', f(M.finalScore(run).score)); }
+// Reform mode: the real 2015/16 network left alone, against what actually happened
+{ const run = M.newReform(W, D, 1, 2016); const real = run.real;
+  console.log('REFORM start network: EDs', run.net.filter(s => s.type === 'ed').length, 'beds', run.net.filter(s => s.type === 'ed').reduce((a, s) => a + s.beds, 0), 'UCCs', run.net.filter(s => s.type === 'ucc').length, 'fund/yr', f(run.fund, 0), 'locks', JSON.stringify(run.locks));
+  console.log('year      model p12  real p12   model list  real list');
+  run.baseline.forEach((y, i) => console.log(M.reformYearLabel(i + 1).padEnd(9), (100 * y.p12).toFixed(1).padStart(8), real.p12[i + 1].toFixed(1).padStart(9), fmtN(y.list).padStart(12), fmtN(real.list[i + 1]).padStart(10)));
+  console.log('do-nothing final score', f(run.baseFinal)); }
+function fmtN(v) { return Math.round(v).toLocaleString('en-GB'); }
+{ const run = M.newReform(W, D, 2, 2016); [[-5.93, 54.6], [-6.4, 54.44], [-7.3, 54.99]].forEach(c => run.net.push(M.svc('care', W.px(c[0]), W.py(c[1]))));
+  run.dirty = true; M.start(run); let g = 0; while (!run.done && g++ < 600) M.stepWeek(run);
+  console.log('REFORM + 3 community care: final', f(M.finalScore(run).score), 'vs left alone', f(run.baseFinal), '| ended', run.ended || 'ran 10 years'); }
