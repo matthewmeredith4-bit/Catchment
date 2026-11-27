@@ -47,19 +47,22 @@ node src/trial.js && node src/selftest.js   # selftest needs Playwright: npm i p
 ## Done
 - [x] One data bank (27 Nov 2026): the game reads `bank/`; `data/` and `gen_data.js` removed. See NOTES.md.
 
-## Current fix list (from Matt's 27 Nov 2026 playtest)
-- [ ] Placed items can be moved (and removed) before pressing start.
-- [ ] Going over budget must have a real, felt consequence, or be blocked.
-- [ ] Stop hospital spam (cost, staffing limits, diminishing returns, or similar, tied to the data).
-- [ ] Hospitals only on accessible locations (towns/road access), not anywhere on the map.
-- [ ] Hospital sizing by bed count in smaller steps, showing cost and coverage as you size.
-- [ ] Each hospital size comes with default units (e.g. A&E). Specialist units (e.g. stroke) are explained upgrades with minimum hospital sizes.
-- [ ] Show what a hospital includes and what each unit is worth up front, not buried behind a click.
-- [ ] Make it clearer how to play in the first minute (see below).
-- [ ] Add a bit more depth. It currently feels slightly too simple.
-- [ ] Split the Rebuild budget into build and running budgets.
-- [ ] Enforce each rule's `min_effect`/`max_effect` bounds in the model (not done yet; the bank's bounds are in the effect units its formula states).
-- [ ] Then start Reform mode.
+## Current fix list (Matt's 27 Nov 2026 playtest + v3 decisions in the game plan doc)
+Do these in order. Depth should come from the trade-offs below (size vs running cost vs coverage vs minimum unit sizes), not from more buttons.
+
+1. [ ] **Free planning phase.** Before Start, everything can be placed, dragged, resized and removed freely with a full refund. After Start, changes cost money and take time.
+2. [ ] **Two budgets (decided 27 Nov).**
+   - *Build budget (capital):* a one-off pot spent only in the planning phase, sized from the bank as roughly what NI's current estate would cost to rebuild (current bed numbers × build cost per bed + the main specialist units), so the player can afford about what NI has now and the challenge is arranging it better. Anything left over becomes a small yearly capital fund.
+   - *Running budget (revenue):* a yearly pot from Start, based on NI's real annual health and social care spend in the bank. It pays staff and upkeep for every site and unit.
+   - *During the run:* new builds and expansions draw on the small yearly capital fund, so big mid-game rebuilds are slow and costly.
+   - *Check first:* confirm whether v2 compared one-off build costs with a yearly budget (in v2, two max-size Belfast hospitals plus one in the north-west broke the budget before Start). Report what was wrong in NOTES.md. Every cost and budget figure comes from the bank with its source.
+3. [ ] **Budget that bites (no hard cap).** Overspending the running budget is possible but costly: it is carried as debt with interest that cuts future budgets, and below a hard floor the Department steps in and the run ends. This is also what stops hospital spam, together with running costs and staffing.
+4. [ ] **Hospital size by beds.** A bed slider from about 50 to 800+, in steps of 25–50. Build cost, yearly running cost and coverage update live while dragging. All costs from the bank.
+5. [ ] **Default units by size.** Each hospital size comes with a standard set (e.g. a general hospital includes A&E), shown on a summary card when placed, not buried in the panel. Specialist units (stroke, ICU, maternity, etc.) are clear upgrades: each says what it improves and by how much, and has a minimum bed size. This is what makes many small hospitals inefficient, which is the real NI point.
+6. [ ] **Accessible placement.** Sites must be in towns on or near main roads; valid spots light up when a service is picked up. Later: score each site on travel time so remote sites are allowed but reach few people.
+7. [ ] **Learning to play.** A short guided first turn (place one hospital, resize it, add a unit, press Start), then each tool explains itself the first time it's used. Resizing hospitals and adding care units were the least clear parts.
+8. [ ] Enforce each rule's `min_effect`/`max_effect` bounds in the model (the bank's bounds are in the effect units its formula states).
+9. [ ] **Reform mode (start once 1–7 work).** Start from NI's real 2015/16 network loaded from the bank, make the same kinds of changes, and get scored against what actually happened rather than against perfection; beating reality by a bit should feel like a win. Same engine and model as Rebuild. If time is short, Rebuild fixes come first and Reform ships as a playable first version with its back-test flagged as rough.
 
 ## Playable in 30 seconds
 - A first-time player knows the goal and their first action within 30 seconds, with no instructions page.
