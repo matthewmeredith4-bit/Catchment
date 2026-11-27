@@ -804,7 +804,7 @@ function draw(now) {
   ctx.globalAlpha = 1;
   // services, with one accent: a brick red ring that closes as beds fill past the 12-hour threshold
   if (run) { const order = run.net.slice().sort((a, b) => (a.type === 'ed') - (b.type === 'ed') || b.y - a.y);
-    order.forEach(s => { const X = sx(s.x), Y = sy(s.y), k = Math.min(1.5, .85 + cam.zf * .15) * (s.grow < 1 ? s.grow = Math.min(1, (s.grow || 0) + dt * 5) : 1), h = R && R.h[s.id];
+    order.forEach(s => { const mv = G.moving && G.moving.s === s, X = mv ? G.moving.X : sx(s.x), Y = mv ? G.moving.Y : sy(s.y), k = Math.min(1.5, .85 + cam.zf * .15) * (s.grow < 1 ? s.grow = Math.min(1, (s.grow || 0) + dt * 5) : 1), h = R && R.h[s.id];
       if (s === G.sel) { ctx.beginPath(); ctx.arc(X, Y, 21 * k, 0, 7); ctx.fillStyle = 'rgba(252,250,240,.75)'; ctx.fill(); ctx.lineWidth = 1.2; ctx.strokeStyle = T.ink; ctx.stroke(); }
       if (s.type === 'ed' && h && !s.off && h.occ != null) { const pr = Math.max(0, Math.min(1, (h.occ - P.p12_occ0) / (1.05 - P.p12_occ0)));
         if (pr > 0) { ctx.beginPath(); ctx.arc(X, Y, 17 * k, -Math.PI / 2, -Math.PI / 2 + pr * Math.PI * 2); ctx.lineWidth = 2.6 * k; ctx.strokeStyle = T.brick; ctx.lineCap = 'butt'; ctx.stroke(); } }
@@ -851,10 +851,14 @@ function place(t, x, y) { const run = G.run; if (locked()) { hint('No Executive:
     if (!best) { hint(run.net.some(s => s.type === 'ed') ? 'A specialist centre sits inside an emergency hospital. Tap one to add it.' : 'Place an emergency hospital first; specialist centres sit inside one.', 4500); return false; }
     if (best.spec >= 3) { hint('That hospital already has every specialist centre.', 3500); return false; }
     best.spec++; changed(); select(best); return true; }
-  if (!onLand(x, y)) { hint('Place it on land in Northern Ireland.', 3000); return false; }
+  const spot = siteFor(t, x, y); if (!spot) return false; x = spot.x; y = spot.y;
   const s = M.svc(t, x, y, t === 'ed' ? { beds: BEDS[1] } : {}); s.grow = 0; run.net.push(s); changed();
   if (G.tut === 0 && t === 'ed') { arm(null); tutGo(1); } else if (G.tut === 1 || G.tut === 2) { arm(null); tutGo(3); } else if (G.tut == null) select(s);
   return true; }
+function siteFor(t, x, y) { if (!onLand(x, y)) { hint('Place it on land in Northern Ireland.', 3000); return null; } return { x, y }; }
+function moveSvc(s, x, y) { // planning phase only: services can be picked up and put down anywhere valid, free of charge
+  const spot = siteFor(s.type, x, y); if (!spot) { changed(); return; }
+  s.x = spot.x; s.y = spot.y; changed(); select(s); }
 function removeSvc(s) { const run = G.run; if (locked()) { hint('No Executive: nothing can be opened, closed or changed until it returns.', 4000); return; } run.net.splice(run.net.indexOf(s), 1); select(null); changed(); }
 function arm(t) { G.tool = t ? { t } : null; document.querySelectorAll('.tool').forEach(b => b.classList.toggle('armed', !!t && b.dataset.t === t)); if (t) select(null);
   if (G.tut != null) tutShow(); else if (t) hint(t === 'spec' ? 'Tap an emergency hospital to add a specialist centre.' : 'Tap the map to place it. Tap the strip again to put it down.', 5000); else hint(''); }
@@ -872,12 +876,13 @@ function sheetFor(s, keep) { const el = $('#sheet'), run = G.run, R = run.R, h =
       H += '<p>Consultant rota ' + n('o:fill:' + s.id, pct(h.fill), h.fragile ? 'r' : '') + ' of the standard' + (h.fragile ? ' <span class="tag">at risk</span>' : '') + '. Costs ' + n('o:cost:' + s.id, money(h.cost)) + ' a year.' + (s.spec >= 1 ? ' ' + specLine(s, h) : '') + '</p>'; }
     H += '<div class="acts"><span>Beds</span>' + BEDS.concat(BEDS.indexOf(s.beds) < 0 ? [s.beds] : []).sort((a, b) => a - b).map(b => '<button class="act' + (b === s.beds ? ' cur' : '') + '" data-a="beds" data-v="' + b + '">' + fmt(b) + '</button>').join('') + '</div><div class="acts">';
     if (next) H += '<button class="act" data-a="up">Add ' + next + ' · ' + money(add) + '</button>'; if (s.spec) H += '<button class="act q" data-a="down">Remove ' + SPEC1[s.spec] + '</button>';
-    H += '<button class="act q" data-a="toucc">Downgrade to urgent care</button><button class="act q" data-a="rm">Close</button></div>'; }
-  else if (s.type === 'ucc') H += '<h2>Urgent care unit</h2><p>Sees ' + n('o:ucc:' + s.id, fmt(h.uccAtt || 0)) + ' minor injuries and illnesses a year from people within ' + n('miu_reach', P.miu_reach + ' minutes') + ', which avoids about ' + n('miu_avoid_per_att', fmt((h.uccAtt || 0) * P.miu_avoid_per_att)) + ' emergency department visits <span class="tag">speculative</span>. Costs ' + money(h.cost || 0) + ' a year.</p><div class="acts"><button class="act q" data-a="rm">Close</button></div>';
-  else if (s.type === 'hub') H += '<h2>Planned care hub</h2><p>Treats ' + n('o:hub:' + s.id, fmt(h.yield || 0)) + ' planned patients a year, protected from emergency pressure. A full hub treats ' + n('hub_yield', fmt(P.hub_yield)) + '.' + ((h.yield || 0) < P.hub_yield * .98 ? ' Too few people live within ' + n('hub_reach', P.hub_reach + ' minutes') + ' for it to run full.' : '') + ' Costs ' + money(h.cost || 0) + ' a year.</p><div class="acts"><button class="act q" data-a="rm">Close</button></div>';
-  else if (s.type === 'care') H += '<h2>Community care</h2><p>Adds ' + n('care_unit', fmt(P.care_unit)) + ' care home places and home care packages for people within ' + n('care_reach', P.care_reach + ' minutes') + '. Nearby hospitals discharge people sooner, which frees beds: ' + n('care_elasticity', '0.35% fewer delays') + ' for each 1% more care. The effect is modest. Costs ' + n('cost_care_unit', money(P.cost_care_unit)) + ' a year.</p><div class="acts"><button class="act q" data-a="rm">Close</button></div>';
-  else if (s.type === 'gp') H += '<h2>GP access</h2><p>Better access and continuity for ' + n('o:gp:' + s.id, fmt(h.pop || 0)) + ' people within ' + n('gp_reach', P.gp_reach + ' minutes') + '. They make about ' + n('gp_per10', pct(P.gp_per10 * P.gp_points / 10, 1)) + ' fewer emergency department visits; the effect is small and capped at ' + n('gp_cap', pct(P.gp_cap)) + '. Costs ' + n('cost_gp', money(P.cost_gp)) + ' a year.</p><div class="acts"><button class="act q" data-a="rm">Close</button></div>';
+    H += '<button class="act q" data-a="toucc">Downgrade to urgent care</button>' + rmBtn() + '</div>'; }
+  else if (s.type === 'ucc') H += '<h2>Urgent care unit</h2><p>Sees ' + n('o:ucc:' + s.id, fmt(h.uccAtt || 0)) + ' minor injuries and illnesses a year from people within ' + n('miu_reach', P.miu_reach + ' minutes') + ', which avoids about ' + n('miu_avoid_per_att', fmt((h.uccAtt || 0) * P.miu_avoid_per_att)) + ' emergency department visits <span class="tag">speculative</span>. Costs ' + money(h.cost || 0) + ' a year.</p><div class="acts">' + rmBtn() + '</div>';
+  else if (s.type === 'hub') H += '<h2>Planned care hub</h2><p>Treats ' + n('o:hub:' + s.id, fmt(h.yield || 0)) + ' planned patients a year, protected from emergency pressure. A full hub treats ' + n('hub_yield', fmt(P.hub_yield)) + '.' + ((h.yield || 0) < P.hub_yield * .98 ? ' Too few people live within ' + n('hub_reach', P.hub_reach + ' minutes') + ' for it to run full.' : '') + ' Costs ' + money(h.cost || 0) + ' a year.</p><div class="acts">' + rmBtn() + '</div>';
+  else if (s.type === 'care') H += '<h2>Community care</h2><p>Adds ' + n('care_unit', fmt(P.care_unit)) + ' care home places and home care packages for people within ' + n('care_reach', P.care_reach + ' minutes') + '. Nearby hospitals discharge people sooner, which frees beds: ' + n('care_elasticity', '0.35% fewer delays') + ' for each 1% more care. The effect is modest. Costs ' + n('cost_care_unit', money(P.cost_care_unit)) + ' a year.</p><div class="acts">' + rmBtn() + '</div>';
+  else if (s.type === 'gp') H += '<h2>GP access</h2><p>Better access and continuity for ' + n('o:gp:' + s.id, fmt(h.pop || 0)) + ' people within ' + n('gp_reach', P.gp_reach + ' minutes') + '. They make about ' + n('gp_per10', pct(P.gp_per10 * P.gp_points / 10, 1)) + ' fewer emergency department visits; the effect is small and capped at ' + n('gp_cap', pct(P.gp_cap)) + '. Costs ' + n('cost_gp', money(P.cost_gp)) + ' a year.</p><div class="acts">' + rmBtn() + '</div>';
   el.innerHTML = H; el.hidden = false; }
+function rmBtn() { return '<button class="act q" data-a="rm">' + (G.run.started ? 'Close' : 'Remove') + '</button>'; }
 function specLine(s, h) { const b = []; b.push(n('o:strokes:' + s.id, fmt(h.strokes)) + ' strokes a year' + (h.strokeFast ? '' : ' (under ' + n('stroke_fastvol', fmt(P.stroke_fastvol)) + ', so a slower start)'));
   if (s.spec >= 2) b.push(n('o:stemi:' + s.id, fmt(h.stemi)) + ' heart attacks' + (h.heartOk ? '' : ' (under ' + n('stemi_minvol', fmt(P.stemi_minvol)) + ': too few to run)'));
   if (s.spec >= 3) b.push(n('o:trauma:' + s.id, fmt(h.trauma)) + ' severe injuries' + (h.mtcOk ? '' : ' (under ' + n('mtc_minvol', fmt(P.mtc_minvol)) + ': no survival benefit)')); return 'Treats ' + b.join(', ') + '.'; }
@@ -979,17 +984,22 @@ window.addEventListener('pointerup', e => { const d = G.drag; if (!d || e.pointe
 const ptrs = new Map(); let gest = null;
 const cv = $('#c');
 cv.addEventListener('pointerdown', e => { cv.setPointerCapture(e.pointerId); ptrs.set(e.pointerId, { X: e.clientX, Y: e.clientY });
-  if (ptrs.size === 1) gest = { X0: e.clientX, Y0: e.clientY, moved: false, cx: cam.cx, cy: cam.cy }; else if (ptrs.size === 2) { const p = [...ptrs.values()]; gest = { pinch: Math.hypot(p[0].X - p[1].X, p[0].Y - p[1].Y), moved: true }; } });
+  if (ptrs.size === 1) gest = { X0: e.clientX, Y0: e.clientY, moved: false, cx: cam.cx, cy: cam.cy, svc: G.tool ? null : svcAt(e.clientX, e.clientY) }; else if (ptrs.size === 2) { const p = [...ptrs.values()]; gest = { pinch: Math.hypot(p[0].X - p[1].X, p[0].Y - p[1].Y), moved: true }; } });
 cv.addEventListener('pointermove', e => { G.hover = { X: e.clientX, Y: e.clientY, on: e.pointerType === 'mouse' && !!G.tool }; if (!ptrs.has(e.pointerId) || !gest) return; ptrs.set(e.pointerId, { X: e.clientX, Y: e.clientY });
   if (ptrs.size === 2 && gest.pinch) { const p = [...ptrs.values()], dd = Math.hypot(p[0].X - p[1].X, p[0].Y - p[1].Y); zoomAt((p[0].X + p[1].X) / 2, (p[0].Y + p[1].Y) / 2, dd / gest.pinch); gest.pinch = dd; return; }
   const dx = e.clientX - gest.X0, dy = e.clientY - gest.Y0; if (!gest.moved && Math.hypot(dx, dy) > 7) gest.moved = true;
+  if (gest.moved && gest.svc) { if (G.run.started) { if (!gest.warned) { gest.warned = true; hint('Once the clock is running, services stay where they are. Close one and build again instead.', 4000); } return; }
+    G.moving = { s: gest.svc, X: e.clientX, Y: e.clientY }; return; }
   if (gest.moved && cam.zf > 1 && !gest.pinch) { cam.cx = gest.cx - dx / cam.z; cam.cy = gest.cy + dy / cam.z; clampCam(); } });
-const endPtr = e => { const was = gest; ptrs.delete(e.pointerId); if (ptrs.size) return; gest = null; if (!was || was.moved || e.type === 'pointercancel') return; tap(e.clientX, e.clientY); };
+const endPtr = e => { const was = gest; ptrs.delete(e.pointerId); if (ptrs.size) return; gest = null;
+  if (G.moving) { const mv = G.moving; G.moving = null; if (e.type !== 'pointercancel') moveSvc(mv.s, wx(e.clientX), wy(e.clientY)); return; }
+  if (!was || was.moved || e.type === 'pointercancel') return; tap(e.clientX, e.clientY); };
+function svcAt(X, Y) { const run = G.run; if (!run) return null; let best = null, bd = 22; run.net.forEach(s => { const dd = Math.hypot(sx(s.x) - X, sy(s.y) - Y); if (dd < bd) { bd = dd; best = s; } }); return best; }
 cv.addEventListener('pointerup', endPtr); cv.addEventListener('pointercancel', endPtr); cv.addEventListener('pointerleave', () => { if (G.hover) G.hover.on = false; });
 cv.addEventListener('wheel', e => { e.preventDefault(); zoomAt(e.clientX, e.clientY, e.deltaY < 0 ? 1.15 : 1 / 1.15); }, { passive: false });
 function tap(X, Y) { const run = G.run; if (!run) return; const x = wx(X), y = wy(Y);
   if (G.tool) { if (place(G.tool.t, x, y) && G.tool && G.tool.t === 'spec') arm(null); return; }
-  let best = null, bd = 22; run.net.forEach(s => { const dd = Math.hypot(sx(s.x) - X, sy(s.y) - Y); if (dd < bd) { bd = dd; best = s; } });
+  const best = svcAt(X, Y);
   select(best); if (best && G.tut === 3) hint(TUT[3]); }
 window.addEventListener('resize', () => { if (GEO) fit(); });
 document.addEventListener('keydown', e => { if (e.key === 'Escape') { $('#fact').hidden = true; if (G.tool) arm(null); else select(null); } });
