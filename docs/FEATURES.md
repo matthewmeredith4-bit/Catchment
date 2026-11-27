@@ -25,6 +25,29 @@ From Matt's 27 Nov 2026 playtest. All nine built; details in `NOTES.md`.
 
 ---
 
+## 1b. Departments, Mini Metro style: Idea (Matt, 27 Nov 2026, high priority)
+Matt found specialist units confusing and not intuitive: you only learn that stroke patients are going untreated by tapping around. The fix is to make each kind of patient visible on the map, Mini Metro style, and build hospitals out of departments.
+
+**Patients by department.** A few broad departments, not every specialty. Each has its own shape and colour, used for the patient dots, the department icon on a hospital and the tray. Dots travel from towns to a hospital with that department. A dot that can't reach one in time turns red and pulses at its town, so you can *see* where strokes, for example, are going untreated.
+
+| Department | Patients (dot shape) | What it treats | Already in the model |
+| --- | --- | --- | --- |
+| Emergency (A&E + beds) | circle | everyday emergencies, admissions | yes: R13, R14, R15 |
+| Stroke | triangle | strokes, in time within 60 min | yes: R02, R07 |
+| Heart | square | major heart attacks, in time within 90 min | yes: R04, R08 |
+| Major trauma | diamond | severe injuries | yes: R05 |
+| Planned surgery | bar | waiting-list operations | yes: R16, R30 (hubs) |
+| Community care | house | people waiting to leave hospital | yes: R15, R24 |
+| Later: maternity, ICU | — | — | needs evidence in the bank first |
+
+**Hospitals built from departments.** A hospital is a site plus the departments you add to it, each one a click (e.g. a ring of small department icons round the hospital). Every department shows its caseload and whether it meets its minimum size, so the "many small hospitals" problem is visible on the map, not buried in a card. This replaces today's fixed order (stroke, then heart, then trauma).
+
+**Nudges.** One-line prompts when a department is the main problem, e.g. "Strokes in the west aren't reaching a unit in time", tied to the red dots.
+
+**Rules it rests on:** existing R02, R04, R05, R07, R08, R13–R16, R30; no new evidence needed for the first six departments. Needs a model change so each department can be added independently (today the units stack in a fixed order).
+
+---
+
 ## 2. Higher-level features: Idea
 Suggested on 27 Nov 2026 to add depth through real NI constraints rather than more buttons. Matt wants these in a **higher level of the game** (a harder tier), not the starting level.
 
