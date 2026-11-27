@@ -5,7 +5,7 @@ Catchment is an educational browser game: the player rebuilds or reforms Norther
 Owner: Matt. Use British English throughout (code comments, UI text, commit messages).
 
 ## Golden rules
-1. **The data bank is the single source of truth.** The game reads every figure from `bank/` (until the first job below is done, the game still reads the temporary `data/`). No hard-coded numbers in game code. Research updates only the data files, never the logic.
+1. **The data bank is the single source of truth.** The game reads every figure from `bank/`; `src/figmap.js` only says which bank row each game number uses. No hard-coded numbers in game code. Research updates only the data files, never the logic.
 2. **Assumptions follow from the data.** Rough figures are fine, but every effect must trace back to a data entry.
 3. **Defensible over fun.** Never change an accurate figure to make the game more fun.
 4. **Politically neutral.** Show trade-offs and evidence, never a verdict on a real hospital, trust or party. Avoid recent politically awkward events (e.g. COVID) as scenarios.
@@ -16,19 +16,18 @@ Owner: Matt. Use British English throughout (code comments, UI text, commit mess
 - `bank/`: **the master data bank** (run 1, 27 Nov 2026), and the long-term single source of truth. `figures.csv` (~3,200 sourced figures, incl. the 2016 baseline for Reform mode and real events 2016–2026), `rules.csv` (R01–R35 with min/max effect bounds and tiers), `changelog.csv` (log every value change here), `README.md` (plain-English guide and mechanic → rule map).
 - `docs/MODEL_SPEC.md`: the model spec for tiers 1–2 (mechanics, rule ids, weekly update order, score formula, badges). `docs/HOSTING.md`: GitHub Pages notes (written for the old repo; adapt paths).
 - `scripts/check_bank.py` + `.github/workflows/catchment-check.yml`: validates `bank/` on every push. Run `python3 scripts/check_bank.py` after any bank edit; it must pass.
-- `data/`: a **temporary** smaller bank (run 2 rebuilt it from docs because it couldn't reach the repo). The current game reads this one. Its figure ids don't match `bank/`.
-  - `data/figures.csv`: `id,label,value,unit,year,grade,source,source_link,rule,notes`. Multi-value figures are pipe-separated.
-  - `data/rules.csv`: `id,rule,formula,strength,mechanic,status,evidence,evidence_link,notes`.
+- `src/figmap.js`: wiring from each game key to its bank row(s), with unit conversions (ids only, never values). A new game number = a new bank row + a figmap entry.
 - `src/model.js`: the rules (no constants; reads figures by id). `src/ui.js`: map and interface (one `THEMES` object holds every colour). `src/geo.json`: map geometry. `src/style.css`, `src/body.html`: page shell.
-- `src/gen_data.js` + `src/build.js`: build the page. `src/trial.js`: scripted strategy runs. `src/selftest.js`: checks.
-- `index.html` (root): the playable built page. `dist/`: build output, not committed.
-- Never add new figures to `data/`; add them to `bank/` (with a changelog row).
+- `src/build.js`: builds the page. `src/trial.js`: scripted strategy runs. `src/selftest.js`: checks.
+- `index.html` (root): the playable built page; reads `bank/*.csv` at runtime, with a built-in copy of the rows it uses as a fallback. `dist/artifact.html`: the same page for republishing the Claude artifact (not committed).
+- `NOTES.md`: what changed, model in plain English, known weaknesses, questions for Matt.
+- New or changed figures go in `bank/` with a `changelog.csv` row. Rules the game applies need `status` = on and a `game_formula`.
 
 **Build and test after every change:**
 ```
-node src/gen_data.js && node src/build.js
-cp dist/catchment/game/index.html index.html
-node src/trial.js && node src/selftest.js
+python3 scripts/check_bank.py
+node src/build.js
+node src/trial.js && node src/selftest.js   # selftest needs Playwright: npm i playwright && npx playwright install chromium
 ```
 
 ## Data bank rules
@@ -45,8 +44,8 @@ node src/trial.js && node src/selftest.js
 - **Reform** (next to build): starts from the real ~2015/16 system and is scored against what actually happened.
 - Later, not now: difficulty tiers, historical scenarios (e.g. Black Death), Sandbox, competitive scoring for students, a daily ~5-minute challenge.
 
-## First job: one data bank
-- [ ] Switch the game to read `bank/` instead of `data/`: map each `data/` figure and rule id to its `bank/` equivalent, keep any `data/` row that has no match by adding it to `bank/` (with its source, grade and a changelog row), update `src/model.js`, `src/gen_data.js`, `src/build.js` and the runtime loader, and handle the extra columns and `min_effect`/`max_effect` bounds. Where the two banks disagree on a value, keep the better-sourced one and log it. Then delete `data/`. The trial runs should give similar scores before and after; explain any big change in `NOTES.md`.
+## Done
+- [x] One data bank (27 Nov 2026): the game reads `bank/`; `data/` and `gen_data.js` removed. See NOTES.md.
 
 ## Current fix list (from Matt's 27 Nov 2026 playtest)
 - [ ] Placed items can be moved (and removed) before pressing start.
@@ -59,6 +58,7 @@ node src/trial.js && node src/selftest.js
 - [ ] Make it clearer how to play in the first minute (see below).
 - [ ] Add a bit more depth. It currently feels slightly too simple.
 - [ ] Split the Rebuild budget into build and running budgets.
+- [ ] Enforce each rule's `min_effect`/`max_effect` bounds in the model (not done yet; the bank's bounds are in the effect units its formula states).
 - [ ] Then start Reform mode.
 
 ## Playable in 30 seconds

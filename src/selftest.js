@@ -1,13 +1,13 @@
 // Headless self-test: no console errors, the CSVs load at runtime, a full 10-year run completes in both tiers, phone and desktop screenshots.
 const { chromium, devices } = require('playwright'), http = require('http'), fs = require('fs'), path = require('path');
-const root = path.join(__dirname, '../dist'), shots = path.join(__dirname, '../shots'); fs.mkdirSync(shots, { recursive: true });
+const root = path.join(__dirname, '..'), shots = path.join(__dirname, '../shots'); fs.mkdirSync(shots, { recursive: true });
 const srv = http.createServer((q, s) => { const f = path.join(root, decodeURIComponent(q.url.split('?')[0])); fs.readFile(f, (e, b) => { if (e) { s.writeHead(404); return s.end(); } s.writeHead(200, { 'content-type': f.endsWith('.csv') ? 'text/csv' : 'text/html' }); s.end(b); }); });
 (async () => { await new Promise(r => srv.listen(8765, r)); const browser = await chromium.launch(); let fail = 0; const say = (ok, m) => { if (!ok) fail++; console.log((ok ? 'PASS ' : 'FAIL ') + m); };
   for (const [name, opt] of [['desktop', { viewport: { width: 1280, height: 800 }, deviceScaleFactor: 1 }], ['phone', devices['iPhone 13']]]) {
     const ctx = await browser.newContext(opt), page = await ctx.newPage(), errs = [], csv = [];
     page.on('console', m => { if (m.type() === 'error') errs.push(m.text()); }); page.on('pageerror', e => errs.push(String(e)));
     page.on('response', r => { if (/\.csv/.test(r.url())) csv.push(r.status() + ' ' + r.url().replace('http://localhost:8765', '')); });
-    await page.goto('http://localhost:8765/catchment/game/index.html'); await page.waitForFunction(() => window.__catchment && window.__catchment.ready);
+    await page.goto('http://localhost:8765/index.html'); await page.waitForFunction(() => window.__catchment && window.__catchment.ready);
     say(csv.length >= 2 && csv.every(c => c.startsWith('200')), name + ' CSVs fetched at runtime: ' + csv.join(', ') + ' | source: ' + await page.evaluate(() => window.__catchment.source()));
     await page.waitForTimeout(600); await page.screenshot({ path: path.join(shots, name + '-1-intro.png') });
     const tier = name === 'desktop' ? 2 : 1;

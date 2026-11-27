@@ -136,7 +136,7 @@ function makeModel(FIG, RULES) {
       nurseNeed += r.nurseNeed; consNeed += r.consNeed; consW += r.consNeed * r.w; beds += e.beds; });
     const nurses = st.nurses != null ? st.nurses : nurseNeed * (1 - P.nurse_vacancy), cons = st.cons != null ? st.cons : P.cons_pool;
     R.nurseNeed = nurseNeed; R.nurses = nurses; R.nurseFill = nurseNeed ? nurses / nurseNeed : 1;
-    const agency = on('R28') ? P.agency_cap : 0; // R28
+    const agency = on('R26') ? P.agency_cap : 0; // R26
     const staffed = nurseNeed ? Math.min(1, nurses * (1 + agency) / nurseNeed) : 1; R.staffed = staffed;
     R.consNeed = consNeed; R.cons = cons; R.consFill = consNeed ? cons / consNeed : 1;
     R.agencyWte = Math.max(0, Math.min(nurseNeed, nurses * (1 + agency)) - nurses);
@@ -153,7 +153,7 @@ function makeModel(FIG, RULES) {
       r.strokes = H.stroke * g('stroke'); r.stemi = H.stemi * g('stemi') + (A.xb === e.id && st.crossBorder ? P.xborder_stemi : 0); r.trauma = H.trauma * g('trauma');
       r.strokeFast = !on('R07') || r.strokes >= P.stroke_fastvol; r.heartOk = !on('R08') || r.stemi >= P.stemi_minvol; r.mtcOk = r.trauma >= P.mtc_minvol;
       const locumGap = Math.max(0, P.locum_from - r.fill) * r.consNeed;
-      r.cost = P.cost_ed_fixed + r.att * P.cost_ed_att * M + e.beds * bedYear + P.cost_spec[e.spec] + locumGap * P.locum_premium + (e.isNew ? (P.cap_ed + e.beds * P.cap_bed) * P.cap_rate : 0); // R10, R32
+      r.cost = P.cost_ed_fixed + r.att * P.cost_ed_att * M + e.beds * bedYear + P.cost_spec[e.spec] + locumGap * P.locum_premium + (e.isNew ? (P.cap_ed + e.beds * P.cap_bed) * P.cap_rate : 0); // R10, R38
       cost += r.cost; occBeds += Math.min(r.need, r.beds * 1.05); effBeds += r.beds; att12 += r.att * (1 - r.inTime); attAll += r.att; delayedBeds += r.delayed;
       if (r.occ > P.retain_occ) hot += e.beds;
       cancelW += r.beds * (1 - P.inpatient_share * Math.min(1, Math.max(0, (r.occ - P.cancel_from) * P.cancel_slope))); });
@@ -183,11 +183,11 @@ function makeModel(FIG, RULES) {
       o.t = L.pop ? L.tSum / L.pop : 0; R.lg.push(o); });
     R.ed = edL ? edOk / edL : 0; R.tc = tcAll ? tcOk / tcAll : 0; R.edDemand = edL;
     R.strokeIn = stAll ? stOk / stAll : 0; R.heartIn = heAll ? heOk / heAll : 0; R.traumaIn = trAll ? trOk / trAll : 0; R.tcN = { stroke: stAll, stemi: heAll, trauma: trAll };
-    // R29 + R16: planned care capacity and the waiting list
+    // R30 + R16: planned care capacity and the waiting list
     R.plannedDemand = K.totals.planned * g('planned');
     let cap = (C.tau * cancelW + hubYield) * (st.plannedMult || 1);
     const budget = st.budget != null ? st.budget : cost; R.budget = budget; R.free = budget - cost;
-    if (R.free < 0) cap = Math.max(cap * (1 - P.overspend_cut_max), cap + R.free / (P.cost_hub_case * M)); // R32: overspend is recovered by cutting planned work, up to a bound
+    if (R.free < 0) cap = Math.max(cap * (1 - P.overspend_cut_max), cap + R.free / (P.cost_hub_case * M)); // R38: overspend is recovered by cutting planned work, up to a bound
     R.plannedCap = cap; R.hubYield = hubYield;
     const list = st.list != null ? st.list : P.list_today; R.list = list;
     const cap0 = K.totals.planned - P.list_growth;
@@ -204,7 +204,7 @@ function makeModel(FIG, RULES) {
     R.deathsTc = (stAll - stOk) * P.stroke_miss_death + (heAll - heOk) * P.stemi_miss_death + (trAll - trOk) * trEx;
     R.deaths = R.deaths12 + R.deathsTc;
     R.deathsMax = (on('R14') ? Math.max(edL, attAll) * P.p12_max * P.admit_share / P.nnh : 0) + stAll * P.stroke_miss_death + heAll * P.stemi_miss_death + trAll * trEx;
-    // R35: headline score
+    // R36: headline score
     const S = R.parts = {};
     S.deaths = eds.length ? Math.max(0, Math.min(1, 1 - R.deaths / R.deathsMax)) : 0;
     S.time = R.time;
@@ -253,7 +253,7 @@ function makeModel(FIG, RULES) {
       careMult: 1, costMult: 1, plannedMult: 1, crossBorder: false, lockUntil: -1, extraCost: 0, years: [], acc: null, log: [], events: [] };
     const order = EVENTS.map((e, i) => i).filter(i => i > 0); // flu first, then a seeded shuffle of the rest
     for (let i = order.length - 1; i > 0; i--) { const j = Math.floor(run.rnd() * (i + 1)), x = order[i]; order[i] = order[j]; order[j] = x; }
-    run.events = on('R34') ? [0].concat(order).map(i => EVENTS[i]) : []; applyEvent(run); return run;
+    run.events = on('R37') ? [0].concat(order).map(i => EVENTS[i]) : []; applyEvent(run); return run;
   }
   function applyEvent(run) { const e = run.events[run.year - 1]; run.ev = e; run.plannedMult = 1; run.oneOff = 0; run.surge = 1; run.surgeAll = 1; run.choice = 0; run.nurseGrowth = P.nurse_growth; run.topUp = P.budget_topup; if (!e) return;
     if (e.k === 'flu') run.surge = 1 + P.ev_flu_surge; if (e.k === 'freeze') run.topUp = 0; if (e.k === 'xborder') run.crossBorder = true; if (e.k === 'recruit') run.nurses *= 1 + P.ev_recruit;
@@ -269,8 +269,8 @@ function makeModel(FIG, RULES) {
   function runEval(run) { if (run.dirty || !run.A) { run.A = assign(run.W, run.net); run.dirty = false; }
     const t = run.started ? (run.year - 1) + (run.week % 52) / 52 + 0.5 : 0.5; // game year 1 = 2026
     run.R = evaluate(run.W, run.net, run.A, t, runState(run)); return run.R; }
-  // The weekly update, in order: 1 demand and who goes where (R01, R16a, R17) 2 rotas (R11, R28) 3 beds, delays and 12-hour waits (R15, R13)
-  // 4 handovers and specialist reach (R21, R02 to R08) 5 planned care and the list (R16, R29) 6 money (R10, R32) 7 deaths and score (R14, R35) 8 rota failures (R12); yearly: staff (R27), budget, event (R34)
+  // The weekly update, in order: 1 demand and who goes where (R01, R16a, R17) 2 rotas (R11, R26) 3 beds, delays and 12-hour waits (R15, R13)
+  // 4 handovers and specialist reach (R21, R02 to R08) 5 planned care and the list (R16, R30) 6 money (R10, R38) 7 deaths and score (R14, R36) 8 rota failures (R12); yearly: staff (R27), budget, event (R37)
   function stepWeek(run) { const R = runEval(run);
     run.list = Math.min(K.bands.reduce((a, b) => a + b, 0), Math.max(0, run.list + (R.plannedDemand - Math.min(R.plannedCap, R.plannedDemand + run.list)) / 52)); // never more people than live here
     const a = run.acc || (run.acc = { n: 0, score: 0, time: 0, ed: 0, tc: 0, planned: 0, p12: 0, gap: 0, free: 0, occ: 0, deaths: 0, cost: 0, hot: 0, sDeaths: 0, sStaff: 0, sBudget: 0, vfm: 0, amb: 0, delayed: 0 });

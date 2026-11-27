@@ -42,13 +42,17 @@ are small and GitHub shows them as tables you can search.
 | --- | --- |
 | `id` | R01, R02 and so on |
 | `rule_plain_english` | The rule as you would explain it to a friend |
-| `formula` | The exact sum the game does. It ends with "Effect unit:", which says what `min_effect` and `max_effect` are measured in |
+| `formula` | The full sum from the model spec. It ends with "Effect unit:", which says what `min_effect` and `max_effect` are measured in |
 | `figure_ids_used` | The figures the rule draws on, separated by semicolons. Each must exist in `figures.csv` |
 | `evidence_title`, `evidence_url` | The study or report the rule rests on |
 | `strength` | `solid`, `direction only` or `speculative` (see below) |
-| `min_effect`, `max_effect` | The smallest and largest result the rule may ever produce. The game cannot go outside this range, whatever the player does |
+| `min_effect`, `max_effect` | The smallest and largest result the rule may ever produce. (The current game does not enforce these bounds yet; see the fix list in CLAUDE.md) |
 | `mechanic` | The part of the game that uses the rule |
 | `tier` | The difficulty tier at which the player first controls it (1, 2 or 3). At lower tiers it runs on autopilot |
+| `status` | `on`, `off` or `not used`. The game only applies rules that are `on`, so this is the switch for a rule |
+| `game_formula` | How the current game actually applies the rule. Sometimes simpler than `formula` (for example a 60-minute threshold instead of a full time curve). Required when the rule is `on` |
+
+Which bank rows feed which number in the game is set in `src/figmap.js` (ids only, no numbers).
 
 **changelog.csv**: `date`, `file`, `row_id`, `old_value`, `new_value`,
 `reason`, `by`.
@@ -79,10 +83,9 @@ lowest and highest values that count as "roughly".
 
 ## How to change a value on GitHub's website
 
-1. Go to <https://github.com/matthewmeredith4-bit/fda-decisions-build> and
-   sign in.
-2. Use the branch menu (top left, it may say `main`) to pick `lab/catchment`.
-3. Click `catchment`, then `data`, then the file (for example `rules.csv`).
+1. Go to <https://github.com/matthewmeredith4-bit/catchment> and sign in.
+2. Make sure the branch menu (top left) says `main`.
+3. Click `bank`, then the file (for example `rules.csv`).
 4. Click the **pencil** icon (top right of the file) to edit.
 5. Press **Ctrl+F** (Cmd+F on a Mac) and type the row's `id` to jump to it.
 6. Change the value. Keep the commas exactly as they are. If a cell contains

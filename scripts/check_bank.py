@@ -20,7 +20,9 @@ DATA = os.path.join(HERE, "..", "bank")
 FIG_COLS = ["id", "label", "value", "unit", "year_or_period", "geography", "grade",
             "source_title", "source_url", "table_or_page", "date_checked", "notes"]
 RULE_COLS = ["id", "rule_plain_english", "formula", "figure_ids_used", "evidence_title",
-             "evidence_url", "strength", "min_effect", "max_effect", "mechanic", "tier"]
+             "evidence_url", "strength", "min_effect", "max_effect", "mechanic", "tier",
+             "status", "game_formula"]
+STATUSES = {"on", "off", "not used"}
 LOG_COLS = ["date", "file", "row_id", "old_value", "new_value", "reason", "by"]
 GRADES = {"A", "B", "C", "D"}
 STRENGTHS = {"solid", "direction only", "speculative"}
@@ -99,6 +101,10 @@ for n, r in enumerate(rules, start=2):
     rule_ids.add(i)
     if r["strength"] not in STRENGTHS:
         err(f"rules.csv '{i}': strength '{r['strength']}' must be solid, direction only or speculative")
+    if r["status"] not in STATUSES:
+        err(f"rules.csv '{i}': status '{r['status']}' must be on, off or not used")
+    if r["status"] == "on" and not (r["game_formula"] or "").strip():
+        err(f"rules.csv '{i}': a rule that is on needs a game_formula saying how the game applies it")
     if r["tier"] not in TIERS:
         err(f"rules.csv '{i}': tier '{r['tier']}' must be 1, 2 or 3")
     lo, hi = num(r["min_effect"]), num(r["max_effect"])

@@ -22,19 +22,27 @@ let FIG, RULES, M, P, W, SOURCE = '';
 const G = { tier: 1, run: null, tool: null, sel: null, playing: false, speed: 1, tut: null, drag: null, parts: [], hintT: 0 };
 const cam = { z: 1, zf: 1, cx: 0, cy: 0, w: 0, h: 0, dpr: 1 };
 
-// ---------- data bank loading: CSV files at runtime, embedded snapshot as the fallback ----------
+// ---------- data bank loading: bank/*.csv at runtime, embedded snapshot as the fallback ----------
+// The master bank (bank/figures.csv and bank/rules.csv) is read when the page opens, so editing a cell on
+// GitHub changes the game. src/figmap.js says which bank rows each game number comes from.
+const CB = window.CatchmentBank;
+function fromBank(figs, rules, source, notes) {
+  const r = CB.resolve(figs, rules);
+  if (r.missing.length) throw new Error('bank/figures.csv has no row ' + r.missing.map(x => '"' + x + '"').join(', '));
+  return { figs: r.figs, rules: r.rules, source, notes, bankRows: Object.keys(figs).length };
+}
 async function loadBank() {
-  const host = location.hostname, pages = /github\.io$/.test(host) || host === 'localhost' || host === '127.0.0.1';
-  const tries = pages ? [['../data/', 'the GitHub data bank (catchment/data), read when the page opened'], ['data/', 'the run 2 snapshot files in catchment/game/data, read when the page opened']] : [['data/', 'the run 2 snapshot CSV files published beside this page, read when the page opened']];
   const notes = [];
-  for (const [base, label] of tries) {
-    try { const [a, b] = await Promise.all(['figures.csv', 'rules.csv'].map(f => fetch(base + f, { cache: 'no-store' }).then(r => { if (!r.ok) throw new Error(r.status); return r.text(); })));
-      const figs = CM.parseCSV(a), rules = CM.parseCSV(b);
-      if (CM.bankFits(figs, rules)) return { figs, rules, source: label, notes };
-      notes.push(base + ' was read but does not carry the figure ids this build expects, so it was not used');
-    } catch (e) { notes.push(base + ' could not be read'); }
+  if (location.protocol !== 'file:') {
+    for (const base of ['bank/', '../bank/']) {
+      try { const [a, b] = await Promise.all(['figures.csv', 'rules.csv'].map(f => fetch(base + f, { cache: 'no-store' }).then(r => { if (!r.ok) throw new Error(r.status); return r.text(); })));
+        const out = fromBank(CM.parseCSV(a), CM.parseCSV(b), 'the master data bank (bank/figures.csv and bank/rules.csv), read when the page opened', notes);
+        if (CM.bankFits(out.figs, out.rules)) return out;
+        notes.push(base + ' was read but is missing figures this build needs, so it was not used');
+      } catch (e) { notes.push(base + ' could not be read (' + e.message + ')'); }
+    }
   }
-  return { figs: CM.parseCSV(EMBED.figures), rules: CM.parseCSV(EMBED.rules), source: 'the snapshot built into this page on 27 Nov 2026', notes };
+  return fromBank(EMBED.figs, EMBED.rules, 'the copy of the master data bank built into this page on ' + EMBED.built, notes);
 }
 
 // ---------- geometry ----------
@@ -238,14 +246,14 @@ function factHTML(key) {
   const run = G.run, R = run.R, k = key.split(':'), h = k[2] ? R.h[k[2]] || {} : {}, fig = (id, t) => n(id, t || esc(FIG[id].label));
   const O = (label, value, how, rules) => '<h3>' + label + '</h3><div class="v">' + value + '</div><p><span class="g">C</span>Worked out by the model from the figures below.</p><p>' + how + '</p>' + rules.map(r => '<p>' + ruleTag(r) + '</p>').join('');
   switch (k[1]) {
-    case 'score': { const S = R.parts; return '<h3>Headline score, this week</h3><div class="v">' + Math.round(R.score) + ' out of 120</div><p>' + fig('w_deaths', pct(P.w_deaths)) + ' avoidable deaths prevented (' + pct(S.deaths) + ') + ' + fig('w_time', pct(P.w_time)) + ' treated in time (' + pct(S.time) + ') + ' + fig('w_staff', pct(P.w_staff)) + ' staff (' + pct(S.staff) + ') + ' + fig('w_budget', pct(P.w_budget)) + ' budget (' + pct(S.budget) + '), times value for money (' + S.vfm.toFixed(2) + ', between ' + fig('vfm_min', P.vfm_min) + ' and ' + fig('vfm_max', P.vfm_max) + ').</p><p>Treated in time is the plain average of emergency care (' + pct(R.ed) + '), stroke, heart attack and trauma (' + pct(R.tc) + ') and planned care (' + pct(R.planned) + '). Value for money compares people treated in time per pound with today\'s real network. Your final score is the average over 10 years.</p><p><span class="g">D</span>The weights are a design choice, not evidence.</p><p>' + ruleTag('R35') + '</p>'; }
-    case 'free': return O('Money ' + (R.free < 0 ? 'over budget' : 'left') + ' a year', money(Math.abs(R.free)), 'Budget ' + money(R.budget) + ' less running costs ' + money(R.cost) + '. The budget is what today\'s real network costs in this model, times ' + fig('budget_rebuild', P.budget_rebuild) + ', rising ' + fig('budget_topup', pct(P.budget_topup)) + ' a year. The whole health budget is ' + fig('budget_real', '£8,410m') + '; the game covers only the services on the map. Overspending is recovered by cutting planned care.', ['R32', 'R10']);
+    case 'score': { const S = R.parts; return '<h3>Headline score, this week</h3><div class="v">' + Math.round(R.score) + ' out of 120</div><p>' + fig('w_deaths', pct(P.w_deaths)) + ' avoidable deaths prevented (' + pct(S.deaths) + ') + ' + fig('w_time', pct(P.w_time)) + ' treated in time (' + pct(S.time) + ') + ' + fig('w_staff', pct(P.w_staff)) + ' staff (' + pct(S.staff) + ') + ' + fig('w_budget', pct(P.w_budget)) + ' budget (' + pct(S.budget) + '), times value for money (' + S.vfm.toFixed(2) + ', between ' + fig('vfm_min', P.vfm_min) + ' and ' + fig('vfm_max', P.vfm_max) + ').</p><p>Treated in time is the plain average of emergency care (' + pct(R.ed) + '), stroke, heart attack and trauma (' + pct(R.tc) + ') and planned care (' + pct(R.planned) + '). Value for money compares people treated in time per pound with today\'s real network. Your final score is the average over 10 years.</p><p><span class="g">D</span>The weights are a design choice, not evidence.</p><p>' + ruleTag('R36') + '</p>'; }
+    case 'free': return O('Money ' + (R.free < 0 ? 'over budget' : 'left') + ' a year', money(Math.abs(R.free)), 'Budget ' + money(R.budget) + ' less running costs ' + money(R.cost) + '. The budget is what today\'s real network costs in this model, times ' + fig('budget_rebuild', P.budget_rebuild) + ', rising ' + fig('budget_topup', pct(P.budget_topup)) + ' a year. The whole health budget is ' + fig('budget_real', '£8,410m') + '; the game covers only the services on the map. Overspending is recovered by cutting planned care.', ['R38', 'R10']);
     case 'occ': return O('Beds full', pct(Math.min(h.occ, 9.99)), fmt(h.need) + ' beds needed each day against ' + fmt(h.beds) + ' staffed. Demand follows ' + fig('rate_bed', 'bed days by age') + ' for the people who use this hospital; beds need ' + fig('nurse_per_bed', P.nurse_per_bed + ' nurses each') + '.', ['R13', 'R11', 'R01']);
     case 'p12': return O('Waiting over 12 hours', pct(1 - h.inTime), 'Rises with the square of occupancy above ' + fig('p12_occ0', pct(P.p12_occ0)) + '. The curve is fitted so that today\'s real network gives the published ' + fig('p12_today', pct(P.p12_today, 1)) + '. Fitted to one year, so treat the size as rough.', ['R13']);
     case 'att': return O('Emergency department visits', fmt(h.att) + ' a year', 'From ' + fig('rate_ed', 'visits by age') + ' for nearby people, shared between hospitals by size and distance, less visits avoided by urgent care and GP access.', ['R01', 'R16a', 'R17']);
     case 'delayed': return O('Beds held by delayed discharges', fmt(h.delayed), 'NI has ' + fig('delayed_beds', fmt(P.delayed_beds)) + ' such beds today. The number moves with care capacity against need: ' + fig('care_elasticity', P.care_elasticity + '% per 1%') + '. Care need grows ' + fig('grow_care', pct(P.grow_care, 1)) + ' by 2036.', ['R15', 'R24']);
     case 'fill': return O('Consultant rota filled', pct(h.fill || 0), 'This department needs ' + (h.consNeed || 0).toFixed(1) + ' consultants: the larger of ' + fig('cons_floor', P.cons_floor) + ' or one per ' + fig('cons_per_att', fmt(P.cons_per_att)) + ' visits. NI has ' + fig('cons_pool', P.cons_pool) + ' to share. Below ' + fig('cons_fragile', pct(P.cons_fragile)) + ' a department can lose 24/7 cover.', ['R11', 'R12']);
-    case 'cost': return O('Running cost', money(h.cost) + ' a year', fig('cost_ed_fixed', money(P.cost_ed_fixed)) + ' fixed, ' + fig('cost_ed_att', '£' + P.cost_ed_att) + ' a visit, ' + fig('cost_bed_day', '£' + fmt(P.cost_bed_day)) + ' a bed a day, specialist teams, locums, and a ' + fig('cap_rate', pct(P.cap_rate, 1)) + ' yearly charge on the building.', ['R10', 'R32']);
+    case 'cost': return O('Running cost', money(h.cost) + ' a year', fig('cost_ed_fixed', money(P.cost_ed_fixed)) + ' fixed, ' + fig('cost_ed_att', '£' + P.cost_ed_att) + ' a visit, ' + fig('cost_bed_day', '£' + fmt(P.cost_bed_day)) + ' a bed a day, specialist teams, locums, and a ' + fig('cap_rate', pct(P.cap_rate, 1)) + ' yearly charge on the building.', ['R10', 'R38']);
     case 'ucc': return O('Urgent care attendances', fmt(h.uccAtt || 0) + ' a year', fig('miu_avoidable', pct(P.miu_avoidable, 1)) + ' of emergency visits are avoidable; a unit in reach sees ' + fig('miu_capture', pct(P.miu_capture)) + ' of them, and ' + fig('miu_new', pct(P.miu_new)) + ' of its visits are new demand.', ['R16a']);
     case 'hub': return O('Planned patients treated', fmt(h.yield || 0) + ' a year', 'A hub adds ' + fig('hub_yield', fmt(P.hub_yield)) + ' a year when ' + fig('hub_pop', fmt(P.hub_pop)) + ' people live within ' + fig('hub_reach', P.hub_reach + ' minutes') + '.', ['R16']);
     case 'gp': return O('People covered', fmt(h.pop || 0), 'People within ' + fig('gp_reach', P.gp_reach + ' minutes') + ' by road.', ['R17', 'R01']);
@@ -254,7 +262,7 @@ function factHTML(key) {
     case 'trauma': return O('Severe injuries treated here', fmt(h.trauma) + ' a year', 'A centre needs ' + fig('mtc_minvol', P.mtc_minvol) + ' a year for the survival benefit: odds of death times ' + fig('mtc_odds', P.mtc_odds) + '.', ['R05']);
     case 'deaths': return O('Avoidable deaths', fmt(+k[2]), 'Long waits for a bed: one death for every ' + fig('nnh', P.nnh) + ' admitted patients delayed. Strokes, heart attacks and severe injuries not reached in time add ' + fig('stroke_miss_death', 'about 1 in 90') + ', ' + fig('stemi_miss_death', 'about 1 in 90') + ' and ' + fig('trauma_mortality', '1.5 in 100') + '. These are rough estimates from associations, not counts of real people.', ['R14', 'R02', 'R04', 'R05']);
     case 'amb': return O('Ambulance capacity lost to handovers', pct(+k[2]), 'NI lost ' + fig('handover_lost', pct(P.handover_lost)) + ' in 2025/26. The game scales this with the 12-hour share, and each point adds ' + fig('handover_min_per_pt', P.handover_min_per_pt + ' minutes') + ' to journeys to specialist centres, within ' + fig('handover_cap', P.handover_cap + ' minutes') + ' either way.', ['R21']);
-    case 'list': return O('Waiting list', fmt(+k[2]), 'Starts at ' + fig('list_today', fmt(P.list_today)) + ' and changes each week by new referrals less patients treated. Hospitals cancel operations above ' + fig('cancel_from', pct(P.cancel_from)) + ' full; hubs are protected.', ['R29', 'R16']);
+    case 'list': return O('Waiting list', fmt(+k[2]), 'Starts at ' + fig('list_today', fmt(P.list_today)) + ' and changes each week by new referrals less patients treated. Hospitals cancel operations above ' + fig('cancel_from', pct(P.cancel_from)) + ' full; hubs are protected.', ['R30', 'R16']);
   }
   return '<h3>No detail for this number</h3>'; }
 function showFact(key) { $('#fact').innerHTML = '<button class="x" data-a="closefact" aria-label="Close">×</button>' + factHTML(key); $('#fact').hidden = false; }
@@ -274,10 +282,10 @@ function howCard() { const key = [['ed', '<b>Emergency hospital</b> 24/7 emergen
 function methodCard() { const rows = Object.keys(RULES).map(id => RULES[id]), on = rows.filter(r => r.status.toLowerCase() === 'on'), off = rows.filter(r => r.status.toLowerCase() !== 'on'), B = W.base, g = { A: 0, B: 0, C: 0, D: 0 }; Object.keys(FIG).forEach(k => { g[FIG[k].grade] = (g[FIG[k].grade] || 0) + 1; });
   modal('<button class="x" data-a="closem" aria-label="Close">×</button><h2>Sources and method</h2>' +
     '<p><b>Data in use:</b> ' + esc(SOURCE) + '. ' + Object.keys(FIG).length + ' figures and ' + rows.length + ' rules.' + (G.notes && G.notes.length ? ' ' + esc(G.notes.join('; ')) + '.' : '') + '</p>' +
-    '<p>The game holds no numbers of its own: every value is a row in figures.csv and every effect is a row in rules.csv. Change a cell and the game changes. The rows this build understands are a run 2 snapshot, rebuilt from the <a href="https://claude.ai/artifact/LruVZDvJ5YBoPmeSUSCd5F" target="_blank" rel="noopener">v0 data pack</a> and the <a href="https://claude.ai/artifact/8i88iocSYDPJZGeqnr3FTk" target="_blank" rel="noopener">run 1 data bank notes</a>, because run 2 could not open the GitHub repo. Ids and some values differ from the run 1 bank until the two are reconciled.</p>' +
+    '<p>The game holds no numbers of its own. Every value is a row in the master data bank, <code>bank/figures.csv</code> (' + fmt(G.bankRows || 0) + ' sourced rows; the game reads ' + Object.keys(FIG).length + ' of them), and every effect is a rule in <code>bank/rules.csv</code>. Tap any number to see the bank row behind it. Change a cell and the game changes.</p>' +
     '<p><b>Grades:</b> A published NI figure (' + g.A + '), B UK or international figure applied to NI (' + g.B + '), C derived (' + g.C + '), D assumption (' + g.D + ').</p>' +
     '<h3>Check against today</h3><p>With NI\'s real 2025/26 network placed on the map, the model gives ' + pct(B.backtest.p12, 1) + ' waiting over 12 hours (published ' + pct(P.p12_today, 1) + '; the curve is fitted to this), beds ' + pct(B.backtest.occ, 1) + ' full (published ' + pct(P.occ_today, 1) + ') and ' + fmt(B.backtest.delayed) + ' beds held by delayed discharges at the hospitals modelled. That is a calibration, not a test. The honest test, replaying 2016 to 2026, comes with Reform mode.</p>' +
-    '<h3>Rules in use</h3><div class="tw"><table><tr><th>Rule</th><th>What it says</th><th>Strength</th><th>Used for</th></tr>' + on.map(r => '<tr><td>' + esc(r.id) + '</td><td>' + esc(r.rule) + (r.notes ? ' <span class="fine">' + esc(r.notes) + '</span>' : '') + '</td><td>' + (r.strength.toLowerCase() === 'speculative' ? '<span class="tag">speculative</span>' : esc(r.strength)) + '</td><td>' + esc(r.mechanic) + '</td></tr>').join('') + '</table></div>' +
+    '<h3>Rules in use</h3><div class="tw"><table><tr><th>Rule</th><th>What it says</th><th>Strength</th><th>Used for</th></tr>' + on.map(r => '<tr><td>' + esc(r.id) + '</td><td>' + esc(r.rule) + (r.formula && r.formula !== r.spec_formula ? ' <span class="fine">In this game: ' + esc(r.formula) + '</span>' : '') + (r.notes ? ' <span class="fine">' + esc(r.notes) + '</span>' : '') + '</td><td>' + (r.strength.toLowerCase() === 'speculative' ? '<span class="tag">speculative</span>' : esc(r.strength)) + '</td><td>' + esc(r.mechanic) + '</td></tr>').join('') + '</table></div>' +
     '<h3>Rules not in use</h3><p>' + off.map(r => '<b>' + esc(r.id) + '</b> ' + esc(r.rule) + ' (' + esc(r.status) + ': ' + esc(r.notes) + ')').join(' ') + '</p>' +
     '<h3>What the picture does not claim</h3><p>The moving dots picture who goes where; they are not counts. The coast, loughs and roads are simplified from Natural Earth; hill tints and the Republic\'s coast are decorative. Rebuild mode names no real hospital and gives no verdict on one. Theme: ' + esc(T.name) + '.</p>' +
     '<button class="go" data-a="closem">Close</button>', true); }
@@ -337,7 +345,7 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape') { $('#fact')
 
 // ---------- boot ----------
 (async function boot() {
-  try { const bank = await loadBank(); FIG = bank.figs; RULES = bank.rules; SOURCE = bank.source; G.notes = bank.notes;
+  try { const bank = await loadBank(); FIG = bank.figs; RULES = bank.rules; SOURCE = bank.source; G.notes = bank.notes; G.bankRows = bank.bankRows;
     M = CM.makeModel(FIG, RULES); P = M.P; W = M.makeWorld(DATA); M.calibrate(W, DATA); buildGeo(); buildTray(); fit(); introCard(); requestAnimationFrame(draw);
     window.__catchment = { G, M, W, cam, sx, sy, source: () => SOURCE, ready: true };
   } catch (err) { document.body.classList.remove('intro'); modal('<h2>The data bank could not be loaded</h2><p>' + esc(err.message) + '</p><p>Check the row named above in figures.csv or rules.csv, then reload.</p>'); console.error(err); }
