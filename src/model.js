@@ -31,10 +31,10 @@ function makeModel(FIG, RULES) {
     'gp_per10', 'gp_cap', 'gp_points', 'gp_reach', 'cost_gp', 'ed_access_min', 'stroke_max', 'stroke_slow', 'stroke_fastvol', 'stroke_lysis', 'stroke_miss_death', 'stemi_max', 'stemi_minvol',
     'stemi_miss_death', 'mtc_minvol', 'mtc_odds', 'trauma_mortality', 'cons_floor', 'cons_per_att', 'cons_pool', 'cons_growth', 'cons_fragile', 'cons_h0', 'rota_weeks', 'locum_premium', 'locum_from',
     'nurse_per_bed', 'nurse_per_ed', 'nurse_ed_ref', 'nurse_vacancy', 'agency_cap', 'agency_premium', 'nurse_growth', 'retain_occ', 'retain_drift', 'cost_ed_fixed', 'cost_ed_att', 'cost_bed_day',
-    'cost_ucc_fixed', 'cost_ucc_att', 'cost_hub_case', 'cost_care_unit', 'cap_rate', 'cap_ed', 'cap_bed', 'cap_hub', 'cap_ucc', 'list_today', 'list_growth', 'wait_median', 'inpatient_share',
+    'cost_ucc_fixed', 'cost_ucc_att', 'cost_hub_case', 'cost_care_unit', 'cap_ed', 'cap_bed', 'cap_hub', 'cap_ucc', 'list_today', 'list_growth', 'wait_median', 'inpatient_share',
     'cancel_from', 'cancel_slope', 'hub_yield', 'hub_pop', 'hub_reach', 'handover_lost', 'handover_min_per_pt', 'handover_cap', 'budget_topup', 'budget_rebuild', 'overspend_cut_max', 'w_deaths', 'w_time', 'w_staff',
     'w_budget', 'vfm_min', 'vfm_max', 'budget_slack', 'badge_year_wait', 'badge_fair_gap', 'badge_pandemic', 'ev_flu_surge', 'ev_flu_beds_cost', 'ev_flu_surge_cut', 'ev_strike_loss',
-    'ev_strike_settle_loss', 'ev_strike_settle_cost', 'ev_recruit', 'ev_retention_cost', 'ev_carehomes', 'ev_carehomes_cost', 'ev_pay', 'ev_noexec_weeks', 'ev_pandemic_beds', 'ev_pandemic_planned', 'xborder_stemi'
+    'ev_strike_settle_loss', 'ev_strike_settle_cost', 'ev_recruit', 'ev_retention_cost', 'ev_carehomes', 'ev_carehomes_cost', 'ev_pay', 'ev_noexec_weeks', 'ev_pandemic_beds', 'ev_pandemic_planned', 'xborder_stemi', 'build_weeks_major', 'build_weeks_minor'
   ].forEach(k => { P[k] = f(k); });
   P.cost_spec = [0].concat(fl('cost_spec'));
   const M = 1e-6; // pounds to £m
@@ -62,6 +62,9 @@ function makeModel(FIG, RULES) {
     return { pts, lgdList, px, py, cal: { kEd: 1, kBed: 1, tau: 0 } };
   }
 
+  // R38: what it costs to build a service, from the bank's capital prices (£m, one-off)
+  function capitalOf(s, beds) { beds = beds == null ? s.beds : beds;
+    return s.type === 'ed' ? P.cap_ed + beds * P.cap_bed : s.type === 'ucc' ? P.cap_ucc : s.type === 'hub' ? P.cap_hub : 0; }
   let SID = 1;
   function svc(type, x, y, o) { return Object.assign({ id: SID++, type, x, y, beds: 0, spec: 0, isNew: true, off: 0 }, o || {}); }
   function realNetwork(W, DATA) { // today's network, used only to calibrate the model and price the budget
@@ -76,6 +79,7 @@ function makeModel(FIG, RULES) {
 
   // Who goes where. Recomputed only when the network changes.
   function assign(W, net) {
+    net = net.filter(s => !(s.building > 0)); // R38: a service still being built treats no one
     const eds = net.filter(s => s.type === 'ed' && !s.off), uccs = net.filter(s => s.type === 'ucc' || (s.type === 'ed' && (s.ucc || s.off)));
     const hubs = net.filter(s => s.type === 'hub'), cares = net.filter(s => s.type === 'care'), gps = net.filter(s => s.type === 'gp');
     const su = eds.filter(s => s.spec >= 1), hc = eds.filter(s => s.spec >= 2), mt = eds.filter(s => s.spec >= 3);
@@ -153,14 +157,14 @@ function makeModel(FIG, RULES) {
       r.strokes = H.stroke * g('stroke'); r.stemi = H.stemi * g('stemi') + (A.xb === e.id && st.crossBorder ? P.xborder_stemi : 0); r.trauma = H.trauma * g('trauma');
       r.strokeFast = !on('R07') || r.strokes >= P.stroke_fastvol; r.heartOk = !on('R08') || r.stemi >= P.stemi_minvol; r.mtcOk = r.trauma >= P.mtc_minvol;
       const locumGap = Math.max(0, P.locum_from - r.fill) * r.consNeed;
-      r.cost = P.cost_ed_fixed + r.att * P.cost_ed_att * M + e.beds * bedYear + P.cost_spec[e.spec] + locumGap * P.locum_premium + (e.isNew ? (P.cap_ed + e.beds * P.cap_bed) * P.cap_rate : 0); // R10, R38
+      r.cost = P.cost_ed_fixed + r.att * P.cost_ed_att * M + e.beds * bedYear + P.cost_spec[e.spec] + locumGap * P.locum_premium; // R10 (building costs come from the build budget, R38)
       cost += r.cost; occBeds += Math.min(r.need, r.beds * 1.05); effBeds += r.beds; att12 += r.att * (1 - r.inTime); attAll += r.att; delayedBeds += r.delayed;
       if (r.occ > P.retain_occ) hot += e.beds;
       cancelW += r.beds * (1 - P.inpatient_share * Math.min(1, Math.max(0, (r.occ - P.cancel_from) * P.cancel_slope))); });
     A.uccs.forEach(u => { const a = A.h[u.id].uccAtt * C.kEd * g('ed'), r = R.h[u.id] = R.h[u.id] || {}; r.uccAtt = a;
-      const c = P.cost_ucc_fixed + a * P.cost_ucc_att * M + (u.type === 'ucc' && u.isNew ? P.cap_ucc * P.cap_rate : 0); if (u.type === 'ucc') r.cost = c; else r.cost += c; cost += c; uccAtt += a; });
+      const c = P.cost_ucc_fixed + a * P.cost_ucc_att * M; if (u.type === 'ucc') r.cost = c; else r.cost += c; cost += c; uccAtt += a; });
     let hubYield = 0; A.hubs.forEach(hb => { const r = R.h[hb.id] = {}; r.yield = on('R16') ? P.hub_yield * Math.min(1, A.h[hb.id].hubPop / P.hub_pop) : 0; // R16
-      r.cost = r.yield * P.cost_hub_case * M + (hb.isNew ? P.cap_hub * P.cap_rate : 0); cost += r.cost; hubYield += r.yield; });
+      r.cost = r.yield * P.cost_hub_case * M; cost += r.cost; hubYield += r.yield; });
     if (auto && auto.hubYield) { hubYield += auto.hubYield; cost += auto.hubYield * P.cost_hub_case * M; R.autoHub = auto.hubYield; } // Tier 1 autopilot: today's hub capacity
     A.cares.forEach(c => { R.h[c.id] = { cost: P.cost_care_unit, packages: A.h[c.id].carePk }; cost += P.cost_care_unit; });
     A.gps.forEach(gp => { R.h[gp.id] = { cost: P.cost_gp, pop: A.h[gp.id].gpPop }; cost += P.cost_gp; });
@@ -229,7 +233,8 @@ function makeModel(FIG, RULES) {
     W.cal.tau = (K.totals.planned - P.list_growth - R.hubYield) / cw;
     let lo = 4, hi = 30; for (let i = 0; i < 30; i++) { kFit = (lo + hi) / 2; if (backtestYear(W, net).p12 > P.p12_today) hi = kFit; else lo = kFit; }
     const R2 = evaluate(W, net, A, 0, {}), bt = backtestYear(W, net);
-    W.base = { budget: R2.cost, nurses: R2.nurseNeed * (1 - P.nurse_vacancy), cons: P.cons_pool, hubYield: R2.hubYield, vfmRef: R2.time / R2.cost, R: R2, backtest: bt, kFit, eds: A.eds.length };
+    const capital = net.reduce((a, x) => a + capitalOf(x), 0);
+    W.base = { capital, budget: R2.cost, nurses: R2.nurseNeed * (1 - P.nurse_vacancy), cons: P.cons_pool, hubYield: R2.hubYield, vfmRef: R2.time / R2.cost, R: R2, backtest: bt, kFit, eds: A.eds.length };
     return W.base;
   }
 
@@ -249,7 +254,7 @@ function makeModel(FIG, RULES) {
 
   function newRun(W, tier, seed) {
     const run = { W, net: [], tier, week: 0, year: 1, seed, rnd: mulberry(seed), dirty: true, started: false, done: false,
-      budget: W.base.budget * P.budget_rebuild * (1 + P.budget_topup), nurses: W.base.nurses, cons: W.base.cons, list: P.list_today,
+      budget: W.base.budget * P.budget_rebuild * (1 + P.budget_topup), capBudget: W.base.capital, capital: 0, fundPerYear: 0, nurses: W.base.nurses, cons: W.base.cons, list: P.list_today,
       careMult: 1, costMult: 1, plannedMult: 1, crossBorder: false, lockUntil: -1, extraCost: 0, years: [], acc: null, log: [], events: [] };
     const order = EVENTS.map((e, i) => i).filter(i => i > 0); // flu first, then a seeded shuffle of the rest
     for (let i = order.length - 1; i > 0; i--) { const j = Math.floor(run.rnd() * (i + 1)), x = order[i]; order[i] = order[j]; order[j] = x; }
@@ -263,6 +268,12 @@ function makeModel(FIG, RULES) {
   function chooseOption(run, i) { const e = run.ev; if (!e || !e.opts || !i || run.choice) return; run.choice = i;
     if (e.k === 'flu') { run.oneOff = P.ev_flu_beds_cost; run.surge = 1 + P.ev_flu_surge_cut; } if (e.k === 'strike') { run.plannedMult = 1 - P.ev_strike_settle_loss; run.costMult *= 1 + P.ev_strike_settle_cost; }
     if (e.k === 'recruitfail') { run.oneOff = P.ev_retention_cost; run.nurseGrowth = P.nurse_growth; } if (e.k === 'carehomes') { run.careMult /= 1 - P.ev_carehomes; run.extraCost += P.ev_carehomes_cost; } }
+  // R38: the build budget is spent in planning; what is left becomes a capital fund paid out in equal shares over the 10 years
+  function capitalSpent(run) { return run.net.reduce((a, x) => a + capitalOf(x), 0); }
+  function start(run) { const left = Math.max(0, run.capBudget - capitalSpent(run)); run.fundPerYear = left / 10; run.capital = run.fundPerYear; run.started = true; run.net.forEach(x => { x.isNew = false; }); }
+  function canBuild(run, cost) { return !run.started ? capitalSpent(run) + cost <= run.capBudget + 1e-6 : run.capital + 1e-6 >= cost; }
+  function buildDuring(run, s, cost) { run.capital -= cost; s.building = s.type === 'ed' || s.type === 'hub' ? P.build_weeks_major : P.build_weeks_minor; run.dirty = true; }
+  function expandDuring(run, s, beds) { run.capital -= capitalOf(s, beds) - capitalOf(s); s.bedsTo = beds; s.bedsWait = P.build_weeks_minor; }
   function runState(run) { const w = run.week % 52, winter = w >= 30 && w < 46;
     return { season: seasonOf(w), surge: (winter ? run.surge : 1) * run.surgeAll, nurses: run.nurses, cons: run.cons, budget: run.budget, list: run.list, careMult: run.careMult, costMult: run.costMult,
       plannedMult: run.plannedMult, crossBorder: run.crossBorder, extra: run.extraCost + (run.oneOff || 0), auto: run.tier === 1 ? { hubYield: run.W.base.hubYield } : null }; }
@@ -278,7 +289,9 @@ function makeModel(FIG, RULES) {
     a.sDeaths += R.parts.deaths; a.sStaff += R.parts.staff; a.sBudget += R.parts.budget; a.vfm += R.parts.vfm; a.amb += R.ambLost; a.delayed += R.delayedBeds;
     run.flash = null;
     run.A.eds.forEach(e => { const r = R.h[e.id]; if (r.fragile) { const h = P.cons_h0 * (P.cons_fragile - r.fill) / P.cons_fragile; if (run.rnd() < h) { e.off = P.rota_weeks; run.dirty = true; run.log.push({ y: run.year, k: 'rota', id: e.id }); run.flash = e; } } }); // R12
-    run.net.forEach(s => { if (s.off > 0) { s.off--; if (s.off === 0) run.dirty = true; } });
+    run.net.forEach(s => { if (s.off > 0) { s.off--; if (s.off === 0) run.dirty = true; }
+      if (s.building > 0) { s.building--; if (s.building === 0) { run.dirty = true; run.opened = s; } }
+      if (s.bedsWait > 0) { s.bedsWait--; if (s.bedsWait === 0) { s.beds = s.bedsTo; s.bedsTo = null; run.dirty = true; } } });
     run.week++;
     if (run.week % 52 === 0) { const y = {}; for (const k in a) if (k !== 'n') y[k] = k === 'deaths' ? a[k] : a[k] / a.n;
       y.list = run.list; y.year = run.year; y.event = run.ev; y.choice = run.choice; y.worst = R.worst; y.eds = run.A.eds.length; y.median = R.median; y.nurseFill = R.nurseFill; y.consFill = R.consFill; y.budget = run.budget;
@@ -286,7 +299,7 @@ function makeModel(FIG, RULES) {
       run.nurses *= 1 + run.nurseGrowth - (on('R27') ? P.retain_drift * y.hot : 0); // R27
       run.cons *= 1 + P.cons_growth; run.year++;
       if (run.year > 10) { run.done = true; run.year = 10; return 'end'; }
-      applyEvent(run); run.budget *= 1 + run.topUp; return 'year'; }
+      applyEvent(run); run.budget *= 1 + run.topUp; run.capital += run.fundPerYear; return 'year'; }
     return null;
   }
   function finalScore(run) { const ys = run.years, n = ys.length || 1, avg = k => ys.reduce((a, y) => a + y[k], 0) / n;
@@ -298,7 +311,7 @@ function makeModel(FIG, RULES) {
       { k: 'fair', t: 'Fairest map', won: ys.length > 0 && out.gap <= P.badge_fair_gap && out.time >= run.W.base.R.time, why: 'Best and worst districts within ' + pc(P.badge_fair_gap) + ' of each other, while treating at least as many in time as today\'s real network.', fig: 'badge_fair_gap' },
       { k: 'pandemic', t: 'Survived the pandemic', won: !!pan && pan.score >= P.badge_pandemic, why: 'Scored ' + P.badge_pandemic + ' or more in the pandemic year.', fig: 'badge_pandemic' }];
     return out; }
-  return { K, P, on, used, travelMin, p12of, makeWorld, calibrate, realNetwork, assign, evaluate, newRun, runEval, stepWeek, chooseOption, finalScore, svc, EVENTS, pc, bedYear, M, kFit: () => kFit };
+  return { K, P, on, used, capitalOf, capitalSpent, start, canBuild, buildDuring, expandDuring, travelMin, p12of, makeWorld, calibrate, realNetwork, assign, evaluate, newRun, runEval, stepWeek, chooseOption, finalScore, svc, EVENTS, pc, bedYear, M, kFit: () => kFit };
 }
 const api = { parseCSV, bankFits, makeModel, REQUIRED };
 if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.CatchmentModel = api;

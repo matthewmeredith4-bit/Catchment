@@ -98,7 +98,6 @@ const FIGMAP = {
   "cost_spec": {"list": ["cost_spec_stroke", "cost_spec_heart", "cost_spec_trauma"], "rule": "R11"},
   "cost_hub_case": {"id": "cost_day_case_general_surgery", "rule": "R16"},
   "cost_care_unit": {"id": "cost_care_unit", "rule": "R15"},
-  "cap_rate": {"id": "cap_rate", "rule": "R38"},
   "cap_ed": {"id": "cap_ed", "rule": "R38"},
   "cap_bed": {"id": "curve_capital_cost_per_bed_c_bed_ward_block_gbp", "scale": 1e-06, "rule": "R38"},
   "cap_hub": {"id": "curve_capital_cost_per_bed_elective_hub_gbp_m", "rule": "R38"},
@@ -143,7 +142,9 @@ const FIGMAP = {
   "ev_noexec_weeks": {"id": "ev_noexec_weeks", "rule": "R37"},
   "ev_pandemic_beds": {"id": "ev_pandemic_beds", "rule": "R37"},
   "ev_pandemic_planned": {"id": "ev_pandemic_planned", "rule": "R37"},
-  "xborder_stemi": {"id": "xborder_stemi", "rule": "R08"}
+  "xborder_stemi": {"id": "xborder_stemi", "rule": "R08"},
+  "build_weeks_major": {"id": "build_weeks_major", "rule": "R38"},
+  "build_weeks_minor": {"id": "build_weeks_minor", "rule": "R38"}
 };
 
 // Builds the figure and rule tables the model reads, keyed by game key, from the bank rows.

@@ -82,14 +82,14 @@ function zoomAt(X, Y, f) { const x = wx(X), y = wy(Y); cam.zf = Math.max(1, Math
 // ---------- services ----------
 const SPEC = ['', 'stroke unit', 'stroke unit and heart centre', 'stroke unit, heart centre and major trauma centre'], SPEC1 = ['', 'stroke unit', 'heart centre', 'major trauma centre'];
 const BEDS = [200, 400, 600, 800, 1200];
-function tools() { const edCost = b => P.cost_ed_fixed + b * M.bedYear + (P.cap_ed + b * P.cap_bed) * P.cap_rate;
+function tools() { const edCost = b => M.capitalOf({ type: 'ed' }, b);
   return [
     { t: 'ed', name: 'Emergency hospital', l: 'Emergency<span class="l"> hospital</span>', tier: 1, cost: '<span class="l">from </span>' + money(edCost(BEDS[0])), reach: P.ed_access_min },
-    { t: 'ucc', name: 'Urgent care unit', l: 'Urgent<span class="l"> care</span>', tier: 1, cost: money(P.cost_ucc_fixed + P.cap_ucc * P.cap_rate) + '+', reach: P.miu_reach },
-    { t: 'spec', name: 'Specialist centre', l: 'Specialist<span class="l"> centre</span>', tier: 1, cost: '<span class="l">from </span>' + money(P.cost_spec[1]) },
-    { t: 'hub', name: 'Planned care hub', l: 'Planned<span class="l"> care hub</span>', tier: 2, cost: '<span class="l">up to </span>' + money(P.hub_yield * P.cost_hub_case * M.M + P.cap_hub * P.cap_rate), reach: P.hub_reach },
-    { t: 'care', name: 'Community care', l: 'Community<span class="l"> care</span>', tier: 2, cost: money(P.cost_care_unit), reach: P.care_reach },
-    { t: 'gp', name: 'GP access', l: 'GP<span class="l"> access</span>', tier: 2, cost: money(P.cost_gp), reach: P.gp_reach }
+    { t: 'ucc', name: 'Urgent care unit', l: 'Urgent<span class="l"> care</span>', tier: 1, cost: money(P.cap_ucc), reach: P.miu_reach },
+    { t: 'spec', name: 'Specialist centre', l: 'Specialist<span class="l"> centre</span>', tier: 1, cost: money(P.cost_spec[1]) + '/yr' },
+    { t: 'hub', name: 'Planned care hub', l: 'Planned<span class="l"> care hub</span>', tier: 2, cost: money(P.cap_hub), reach: P.hub_reach },
+    { t: 'care', name: 'Community care', l: 'Community<span class="l"> care</span>', tier: 2, cost: money(P.cost_care_unit) + '/yr', reach: P.care_reach },
+    { t: 'gp', name: 'GP access', l: 'GP<span class="l"> access</span>', tier: 2, cost: money(P.cost_gp) + '/yr', reach: P.gp_reach }
   ].filter(t => t.tier <= G.tier); }
 function symSVG(t) { const i = T.ink, c = T.card, cross = (x, y, s, col) => '<path d="M' + x + ' ' + (y - s) + 'v' + 2 * s + 'M' + (x - s) + ' ' + y + 'h' + 2 * s + '" stroke="' + col + '" stroke-width="2.6" fill="none"/>';
   const b = { ed: '<rect x="5" y="5" width="18" height="18" rx="1.5" fill="' + i + '"/>' + cross(14, 14, 5, c),
@@ -157,11 +157,12 @@ function draw(now) {
       if (s === G.sel) { ctx.beginPath(); ctx.arc(X, Y, 21 * k, 0, 7); ctx.fillStyle = 'rgba(252,250,240,.75)'; ctx.fill(); ctx.lineWidth = 1.2; ctx.strokeStyle = T.ink; ctx.stroke(); }
       if (s.type === 'ed' && h && !s.off && h.occ != null) { const pr = Math.max(0, Math.min(1, (h.occ - P.p12_occ0) / (1.05 - P.p12_occ0)));
         if (pr > 0) { ctx.beginPath(); ctx.arc(X, Y, 17 * k, -Math.PI / 2, -Math.PI / 2 + pr * Math.PI * 2); ctx.lineWidth = 2.6 * k; ctx.strokeStyle = T.brick; ctx.lineCap = 'butt'; ctx.stroke(); } }
-      drawSym(ctx, s, X, Y, k); }); }
+      if (s.building > 0) { ctx.globalAlpha = .4; drawSym(ctx, s, X, Y, k, true); ctx.globalAlpha = 1; ctx.beginPath(); ctx.arc(X, Y, 15 * k, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * (1 - s.building / (s.type === 'ed' || s.type === 'hub' ? P.build_weeks_major : P.build_weeks_minor))); ctx.lineWidth = 1.6; ctx.strokeStyle = T.ink2; ctx.stroke(); }
+      else drawSym(ctx, s, X, Y, k); }); }
   requestAnimationFrame(draw);
 }
 function tick(dt) { const run = G.run; if (!run) return;
-  if (G.playing) { simAcc += dt * 4 * G.speed; let ev = null; while (simAcc >= 1 && !ev) { simAcc -= 1; ev = M.stepWeek(run); if (run.flash) rotaFlash(run.flash); }
+  if (G.playing) { simAcc += dt * 4 * G.speed; let ev = null; while (simAcc >= 1 && !ev) { simAcc -= 1; ev = M.stepWeek(run); if (run.flash) rotaFlash(run.flash); if (run.opened) { hint(SVCNAME[run.opened.type] + ' has opened.', 3000); run.opened = null; } }
     if (ev) { G.playing = false; simAcc = 0; M.runEval(run); bar(); ev === 'end' ? endCard() : yearCard(); return; } M.runEval(run); bar(); if (G.sel && !$('#sheet').hidden && (G.sheetT = (G.sheetT || 0) + dt) > 1 && !$('#sheet').matches(':hover')) { G.sheetT = 0; sheetFor(G.sel, true); } }
   // people in motion (pictures the flows; counts are not to scale)
   const A = run.A; G.parts = G.parts.filter(q => (q.t += dt) < q.dur); if (!A || !A.eds.length || matchMedia('(prefers-reduced-motion:reduce)').matches) return;
@@ -177,6 +178,7 @@ function tick(dt) { const run = G.run; if (!run) return;
 // ---------- top strip ----------
 function bar() { const run = G.run; if (!run) return; const R = run.R || M.runEval(run), w = run.week % 52;
   $('#when').innerHTML = run.started ? 'Year ' + run.year + ' of 10<small>' + MONTHS[Math.min(11, Math.floor(w / 4.34))] + (run.week < run.lockUntil ? ' · no Executive' : '') + '</small>' : 'Set-up<small>' + (run.A && run.A.eds.length ? 'build, then start' : 'no patients yet') + '</small>';
+  $('#cap').textContent = money(run.started ? run.capital : run.capBudget - M.capitalSpent(run)); $('#capL').textContent = run.started ? 'capital fund' : 'left to build';
   $('#free').textContent = money(Math.abs(R.free)); $('#freeL').textContent = R.free < 0 ? 'over budget' : 'left a year'; $('#freeB').classList.toggle('over', R.free < 0);
   $('#score').textContent = Math.round(R.score);
   $('#playT').textContent = !run.started ? 'Start' : run.done ? 'Done' : G.playing ? 'Pause' : 'Go';
@@ -201,9 +203,20 @@ function place(t, x, y) { const run = G.run; if (locked()) { hint('No Executive:
     if (best.spec >= 3) { hint('That hospital already has every specialist centre.', 3500); return false; }
     best.spec++; changed(); select(best); return true; }
   const spot = siteFor(t, x, y); if (!spot) return false; x = spot.x; y = spot.y;
-  const s = M.svc(t, x, y, t === 'ed' ? { beds: BEDS[1] } : {}); s.grow = 0; run.net.push(s); changed();
+  const s = M.svc(t, x, y, t === 'ed' ? { beds: BEDS[1] } : {}), cost = M.capitalOf(s);
+  if (!M.canBuild(run, cost)) { hint(noMoney(cost), 5000); return false; }
+  if (run.started) { M.buildDuring(run, s, cost); hint(SVCNAME[t] + ' ordered: it opens in ' + Math.round(s.building / 4.33) + ' months.', 4000); }
+  s.grow = 0; run.net.push(s); changed();
   if (G.tut === 0 && t === 'ed') { arm(null); tutGo(1); } else if (G.tut === 1 || G.tut === 2) { arm(null); tutGo(3); } else if (G.tut == null) select(s);
   return true; }
+const SVCNAME = { ed: 'Emergency hospital', ucc: 'Urgent care unit', hub: 'Planned care hub', care: 'Community care', gp: 'GP access' };
+function noMoney(cost) { const run = G.run; return run.started ? 'Not enough in the capital fund (' + money(run.capital) + ') for ' + money(cost) + '. It grows by ' + money(run.fundPerYear) + ' each year.'
+  : 'That needs ' + money(cost) + ' to build and only ' + money(run.capBudget - M.capitalSpent(run)) + ' of the build budget is left. Make something smaller or remove something.'; }
+function setBeds(s, beds) { const run = G.run, extra = M.capitalOf(s, beds) - M.capitalOf(s);
+  if (!run.started) { if (extra > 0 && !M.canBuild(run, extra)) { hint(noMoney(extra), 5000); return false; } s.beds = beds; return true; }
+  if (beds <= s.beds) { s.beds = beds; s.bedsTo = null; s.bedsWait = 0; return true; }
+  if (!M.canBuild(run, extra)) { hint(noMoney(extra), 5000); return false; }
+  M.expandDuring(run, s, beds); hint('Extra beds ordered: they open in ' + Math.round(s.bedsWait / 4.33) + ' months.', 4000); return true; }
 function siteFor(t, x, y) { if (!onLand(x, y)) { hint('Place it on land in Northern Ireland.', 3000); return null; } return { x, y }; }
 function moveSvc(s, x, y) { // planning phase only: services can be picked up and put down anywhere valid, free of charge
   const spot = siteFor(s.type, x, y); if (!spot) { changed(); return; }
@@ -238,7 +251,7 @@ function specLine(s, h) { const b = []; b.push(n('o:strokes:' + s.id, fmt(h.stro
 $('#sheet').addEventListener('click', e => { const b = e.target.closest('[data-a]'); if (!b) return; const a = b.dataset.a, s = G.sel, run = G.run;
   if (a === 'close') return select(null); if (!s) return; if (a === 'rm') return removeSvc(s);
   if (locked()) return hint('No Executive: nothing can be opened, closed or changed until it returns.', 4000);
-  if (a === 'beds') s.beds = +b.dataset.v; if (a === 'up') s.spec = Math.min(3, s.spec + 1); if (a === 'down') s.spec = Math.max(0, s.spec - 1);
+  if (a === 'beds') setBeds(s, +b.dataset.v); if (a === 'up') s.spec = Math.min(3, s.spec + 1); if (a === 'down') s.spec = Math.max(0, s.spec - 1);
   if (a === 'toucc') { const u = M.svc('ucc', s.x, s.y); run.net[run.net.indexOf(s)] = u; changed(); return select(u); }
   changed(); sheetFor(s); });
 
@@ -252,7 +265,8 @@ function factHTML(key) {
   const O = (label, value, how, rules) => '<h3>' + label + '</h3><div class="v">' + value + '</div><p><span class="g">C</span>Worked out by the model from the figures below.</p><p>' + how + '</p>' + rules.map(r => '<p>' + ruleTag(r) + '</p>').join('');
   switch (k[1]) {
     case 'score': { const S = R.parts; return '<h3>Headline score, this week</h3><div class="v">' + Math.round(R.score) + ' out of 120</div><p>' + fig('w_deaths', pct(P.w_deaths)) + ' avoidable deaths prevented (' + pct(S.deaths) + ') + ' + fig('w_time', pct(P.w_time)) + ' treated in time (' + pct(S.time) + ') + ' + fig('w_staff', pct(P.w_staff)) + ' staff (' + pct(S.staff) + ') + ' + fig('w_budget', pct(P.w_budget)) + ' budget (' + pct(S.budget) + '), times value for money (' + S.vfm.toFixed(2) + ', between ' + fig('vfm_min', P.vfm_min) + ' and ' + fig('vfm_max', P.vfm_max) + ').</p><p>Treated in time is the plain average of emergency care (' + pct(R.ed) + '), stroke, heart attack and trauma (' + pct(R.tc) + ') and planned care (' + pct(R.planned) + '). Value for money compares people treated in time per pound with today\'s real network. Your final score is the average over 10 years.</p><p><span class="g">D</span>The weights are a design choice, not evidence.</p><p>' + ruleTag('R36') + '</p>'; }
-    case 'free': return O('Money ' + (R.free < 0 ? 'over budget' : 'left') + ' a year', money(Math.abs(R.free)), 'Budget ' + money(R.budget) + ' less running costs ' + money(R.cost) + '. The budget is what today\'s real network costs in this model, times ' + fig('budget_rebuild', P.budget_rebuild) + ', rising ' + fig('budget_topup', pct(P.budget_topup)) + ' a year. The whole health budget is ' + fig('budget_real', '£8,410m') + '; the game covers only the services on the map. Overspending is recovered by cutting planned care.', ['R38', 'R10']);
+    case 'free': return O('Money ' + (R.free < 0 ? 'over budget' : 'left') + ' a year', money(Math.abs(R.free)), 'Budget ' + money(R.budget) + ' less running costs ' + money(R.cost) + '. The budget is what today\'s real network costs in this model, times ' + fig('budget_rebuild', P.budget_rebuild) + ', rising ' + fig('budget_topup', pct(P.budget_topup)) + ' a year. The whole health budget is ' + fig('budget_real', '£8,410m') + '; the game covers only the services on the map. Building is paid from the separate build budget.', ['R38', 'R10']);
+    case 'cap': { const run = G.run; return O(run.started ? 'Capital fund' : 'Build budget left', money(run.started ? run.capital : run.capBudget - M.capitalSpent(run)), 'The build budget, ' + money(run.capBudget) + ', is what it would cost to rebuild today\'s real network at the bank\'s prices: ' + fig('cap_ed', money(P.cap_ed)) + ' for an emergency department, ' + fig('cap_bed', money(P.cap_bed)) + ' a bed, ' + fig('cap_ucc', money(P.cap_ucc)) + ' an urgent care unit and ' + fig('cap_hub', money(P.cap_hub)) + ' a planned care hub. Removing something before Start refunds it in full. What is left at Start becomes a capital fund paid out over the 10 years (' + money(run.fundPerYear || 0) + ' a year once started). Services built during the run open after ' + fig('build_weeks_major', P.build_weeks_major + ' weeks') + ' (hospitals and hubs) or ' + fig('build_weeks_minor', P.build_weeks_minor + ' weeks') + '.', ['R38']); }
     case 'occ': return O('Beds full', pct(Math.min(h.occ, 9.99)), fmt(h.need) + ' beds needed each day against ' + fmt(h.beds) + ' staffed. Demand follows ' + fig('rate_bed', 'bed days by age') + ' for the people who use this hospital; beds need ' + fig('nurse_per_bed', P.nurse_per_bed + ' nurses each') + '.', ['R13', 'R11', 'R01']);
     case 'p12': return O('Waiting over 12 hours', pct(1 - h.inTime), 'Rises with the square of occupancy above ' + fig('p12_occ0', pct(P.p12_occ0)) + '. The curve is fitted so that today\'s real network gives the published ' + fig('p12_today', pct(P.p12_today, 1)) + '. Fitted to one year, so treat the size as rough.', ['R13']);
     case 'att': return O('Emergency department visits', fmt(h.att) + ' a year', 'From ' + fig('rate_ed', 'visits by age') + ' for nearby people, shared between hospitals by size and distance, less visits avoided by urgent care and GP access.', ['R01', 'R16a', 'R17']);
@@ -321,10 +335,10 @@ function resume() { M.runEval(G.run); G.playing = true; bar(); if (G.run.week < 
 function startGame(tier) { document.body.classList.remove('intro'); G.tier = tier; G.run = M.newRun(W, tier, 20261127 + tier); G.playing = false; G.speed = 1; G.parts = []; cam.zf = 1; buildTray(); M.runEval(G.run); bar(); G.tut = 0; tutShow(); }
 
 // ---------- input ----------
-$('#play').addEventListener('click', () => { const run = G.run; if (!run || run.done) return; if (!run.started) { run.started = true; arm(null); select(null); if (G.tut != null) tutGo(4); } G.playing = !G.playing; M.runEval(run); bar(); $('#play').classList.remove('pulse'); });
+$('#play').addEventListener('click', () => { const run = G.run; if (!run || run.done) return; if (!run.started) { M.start(run); arm(null); select(null); if (G.tut != null) tutGo(4); } G.playing = !G.playing; M.runEval(run); bar(); $('#play').classList.remove('pulse'); });
 $('#speed').addEventListener('click', () => { G.speed = G.speed === 1 ? 3 : 1; bar(); });
 $('#help').addEventListener('click', () => { G.wasPlaying = G.playing; G.playing = false; bar(); G.back = null; howCard(); });
-$('#freeB').addEventListener('click', () => showFact('o:free')); $('#scoreB').addEventListener('click', () => showFact('o:score'));
+$('#freeB').addEventListener('click', () => showFact('o:free')); $('#capB').addEventListener('click', () => showFact('o:cap')); $('#scoreB').addEventListener('click', () => showFact('o:score'));
 $('#hint').addEventListener('click', e => { if (e.target.closest('[data-a="skip"]')) tutEnd(); });
 $('#tools').addEventListener('pointerdown', e => { const b = e.target.closest('.tool'); if (!b) return; G.drag = { t: b.dataset.t, X: e.clientX, Y: e.clientY, x0: e.clientX, y0: e.clientY, on: false, id: e.pointerId }; });
 window.addEventListener('pointermove', e => { const d = G.drag; if (!d || e.pointerId !== d.id) return; d.X = e.clientX; d.Y = e.clientY; d.on = Math.hypot(d.X - d.x0, d.Y - d.y0) > 12 && d.Y < cam.h - $('#tray').offsetHeight && d.Y > $('#bar').offsetHeight; });

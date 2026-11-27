@@ -72,3 +72,7 @@
 2026-11-27,figures.csv,ev_pandemic_beds,,0.10,Game figure from the run 2 build with no equivalent in the master bank.,Claude (migration to one data bank)
 2026-11-27,figures.csv,ev_pandemic_planned,,0.25,Game figure from the run 2 build with no equivalent in the master bank.,Claude (migration to one data bank)
 2026-11-27,figures.csv,xborder_stemi,,72,Game figure from the run 2 build with no equivalent in the master bank.,Claude (migration to one data bank)
+2026-11-27,figures.csv,build_weeks_major,,52,New game figure for the v3 build.,Claude (v3 build)
+2026-11-27,figures.csv,build_weeks_minor,,26,New game figure for the v3 build.,Claude (v3 build)
+2026-11-27,figures.csv,budget_rebuild,"label=Rebuild budget against today's network cost; notes=Covers building charges. Game parameter from the run 2 build, added to the master bank on 27 Nov 2026.","label=Running budget against today's network running cost; notes=Rebuild mode: the yearly running budget is what the real network costs to run in the model, plus 5% headroom. Building costs now come from a separate one-off build budget (R38). Design choice.","Rebuild now has a separate build budget, so this is only running-budget headroom.",Claude (v3 build)
+2026-11-27,rules.csv,R38,,"updated: rule_plain_english, formula, figure_ids_used, game_formula","Two budgets (v3): a one-off build budget and a yearly running budget, replacing the hidden yearly building charge.",Claude (v3 build)
