@@ -1,0 +1,41 @@
+// Headless self-test: no console errors, the CSVs load at runtime, a full 10-year run completes in both tiers, phone and desktop screenshots.
+const { chromium, devices } = require('playwright'), http = require('http'), fs = require('fs'), path = require('path');
+const root = path.join(__dirname, '../dist'), shots = path.join(__dirname, '../shots'); fs.mkdirSync(shots, { recursive: true });
+const srv = http.createServer((q, s) => { const f = path.join(root, decodeURIComponent(q.url.split('?')[0])); fs.readFile(f, (e, b) => { if (e) { s.writeHead(404); return s.end(); } s.writeHead(200, { 'content-type': f.endsWith('.csv') ? 'text/csv' : 'text/html' }); s.end(b); }); });
+(async () => { await new Promise(r => srv.listen(8765, r)); const browser = await chromium.launch(); let fail = 0; const say = (ok, m) => { if (!ok) fail++; console.log((ok ? 'PASS ' : 'FAIL ') + m); };
+  for (const [name, opt] of [['desktop', { viewport: { width: 1280, height: 800 }, deviceScaleFactor: 1 }], ['phone', devices['iPhone 13']]]) {
+    const ctx = await browser.newContext(opt), page = await ctx.newPage(), errs = [], csv = [];
+    page.on('console', m => { if (m.type() === 'error') errs.push(m.text()); }); page.on('pageerror', e => errs.push(String(e)));
+    page.on('response', r => { if (/\.csv/.test(r.url())) csv.push(r.status() + ' ' + r.url().replace('http://localhost:8765', '')); });
+    await page.goto('http://localhost:8765/catchment/game/index.html'); await page.waitForFunction(() => window.__catchment && window.__catchment.ready);
+    say(csv.length >= 2 && csv.every(c => c.startsWith('200')), name + ' CSVs fetched at runtime: ' + csv.join(', ') + ' | source: ' + await page.evaluate(() => window.__catchment.source()));
+    await page.waitForTimeout(600); await page.screenshot({ path: path.join(shots, name + '-1-intro.png') });
+    const tier = name === 'desktop' ? 2 : 1;
+    if (name === 'phone') { await page.click('[data-a="tier"][data-v="2"]'); await page.waitForTimeout(300); await page.screenshot({ path: path.join(shots, 'phone-2b-tier2-setup.png') }); await page.reload(); await page.waitForFunction(() => window.__catchment && window.__catchment.ready); }
+    await page.click('[data-a="tier"][data-v="' + tier + '"]'); await page.waitForTimeout(400); await page.screenshot({ path: path.join(shots, name + '-2-setup.png') });
+    const at = (lon, lat) => page.evaluate(([lon, lat]) => { const c = window.__catchment; return [c.sx(c.W.px(lon)), c.sy(c.W.py(lat))]; }, [lon, lat]);
+    const put = async (t, lon, lat) => { await page.click('.tool[data-t="' + t + '"]'); const [x, y] = await at(lon, lat); await page.mouse.click(x, y); await page.waitForTimeout(120); if (await page.evaluate(() => !!window.__catchment.G.tool)) await page.click('.tool[data-t="' + t + '"]'); };
+    await put('ed', -5.95, 54.59); await page.waitForTimeout(900); await page.screenshot({ path: path.join(shots, name + '-3-first-ed.png') });
+    say(await page.evaluate(() => window.__catchment.G.tut === 1), name + ' tutorial advanced after the first hospital');
+    await put('ed', -7.29, 54.985); await page.waitForTimeout(300);
+    say(await page.evaluate(() => window.__catchment.G.tut === 3), name + ' tutorial reached free build after the second service');
+    for (const p of [[-6.41, 54.44], [-6.25, 54.8], [-7.5, 54.42], [-6.66, 55.1], [-6.34, 54.2]]) await put('ed', p[0], p[1]);
+    await put('ucc', -5.7, 54.33); await put('ucc', -6.76, 54.5); await put('ucc', -7.3, 54.6);
+    if (tier === 2) { for (const p of [[-5.98, 54.56], [-6.05, 54.5], [-7.25, 54.62], [-6.6, 54.75], [-6.3, 54.2], [-5.72, 54.6]]) await put('hub', p[0], p[1]); await put('care', -5.9, 54.62); await put('care', -6.45, 54.4); await put('gp', -5.88, 54.57); }
+    // size the Belfast hospital up through the sheet, add specialist centres
+    const [bx, by] = await at(-5.95, 54.59); await page.mouse.click(bx, by); await page.waitForTimeout(150); await page.click('#sheet [data-a="beds"][data-v="1200"]'); await page.click('#sheet [data-a="up"]'); await page.click('#sheet [data-a="up"]'); await page.click('#sheet [data-a="up"]');
+    await page.waitForTimeout(500); await page.screenshot({ path: path.join(shots, name + '-4-sheet.png') });
+    await page.click('#sheet .n'); await page.waitForTimeout(150); say(await page.isVisible('#fact .v'), name + ' tapping a number opens value, source and grade'); await page.screenshot({ path: path.join(shots, name + '-5-fact.png') }); await page.click('#fact .x'); await page.click('#sheet [data-a="close"]');
+    const [dx, dy] = await at(-7.29, 54.985); await page.mouse.click(dx, dy); await page.click('#sheet [data-a="beds"][data-v="600"]'); await page.click('#sheet [data-a="up"]'); await page.click('#sheet [data-a="close"]');
+    await page.click('#help'); await page.waitForTimeout(200); await page.screenshot({ path: path.join(shots, name + '-6-how.png') }); await page.click('[data-a="method"]'); await page.waitForTimeout(200); await page.screenshot({ path: path.join(shots, name + '-7-method.png') }); await page.click('[data-a="closem"]'); if (await page.isVisible('#modal')) await page.click('[data-a="closem"]');
+    await page.click('#play'); await page.evaluate(() => { window.__catchment.G.speed = 40; }); await page.waitForTimeout(1500); await page.screenshot({ path: path.join(shots, name + '-8-running.png') });
+    let years = 0, guard = 0;
+    while (guard++ < 400) { await page.waitForTimeout(150);
+      if (await page.isVisible('#modal')) { if (await page.isVisible('[data-a="again"]')) break; years++; if (years === 3) await page.screenshot({ path: path.join(shots, name + '-9-year.png') });
+        if (await page.isVisible('[data-a="opt"]')) await page.click('[data-a="opt"][data-v="' + (years % 2) + '"]'); else await page.click('[data-a="next"]'); await page.evaluate(() => { window.__catchment.G.speed = 40; }); } }
+    const res = await page.evaluate(() => { const c = window.__catchment, r = c.G.run; return { done: r.done, years: r.years.length, final: c.M.finalScore(r).score, y: r.years.map(y => Math.round(y.score)) }; });
+    say(res.done && res.years === 10 && isFinite(res.final), name + ' Tier ' + tier + ' ten-year run completed: final ' + res.final.toFixed(1) + ' yearly ' + res.y.join(' '));
+    await page.waitForTimeout(300); await page.screenshot({ path: path.join(shots, name + '-10-end.png') });
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1); say(!overflow, name + ' no horizontal overflow');
+    say(errs.length === 0, name + ' console errors: ' + (errs.length ? errs.join(' | ') : 'none')); await ctx.close(); }
+  await browser.close(); srv.close(); console.log(fail ? fail + ' FAILED' : 'ALL PASSED'); process.exit(fail ? 1 : 0); })();

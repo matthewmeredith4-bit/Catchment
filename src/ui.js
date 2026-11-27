@@ -1,0 +1,345 @@
+// Catchment v2 interface: draws the map and handles play. The model (model.js) holds the rules; this file holds no model numbers.
+(function () {
+'use strict';
+const CM = window.CatchmentModel, EMBED = window.CATCHMENT_EMBED, DATA = EMBED.geo;
+const $ = s => document.querySelector(s);
+// ---------- theme: every colour lives here, so further themes can be added beside "os" ----------
+const THEMES = {
+  os: { name: 'Ordnance Survey paper map', sea: '#D3E3EA', paper: '#F5F0DE', other: '#EBE6D6', green: '#DCE4C3', lough: '#C9DDE8', coast: '#2F3D46', grid: 'rgba(59,108,138,.13)', road: '#B8733F', roadCase: '#F9F4E4',
+    ink: '#22292E', ink2: '#566068', ink3: '#8A9197', card: '#FCFAF0', line: '#D9D1B9', brick: '#B03A2A', water: '#3B6C8A' }
+};
+const T = THEMES.os;
+['sea', 'paper', 'green', 'road', 'ink', 'ink2', 'ink3', 'card', 'line', 'brick', 'water'].forEach(k => document.documentElement.style.setProperty('--' + k, T[k]));
+
+const fmt = n => Math.round(n).toLocaleString('en-GB');
+const pct = (v, d) => (v * 100).toFixed(d || 0) + '%';
+const money = m => (m < 0 ? '−' : '') + '£' + (Math.abs(m) >= 1000 ? (Math.abs(m) / 1000).toFixed(2) + 'bn' : Math.abs(m) >= 10 ? Math.round(Math.abs(m)) + 'm' : Math.abs(m).toFixed(1) + 'm');
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const n = (key, text, cls) => '<button class="n ' + (cls || '') + '" data-f="' + esc(key) + '">' + text + '</button>';
+const MONTHS = ['April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December', 'January', 'February', 'March'];
+
+let FIG, RULES, M, P, W, SOURCE = '';
+const G = { tier: 1, run: null, tool: null, sel: null, playing: false, speed: 1, tut: null, drag: null, parts: [], hintT: 0 };
+const cam = { z: 1, zf: 1, cx: 0, cy: 0, w: 0, h: 0, dpr: 1 };
+
+// ---------- data bank loading: CSV files at runtime, embedded snapshot as the fallback ----------
+async function loadBank() {
+  const host = location.hostname, pages = /github\.io$/.test(host) || host === 'localhost' || host === '127.0.0.1';
+  const tries = pages ? [['../data/', 'the GitHub data bank (catchment/data), read when the page opened'], ['data/', 'the run 2 snapshot files in catchment/game/data, read when the page opened']] : [['data/', 'the run 2 snapshot CSV files published beside this page, read when the page opened']];
+  const notes = [];
+  for (const [base, label] of tries) {
+    try { const [a, b] = await Promise.all(['figures.csv', 'rules.csv'].map(f => fetch(base + f, { cache: 'no-store' }).then(r => { if (!r.ok) throw new Error(r.status); return r.text(); })));
+      const figs = CM.parseCSV(a), rules = CM.parseCSV(b);
+      if (CM.bankFits(figs, rules)) return { figs, rules, source: label, notes };
+      notes.push(base + ' was read but does not carry the figure ids this build expects, so it was not used');
+    } catch (e) { notes.push(base + ' could not be read'); }
+  }
+  return { figs: CM.parseCSV(EMBED.figures), rules: CM.parseCSV(EMBED.rules), source: 'the snapshot built into this page on 27 Nov 2026', notes };
+}
+
+// ---------- geometry ----------
+let GEO, LABELS;
+const chaikin = (pts, it) => { for (let k = 0; k < it; k++) { const o = [pts[0]]; for (let i = 0; i < pts.length - 1; i++) { const a = pts[i], b = pts[i + 1]; o.push([a[0] * .75 + b[0] * .25, a[1] * .75 + b[1] * .25], [a[0] * .25 + b[0] * .75, a[1] * .25 + b[1] * .75]); } o.push(pts[pts.length - 1]); pts = o; } return pts; };
+function buildGeo() {
+  const km = p => [W.px(p[0]), W.py(p[1])];
+  const pathOf = (pts, close) => { const p = new Path2D(); pts.forEach((q, i) => i ? p.lineTo(q[0], q[1]) : p.moveTo(q[0], q[1])); if (close) p.closePath(); return p; };
+  const out = DATA.outline.map(km), rath = DATA.rathlin.map(km);
+  // The Republic's coast is sketched by hand for context only (decorative)
+  let roi = DATA.outline.slice(0, 103).concat([[-6.13, 54.03], [-6.1, 53.99], [-6.2, 53.965], [-6.35, 53.98], [-6.38, 53.9], [-6.25, 53.8], [-6.22, 53.7], [-6.1, 53.56], [-6.13, 53.4], [-6.05, 53.3], [-6.1, 52.6], [-9.3, 52.6], [-9.3, 54.2], [-9.1, 54.27], [-8.95, 54.28], [-8.6, 54.27], [-8.47, 54.28], [-8.6, 54.33], [-8.5, 54.47], [-8.28, 54.48], [-8.19, 54.5], [-8.12, 54.63], [-8.3, 54.61], [-8.45, 54.63], [-8.68, 54.62], [-8.78, 54.69], [-8.55, 54.78], [-8.42, 54.85], [-8.45, 54.95], [-8.32, 55.05], [-8.28, 55.16], [-8.1, 55.16], [-7.98, 55.22], [-7.82, 55.18], [-7.7, 55.26], [-7.62, 55.28], [-7.63, 55.15], [-7.55, 55.05], [-7.62, 54.96], [-7.5, 55.03], [-7.47, 55.13], [-7.52, 55.28], [-7.4, 55.3], [-7.37, 55.38], [-7.25, 55.36], [-7.16, 55.29], [-6.93, 55.245], [-7.04, 55.19], [-7.19, 55.12]]).map(km);
+  roi = roi.slice(0, 103).concat(chaikin(roi.slice(102).concat([roi[0]]), 2).slice(1, -1));
+  const xs = out.map(p => p[0]), ys = out.map(p => p[1]);
+  // upland tints, placed by eye (decorative): Sperrins, Antrim plateau, Mournes, west Fermanagh
+  const hills = [[-7.0, 54.8, 30, 9, -.15], [-6.12, 55.0, 11, 21, .15], [-6.05, 54.17, 11, 8, 0], [-7.85, 54.33, 9, 7, .3], [-6.55, 54.2, 8, 6, 0]].map(h => ({ x: W.px(h[0]), y: W.py(h[1]), rx: h[2], ry: h[3], rot: h[4] }));
+  GEO = { out, outP: pathOf(out, true), rathP: pathOf(rath, true), rath, roiP: pathOf(roi, true), borderP: pathOf(out.slice(0, 103)), lakes: ['lough_neagh', 'lower_lough_erne', 'upper_lough_erne'].map(k => DATA[k].map(km)),
+    roads: DATA.roads.map(r => pathOf(chaikin(r.pts.map(km), 2))), hills, b: { x0: Math.min.apply(null, xs), x1: Math.max.apply(null, xs), y0: Math.min.apply(null, ys), y1: Math.max.apply(null, ys) } };
+  GEO.lakeP = GEO.lakes.map(l => pathOf(l, true));
+  const NAMES = { 'Belfast City': 'Belfast', 'Derry City': 'Derry/Londonderry', 'Craigavon Urban Area including Aghacommon': 'Craigavon', 'Omagh Town': 'Omagh' };
+  const SHOW = ['Belfast', 'Derry/Londonderry', 'Enniskillen', 'Omagh', 'Newry', 'Coleraine', 'Ballymena', 'Craigavon', 'Armagh', 'Downpatrick'];
+  W.pts.forEach(p => { if (p.name) { p.label = NAMES[p.name] || p.name; p.show = SHOW.indexOf(p.label) >= 0; } });
+  let c = 0; W.cum = W.pts.map(p => (c += p.pop25)); W.popAll = c;
+}
+const inPoly = (pts, x, y) => { let c = false; for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) { const a = pts[i], b = pts[j]; if ((a[1] > y) !== (b[1] > y) && x < (b[0] - a[0]) * (y - a[1]) / (b[1] - a[1]) + a[0]) c = !c; } return c; };
+const onLand = (x, y) => (inPoly(GEO.out, x, y) || inPoly(GEO.rath, x, y)) && !GEO.lakes.some(l => inPoly(l, x, y));
+const kmFor = min => { const a = (min - P.travel_base) / 60 * P.travel_v1; return a <= 30 ? Math.max(0, a) : 30 + ((min - P.travel_base) / 60 - 30 / P.travel_v1) * P.travel_v2; };
+const sx = x => cam.w / 2 + (x - cam.cx) * cam.z, sy = y => cam.mid - (y - cam.cy) * cam.z;
+const wx = X => cam.cx + (X - cam.w / 2) / cam.z, wy = Y => cam.cy - (Y - cam.mid) / cam.z;
+function fit() { const c = $('#c'), r = c.getBoundingClientRect(); cam.dpr = Math.min(2, window.devicePixelRatio || 1); cam.w = r.width; cam.h = r.height; c.width = Math.round(r.width * cam.dpr); c.height = Math.round(r.height * cam.dpr);
+  const top = $('#bar').offsetHeight, bot = $('#tray').offsetHeight; document.documentElement.style.setProperty('--tray', bot + 'px');
+  const b = GEO.b, aw = cam.w - 24, ah = cam.h - top - bot - 28; cam.z0 = Math.min(aw / (b.x1 - b.x0), ah / (b.y1 - b.y0)); cam.z = cam.z0 * cam.zf; cam.mid = top + (cam.h - top - bot) / 2;
+  if (cam.zf === 1) { cam.cx = (b.x0 + b.x1) / 2; cam.cy = (b.y0 + b.y1) / 2; } clampCam(); }
+function clampCam() { const b = GEO.b; cam.cx = Math.max(b.x0, Math.min(b.x1, cam.cx)); cam.cy = Math.max(b.y0, Math.min(b.y1, cam.cy)); }
+function zoomAt(X, Y, f) { const x = wx(X), y = wy(Y); cam.zf = Math.max(1, Math.min(5, cam.zf * f)); cam.z = cam.z0 * cam.zf; cam.cx = x - (X - cam.w / 2) / cam.z; cam.cy = y + (Y - cam.mid) / cam.z;
+  if (cam.zf === 1) { const b = GEO.b; cam.cx = (b.x0 + b.x1) / 2; cam.cy = (b.y0 + b.y1) / 2; } clampCam(); }
+
+// ---------- services ----------
+const SPEC = ['', 'stroke unit', 'stroke unit and heart centre', 'stroke unit, heart centre and major trauma centre'], SPEC1 = ['', 'stroke unit', 'heart centre', 'major trauma centre'];
+const BEDS = [200, 400, 600, 800, 1200];
+function tools() { const edCost = b => P.cost_ed_fixed + b * M.bedYear + (P.cap_ed + b * P.cap_bed) * P.cap_rate;
+  return [
+    { t: 'ed', name: 'Emergency hospital', l: 'Emergency<span class="l"> hospital</span>', tier: 1, cost: '<span class="l">from </span>' + money(edCost(BEDS[0])), reach: P.ed_access_min },
+    { t: 'ucc', name: 'Urgent care unit', l: 'Urgent<span class="l"> care</span>', tier: 1, cost: money(P.cost_ucc_fixed + P.cap_ucc * P.cap_rate) + '+', reach: P.miu_reach },
+    { t: 'spec', name: 'Specialist centre', l: 'Specialist<span class="l"> centre</span>', tier: 1, cost: '<span class="l">from </span>' + money(P.cost_spec[1]) },
+    { t: 'hub', name: 'Planned care hub', l: 'Planned<span class="l"> care hub</span>', tier: 2, cost: '<span class="l">up to </span>' + money(P.hub_yield * P.cost_hub_case * M.M + P.cap_hub * P.cap_rate), reach: P.hub_reach },
+    { t: 'care', name: 'Community care', l: 'Community<span class="l"> care</span>', tier: 2, cost: money(P.cost_care_unit), reach: P.care_reach },
+    { t: 'gp', name: 'GP access', l: 'GP<span class="l"> access</span>', tier: 2, cost: money(P.cost_gp), reach: P.gp_reach }
+  ].filter(t => t.tier <= G.tier); }
+function symSVG(t) { const i = T.ink, c = T.card, cross = (x, y, s, col) => '<path d="M' + x + ' ' + (y - s) + 'v' + 2 * s + 'M' + (x - s) + ' ' + y + 'h' + 2 * s + '" stroke="' + col + '" stroke-width="2.6" fill="none"/>';
+  const b = { ed: '<rect x="5" y="5" width="18" height="18" rx="1.5" fill="' + i + '"/>' + cross(14, 14, 5, c),
+    ucc: '<circle cx="14" cy="14" r="8.4" fill="' + c + '" stroke="' + i + '" stroke-width="2.4"/>' + cross(14, 14, 4, i),
+    spec: '<rect x="7.5" y="12" width="13" height="13" rx="1.5" fill="' + i + '"/>' + cross(14, 18.5, 3.6, c) + '<path d="M14 2l3.6 3.6L14 9.2l-3.6-3.6z" fill="' + i + '"/>',
+    hub: '<rect x="6" y="6" width="16" height="16" fill="' + c + '" stroke="' + i + '" stroke-width="2.4"/><path d="M10 14h8" stroke="' + i + '" stroke-width="2.4"/>',
+    care: '<path d="M5.5 13.5L14 5.5l8.5 8v9h-17z" fill="' + c + '" stroke="' + i + '" stroke-width="2.4" stroke-linejoin="round"/>',
+    gp: '<circle cx="14" cy="14" r="8.4" fill="' + c + '" stroke="' + i + '" stroke-width="2.4"/><circle cx="14" cy="14" r="3.3" fill="' + i + '"/>' }[t];
+  return '<svg viewBox="0 0 28 28" aria-hidden="true">' + b + '</svg>'; }
+function drawSym(ctx, s, X, Y, k, ghost) { // k = scale; all marks are ink on paper
+  ctx.save(); ctx.translate(X, Y); ctx.scale(k, k); ctx.lineWidth = 2; ctx.strokeStyle = T.ink; ctx.lineJoin = 'round'; if (ghost) ctx.globalAlpha = .55;
+  const cross = (r, col) => { ctx.beginPath(); ctx.moveTo(0, -r); ctx.lineTo(0, r); ctx.moveTo(-r, 0); ctx.lineTo(r, 0); ctx.strokeStyle = col; ctx.lineWidth = 2.2; ctx.stroke(); };
+  if (s.type === 'ed') { const r = 7 + Math.min(4, Math.sqrt((s.beds || 400) / 100)); ctx.beginPath(); ctx.rect(-r, -r, 2 * r, 2 * r);
+    if (s.off) { ctx.fillStyle = T.card; ctx.fill(); ctx.setLineDash([3, 3]); ctx.stroke(); ctx.setLineDash([]); cross(r * .5, T.ink); } else { ctx.fillStyle = T.ink; ctx.fill(); cross(r * .5, T.card); }
+    for (let i = 0; i < (s.spec || 0); i++) { const dx = (i - (s.spec - 1) / 2) * 8.5, dy = -r - 6.5; ctx.beginPath(); ctx.moveTo(dx, dy - 3.6); ctx.lineTo(dx + 3.6, dy); ctx.lineTo(dx, dy + 3.6); ctx.lineTo(dx - 3.6, dy); ctx.closePath(); ctx.fillStyle = T.ink; ctx.fill(); ctx.strokeStyle = T.card; ctx.lineWidth = 1; ctx.stroke(); }
+  } else if (s.type === 'ucc') { ctx.beginPath(); ctx.arc(0, 0, 6.5, 0, 7); ctx.fillStyle = T.card; ctx.fill(); ctx.stroke(); cross(3, T.ink); }
+  else if (s.type === 'hub') { ctx.beginPath(); ctx.rect(-6.5, -6.5, 13, 13); ctx.fillStyle = T.card; ctx.fill(); ctx.stroke(); ctx.beginPath(); ctx.moveTo(-3, 0); ctx.lineTo(3, 0); ctx.stroke(); }
+  else if (s.type === 'care') { ctx.beginPath(); ctx.moveTo(-7, 0); ctx.lineTo(0, -7); ctx.lineTo(7, 0); ctx.lineTo(7, 7); ctx.lineTo(-7, 7); ctx.closePath(); ctx.fillStyle = T.card; ctx.fill(); ctx.stroke(); }
+  else if (s.type === 'gp') { ctx.beginPath(); ctx.arc(0, 0, 6.5, 0, 7); ctx.fillStyle = T.card; ctx.fill(); ctx.stroke(); ctx.beginPath(); ctx.arc(0, 0, 2.6, 0, 7); ctx.fillStyle = T.ink; ctx.fill(); }
+  ctx.restore(); }
+
+// ---------- drawing ----------
+let last = 0, simAcc = 0;
+function draw(now) {
+  const dt = Math.min(.05, (now - last) / 1000 || 0); last = now; tick(dt);
+  const c = $('#c'), ctx = c.getContext('2d'), d = cam.dpr, z = cam.z, run = G.run, R = run && run.R;
+  ctx.setTransform(d, 0, 0, d, 0, 0); ctx.fillStyle = T.sea; ctx.fillRect(0, 0, cam.w, cam.h);
+  const world = () => ctx.setTransform(d * z, 0, 0, -d * z, d * (cam.w / 2 - cam.cx * z), d * (cam.mid + cam.cy * z)), px = v => v / z;
+  world(); ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+  ctx.fillStyle = T.other; ctx.fill(GEO.roiP); ctx.lineWidth = px(.8); ctx.strokeStyle = T.ink3; ctx.stroke(GEO.roiP);
+  ctx.fillStyle = T.paper; ctx.fill(GEO.outP); ctx.fill(GEO.rathP);
+  ctx.save(); ctx.clip(GEO.outP); ctx.fillStyle = T.green; GEO.hills.forEach(h => { ctx.beginPath(); ctx.ellipse(h.x, h.y, h.rx, h.ry, h.rot, 0, 7); ctx.fill(); }); ctx.restore();
+  // 20 km grid, as on a paper sheet
+  ctx.lineWidth = px(.7); ctx.strokeStyle = T.grid; ctx.beginPath(); for (let gx = -160; gx <= 160; gx += 20) { ctx.moveTo(gx, -120); ctx.lineTo(gx, 120); } for (let gy = -120; gy <= 120; gy += 20) { ctx.moveTo(-160, gy); ctx.lineTo(160, gy); } ctx.stroke();
+  GEO.roads.forEach(p => { ctx.lineWidth = px(3.4); ctx.strokeStyle = T.roadCase; ctx.stroke(p); }); GEO.roads.forEach(p => { ctx.lineWidth = px(1.5); ctx.strokeStyle = T.road; ctx.stroke(p); });
+  ctx.lineWidth = px(1.2); ctx.strokeStyle = T.coast; ctx.stroke(GEO.outP); ctx.stroke(GEO.rathP);
+  ctx.lineWidth = px(2.6); ctx.strokeStyle = T.paper; ctx.stroke(GEO.borderP); ctx.setLineDash([px(1), px(4)]); ctx.lineWidth = px(1.5); ctx.strokeStyle = T.coast; ctx.stroke(GEO.borderP); ctx.setLineDash([]);
+  GEO.lakeP.forEach(p => { ctx.fillStyle = T.lough; ctx.fill(p); ctx.lineWidth = px(.9); ctx.strokeStyle = T.water; ctx.stroke(p); });
+  ctx.setTransform(d, 0, 0, d, 0, 0);
+  // towns
+  const A = run && run.A, anyEd = A && A.eds.length > 0;
+  ctx.font = '500 12.5px Barlow, sans-serif'; ctx.textBaseline = 'middle';
+  W.pts.forEach((p, i) => { if (!p.town) return; const X = sx(p.x), Y = sy(p.y), r = Math.min(5, 1.3 + Math.sqrt(p.pop) / 130) * Math.min(1.6, .8 + cam.zf * .2);
+    const far = anyEd && A.ptInfo[i].edT > P.ed_access_min;
+    ctx.beginPath(); ctx.arc(X, Y, r, 0, 7); ctx.fillStyle = T.card; ctx.fill(); ctx.lineWidth = 1.2; ctx.strokeStyle = far ? T.brick : T.ink; ctx.stroke();
+    if (far) { ctx.beginPath(); ctx.arc(X, Y, Math.max(1, r - 1.6), 0, 7); ctx.fillStyle = T.brick; ctx.fill(); }
+    p._X = X; p._Y = Y; p._r = r; });
+  W.pts.forEach(p => { if (!p.town) return; const X = p._X, Y = p._Y, r = p._r;
+    if (p.show || cam.zf > 2.2 && p.pop > 9000) { ctx.fillStyle = T.ink2; const left = p.label === 'Belfast' || p.label === 'Downpatrick' || p.label === 'Coleraine'; ctx.textAlign = left ? 'left' : 'right'; ctx.lineWidth = 3; ctx.strokeStyle = T.paper; ctx.strokeText(p.label, X + (left ? r + 5 : -r - 5), Y + (p.label === 'Craigavon' ? 9 : 0)); ctx.fillText(p.label, X + (left ? r + 5 : -r - 5), Y + (p.label === 'Craigavon' ? 9 : 0)); } });
+  ctx.font = 'italic 500 12.5px Barlow, sans-serif'; ctx.textAlign = 'center'; ctx.fillStyle = T.water; ctx.fillText('Lough Neagh', sx(W.px(-6.42)), sy(W.py(54.61)));
+  // reach ring for the armed or dragged service
+  const tool = G.drag || G.tool, hover = G.drag ? G.drag : G.hover;
+  if (tool && hover && hover.on) { const def = tools().find(t => t.t === tool.t); if (def && def.reach) { const X = hover.X, Y = hover.Y, rr = kmFor(def.reach) * z;
+      ctx.beginPath(); ctx.arc(X, Y, rr, 0, 7); ctx.setLineDash([4, 5]); ctx.lineWidth = 1.2; ctx.strokeStyle = T.ink2; ctx.stroke(); ctx.setLineDash([]);
+      ctx.font = '500 12.5px Barlow, sans-serif'; ctx.fillStyle = T.ink2; ctx.textAlign = 'center'; ctx.lineWidth = 3; ctx.strokeStyle = T.paper; ctx.strokeText(def.reach + ' minutes', X, Y - rr - 9); ctx.fillText(def.reach + ' minutes', X, Y - rr - 9); }
+    if (tool.t !== 'spec') drawSym(ctx, { type: tool.t, beds: BEDS[1] }, hover.X, hover.Y, 1, true); else { ctx.globalAlpha = .6; drawSym(ctx, { type: 'ed', beds: 200, spec: 1 }, hover.X, hover.Y, .9, true); ctx.globalAlpha = 1; } }
+  // travelling people
+  G.parts.forEach(q => { const u = q.t / q.dur, e = u < .5 ? 2 * u * u : 1 - Math.pow(-2 * u + 2, 2) / 2, X = sx(q.x0 + (q.x1 - q.x0) * e), Y = sy(q.y0 + (q.y1 - q.y0) * e) - Math.sin(e * Math.PI) * q.arc;
+    ctx.globalAlpha = Math.min(1, u * 6, (1 - u) * 6) * .75; ctx.fillStyle = ctx.strokeStyle = q.late ? T.brick : T.ink; ctx.lineWidth = 1.1;
+    if (q.kind === 'ed') { ctx.beginPath(); ctx.arc(X, Y, 1.9, 0, 7); ctx.fill(); } else if (q.kind === 'care') { ctx.fillRect(X - 1.8, Y - 1.8, 3.6, 3.6); } else { ctx.beginPath(); ctx.arc(X, Y, 2, 0, 7); ctx.stroke(); } });
+  ctx.globalAlpha = 1;
+  // services, with one accent: a brick red ring that closes as beds fill past the 12-hour threshold
+  if (run) { const order = run.net.slice().sort((a, b) => (a.type === 'ed') - (b.type === 'ed') || b.y - a.y);
+    order.forEach(s => { const X = sx(s.x), Y = sy(s.y), k = Math.min(1.5, .85 + cam.zf * .15) * (s.grow < 1 ? s.grow = Math.min(1, (s.grow || 0) + dt * 5) : 1), h = R && R.h[s.id];
+      if (s === G.sel) { ctx.beginPath(); ctx.arc(X, Y, 21 * k, 0, 7); ctx.fillStyle = 'rgba(252,250,240,.75)'; ctx.fill(); ctx.lineWidth = 1.2; ctx.strokeStyle = T.ink; ctx.stroke(); }
+      if (s.type === 'ed' && h && !s.off && h.occ != null) { const pr = Math.max(0, Math.min(1, (h.occ - P.p12_occ0) / (1.05 - P.p12_occ0)));
+        if (pr > 0) { ctx.beginPath(); ctx.arc(X, Y, 17 * k, -Math.PI / 2, -Math.PI / 2 + pr * Math.PI * 2); ctx.lineWidth = 2.6 * k; ctx.strokeStyle = T.brick; ctx.lineCap = 'butt'; ctx.stroke(); } }
+      drawSym(ctx, s, X, Y, k); }); }
+  requestAnimationFrame(draw);
+}
+function tick(dt) { const run = G.run; if (!run) return;
+  if (G.playing) { simAcc += dt * 4 * G.speed; let ev = null; while (simAcc >= 1 && !ev) { simAcc -= 1; ev = M.stepWeek(run); if (run.flash) rotaFlash(run.flash); }
+    if (ev) { G.playing = false; simAcc = 0; M.runEval(run); bar(); ev === 'end' ? endCard() : yearCard(); return; } M.runEval(run); bar(); if (G.sel && !$('#sheet').hidden && (G.sheetT = (G.sheetT || 0) + dt) > 1 && !$('#sheet').matches(':hover')) { G.sheetT = 0; sheetFor(G.sel, true); } }
+  // people in motion (pictures the flows; counts are not to scale)
+  const A = run.A; G.parts = G.parts.filter(q => (q.t += dt) < q.dur); if (!A || !A.eds.length || matchMedia('(prefers-reduced-motion:reduce)').matches) return;
+  let spawn = dt * 26 + (G.spawnR || 0); while (spawn >= 1 && G.parts.length < 110) { spawn--; let r = Math.random() * W.popAll, lo = 0, hi = W.cum.length - 1; while (lo < hi) { const m = (lo + hi) >> 1; if (W.cum[m] < r) lo = m + 1; else hi = m; }
+    const p = W.pts[lo], info = A.ptInfo[lo], u = Math.random(); let q = null;
+    if (G.tier === 2 && u < .14 && info.hub) q = { kind: 'hub', to: info.hub }; else if (G.tier === 2 && u < .24 && info.care && info.ed) q = { kind: 'care', from: info.ed, to: info.care }; else if (G.tier === 2 && u < .32 && info.gp) { const g = A.gps.find(g => M.travelMin(Math.hypot(p.x - g.x, p.y - g.y)) <= P.gp_reach); if (g) q = { kind: 'gp', to: g }; }
+    else if (u < .5 && info.ucc && info.ucc.type === 'ucc') q = { kind: 'ucc', to: info.ucc };
+    if (!q && info.ed) { const h = run.R && run.R.h[info.ed.id]; q = { kind: 'ed', to: info.ed, late: info.edT > P.ed_access_min || (h && h.occ > 1) }; }
+    if (!q) continue; const f = q.from || p, dist = Math.hypot(q.to.x - f.x, q.to.y - f.y); if (dist < 1.5) continue;
+    G.parts.push({ kind: q.kind, late: q.late, x0: f.x, y0: f.y, x1: q.to.x, y1: q.to.y, t: 0, dur: 1.1 + dist / 45, arc: Math.min(14, dist * cam.z * .06) }); }
+  G.spawnR = spawn; }
+
+// ---------- top strip ----------
+function bar() { const run = G.run; if (!run) return; const R = run.R || M.runEval(run), w = run.week % 52;
+  $('#when').innerHTML = run.started ? 'Year ' + run.year + ' of 10<small>' + MONTHS[Math.min(11, Math.floor(w / 4.34))] + (run.week < run.lockUntil ? ' · no Executive' : '') + '</small>' : 'Set-up<small>' + (run.A && run.A.eds.length ? 'build, then start' : 'no patients yet') + '</small>';
+  $('#free').textContent = money(Math.abs(R.free)); $('#freeL').textContent = R.free < 0 ? 'over budget' : 'left a year'; $('#freeB').classList.toggle('over', R.free < 0);
+  $('#score').textContent = Math.round(R.score);
+  $('#playT').textContent = !run.started ? 'Start' : run.done ? 'Done' : G.playing ? 'Pause' : 'Go';
+  $('#play svg path').setAttribute('d', G.playing ? 'M2 1h3v10H2zM7 1h3v10H7z' : 'M2 1l9 5-9 5z');
+  $('#play').disabled = !run.A || !run.A.eds.length || run.done; $('#speed').textContent = G.speed + '×'; }
+function hint(html, ms) { const h = $('#hint'); clearTimeout(G.hintT); if (!html) { h.classList.add('off'); return; } h.innerHTML = html; h.classList.remove('off'); if (ms) G.hintT = setTimeout(() => { h.classList.add('off'); if (G.tut != null) tutShow(); }, ms); }
+function rotaFlash(e) { const r = G.run.R && G.run.R.h[e.id]; hint('An emergency hospital lost 24/7 cover: too few consultants for its rota. Tap it to see.', 6000); }
+
+// ---------- guided first year ----------
+const TUT = ['Tap <b>Emergency hospital</b> below, then tap the map near Belfast.', 'People now travel to it. Towns marked in red are over an hour away.', 'Add a second service where the red towns are.', 'Tap a hospital to change its size. Spend most of your budget, then press <b>Start</b>.', 'Year 1 is running. A red ring round a hospital means its beds are filling. You can build at any time.'];
+function tutShow() { if (G.tut == null) { hint(''); return; } hint(TUT[G.tut] + (G.tut < 4 ? '<button data-a="skip">Skip</button>' : ''));
+  document.querySelectorAll('.tool').forEach(b => b.classList.toggle('nudge', G.tut === 0 && b.dataset.t === 'ed' && !G.tool)); $('#play').classList.toggle('pulse', G.tut === 3 && !$('#play').disabled); }
+function tutGo(to) { if (G.tut == null) return; G.tut = to; clearTimeout(G.tutT); if (to === 1) G.tutT = setTimeout(() => { if (G.tut === 1) tutGo(2); }, 5500); if (to === 4) G.tutT = setTimeout(() => tutEnd(), 9000); tutShow(); }
+function tutEnd() { G.tut = null; clearTimeout(G.tutT); hint(''); document.querySelectorAll('.tool').forEach(b => b.classList.remove('nudge')); $('#play').classList.remove('pulse'); }
+
+// ---------- building ----------
+const locked = () => G.run.started && G.run.week < G.run.lockUntil;
+function changed() { const run = G.run; run.dirty = true; M.runEval(run); bar(); }
+function place(t, x, y) { const run = G.run; if (locked()) { hint('No Executive: nothing can be opened, closed or changed until it returns.', 4000); return false; }
+  if (t === 'spec') { let best = null, bd = 26 / cam.z; run.net.forEach(s => { if (s.type !== 'ed') return; const dd = Math.hypot(s.x - x, s.y - y); if (dd < bd) { bd = dd; best = s; } });
+    if (!best) { hint(run.net.some(s => s.type === 'ed') ? 'A specialist centre sits inside an emergency hospital. Tap one to add it.' : 'Place an emergency hospital first; specialist centres sit inside one.', 4500); return false; }
+    if (best.spec >= 3) { hint('That hospital already has every specialist centre.', 3500); return false; }
+    best.spec++; changed(); select(best); return true; }
+  if (!onLand(x, y)) { hint('Place it on land in Northern Ireland.', 3000); return false; }
+  const s = M.svc(t, x, y, t === 'ed' ? { beds: BEDS[1] } : {}); s.grow = 0; run.net.push(s); changed();
+  if (G.tut === 0 && t === 'ed') { arm(null); tutGo(1); } else if (G.tut === 1 || G.tut === 2) { arm(null); tutGo(3); } else if (G.tut == null) select(s);
+  return true; }
+function removeSvc(s) { const run = G.run; if (locked()) { hint('No Executive: nothing can be opened, closed or changed until it returns.', 4000); return; } run.net.splice(run.net.indexOf(s), 1); select(null); changed(); }
+function arm(t) { G.tool = t ? { t } : null; document.querySelectorAll('.tool').forEach(b => b.classList.toggle('armed', !!t && b.dataset.t === t)); if (t) select(null);
+  if (G.tut != null) tutShow(); else if (t) hint(t === 'spec' ? 'Tap an emergency hospital to add a specialist centre.' : 'Tap the map to place it. Tap the strip again to put it down.', 5000); else hint(''); }
+function buildTray() { $('#tools').innerHTML = tools().map(t => '<button class="tool" data-t="' + t.t + '">' + symSVG(t.t) + '<em>' + t.l + '</em><small>' + t.cost + '</small></button>').join(''); fit(); }
+
+// ---------- detail sheet ----------
+function select(s) { G.sel = s; if (s) sheetFor(s); else $('#sheet').hidden = true; }
+function sheetFor(s, keep) { const el = $('#sheet'), run = G.run, R = run.R, h = R.h[s.id] || {}, A = run.A; let H = '<button class="x" data-a="close" aria-label="Close">×</button>';
+  if (keep && el.contains(document.activeElement) && document.activeElement.tagName === 'BUTTON') return;
+  if (s.type === 'ed') { const next = s.spec < 3 ? SPEC1[s.spec + 1] : null, add = next ? P.cost_spec[s.spec + 1] - P.cost_spec[s.spec] : 0;
+    H += '<h2>Emergency hospital</h2>' + (s.spec ? '<p>With a ' + SPEC[s.spec] + '.</p>' : '');
+    if (s.off) H += '<p><span class="tag">24/7 cover suspended</span> Too few consultants for the rota (' + n('o:fill:' + s.id, pct(h.fill || 0)) + ' of the standard). It runs as urgent care for ' + s.off + ' more weeks.</p>';
+    else { H += '<p>Beds ' + n('o:occ:' + s.id, pct(Math.min(h.occ, 9.99)), h.occ > .95 ? 'r' : '') + ' full, so ' + n('o:p12:' + s.id, pct(1 - h.inTime), h.p12 > .1 ? 'r' : '') + ' wait over 12 hours. ' + n('o:att:' + s.id, fmt(h.att)) + ' visits a year.</p>';
+      if (h.occ > P.p12_occ0) H += '<p>About ' + n('o:delayed:' + s.id, fmt(h.delayed)) + ' of its beds are held by people fit to leave but waiting for care.</p>';
+      H += '<p>Consultant rota ' + n('o:fill:' + s.id, pct(h.fill), h.fragile ? 'r' : '') + ' of the standard' + (h.fragile ? ' <span class="tag">at risk</span>' : '') + '. Costs ' + n('o:cost:' + s.id, money(h.cost)) + ' a year.' + (s.spec >= 1 ? ' ' + specLine(s, h) : '') + '</p>'; }
+    H += '<div class="acts"><span>Beds</span>' + BEDS.concat(BEDS.indexOf(s.beds) < 0 ? [s.beds] : []).sort((a, b) => a - b).map(b => '<button class="act' + (b === s.beds ? ' cur' : '') + '" data-a="beds" data-v="' + b + '">' + fmt(b) + '</button>').join('') + '</div><div class="acts">';
+    if (next) H += '<button class="act" data-a="up">Add ' + next + ' · ' + money(add) + '</button>'; if (s.spec) H += '<button class="act q" data-a="down">Remove ' + SPEC1[s.spec] + '</button>';
+    H += '<button class="act q" data-a="toucc">Downgrade to urgent care</button><button class="act q" data-a="rm">Close</button></div>'; }
+  else if (s.type === 'ucc') H += '<h2>Urgent care unit</h2><p>Sees ' + n('o:ucc:' + s.id, fmt(h.uccAtt || 0)) + ' minor injuries and illnesses a year from people within ' + n('miu_reach', P.miu_reach + ' minutes') + ', which avoids about ' + n('miu_avoid_per_att', fmt((h.uccAtt || 0) * P.miu_avoid_per_att)) + ' emergency department visits <span class="tag">speculative</span>. Costs ' + money(h.cost || 0) + ' a year.</p><div class="acts"><button class="act q" data-a="rm">Close</button></div>';
+  else if (s.type === 'hub') H += '<h2>Planned care hub</h2><p>Treats ' + n('o:hub:' + s.id, fmt(h.yield || 0)) + ' planned patients a year, protected from emergency pressure. A full hub treats ' + n('hub_yield', fmt(P.hub_yield)) + '.' + ((h.yield || 0) < P.hub_yield * .98 ? ' Too few people live within ' + n('hub_reach', P.hub_reach + ' minutes') + ' for it to run full.' : '') + ' Costs ' + money(h.cost || 0) + ' a year.</p><div class="acts"><button class="act q" data-a="rm">Close</button></div>';
+  else if (s.type === 'care') H += '<h2>Community care</h2><p>Adds ' + n('care_unit', fmt(P.care_unit)) + ' care home places and home care packages for people within ' + n('care_reach', P.care_reach + ' minutes') + '. Nearby hospitals discharge people sooner, which frees beds: ' + n('care_elasticity', '0.35% fewer delays') + ' for each 1% more care. The effect is modest. Costs ' + n('cost_care_unit', money(P.cost_care_unit)) + ' a year.</p><div class="acts"><button class="act q" data-a="rm">Close</button></div>';
+  else if (s.type === 'gp') H += '<h2>GP access</h2><p>Better access and continuity for ' + n('o:gp:' + s.id, fmt(h.pop || 0)) + ' people within ' + n('gp_reach', P.gp_reach + ' minutes') + '. They make about ' + n('gp_per10', pct(P.gp_per10 * P.gp_points / 10, 1)) + ' fewer emergency department visits; the effect is small and capped at ' + n('gp_cap', pct(P.gp_cap)) + '. Costs ' + n('cost_gp', money(P.cost_gp)) + ' a year.</p><div class="acts"><button class="act q" data-a="rm">Close</button></div>';
+  el.innerHTML = H; el.hidden = false; }
+function specLine(s, h) { const b = []; b.push(n('o:strokes:' + s.id, fmt(h.strokes)) + ' strokes a year' + (h.strokeFast ? '' : ' (under ' + n('stroke_fastvol', fmt(P.stroke_fastvol)) + ', so a slower start)'));
+  if (s.spec >= 2) b.push(n('o:stemi:' + s.id, fmt(h.stemi)) + ' heart attacks' + (h.heartOk ? '' : ' (under ' + n('stemi_minvol', fmt(P.stemi_minvol)) + ': too few to run)'));
+  if (s.spec >= 3) b.push(n('o:trauma:' + s.id, fmt(h.trauma)) + ' severe injuries' + (h.mtcOk ? '' : ' (under ' + n('mtc_minvol', fmt(P.mtc_minvol)) + ': no survival benefit)')); return 'Treats ' + b.join(', ') + '.'; }
+$('#sheet').addEventListener('click', e => { const b = e.target.closest('[data-a]'); if (!b) return; const a = b.dataset.a, s = G.sel, run = G.run;
+  if (a === 'close') return select(null); if (!s) return; if (a === 'rm') return removeSvc(s);
+  if (locked()) return hint('No Executive: nothing can be opened, closed or changed until it returns.', 4000);
+  if (a === 'beds') s.beds = +b.dataset.v; if (a === 'up') s.spec = Math.min(3, s.spec + 1); if (a === 'down') s.spec = Math.max(0, s.spec - 1);
+  if (a === 'toucc') { const u = M.svc('ucc', s.x, s.y); run.net[run.net.indexOf(s)] = u; changed(); return select(u); }
+  changed(); sheetFor(s); });
+
+// ---------- numbers: value, source and grade on tap ----------
+const ruleTag = id => { const r = RULES[id]; if (!r) return ''; const sp = r.strength.toLowerCase() === 'speculative'; return 'Rule ' + esc(id) + ' <span class="tag' + (sp ? '' : ' s') + '">' + esc(r.strength) + '</span> ' + esc(r.rule); };
+const gradeWord = { A: 'published NI figure', B: 'UK or international figure applied to NI', C: 'derived from published figures', D: 'assumption' };
+function factHTML(key) {
+  if (FIG[key]) { const f = FIG[key], v = f.value.indexOf('|') >= 0 ? f.value.split('|').join(' · ') : (isNaN(+f.value) ? f.value : (+f.value).toLocaleString('en-GB', { maximumFractionDigits: 4 }));
+    return '<h3>' + esc(f.label) + '</h3><div class="v">' + esc(v) + ' <span style="font-size:15px;font-weight:400">' + esc(f.unit) + (f.year ? ', ' + esc(f.year) : '') + '</span></div><p><span class="g">' + esc(f.grade) + '</span>Grade ' + esc(f.grade) + ': ' + (gradeWord[f.grade] || '') + '</p><p>Source: ' + (f.source_link ? '<a href="' + esc(f.source_link) + '" target="_blank" rel="noopener">' + esc(f.source) + '</a>' : esc(f.source)) + '</p>' + (f.notes ? '<p>' + esc(f.notes) + '</p>' : '') + (f.rule ? '<p>' + ruleTag(f.rule) + '</p>' : ''); }
+  const run = G.run, R = run.R, k = key.split(':'), h = k[2] ? R.h[k[2]] || {} : {}, fig = (id, t) => n(id, t || esc(FIG[id].label));
+  const O = (label, value, how, rules) => '<h3>' + label + '</h3><div class="v">' + value + '</div><p><span class="g">C</span>Worked out by the model from the figures below.</p><p>' + how + '</p>' + rules.map(r => '<p>' + ruleTag(r) + '</p>').join('');
+  switch (k[1]) {
+    case 'score': { const S = R.parts; return '<h3>Headline score, this week</h3><div class="v">' + Math.round(R.score) + ' out of 120</div><p>' + fig('w_deaths', pct(P.w_deaths)) + ' avoidable deaths prevented (' + pct(S.deaths) + ') + ' + fig('w_time', pct(P.w_time)) + ' treated in time (' + pct(S.time) + ') + ' + fig('w_staff', pct(P.w_staff)) + ' staff (' + pct(S.staff) + ') + ' + fig('w_budget', pct(P.w_budget)) + ' budget (' + pct(S.budget) + '), times value for money (' + S.vfm.toFixed(2) + ', between ' + fig('vfm_min', P.vfm_min) + ' and ' + fig('vfm_max', P.vfm_max) + ').</p><p>Treated in time is the plain average of emergency care (' + pct(R.ed) + '), stroke, heart attack and trauma (' + pct(R.tc) + ') and planned care (' + pct(R.planned) + '). Value for money compares people treated in time per pound with today\'s real network. Your final score is the average over 10 years.</p><p><span class="g">D</span>The weights are a design choice, not evidence.</p><p>' + ruleTag('R35') + '</p>'; }
+    case 'free': return O('Money ' + (R.free < 0 ? 'over budget' : 'left') + ' a year', money(Math.abs(R.free)), 'Budget ' + money(R.budget) + ' less running costs ' + money(R.cost) + '. The budget is what today\'s real network costs in this model, times ' + fig('budget_rebuild', P.budget_rebuild) + ', rising ' + fig('budget_topup', pct(P.budget_topup)) + ' a year. The whole health budget is ' + fig('budget_real', '£8,410m') + '; the game covers only the services on the map. Overspending is recovered by cutting planned care.', ['R32', 'R10']);
+    case 'occ': return O('Beds full', pct(Math.min(h.occ, 9.99)), fmt(h.need) + ' beds needed each day against ' + fmt(h.beds) + ' staffed. Demand follows ' + fig('rate_bed', 'bed days by age') + ' for the people who use this hospital; beds need ' + fig('nurse_per_bed', P.nurse_per_bed + ' nurses each') + '.', ['R13', 'R11', 'R01']);
+    case 'p12': return O('Waiting over 12 hours', pct(1 - h.inTime), 'Rises with the square of occupancy above ' + fig('p12_occ0', pct(P.p12_occ0)) + '. The curve is fitted so that today\'s real network gives the published ' + fig('p12_today', pct(P.p12_today, 1)) + '. Fitted to one year, so treat the size as rough.', ['R13']);
+    case 'att': return O('Emergency department visits', fmt(h.att) + ' a year', 'From ' + fig('rate_ed', 'visits by age') + ' for nearby people, shared between hospitals by size and distance, less visits avoided by urgent care and GP access.', ['R01', 'R16a', 'R17']);
+    case 'delayed': return O('Beds held by delayed discharges', fmt(h.delayed), 'NI has ' + fig('delayed_beds', fmt(P.delayed_beds)) + ' such beds today. The number moves with care capacity against need: ' + fig('care_elasticity', P.care_elasticity + '% per 1%') + '. Care need grows ' + fig('grow_care', pct(P.grow_care, 1)) + ' by 2036.', ['R15', 'R24']);
+    case 'fill': return O('Consultant rota filled', pct(h.fill || 0), 'This department needs ' + (h.consNeed || 0).toFixed(1) + ' consultants: the larger of ' + fig('cons_floor', P.cons_floor) + ' or one per ' + fig('cons_per_att', fmt(P.cons_per_att)) + ' visits. NI has ' + fig('cons_pool', P.cons_pool) + ' to share. Below ' + fig('cons_fragile', pct(P.cons_fragile)) + ' a department can lose 24/7 cover.', ['R11', 'R12']);
+    case 'cost': return O('Running cost', money(h.cost) + ' a year', fig('cost_ed_fixed', money(P.cost_ed_fixed)) + ' fixed, ' + fig('cost_ed_att', '£' + P.cost_ed_att) + ' a visit, ' + fig('cost_bed_day', '£' + fmt(P.cost_bed_day)) + ' a bed a day, specialist teams, locums, and a ' + fig('cap_rate', pct(P.cap_rate, 1)) + ' yearly charge on the building.', ['R10', 'R32']);
+    case 'ucc': return O('Urgent care attendances', fmt(h.uccAtt || 0) + ' a year', fig('miu_avoidable', pct(P.miu_avoidable, 1)) + ' of emergency visits are avoidable; a unit in reach sees ' + fig('miu_capture', pct(P.miu_capture)) + ' of them, and ' + fig('miu_new', pct(P.miu_new)) + ' of its visits are new demand.', ['R16a']);
+    case 'hub': return O('Planned patients treated', fmt(h.yield || 0) + ' a year', 'A hub adds ' + fig('hub_yield', fmt(P.hub_yield)) + ' a year when ' + fig('hub_pop', fmt(P.hub_pop)) + ' people live within ' + fig('hub_reach', P.hub_reach + ' minutes') + '.', ['R16']);
+    case 'gp': return O('People covered', fmt(h.pop || 0), 'People within ' + fig('gp_reach', P.gp_reach + ' minutes') + ' by road.', ['R17', 'R01']);
+    case 'strokes': return O('Strokes treated here', fmt(h.strokes) + ' a year', 'From ' + fig('rate_stroke', 'stroke rates by age') + ' for people nearest this unit. In time means within ' + fig('stroke_max', P.stroke_max + ' minutes') + '.', ['R02', 'R07']);
+    case 'stemi': return O('Major heart attacks treated here', fmt(h.stemi) + ' a year', 'In time means within ' + fig('stemi_max', P.stemi_max + ' minutes') + ' of a heart centre that sees at least ' + fig('stemi_minvol', P.stemi_minvol) + ' a year.', ['R04', 'R08']);
+    case 'trauma': return O('Severe injuries treated here', fmt(h.trauma) + ' a year', 'A centre needs ' + fig('mtc_minvol', P.mtc_minvol) + ' a year for the survival benefit: odds of death times ' + fig('mtc_odds', P.mtc_odds) + '.', ['R05']);
+    case 'deaths': return O('Avoidable deaths', fmt(+k[2]), 'Long waits for a bed: one death for every ' + fig('nnh', P.nnh) + ' admitted patients delayed. Strokes, heart attacks and severe injuries not reached in time add ' + fig('stroke_miss_death', 'about 1 in 90') + ', ' + fig('stemi_miss_death', 'about 1 in 90') + ' and ' + fig('trauma_mortality', '1.5 in 100') + '. These are rough estimates from associations, not counts of real people.', ['R14', 'R02', 'R04', 'R05']);
+    case 'amb': return O('Ambulance capacity lost to handovers', pct(+k[2]), 'NI lost ' + fig('handover_lost', pct(P.handover_lost)) + ' in 2025/26. The game scales this with the 12-hour share, and each point adds ' + fig('handover_min_per_pt', P.handover_min_per_pt + ' minutes') + ' to journeys to specialist centres, within ' + fig('handover_cap', P.handover_cap + ' minutes') + ' either way.', ['R21']);
+    case 'list': return O('Waiting list', fmt(+k[2]), 'Starts at ' + fig('list_today', fmt(P.list_today)) + ' and changes each week by new referrals less patients treated. Hospitals cancel operations above ' + fig('cancel_from', pct(P.cancel_from)) + ' full; hubs are protected.', ['R29', 'R16']);
+  }
+  return '<h3>No detail for this number</h3>'; }
+function showFact(key) { $('#fact').innerHTML = '<button class="x" data-a="closefact" aria-label="Close">×</button>' + factHTML(key); $('#fact').hidden = false; }
+document.addEventListener('click', e => { const f = e.target.closest('[data-f]'); if (f) { e.stopPropagation(); return showFact(f.dataset.f); }
+  if (e.target.closest('[data-a="closefact"]') || (!$('#fact').hidden && !e.target.closest('#fact'))) $('#fact').hidden = true; }, true);
+
+// ---------- cards ----------
+function modal(html, wide) { $('#modal').innerHTML = '<div class="card' + (wide ? ' wide' : '') + '">' + html + '</div>'; $('#modal').hidden = false; $('#modal').scrollTop = 0; }
+const closeModal = () => { $('#modal').hidden = true; };
+function introCard() { document.body.classList.add('intro');
+  modal('<h1>Catchment</h1><p>Rebuild Northern Ireland\'s health system on a blank map, then keep it running for 10 years. Close to people, or big enough to staff: you cannot have both everywhere.</p>' +
+    '<button class="choice" data-a="tier" data-v="1"><b>Tier 1: Hospitals</b><span>Place emergency hospitals, urgent care and specialist centres. Planned care, social care and GPs run at today\'s levels.</span></button>' +
+    '<button class="choice" data-a="tier" data-v="2"><b>Tier 2: The system</b><span>You also run planned care hubs, community care and GP access, and see patients flow between them.</span></button>' +
+    '<button class="link" data-a="how">How to play</button><button class="link" data-a="method">Sources and method</button>'); }
+function howCard() { const key = [['ed', '<b>Emergency hospital</b> 24/7 emergency department with beds. Diamonds above it are specialist centres.'], ['ucc', '<b>Urgent care unit</b> minor injuries; takes a little pressure off.'], ['hub', '<b>Planned care hub</b> operations protected from emergencies (Tier 2).'], ['care', '<b>Community care</b> gets people home, which frees beds (Tier 2).'], ['gp', '<b>GP access</b> trims emergency visits slightly (Tier 2).']];
+  modal('<button class="x" data-a="closem" aria-label="Close">×</button><h2>How to play</h2><ol><li><b>Place services.</b> Tap one in the strip below, then tap the map. You can also drag it.</li><li><b>Watch the dots.</b> They are people travelling for care. Towns marked in red are over an hour from an emergency hospital.</li><li><b>Watch the red ring.</b> It closes round a hospital as its beds fill. Full beds mean long waits: add beds, or free them with community care.</li><li><b>Mind money and staff.</b> Both are limited, so you cannot build everywhere. Small hospitals are hard to staff.</li><li><b>Press Start</b> and keep it running for 10 years. A new event arrives each year. One score at the end.</li></ol><p>Tap any underlined number to see its value, source and grade. Pinch or scroll to zoom.</p><div class="key">' + key.map(k => symSVG(k[0]) + '<span>' + k[1] + '</span>').join('') + '</div><button class="go" data-a="closem">Got it</button><button class="link" data-a="method">Sources and method</button>'); }
+function methodCard() { const rows = Object.keys(RULES).map(id => RULES[id]), on = rows.filter(r => r.status.toLowerCase() === 'on'), off = rows.filter(r => r.status.toLowerCase() !== 'on'), B = W.base, g = { A: 0, B: 0, C: 0, D: 0 }; Object.keys(FIG).forEach(k => { g[FIG[k].grade] = (g[FIG[k].grade] || 0) + 1; });
+  modal('<button class="x" data-a="closem" aria-label="Close">×</button><h2>Sources and method</h2>' +
+    '<p><b>Data in use:</b> ' + esc(SOURCE) + '. ' + Object.keys(FIG).length + ' figures and ' + rows.length + ' rules.' + (G.notes && G.notes.length ? ' ' + esc(G.notes.join('; ')) + '.' : '') + '</p>' +
+    '<p>The game holds no numbers of its own: every value is a row in figures.csv and every effect is a row in rules.csv. Change a cell and the game changes. The rows this build understands are a run 2 snapshot, rebuilt from the <a href="https://claude.ai/artifact/LruVZDvJ5YBoPmeSUSCd5F" target="_blank" rel="noopener">v0 data pack</a> and the <a href="https://claude.ai/artifact/8i88iocSYDPJZGeqnr3FTk" target="_blank" rel="noopener">run 1 data bank notes</a>, because run 2 could not open the GitHub repo. Ids and some values differ from the run 1 bank until the two are reconciled.</p>' +
+    '<p><b>Grades:</b> A published NI figure (' + g.A + '), B UK or international figure applied to NI (' + g.B + '), C derived (' + g.C + '), D assumption (' + g.D + ').</p>' +
+    '<h3>Check against today</h3><p>With NI\'s real 2025/26 network placed on the map, the model gives ' + pct(B.backtest.p12, 1) + ' waiting over 12 hours (published ' + pct(P.p12_today, 1) + '; the curve is fitted to this), beds ' + pct(B.backtest.occ, 1) + ' full (published ' + pct(P.occ_today, 1) + ') and ' + fmt(B.backtest.delayed) + ' beds held by delayed discharges at the hospitals modelled. That is a calibration, not a test. The honest test, replaying 2016 to 2026, comes with Reform mode.</p>' +
+    '<h3>Rules in use</h3><div class="tw"><table><tr><th>Rule</th><th>What it says</th><th>Strength</th><th>Used for</th></tr>' + on.map(r => '<tr><td>' + esc(r.id) + '</td><td>' + esc(r.rule) + (r.notes ? ' <span class="fine">' + esc(r.notes) + '</span>' : '') + '</td><td>' + (r.strength.toLowerCase() === 'speculative' ? '<span class="tag">speculative</span>' : esc(r.strength)) + '</td><td>' + esc(r.mechanic) + '</td></tr>').join('') + '</table></div>' +
+    '<h3>Rules not in use</h3><p>' + off.map(r => '<b>' + esc(r.id) + '</b> ' + esc(r.rule) + ' (' + esc(r.status) + ': ' + esc(r.notes) + ')').join(' ') + '</p>' +
+    '<h3>What the picture does not claim</h3><p>The moving dots picture who goes where; they are not counts. The coast, loughs and roads are simplified from Natural Earth; hill tints and the Republic\'s coast are decorative. Rebuild mode names no real hospital and gives no verdict on one. Theme: ' + esc(T.name) + '.</p>' +
+    '<button class="go" data-a="closem">Close</button>', true); }
+function why(y) { const R = G.run.R, A = G.run.A; let over = 0; A.eds.forEach(e => { if (R.h[e.id].occ > 1) over++; });
+  if (over) return over + ' of your ' + A.eds.length + ' emergency hospitals had more patients than staffed beds, which is why ' + pct(y.p12) + ' waited over 12 hours.';
+  if (A.far / A.popAll > .05) return fmt(A.far) + ' people live over an hour from an emergency hospital.';
+  if (y.free < 0) return 'You overspent, so planned operations were cut to pay for it.';
+  if (y.planned < .5) return 'Planned care cannot keep up with referrals, so the waiting list reached ' + fmt(y.list) + '.';
+  return 'Beds averaged ' + pct(y.occ) + ' full. Waits rise steeply above ' + pct(P.p12_occ0) + '.'; }
+function yearCard() { const run = G.run, y = run.years[run.years.length - 1], e = run.ev, prev = run.years[run.years.length - 2];
+  let H = '<h2>Year ' + y.year + ' review</h2><div class="big">' + Math.round(y.score) + '<small>score this year' + (prev ? ' (' + (y.score >= prev.score ? '+' : '−') + Math.abs(Math.round(y.score - prev.score)) + ')' : '') + '</small></div>' +
+    '<div class="rows"><div class="row"><span class="lab">Treated in time</span><span class="val">' + pct(y.time) + '</span></div><div class="row"><span class="lab">Waited over 12 hours in an emergency department</span><span class="val">' + pct(y.p12) + '</span></div><div class="row"><span class="lab">Avoidable deaths (rough estimate)</span><span class="val">' + n('o:deaths:' + Math.round(y.deaths), fmt(y.deaths)) + '</span></div><div class="row"><span class="lab">Waiting list</span><span class="val">' + n('o:list:' + Math.round(y.list), fmt(y.list)) + '</span></div>' +
+    (G.tier === 2 ? '<div class="row"><span class="lab">Ambulance capacity lost to handovers</span><span class="val">' + n('o:amb:' + y.amb.toFixed(3), pct(y.amb)) + '</span></div>' : '') +
+    '<div class="row"><span class="lab">Money</span><span class="val">' + (y.free < 0 ? money(-y.free) + ' over' : money(y.free) + ' left') + '</span></div></div><p>' + why(y) + '</p>';
+  if (e) { const opts = e.opts ? e.opts() : null; H += '<div class="event"><b>Year ' + run.year + ': ' + e.t + '</b><span>' + e.d() + ' ' + n(e.figs[0], 'source') + ' <span class="tag">speculative</span></span></div>' + (opts ? opts.map((o, i) => '<button class="choice" data-a="opt" data-v="' + i + '"><b>' + o[0] + '</b><span>' + o[1] + '</span></button>').join('') : '<button class="go" data-a="next">Start year ' + run.year + '</button>'); }
+  else H += '<button class="go" data-a="next">Start year ' + run.year + '</button>';
+  modal(H); }
+function endCard() { const run = G.run, F = M.finalScore(run), ys = run.years, yl = ys[ys.length - 1], A = run.A, reach = 1 - A.far / A.popAll, avgDelayed = ys.reduce((a, y) => a + y.delayed, 0) / ys.length;
+  modal('<h2>Ten years on</h2><div class="big">' + Math.round(F.score) + '<small>final score, Tier ' + G.tier + '</small></div><div class="badges">' + F.badges.filter(b => b.won).map(b => '<span class="badge" title="' + esc(b.why) + '">' + b.t + '</span>').join('') + '</div>' + (F.badges.some(b => !b.won) ? '<p class="fine">Badges still to win: ' + F.badges.filter(b => !b.won).map(b => b.t + ' ' + n(b.fig, 'rule')).join(', ') + '.</p>' : '') +
+    '<div class="rows"><div class="row"><span class="lab">Avoidable deaths prevented ' + n('w_deaths', '× ' + P.w_deaths) + '</span><span class="val">' + pct(F.sDeaths) + '</span></div><div class="row"><span class="lab">Treated in time ' + n('w_time', '× ' + P.w_time) + '</span><span class="val">' + pct(F.time) + '</span></div><div class="row"><span class="lab">Staff ' + n('w_staff', '× ' + P.w_staff) + '</span><span class="val">' + pct(F.sStaff) + '</span></div><div class="row"><span class="lab">Budget balance ' + n('w_budget', '× ' + P.w_budget) + '</span><span class="val">' + pct(F.sBudget) + '</span></div><div class="row"><span class="lab">Value for money against today\'s network</span><span class="val">× ' + F.vfm.toFixed(2) + '</span></div></div>' +
+    '<h3>What your map shows</h3><ul><li><b>Close or big.</b> You ran ' + A.eds.length + ' emergency hospital' + (A.eds.length === 1 ? '' : 's') + '; Northern Ireland has 10. ' + pct(reach) + ' of people lived within an hour of one.</li><li><b>Full beds make queues.</b> ' + pct(yl.p12) + ' waited over 12 hours in year 10 (' + n('p12_today', pct(P.p12_today, 1)) + ' in NI today), with about ' + fmt(avgDelayed) + ' beds a day held by people waiting for care.</li><li><b>Planned care pays for the rest.</b> The waiting list ended at ' + fmt(yl.list) + ' (' + n('list_today', fmt(P.list_today)) + ' today).</li></ul>' +
+    '<p class="fine">The model applies published relationships; it does not predict a real hospital. Deaths are rough estimates.</p><button class="go" data-a="again">Play again</button><button class="link" data-a="method">Sources and method</button>'); }
+$('#modal').addEventListener('click', e => { const b = e.target.closest('[data-a]'); if (!b) return; const a = b.dataset.a, run = G.run;
+  if (a === 'tier') { closeModal(); startGame(+b.dataset.v); } else if (a === 'how') { G.back = !run; howCard(); } else if (a === 'method') { G.back = !run || $('#modal .big') ? $('#modal').innerHTML : G.back; methodCard(); }
+  else if (a === 'closem') { if (!run) introCard(); else if (typeof G.back === 'string') { $('#modal').innerHTML = G.back; G.back = null; } else closeModal(); }
+  else if (a === 'opt') { M.chooseOption(run, +b.dataset.v); closeModal(); resume(); } else if (a === 'next') { closeModal(); resume(); } else if (a === 'again') { G.run = null; G.parts = []; select(null); introCard(); } });
+function resume() { M.runEval(G.run); G.playing = true; bar(); if (G.run.week < G.run.lockUntil) hint('No Executive: nothing can be opened, closed or changed for now.', 5000); }
+function startGame(tier) { document.body.classList.remove('intro'); G.tier = tier; G.run = M.newRun(W, tier, 20261127 + tier); G.playing = false; G.speed = 1; G.parts = []; cam.zf = 1; buildTray(); M.runEval(G.run); bar(); G.tut = 0; tutShow(); }
+
+// ---------- input ----------
+$('#play').addEventListener('click', () => { const run = G.run; if (!run || run.done) return; if (!run.started) { run.started = true; arm(null); select(null); if (G.tut != null) tutGo(4); } G.playing = !G.playing; M.runEval(run); bar(); $('#play').classList.remove('pulse'); });
+$('#speed').addEventListener('click', () => { G.speed = G.speed === 1 ? 3 : 1; bar(); });
+$('#help').addEventListener('click', () => { G.wasPlaying = G.playing; G.playing = false; bar(); G.back = null; howCard(); });
+$('#freeB').addEventListener('click', () => showFact('o:free')); $('#scoreB').addEventListener('click', () => showFact('o:score'));
+$('#hint').addEventListener('click', e => { if (e.target.closest('[data-a="skip"]')) tutEnd(); });
+$('#tools').addEventListener('pointerdown', e => { const b = e.target.closest('.tool'); if (!b) return; G.drag = { t: b.dataset.t, X: e.clientX, Y: e.clientY, x0: e.clientX, y0: e.clientY, on: false, id: e.pointerId }; });
+window.addEventListener('pointermove', e => { const d = G.drag; if (!d || e.pointerId !== d.id) return; d.X = e.clientX; d.Y = e.clientY; d.on = Math.hypot(d.X - d.x0, d.Y - d.y0) > 12 && d.Y < cam.h - $('#tray').offsetHeight && d.Y > $('#bar').offsetHeight; });
+window.addEventListener('pointerup', e => { const d = G.drag; if (!d || e.pointerId !== d.id) return; G.drag = null;
+  if (d.on) { place(d.t, wx(d.X), wy(d.Y)); } else if (Math.hypot(e.clientX - d.x0, e.clientY - d.y0) <= 12) arm(G.tool && G.tool.t === d.t ? null : d.t); });
+const ptrs = new Map(); let gest = null;
+const cv = $('#c');
+cv.addEventListener('pointerdown', e => { cv.setPointerCapture(e.pointerId); ptrs.set(e.pointerId, { X: e.clientX, Y: e.clientY });
+  if (ptrs.size === 1) gest = { X0: e.clientX, Y0: e.clientY, moved: false, cx: cam.cx, cy: cam.cy }; else if (ptrs.size === 2) { const p = [...ptrs.values()]; gest = { pinch: Math.hypot(p[0].X - p[1].X, p[0].Y - p[1].Y), moved: true }; } });
+cv.addEventListener('pointermove', e => { G.hover = { X: e.clientX, Y: e.clientY, on: e.pointerType === 'mouse' && !!G.tool }; if (!ptrs.has(e.pointerId) || !gest) return; ptrs.set(e.pointerId, { X: e.clientX, Y: e.clientY });
+  if (ptrs.size === 2 && gest.pinch) { const p = [...ptrs.values()], dd = Math.hypot(p[0].X - p[1].X, p[0].Y - p[1].Y); zoomAt((p[0].X + p[1].X) / 2, (p[0].Y + p[1].Y) / 2, dd / gest.pinch); gest.pinch = dd; return; }
+  const dx = e.clientX - gest.X0, dy = e.clientY - gest.Y0; if (!gest.moved && Math.hypot(dx, dy) > 7) gest.moved = true;
+  if (gest.moved && cam.zf > 1 && !gest.pinch) { cam.cx = gest.cx - dx / cam.z; cam.cy = gest.cy + dy / cam.z; clampCam(); } });
+const endPtr = e => { const was = gest; ptrs.delete(e.pointerId); if (ptrs.size) return; gest = null; if (!was || was.moved || e.type === 'pointercancel') return; tap(e.clientX, e.clientY); };
+cv.addEventListener('pointerup', endPtr); cv.addEventListener('pointercancel', endPtr); cv.addEventListener('pointerleave', () => { if (G.hover) G.hover.on = false; });
+cv.addEventListener('wheel', e => { e.preventDefault(); zoomAt(e.clientX, e.clientY, e.deltaY < 0 ? 1.15 : 1 / 1.15); }, { passive: false });
+function tap(X, Y) { const run = G.run; if (!run) return; const x = wx(X), y = wy(Y);
+  if (G.tool) { if (place(G.tool.t, x, y) && G.tool && G.tool.t === 'spec') arm(null); return; }
+  let best = null, bd = 22; run.net.forEach(s => { const dd = Math.hypot(sx(s.x) - X, sy(s.y) - Y); if (dd < bd) { bd = dd; best = s; } });
+  select(best); if (best && G.tut === 3) hint(TUT[3]); }
+window.addEventListener('resize', () => { if (GEO) fit(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') { $('#fact').hidden = true; if (G.tool) arm(null); else select(null); } });
+
+// ---------- boot ----------
+(async function boot() {
+  try { const bank = await loadBank(); FIG = bank.figs; RULES = bank.rules; SOURCE = bank.source; G.notes = bank.notes;
+    M = CM.makeModel(FIG, RULES); P = M.P; W = M.makeWorld(DATA); M.calibrate(W, DATA); buildGeo(); buildTray(); fit(); introCard(); requestAnimationFrame(draw);
+    window.__catchment = { G, M, W, cam, sx, sy, source: () => SOURCE, ready: true };
+  } catch (err) { document.body.classList.remove('intro'); modal('<h2>The data bank could not be loaded</h2><p>' + esc(err.message) + '</p><p>Check the row named above in figures.csv or rules.csv, then reload.</p>'); console.error(err); }
+})();
+})();

@@ -1,0 +1,24 @@
+// Headless check of the model: calibration against today's network, then three Rebuild strategies in each tier.
+const fs = require('fs'), path = require('path'), CM = require('./model.js');
+const D = JSON.parse(fs.readFileSync(path.join(__dirname, 'geo.json')));
+const figs = CM.parseCSV(fs.readFileSync(path.join(__dirname, '../data/figures.csv'), 'utf8')), rules = CM.parseCSV(fs.readFileSync(path.join(__dirname, '../data/rules.csv'), 'utf8'));
+console.log('bank fits', CM.bankFits(figs, rules), Object.keys(figs).length, Object.keys(rules).length);
+const M = CM.makeModel(figs, rules), W = M.makeWorld(D), B = M.calibrate(W, D);
+const f = (v, d = 1) => v.toFixed(d);
+console.log('TODAY budget', f(B.budget), 'p12 replay', f(B.backtest.p12 * 100), 'occ', f(B.backtest.occ * 100), 'delayed', f(B.backtest.delayed, 0), 'edAtt', f(B.backtest.edAtt, 0), 'kFit', f(B.kFit), 'time', f(B.R.time * 100), 'score', f(B.R.score), 'deaths', f(B.R.deaths, 0), 'max', f(B.R.deathsMax, 0), 'consFill', f(B.R.consFill, 2));
+const unused = Object.keys(figs).filter(k => !M.used[k]); console.log('figures not read by the model:', unused.join(' '));
+function trial(name, tier, spec) { const run = M.newRun(W, tier, 20261127 + tier); spec.forEach(s => run.net.push(M.svc(s[0], W.px(s[1]), W.py(s[2]), s[3] || {})));
+  run.dirty = true; const R0 = M.runEval(run); run.started = true; let guard = 0; while (!run.done && guard++ < 600) M.stepWeek(run);
+  const F = M.finalScore(run), y = run.years;
+  console.log(name.padEnd(22), 'T' + tier, 'start free', f(R0.free, 0), 'score0', f(R0.score), '| Y1', f(y[0].score), 'Y5', f(y[4].score), 'Y10', f(y[9].score), 'FINAL', f(F.score), 'time', f(F.time * 100), 'deaths', f(F.deaths, 0), 'sD', f(F.sDeaths, 2), 'sS', f(F.sStaff, 2), 'sB', f(F.sBudget, 2), 'vfm', f(F.vfm, 2), 'p12 Y10', f(y[9].p12 * 100), 'list', f(y[9].list, 0), 'badges', F.badges.filter(b => b.won).map(b => b.k).join(','), 'rota', run.log.length, 'events', run.events.map(e => e.k).join(' '));
+}
+const five = [['ed', -5.95, 54.59, { beds: 1250, spec: 3 }], ['ed', -7.29, 54.985, { beds: 480, spec: 2 }], ['ed', -6.41, 54.44, { beds: 650, spec: 1 }], ['ed', -6.25, 54.8, { beds: 560, spec: 1 }], ['ed', -7.5, 54.45, { beds: 260, spec: 1 }],
+  ['ucc', -6.35, 54.18], ['ucc', -6.65, 55.12], ['ucc', -5.7, 54.32], ['ucc', -6.76, 54.5], ['ucc', -5.67, 54.65], ['ucc', -7.3, 54.6]];
+const t2 = [['hub', -5.97, 54.57], ['hub', -6.04, 54.5], ['hub', -7.29, 54.6], ['hub', -6.6, 54.75], ['hub', -6.35, 54.18], ['hub', -5.7, 54.6], ['hub', -6.65, 55.12], ['care', -5.93, 54.6], ['care', -6.4, 54.44], ['care', -7.3, 54.99], ['gp', -5.93, 54.6], ['gp', -6.4, 54.44]];
+[1, 2].forEach(t => {
+  trial('five big', t, five.concat(t === 2 ? t2 : []));
+  trial('one giant', t, [['ed', -5.95, 54.59, { beds: 3200, spec: 3 }]]);
+  trial('twenty small', t, Array.from({ length: 20 }, (_, i) => ['ed', D.settle[i][3], D.settle[i][4], { beds: 160, spec: i < 3 ? 1 : 0 }]));
+  trial('one default ED', t, [['ed', -5.95, 54.59, { beds: 300 }]]);
+  trial('nothing', t, []);
+});
