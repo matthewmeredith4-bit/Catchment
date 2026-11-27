@@ -110,3 +110,124 @@ Suggested on 27 Nov 2026 to add depth through real NI constraints rather than mo
 ---
 
 *To add an idea: tell Claude (in chat or Claude Code) and it goes in the right section here. To build one: ask for it by name, and it moves into the build order in `CLAUDE.md`.*
+
+---
+
+## Suggested by review (27 Nov 2026): not yet chosen
+Each item is from the playtest and genre review: `docs/reviews/2026-11-27-playtest-and-genre-review.md` (see that file for the problem it solves, the game that inspired it and the bugs list K1–K15). Status for every item: **suggested**. Matt chooses; nothing here is in the build order. Effort S/M/L · impact · model (no = UI only; existing = uses rules already on; needs evidence = new bank row or rule first).
+
+
+**Onboarding and first minute**
+
+- A1: Add a step between 3 and 4: "Strokes in the west aren't reached. Place a second hospital there." Only pulse Start once no type is red · S/high · model: no · suggested
+- A2: Spawn emergency circles at towns from the first second, with no hospital, so the problem is visible before the hint · S/high · model: existing · suggested
+- A3: Draw towns as small ink ticks or squares with labels; keep circles only for patients · S/med · model: no · suggested
+- A4: One big "Play" button (Tier 1); Tier 2, Reform and How to play go under "More ways to play" · S/med · model: no · suggested
+- A5: When a type first turns green, give a short celebration line plus a bar animation: "Strokes: ahead of NI" · S/med · model: no · suggested
+- A6: Remember that it was finished (localStorage) and offer "Show tips" in Help · S/med · model: no · suggested
+- A7: Half-height bottom sheet that pans the map so the selected hospital sits above it; departments before the stats · M/high · model: no · suggested
+- A8: Round to "1.3m"; lead with the patient type that changes most · S/low · model: no · suggested
+- A9: Hint: "Place at least one emergency hospital to start" · S/low · model: no · suggested
+
+**Legibility and feedback**
+
+- B1: Show over 150% as "far over capacity (about 10×)"; rota as words ("fully staffed / thin / gaps"); exact value on tap · S/high · model: no · suggested
+- B2: Show "this year so far" against NI's same-week figure, or a 52-week rolling value, so the live and card numbers agree · M/high · model: existing · suggested
+- B3: One running number: your 10-year average so far against NI's average so far, used in the bar, the cards and the end screen · S/high · model: existing · suggested
+- B4: One decimal at the end; say "level with NI: 0.3 short of ★★" · S/med · model: no · suggested
+- B5: A "level" band (±1, alongside `ui_par_band`) and words: "level with NI" · S/med · model: no · suggested
+- B6: In set-up, show unserved towns in neutral ink; red only once the run starts or for types the player has been introduced to · S/high · model: no · suggested
+- B7: When a yearly score falls, pin the 1–2 biggest causes on the map ("Antrim beds 97% full: +1,800 12-hour waits") · M/high · model: existing · suggested
+- B8: Tap the score to get one sentence per part: Front door, Beds, Back door (care), Planned care, Staff, Money, each a word plus an arrow, not a meter grid · M/high · model: existing · suggested
+- B9: Ring tap: "Coping / Stretched / Overwhelmed" plus one reason · S/med · model: no · suggested
+- B10: Keep R13's 85%, but make amber thin and quiet and red loud; ring tooltip: "NI's hospitals average 95% full" · S/med · model: no · suggested
+- B11: Show the change this year against NI's change ("+40k; NI +40k") · S/med · model: existing · suggested
+- B12: Money shows "spent 23% of budget: unspent money treats nobody"; amber when under about 80% · S/med · model: no · suggested
+- B13: One-line toast when a unit splits volume below its threshold: "Two trauma centres: neither sees 240 a year" · S/high · model: existing (R05, R07, R08) · suggested
+- B14: Show labels for the first 10 seconds, or a tiny initial under each shape · S/med · model: no · suggested
+- B15: On the phone, drop the date line; show "Y3" in small text under the score · S/med · model: no · suggested
+- B16: Preview the patient type's change ("heart attacks in time 0% → 78%") first, the score second · S/low · model: no · suggested
+- B17: Rename and explain on tap: "Value for money: outcome per £ against NI's network" with your £ and theirs · S/med · model: no · suggested
+
+**Core loop and decisions**
+
+- C1: Yearly pick of two levers (e.g. "+150 care packages in the west" v "+10 consultants at Altnagelvin"), placed on the map, drawn only from rules that are on · M/high · model: existing (R15/R24, R11, R16) · suggested
+- C2: On-map requests: a struggling hospital raises a small flag ("Antrim asks for 100 winter beds"); tap to accept and pay from the fund · M/high · model: existing (beds, R13) · suggested
+- C3: Put event choices on the map: in a flu winter, tap the hospitals you open winter beds at · M/high · model: existing (ev_flu_*) · suggested
+- C4: Show debt in the bar once above £0, with "Department steps in at £300m" and the interest paid in each year card · S/high · model: existing (R39) · suggested
+- C5: Add this case to the planned exploit bot ("Test squad"); if Matt wants more sting, look for NI break-even duty or Department intervention evidence first · S/med · model: **needs evidence** if R39 changes · suggested
+- C6: Place at the largest affordable size (or the minimum) and say so · S/med · model: no · suggested
+- C7: Snap to the nearest town within a generous radius; ripple the town to confirm · S/med · model: no · suggested
+- C8: Pinch or drag the ring on the map to resize beds (slider stays for accessibility) · M/med · model: no · suggested
+- C9: One-step undo (button plus Ctrl-Z) · S/med · model: no · suggested
+- C10: Live line in set-up: "5 hospitals · 95% within an hour · smallest stroke unit 188 a year" · S/med · model: existing · suggested
+- C11: Toggle on the end card: "Same decade as everyone" (fixed seed) or "New decade" (random seed) · S/high · model: no (seed only) · suggested
+- C12: Add "skip to next event or card" · S/low · model: no · suggested
+- C13: A one-off "reform card" the player can play once (e.g. reconfigure strokes into fewer hyper-acute units), with its real evidence and a temporary cost · M/high · model: existing (R07) plus **needs evidence** for the transition cost · suggested
+
+**Challenge, pressure and failure**
+
+- D1: Name the tide: the year card shows "Demand is 6% higher than in year 1 (NI's ageing population)", with you and NI both falling · S/high · model: existing (R28) · suggested
+- D2: Each year, one region "tips" first (the worst town turns red on the map) with a 1-year warning · M/high · model: existing · suggested
+- D3: Visible countdown: "2 more years like this and the Department steps in" · S/high · model: existing (R39) · suggested
+- D4: At year 5, show "★★ within reach: 2 points" and which type blocks ★★★ · S/high · model: no · suggested
+- D5: Express it in lives: "about 120 fewer avoidable deaths a year than NI's hospitals" (the model's own output) · S/high · model: existing · suggested
+
+**Scoring, stars and replay**
+
+- E1: End headline: "Lives: about X more saved than NI's real hospitals over 10 years"; score underneath · S/high · model: existing · suggested
+- E2: A 5-second time-lapse of the map (rings and strip over 10 years) above the stars · M/med · model: no · suggested
+- E3: Share line: "Catchment 27 Nov · ●▲■◆ · 59 v NI 54 · ★★" plus a small image card of the map · S/high · model: no · suggested
+- E4: Best score and stars per mode in localStorage, shown on the intro · S/med · model: no · suggested
+- E5: Show 3 "goals for this decade" before Start (e.g. Nobody waits over a year, Fairest map), ticked live · S/high · model: existing (badges) · suggested
+- E6: "Where your points came from" as one line per part in words, with numbers on tap · S/med · model: no · suggested
+- E7: Values badges: "Closest to home", "Biggest centres", "Fewest deaths", "Cheapest", so different players chase different, neutral goals · S/med · model: existing · suggested
+
+**Events and narrative**
+
+- F1: Forecast: each year card shows next year's event ("Forecast: industrial action in year 3") so you can prepare · S/high · model: no · suggested
+- F2: Make both options cost something different (money v. planned work v. staff), each from the bank · M/med · model: **needs evidence** for any new option effect · suggested
+- F3: Gate or word events by your network ("Cross-border heart care" only says "+X for your Derry centre" if you have one) · S/med · model: existing · suggested
+- F4: Collapse to score, NI line and one nudge; "Details" expands · S/high · model: no · suggested
+- F5: A one-line headline ticker in the hint area ("Antrim ED: 300 waited over 12 hours this week"), from model outputs only, no invented quotes · M/med · model: existing · suggested
+- F6: A role-based voice (an unnamed "chief nurse" or "finance director" note, one line per year), never a politician, party or real person · M/med · model: no · suggested
+- F7: Ask Matt; if needed, swap for a generic "hard winter" style event or keep it generic and unnamed (it is not named now) · S/med · model: existing · suggested
+
+**Visuals, motion and sound**
+
+- G1: Fit NI's land bounds to the visible area between bar and tray (portrait), not the full canvas · S/high · model: no · suggested
+- G2: Label collision: push the label to a free side of the icon; hide minor town labels near a placed site · M/high · model: no · suggested
+- G3: Paper card with an ink rule border, the same as the hospital card · S/med · model: no · suggested
+- G4: An OS-style map symbol (a bold "H" in a square, or the OS hospital glyph) in theme ink · S/med · model: no · suggested
+- G5: "Stamp" animation (scale 1.15 → 1, ink settle) and the catchment ring briefly ripples out · S/med · model: no · suggested
+- G6: Optional soft sound: paper tap on place, a two-note chime when a type turns green, a low tone when one turns red. Off by default on first load · M/med · model: no · suggested
+- G8: A small ink tick on each bar at NI's value, so the distance to beat is visible · S/high · model: existing (par) · suggested
+
+**Teaching and credibility**
+
+- H1: "You discovered" journal: 1–3 facts unlocked by what happened in your run, each with its source · M/high · model: existing · suggested
+- H2: Reform end card: "What NI did": stroke reconfiguration, the 2020 trauma centre, elective hubs, with dates and sources from the bank, no verdicts · M/high · model: existing (bank events) · suggested
+- H3: Lead with "you v. left alone"; move the model-v-real 12-hour line into Sources until the "Better 12-hour-wait rule" (FEATURES) is done · S/med · model: no · suggested
+- H4: A tap on any year-card delta draws the cause chain (care → beds → waits → deaths) with rule ids · M/med · model: existing (R23) · suggested
+- H5: Classroom pack: one-page brief, 5 discussion questions, a fixed seed and an answer sheet · M/med · model: no · suggested
+- H6: When a service costs more than it saves, its card says so plainly, with the evidence ("frees 20 beds; costs £17m") · S/med · model: existing · suggested
+
+**Modes**
+
+- I1: Let the capital fund accumulate across years ("saving for…"), and check the 800-bed minimum against the bank: the Royal ran the centre at its real size · M/high · model: **needs evidence** (minimum size row) · suggested
+- I2: Reuse the Rebuild end card: stars against "left alone", you · left alone · real rows · S/high · model: existing · suggested
+- I3: Show Reform only as points against "left alone" in the bar · S/med · model: no · suggested
+- I4: A "decision points" timeline: 3–4 real decision years (2017 stroke review, 2020 trauma, 2022 elective hubs) where the game prompts a choice · M/high · model: existing (bank events) · suggested
+- I5: Puzzle scenarios: a fixed network plus a tiny budget ("one stroke unit; get the west green") solved in 2–3 minutes · M/high · model: existing · suggested
+- I6: Design: date seed + one constraint (e.g. "£1.6bn build budget" or "no hospital in Belfast") + 3× speed + a share line; one attempt counts · M/high · model: existing; endorses "Daily challenge" · suggested
+- I7: "Extreme" rule for the daily: no moving after Start · S/med · model: no · suggested
+
+**Mobile and UX**
+
+- J1: When several sites are under the finger, show a small radial picker or zoom in · M/high · model: no · suggested
+- J2: "Peek at map" button (hold) on cards · S/med · model: no · suggested
+- J3: 1/2/3 for tools, Space to pause, Esc to close · S/low · model: no · suggested
+- J4: Auto-pause when Help, Sources or a tab switch interrupts · S/low · model: no · suggested
+- J5: One-time "pinch to zoom into Belfast" hint when the player taps a crowded area · S/low · model: no · suggested
+
+Endorsed existing items (reprioritise, not new): Difficulty tiers (with "Workforce as the real limit" first), Competitive scoring (shared seeds plus a cohort code), Visible pressure on the map (catchment shading as paper-map hatching), More visual themes (Mini Metro brights first), Historical scenarios (start as small puzzle scenarios), Test squad (add the "modest overspend wins" case to the exploit bot), Better 12-hour-wait rule (before Reform leads with real comparisons).
