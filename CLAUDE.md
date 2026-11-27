@@ -13,8 +13,8 @@ Owner: Matt. Use British English throughout (code comments, UI text, commit mess
 6. **Scope discipline.** Fix and finish the core loop before adding modes or features. Matt playtests himself, so don't build persona playtest panels.
 
 ## Repo layout
-- `bank/`: **the master data bank** (run 1, 27 Nov 2026), and the long-term single source of truth. `figures.csv` (~3,200 sourced figures, incl. the 2016 baseline for Reform mode and real events 2016–2026), `rules.csv` (R01–R35 with min/max effect bounds and tiers), `changelog.csv` (log every value change here), `README.md` (plain-English guide and mechanic → rule map).
-- `docs/MODEL_SPEC.md`: the model spec for tiers 1–2 (mechanics, rule ids, weekly update order, score formula, badges). `docs/HOSTING.md`: GitHub Pages notes (written for the old repo; adapt paths).
+- `bank/`: **the master data bank** (run 1, 27 Nov 2026), and the long-term single source of truth. `figures.csv` (~3,200 sourced figures, incl. the 2016 baseline for Reform mode and real events 2016–2026), `rules.csv` (R01–R38 with min/max effect bounds, tiers, `status` and `game_formula`), `changelog.csv` (log every value change here), `README.md` (plain-English guide and mechanic → rule map).
+- `docs/MODEL_SPEC.md`: the model spec for tiers 1–2 (mechanics, rule ids, weekly update order, score formula, badges). `docs/HOSTING.md`: how to host the game free on GitHub Pages.
 - `scripts/check_bank.py` + `.github/workflows/catchment-check.yml`: validates `bank/` on every push. Run `python3 scripts/check_bank.py` after any bank edit; it must pass.
 - `src/figmap.js`: wiring from each game key to its bank row(s), with unit conversions (ids only, never values). A new game number = a new bank row + a figmap entry.
 - `src/model.js`: the rules (no constants; reads figures by id). `src/ui.js`: map and interface (one `THEMES` object holds every colour). `src/geo.json`: map geometry. `src/style.css`, `src/body.html`: page shell.
