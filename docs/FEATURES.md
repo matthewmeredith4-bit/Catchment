@@ -1,0 +1,82 @@
+# Catchment feature plan
+
+Every feature Matt is planning or considering for Catchment, in one place. Matt decides what gets built and when. Claude Code only builds an item from this list when Matt asks for it by name, then moves it to the build order in `CLAUDE.md`.
+
+**Status:** **Building** = in the current build order in `CLAUDE.md` · **Partly in** = a simple version already exists in the game · **Idea** = being considered, not decided · **Later** = decided, but for after the core loop works.
+
+**Bank rules:** the rule ids from `bank/rules.csv` a feature would rest on. Anything new must follow the golden rules: evidence from the bank, modest effects for weak evidence, politically neutral.
+
+---
+
+## 1. Core loop fixes: Building
+From Matt's 27 Nov 2026 playtest. Full detail and order are in `CLAUDE.md` → *Current fix list*.
+
+| # | Feature | Summary |
+| --- | --- | --- |
+| 1 | Free planning phase | Move, resize and remove anything with a full refund until Start |
+| 2 | Two budgets | One-off build pot (roughly NI's estate rebuild cost) plus a yearly running budget from NI's real spend; leftover becomes a small capital fund |
+| 3 | Budget that bites | Overspend becomes debt with interest; below a floor the Department steps in and the run ends |
+| 4 | Bed slider | About 50 to 800+ beds, live cost and coverage |
+| 5 | Default units by size | What a hospital includes, shown up front; specialist units as explained upgrades with minimum sizes |
+| 6 | Accessible placement | Only towns on or near main roads; valid spots light up |
+| 7 | Guided first turn | Place, resize, add a unit, Start; tools explain themselves on first use |
+| 8 | Rule bounds | Enforce each rule's min/max effect from the bank |
+| 9 | Reform mode, first version | Real 2015/16 network, scored against what actually happened |
+
+---
+
+## 2. Higher-level features: Idea
+Suggested on 27 Nov 2026 to add depth through real NI constraints rather than more buttons. Matt wants these in a **higher level of the game** (a harder tier), not the starting level.
+
+### Biggest gains
+| Feature | What it adds | Status today | Bank rules |
+| --- | --- | --- | --- |
+| **Workforce as the real limit** | Beds need staff. Understaffed sites keep beds closed or pay agency rates, and training takes years, so recruiting is a long-term lever. Spreading staff across too many sites leaves every site understaffed, which is an honest brake on hospital spam. | Partly in: consultant rota fill, nurse pool, agency premium | R11, R12, R25, R26, R27 |
+| **Minimum safe volumes** | Specialist units (stroke, heart, trauma) only work well above a minimum caseload, so many small units give worse outcomes. Makes "too many small hospitals" something the player feels. | Partly in: stroke speed, heart centre and trauma centre volume thresholds | R05, R07, R08, R09 |
+| **Delayed discharge and social care** | Patients fit to leave block beds when no care package is ready. Investing in home and care home capacity frees hospital beds: cheap and non-obvious. | Partly in: community care service frees blocked beds | R15, R23, R24 |
+| **Visible pressure on the map** | Patient dots flowing to hospitals, ambulances queuing outside A&E when handovers back up, drive-time catchment shading round each hospital. Motion explains instead of text. | Partly in: demand dots; no ambulance queues or catchment shading yet | R01, R20, R21, R22 |
+| **Guided first minute** | Place one hospital, watch its catchment fill, see one number change, then go free. | Building (fix 7) | — |
+
+### Makes it distinctly NI
+| Feature | What it adds | Status today | Bank rules |
+| --- | --- | --- | --- |
+| **Ageing population over the 10 years** | NISRA projections, so a system that works in year 1 creaks by year 8 | Partly in: demand grows by age band to 2036 | R28 |
+| **Primary and urgent care levers** | GP capacity, minor injury units and urgent care centres take pressure off A&E | Partly in: urgent care units and GP access | R16a, R17 |
+| **Elective hubs** | Protect planned surgery from emergency pressure; ties to waiting lists and NI's day procedure centres | Partly in: planned care hubs | R16, R30 |
+| **Cross-border services** | e.g. Altnagelvin treating Donegal patients; a "did you know" moment | Partly in: cross-border heart care event | — |
+| **Local opposition to closures** | Closing a local hospital costs money or delay, not a political meter. Shows why reform is hard while staying neutral | Idea | needs new evidence and a rule |
+
+### End-of-game payoff
+| Feature | What it adds | Status today |
+| --- | --- | --- |
+| **Report card** | Your system compared with what actually happened in NI; Reform mode especially needs it | Idea (Reform needs it) |
+| **Tappable numbers and Sources sheet** | Every number shows its value, source and grade | Done |
+
+---
+
+## 3. Later: decided, after the core loop
+| Feature | Notes |
+| --- | --- |
+| **Reform mode, full version** | Replays real events 2016–2026 from the bank (no Executive periods etc.); honest back-test | 
+| **Difficulty tiers** | Each tier adds infrastructure and levers; the higher-level features in section 2 live here |
+| **Historical scenarios** | e.g. the Black Death. Avoid recent, politically awkward events such as COVID |
+| **Sandbox mode** | Free play with no score |
+| **Competitive scoring** | For uni students and young people. Cheap first step: shareable seeds, so everyone plays the same 10 years and compares scores, before any leaderboard |
+| **Daily challenge** | A daily ~5-minute puzzle, Wordle / LinkedIn games style |
+| **More visual themes** | Mini Metro brights, data journalism, cosy toy model. Never the dark night-time heat-map look |
+| **Proper playtests** | Real or persona playtests once the core loop is stable (dropped for now; Matt playtests himself) |
+
+---
+
+## 4. Model improvements: Idea
+| Improvement | Notes | Bank rules |
+| --- | --- | --- |
+| Time-benefit curves for stroke and heart attack | Replace the 60/90-minute in-time thresholds with the bank's curves. More accurate, harder to explain on screen | R02, R03, R04 |
+| Deprivation and GP continuity | Switch R18 and R19 on once the missing NI figures are in the bank | R18, R19 |
+| Urgent care capture | Keep the bank's 0.5 or revisit (was 0.7 in v2) | R16a |
+| Better 12-hour-wait rule | The occupancy rule can't yet explain 2016–2025 12-hour waits; Reform's back-test will need this | R13 |
+| `admit_share` | Find a bank figure for the share of 12-hour waiters who are admitted | R14 |
+
+---
+
+*To add an idea: tell Claude (in chat or Claude Code) and it goes in the right section here. To build one: ask for it by name, and it moves into the build order in `CLAUDE.md`.*

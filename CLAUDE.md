@@ -14,6 +14,7 @@ Owner: Matt. Use British English throughout (code comments, UI text, commit mess
 
 ## Repo layout
 - `bank/`: **the master data bank** (run 1, 27 Nov 2026), and the long-term single source of truth. `figures.csv` (~3,200 sourced figures, incl. the 2016 baseline for Reform mode and real events 2016–2026), `rules.csv` (R01–R38 with min/max effect bounds, tiers, `status` and `game_formula`), `changelog.csv` (log every value change here), `README.md` (plain-English guide and mechanic → rule map).
+- `docs/FEATURES.md`: **every feature Matt is planning or considering**, with status. Only build an item from it when Matt asks for it by name; then move it into the fix list below. New ideas Matt raises go there, not straight into the fix list.
 - `docs/MODEL_SPEC.md`: the model spec for tiers 1–2 (mechanics, rule ids, weekly update order, score formula, badges). `docs/HOSTING.md`: how to host the game free on GitHub Pages.
 - `scripts/check_bank.py` + `.github/workflows/catchment-check.yml`: validates `bank/` on every push. Run `python3 scripts/check_bank.py` after any bank edit; it must pass.
 - `src/figmap.js`: wiring from each game key to its bank row(s), with unit conversions (ids only, never values). A new game number = a new bank row + a figmap entry.
@@ -42,7 +43,7 @@ node src/trial.js && node src/selftest.js   # selftest needs Playwright: npm i p
 ## Modes
 - **Rebuild** (main): blank NI map. A separate **one-off build budget** (roughly what the system costs to build) and a **yearly running budget**. Build, then survive 10 years of random events.
 - **Reform** (next to build): starts from the real ~2015/16 system and is scored against what actually happened.
-- Later, not now: difficulty tiers, historical scenarios (e.g. Black Death), Sandbox, competitive scoring for students, a daily ~5-minute challenge.
+- Later, not now: see `docs/FEATURES.md` (difficulty tiers, higher-level features, historical scenarios, Sandbox, competitive scoring, daily challenge, themes).
 
 ## Done
 - [x] One data bank (27 Nov 2026): the game reads `bank/`; `data/` and `gen_data.js` removed. See NOTES.md.
