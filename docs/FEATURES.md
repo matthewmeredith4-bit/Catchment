@@ -25,7 +25,9 @@ From Matt's 27 Nov 2026 playtest. All nine built; details in `NOTES.md`.
 
 ---
 
-## 1b. Departments, Mini Metro style: Idea (Matt, 27 Nov 2026, high priority)
+## 1b. Departments, Mini Metro style: Done (v4, 27 Nov 2026)
+Built in v4 with the legibility brief (`docs/briefs/2026-11-27-legibility.md`): shapes and colours per patient type, patients travel to the hospital that treats them (trails for diversions, red when late, stuck when no unit exists), independent departments shown above each hospital, a tappable top strip against NI's real hospitals, nudges naming the worst type and district. Community care stays a service, not a patient type. Details in `NOTES.md`.
+
 Matt found specialist units confusing and not intuitive: you only learn that stroke patients are going untreated by tapping around. The fix is to make each kind of patient visible on the map, Mini Metro style, and build hospitals out of departments.
 
 **Patients by department.** A few broad departments, not every specialty. Each has its own shape and colour, used for the patient dots, the department icon on a hospital and the tray. Dots travel from towns to a hospital with that department. A dot that can't reach one in time turns red and pulses at its town, so you can *see* where strokes, for example, are going untreated.
@@ -89,6 +91,7 @@ Suggested on 27 Nov 2026 to add depth through real NI constraints rather than mo
 | **Competitive scoring** | For uni students and young people. Cheap first step: shareable seeds, so everyone plays the same 10 years and compares scores, before any leaderboard |
 | **Daily challenge** | A daily ~5-minute puzzle, Wordle / LinkedIn games style |
 | **More visual themes** | Mini Metro brights, data journalism, cosy toy model. Never the dark night-time heat-map look |
+| **Test squad** | Matt's 27 Nov idea, scaled down. Run in this order and stop when the answer is clear: (1) **exploit bot**, scripted strategies (spam hospitals, max overspend, do nothing, one giant, even spread) many times across versions, to check lazy play scores worse than thoughtful play; (2) **design critic**, one pass scoring meaningful trade-offs, feedback after each action, rising pressure, mastery and replay, naming the weakest; (3) **bug hunter** in a headless browser (edge cases, moving/removing, zero budget, phone sizes); (4) **accuracy auditor** (figures against the bank and grades, levers in the evidence's direction, Reform back-test); (5) **first-minute tester** (a fresh agent's first 60 seconds); (6) **aesthetics check** against the visual standard. AI testers can't judge fun; Matt stays the judge |
 | **Proper playtests** | Real or persona playtests once the core loop is stable (dropped for now; Matt playtests himself) |
 
 ---

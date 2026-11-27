@@ -15,6 +15,7 @@ Owner: Matt. Use British English throughout (code comments, UI text, commit mess
 ## Repo layout
 - `bank/`: **the master data bank** (run 1, 27 Nov 2026), and the long-term single source of truth. `figures.csv` (~3,200 sourced figures, incl. the 2016 baseline for Reform mode and real events 2016–2026), `rules.csv` (R01–R38 with min/max effect bounds, tiers, `status` and `game_formula`), `changelog.csv` (log every value change here), `README.md` (plain-English guide and mechanic → rule map).
 - `docs/FEATURES.md`: **every feature Matt is planning or considering**, with status. Only build an item from it when Matt asks for it by name; then move it into the fix list below. New ideas Matt raises go there, not straight into the fix list.
+- `docs/briefs/`: Matt's briefs for each build run, as given.
 - `docs/MODEL_SPEC.md`: the model spec for tiers 1–2 (mechanics, rule ids, weekly update order, score formula, badges). `docs/HOSTING.md`: how to host the game free on GitHub Pages.
 - `scripts/check_bank.py` + `.github/workflows/catchment-check.yml`: validates `bank/` on every push. Run `python3 scripts/check_bank.py` after any bank edit; it must pass.
 - `src/figmap.js`: wiring from each game key to its bank row(s), with unit conversions (ids only, never values). A new game number = a new bank row + a figmap entry.
@@ -48,6 +49,7 @@ node src/trial.js && node src/selftest.js   # selftest needs Playwright: npm i p
 ## Done
 - [x] One data bank (27 Nov 2026): the game reads `bank/`; `data/` and `gen_data.js` removed.
 - [x] v3 fix list 1–9 (27 Nov 2026), see NOTES.md: free planning phase (drag, resize, remove with full refund); two budgets (build budget = capital cost of today's network, leftover → capital fund over 10 years, builds after Start take `build_weeks_*`); overspend → debt with interest, Department ends the run past `debt_floor` (R39); bed slider; default units card with minimum sizes from the smallest real NI site running each unit; town-only placement; guided first turn and first-use tool help; rule bounds enforced where units match; Reform mode v1.
+- [x] v4 legibility (27 Nov 2026, brief in `docs/briefs/2026-11-27-legibility.md`), see NOTES.md: patient types as shapes and colours (● emergency ▲ stroke ■ heart ◆ trauma ▬ planned) that travel to the hospital that treats them, with trails, late and stuck patients; independent departments (`svc.u`); a top strip of each type treated in time against NI's real hospitals (par run, `parRun`), tappable to show where it misses; score shown against par; pressure rings grey/amber/red; placement preview; one-type-at-a-time guided start; 1–3 star win condition.
 
 ## Current fix list
 Empty. Matt adds items after playtesting; new ideas go in `docs/FEATURES.md` first.

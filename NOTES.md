@@ -1,5 +1,50 @@
 # Catchment notes
 
+## 27 Nov 2026: v4, making it legible ("am I winning?")
+
+Matt's playtest: the game was hard to read. Fast dots, hospitals that always looked full, no way to tell stroke patients from anyone else, and no way to know whether you were winning. Brief: `docs/briefs/2026-11-27-legibility.md`. This run builds the "Departments, Mini Metro style" item from `docs/FEATURES.md` plus the feedback items in the brief. The model's rules and numbers are unchanged apart from the two points under *Model changes*.
+
+### What changed
+1. **Patient types you can see.** Four types at Tier 1, five at Tier 2, each with its own shape and colour: emergency ● (blue), stroke ▲ (violet), heart attack ■ (teal), major trauma ◆ (rose), planned ▬ (ochre, Tier 2). The same shape is used for the moving patients, for the departments shown above each hospital and in the top strip. Colour is never the only cue.
+2. **Patients go where they are treated.** A stroke patient travels to the nearest stroke unit, not the nearest hospital. A patient who passes a nearer hospital, or arrives late, leaves a thin trail. Late patients turn red. If no hospital has that department, the patient pulses red at their town. Towns that cannot get a type treated in time show small red outlines beside them, like a crowded Mini Metro station. These appear only once at least one such unit exists, and never while you are choosing where to build, to keep the map clean.
+3. **The strip ("am I winning?").** A slim row under the top bar shows each patient type's share treated in time, against **NI's real hospitals in the same year with the same events** (in Reform: the 2016 network left alone). It is green when you are at or above that, amber up to 5 points below (`ui_par_band`, a new grade D display row) and red further below. Tapping a type highlights its hospitals, colours every town by whether it is reached in time, fades the other patients, and says how many a year miss out and where.
+4. **A target score.** The score now reads "score · NI 69" and turns green when you are ahead of NI's real hospitals that year, red when behind. The real network is run through the same 10 years (same seed and events) with no player action (`parRun` in `model.js`). Tier 1 par: **54.4**, Tier 2: **56.1**.
+5. **Pressure rings mean something.** The ring fills with bed occupancy. It is grey while comfortable, amber from R13's threshold (85%, where 12-hour waits start to climb) and red and pulsing when there are more patients than staffed beds. "Full" is no longer the same as "failing".
+6. **Departments added independently.** Stroke, heart attack and trauma can be added in any order, each with its own Add or Remove, its shape, cost, minimum size and a live line: "On your map: heart attacks in time 0% → 78%, about 7 fewer avoidable deaths a year, score +11.4". The tray tool is now **Departments** ("Units" on a phone): tap a hospital to open its card.
+7. **Placement preview.** While choosing a town (hover with a mouse, or drag on a phone), the hint shows what a service there would change: score before → after, the patient types it moves, people newly within an hour, build cost, and "over budget" if you cannot afford it.
+8. **Guided first minute, one type at a time.** Place a hospital (emergency circles only) → size it (the ring explained) → strokes appear, add a stroke unit → heart attacks and trauma appear, aim for green, Start → "beat NI's real hospitals". Skipping shows everything.
+9. **Clear win condition.** The end card gives 1–3 stars: ★ keep it running 10 years (the Department does not step in); ★★ beat NI's real hospitals over the 10 years; ★★★ do that and, in year 10, treat every type in time at least as well as they would. Year cards show "Ahead of / Behind NI's real hospitals", a you · NI row for each type, and a one-line nudge naming the worst type and district (e.g. "Strokes in Mid Ulster are not reaching a stroke unit in time: 64% against 94%").
+10. **Intro and How to play** state the goal and give the shape key.
+
+### Model changes
+- **Departments are independent.** `svc.u = { stroke, heart, trauma }` replaces the stacked `spec` count (older callers passing `spec: n` are converted). Today's and 2016's real networks now take each site's actual units from the map data rather than assuming a heart centre implies a stroke unit.
+- **Specialist running costs.** `cost_spec_heart` (£6.6m) and `cost_spec_trauma` (£15m) are labelled "on top of" the other units, so each is now charged as that unit's own cost. Before, they were read as cumulative totals, and the hospital card's "£4.0m/yr for heart" disagreed with the model. A hospital with all three now costs £24.2m a year in specialist teams (was £15m). Logged in `bank/changelog.csv`. Effect on calibration: today's modelled running cost is £2,918.6m (was £2,906.8m). Trial scores are unchanged to one decimal place.
+
+### Trial scores (final, Tier 1 / Tier 2) against the new target
+| Strategy | Tier 1 | Tier 2 | Beats NI's real hospitals? |
+| --- | --- | --- | --- |
+| NI's real network (par) | 54.4 | 56.1 | — |
+| Five big hospitals | 59.3 | 60.1 | yes |
+| One giant | 49.6 | 49.6 | no |
+| Twenty small | 44.2 | 47.6 | no |
+| One default ED | 25.1 | 24.5 | no |
+
+The target is meaningful: a sensible network of a few well-sized hospitals beats it, while spam, one giant site or doing little do not. Reform back-test unchanged (left alone, final 74.1).
+
+### Known weaknesses
+- Moving shapes are not to scale. Rare types (strokes are about 1 in 100 emergency visits) are drawn far more often so they can be seen. The Sources sheet and each type's "How this works" say so.
+- "Treated in time" for major trauma means "reaches a major trauma centre busy enough to give the survival benefit" (R05). The model has no trauma travel window, so trauma shows 100% as soon as one busy enough centre exists.
+- The placement preview covers emergency hospitals, urgent care, hubs, community care and GP access. For departments, the preview is on the hospital card.
+- Ward-level detail is still missing: ICU and maternity have no evidence-backed effect yet.
+- Everything from v3's list still applies (Reform 12-hour waits, bounds not enforced where units differ, town-only placement).
+
+### Questions for Matt
+1. Is "beat NI's real hospitals" the right target, or would you rather a fixed score to aim for?
+2. Do the five shape and colour pairs read clearly on your phone? The rose ◆ and brick red are the closest pair.
+3. Should the dots be closer to real proportions (fewer strokes) now that the strip carries the numbers?
+4. Is the third star (every type at least as good as NI in year 10) too hard, or about right?
+5. Next: the small test squad from the brief (exploit bot and design critic first), or another round of your own playtesting?
+
 ## 27 Nov 2026: v3, the playtest fixes and Reform mode
 
 All nine items from Matt's 27 Nov playtest are built, tested and pushed, one commit each.
