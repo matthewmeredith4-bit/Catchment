@@ -2,14 +2,14 @@
 
 Every feature Matt is planning or considering for Catchment, in one place. Matt decides what gets built and when. Claude Code only builds an item from this list when Matt asks for it by name, then moves it to the build order in `CLAUDE.md`.
 
-**Status:** **Building** = in the current build order in `CLAUDE.md` · **Partly in** = a simple version already exists in the game · **Idea** = being considered, not decided · **Later** = decided, but for after the core loop works.
+**Status:** **Done** = built · **Building** = in the current build order in `CLAUDE.md` · **Partly in** = a simple version already exists in the game · **Idea** = being considered, not decided · **Later** = decided, but for after the core loop works.
 
 **Bank rules:** the rule ids from `bank/rules.csv` a feature would rest on. Anything new must follow the golden rules: evidence from the bank, modest effects for weak evidence, politically neutral.
 
 ---
 
-## 1. Core loop fixes: Building
-From Matt's 27 Nov 2026 playtest. Full detail and order are in `CLAUDE.md` → *Current fix list*.
+## 1. Core loop fixes: Done (27 Nov 2026)
+From Matt's 27 Nov 2026 playtest. All nine built; details in `NOTES.md`.
 
 | # | Feature | Summary |
 | --- | --- | --- |
@@ -35,7 +35,7 @@ Suggested on 27 Nov 2026 to add depth through real NI constraints rather than mo
 | **Minimum safe volumes** | Specialist units (stroke, heart, trauma) only work well above a minimum caseload, so many small units give worse outcomes. Makes "too many small hospitals" something the player feels. | Partly in: stroke speed, heart centre and trauma centre volume thresholds | R05, R07, R08, R09 |
 | **Delayed discharge and social care** | Patients fit to leave block beds when no care package is ready. Investing in home and care home capacity frees hospital beds: cheap and non-obvious. | Partly in: community care service frees blocked beds | R15, R23, R24 |
 | **Visible pressure on the map** | Patient dots flowing to hospitals, ambulances queuing outside A&E when handovers back up, drive-time catchment shading round each hospital. Motion explains instead of text. | Partly in: demand dots; no ambulance queues or catchment shading yet | R01, R20, R21, R22 |
-| **Guided first minute** | Place one hospital, watch its catchment fill, see one number change, then go free. | Building (fix 7) | — |
+| **Guided first minute** | Place one hospital, watch its catchment fill, see one number change, then go free. | Done (fix 7) | — |
 
 ### Makes it distinctly NI
 | Feature | What it adds | Status today | Bank rules |
@@ -57,7 +57,7 @@ Suggested on 27 Nov 2026 to add depth through real NI constraints rather than mo
 ## 3. Later: decided, after the core loop
 | Feature | Notes |
 | --- | --- |
-| **Reform mode, full version** | Replays real events 2016–2026 from the bank (no Executive periods etc.); honest back-test | 
+| **Reform mode, full version** | v1 is done (real 2015/16 network, Executive gaps, scored against leaving it alone). Full version: replay more real events from the bank, real budgets, and fix the 12-hour-wait back-test |
 | **Difficulty tiers** | Each tier adds infrastructure and levers; the higher-level features in section 2 live here |
 | **Historical scenarios** | e.g. the Black Death. Avoid recent, politically awkward events such as COVID |
 | **Sandbox mode** | Free play with no score |
@@ -74,8 +74,10 @@ Suggested on 27 Nov 2026 to add depth through real NI constraints rather than mo
 | Time-benefit curves for stroke and heart attack | Replace the 60/90-minute in-time thresholds with the bank's curves. More accurate, harder to explain on screen | R02, R03, R04 |
 | Deprivation and GP continuity | Switch R18 and R19 on once the missing NI figures are in the bank | R18, R19 |
 | Urgent care capture | Keep the bank's 0.5 or revisit (was 0.7 in v2) | R16a |
-| Better 12-hour-wait rule | The occupancy rule can't yet explain 2016–2025 12-hour waits; Reform's back-test will need this | R13 |
+| Better 12-hour-wait rule | The occupancy rule can't explain 2016–2025 12-hour waits: Reform v1 starts at ~18% vs a real 1% | R13 |
 | `admit_share` | Find a bank figure for the share of 12-hour waiters who are admitted | R14 |
+| ICU and maternity units | Add as specialist units once the bank has evidence for what they change | needs new rules |
+| Placement by travel time | Score sites on road travel time instead of the current town-only placement | R01 |
 
 ---
 
