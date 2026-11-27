@@ -6,20 +6,43 @@ const $ = s => document.querySelector(s);
 // ---------- theme: every colour lives here, so further themes can be added beside "os" ----------
 const THEMES = {
   os: { name: 'Ordnance Survey paper map', sea: '#D3E3EA', paper: '#F5F0DE', other: '#EBE6D6', green: '#DCE4C3', lough: '#C9DDE8', coast: '#2F3D46', grid: 'rgba(59,108,138,.13)', road: '#B8733F', roadCase: '#F9F4E4',
-    ink: '#22292E', ink2: '#566068', ink3: '#8A9197', card: '#FCFAF0', line: '#D9D1B9', brick: '#B03A2A', water: '#3B6C8A' }
+    ink: '#22292E', ink2: '#566068', ink3: '#8A9197', card: '#FCFAF0', line: '#D9D1B9', brick: '#B03A2A', water: '#3B6C8A',
+    // one colour per patient type (each also has its own shape, so colour is never the only cue); amber and brick red are kept for pressure
+    dEd: '#2B6298', dStroke: '#7B4B9E', dHeart: '#17847A', dTrauma: '#B0457A', dPlanned: '#8A6A2A', ok: '#3A7D44', amber: '#D08A1C' }
 };
 const T = THEMES.os;
-['sea', 'paper', 'green', 'road', 'ink', 'ink2', 'ink3', 'card', 'line', 'brick', 'water'].forEach(k => document.documentElement.style.setProperty('--' + k, T[k]));
+['sea', 'paper', 'green', 'road', 'ink', 'ink2', 'ink3', 'card', 'line', 'brick', 'water', 'ok', 'amber'].forEach(k => document.documentElement.style.setProperty('--' + k, T[k]));
 
 const fmt = n => Math.round(n).toLocaleString('en-GB');
 const pct = (v, d) => (v * 100).toFixed(d || 0) + '%';
 const money = m => (m < 0 ? '−' : '') + '£' + (Math.abs(m) >= 1000 ? (Math.abs(m) / 1000).toFixed(2) + 'bn' : Math.abs(m) >= 10 ? Math.round(Math.abs(m)) + 'm' : Math.abs(m).toFixed(1) + 'm');
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const n = (key, text, cls) => '<button class="n ' + (cls || '') + '" data-f="' + esc(key) + '">' + text + '</button>';
+// Patient types. Each has a shape and a colour used for its patients, its department on a hospital and its place in the top strip.
+// val: share treated in time this week (from the model); yk: the same, averaged over a year; unit: the department a hospital needs.
+const DEPTS = [
+  { k: 'ed', name: 'Emergency', many: 'emergency patients', shape: 'circle', col: 'dEd', yk: 'ed', val: R => R.ed, needs: 'an emergency hospital with a free bed' },
+  { k: 'stroke', name: 'Stroke', many: 'strokes', shape: 'tri', col: 'dStroke', yk: 'st', val: R => R.strokeIn, unit: 'stroke', needs: 'a stroke unit within {stroke_max}' },
+  { k: 'heart', name: 'Heart attack', many: 'heart attacks', shape: 'sq', col: 'dHeart', yk: 'he', val: R => R.heartIn, unit: 'heart', needs: 'a busy enough heart attack centre within {stemi_max}' },
+  { k: 'trauma', name: 'Major trauma', many: 'severe injuries', shape: 'dia', col: 'dTrauma', yk: 'trIn', val: R => R.traumaIn, unit: 'trauma', needs: 'a major trauma centre seeing at least {mtc_minvol} a year' },
+  { k: 'planned', name: 'Planned', many: 'planned patients', shape: 'bar', col: 'dPlanned', yk: 'planned', val: R => R.planned, tier: 2, needs: 'enough theatre time, protected in planned care hubs' }];
+const DEPT = {}; DEPTS.forEach(d => { DEPT[d.k] = d; });
+const UNITK = { stroke: 1, heart: 2, trauma: 3 }; // position in the bank's specialist rows (cost_spec, specMin)
+// One drawing routine for every shape, on canvas or as SVG
+function shapePath(ctx, shape, X, Y, r) { ctx.beginPath();
+  if (shape === 'circle') ctx.arc(X, Y, r, 0, 7);
+  else if (shape === 'tri') { ctx.moveTo(X, Y - r * 1.15); ctx.lineTo(X + r * 1.1, Y + r * .8); ctx.lineTo(X - r * 1.1, Y + r * .8); ctx.closePath(); }
+  else if (shape === 'sq') ctx.rect(X - r * .88, Y - r * .88, r * 1.76, r * 1.76);
+  else if (shape === 'dia') { ctx.moveTo(X, Y - r * 1.2); ctx.lineTo(X + r * 1.05, Y); ctx.lineTo(X, Y + r * 1.2); ctx.lineTo(X - r * 1.05, Y); ctx.closePath(); }
+  else if (shape === 'bar') ctx.rect(X - r * 1.25, Y - r * .55, r * 2.5, r * 1.1); }
+function shapeSVG(shape, col, sz) { const c = 10, r = 6.2, a = 'fill="' + col + '"';
+  const b = shape === 'circle' ? '<circle cx="10" cy="10" r="' + r + '" ' + a + '/>' : shape === 'tri' ? '<path d="M10 2.9L16.8 15H3.2z" ' + a + '/>' : shape === 'sq' ? '<rect x="4.5" y="4.5" width="11" height="11" ' + a + '/>' : shape === 'dia' ? '<path d="M10 2.6L16.5 10 10 17.4 3.5 10z" ' + a + '/>' : '<rect x="2.5" y="6.6" width="15" height="6.8" ' + a + '/>';
+  return '<svg viewBox="0 0 20 20" width="' + (sz || 16) + '" height="' + (sz || 16) + '" aria-hidden="true">' + b + '</svg>'; }
+const dSVG = (k, sz) => shapeSVG(DEPT[k].shape, T[DEPT[k].col], sz);
 const MONTHS = ['April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December', 'January', 'February', 'March'];
 
 let FIG, RULES, M, P, W, SOURCE = '';
-const G = { tier: 1, run: null, tool: null, sel: null, playing: false, speed: 1, tut: null, drag: null, parts: [], hintT: 0 };
+const G = { tier: 1, run: null, tool: null, sel: null, playing: false, speed: 1, tut: null, drag: null, parts: [], hintT: 0, reveal: {}, focus: null };
 const cam = { z: 1, zf: 1, cx: 0, cy: 0, w: 0, h: 0, dpr: 1 };
 
 // ---------- data bank loading: bank/*.csv at runtime, embedded snapshot as the fallback ----------
@@ -73,7 +96,7 @@ const kmFor = min => { const a = (min - P.travel_base) / 60 * P.travel_v1; retur
 const sx = x => cam.w / 2 + (x - cam.cx) * cam.z, sy = y => cam.mid - (y - cam.cy) * cam.z;
 const wx = X => cam.cx + (X - cam.w / 2) / cam.z, wy = Y => cam.cy - (Y - cam.mid) / cam.z;
 function fit() { const c = $('#c'), r = c.getBoundingClientRect(); cam.dpr = Math.min(2, window.devicePixelRatio || 1); cam.w = r.width; cam.h = r.height; c.width = Math.round(r.width * cam.dpr); c.height = Math.round(r.height * cam.dpr);
-  const top = $('#bar').offsetHeight, bot = $('#tray').offsetHeight; document.documentElement.style.setProperty('--tray', bot + 'px');
+  const top = $('#bar').offsetHeight + ($('#depts').offsetHeight || 0), bot = $('#tray').offsetHeight; document.documentElement.style.setProperty('--tray', bot + 'px');
   const b = GEO.b, aw = cam.w - 24, ah = cam.h - top - bot - 28; cam.z0 = Math.min(aw / (b.x1 - b.x0), ah / (b.y1 - b.y0)); cam.z = cam.z0 * cam.zf; cam.mid = top + (cam.h - top - bot) / 2;
   if (cam.zf === 1) { cam.cx = (b.x0 + b.x1) / 2; cam.cy = (b.y0 + b.y1) / 2; } clampCam(); }
 function clampCam() { const b = GEO.b; cam.cx = Math.max(b.x0, Math.min(b.x1, cam.cx)); cam.cy = Math.max(b.y0, Math.min(b.y1, cam.cy)); }
@@ -81,12 +104,14 @@ function zoomAt(X, Y, f) { const x = wx(X), y = wy(Y); cam.zf = Math.max(1, Math
   if (cam.zf === 1) { const b = GEO.b; cam.cx = (b.x0 + b.x1) / 2; cam.cy = (b.y0 + b.y1) / 2; } clampCam(); }
 
 // ---------- services ----------
-const SPEC = ['', 'stroke unit', 'stroke unit and heart centre', 'stroke unit, heart centre and major trauma centre'], SPEC1 = ['', 'stroke unit', 'heart centre', 'major trauma centre'];
+const UNITNAME = { stroke: 'stroke unit', heart: 'heart attack centre', trauma: 'major trauma centre' };
+const unitsOf = s => ['stroke', 'heart', 'trauma'].filter(k => s.u && s.u[k]);
+const andList = a => a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1];
 function tools() { const edCost = b => M.capitalOf({ type: 'ed' }, b);
   return [
     { t: 'ed', name: 'Emergency hospital', l: 'Emergency<span class="l"> hospital</span>', tier: 1, cost: '<span class="l">from </span>' + money(edCost(P.ed_beds_min)), reach: P.ed_access_min },
     { t: 'ucc', name: 'Urgent care unit', l: 'Urgent<span class="l"> care</span>', tier: 1, cost: money(P.cap_ucc), reach: P.miu_reach },
-    { t: 'spec', name: 'Specialist centre', l: 'Specialist<span class="l"> centre</span>', tier: 1, cost: money(P.cost_spec[1]) + '/yr' },
+    { t: 'spec', name: 'Departments', l: '<span class="s">Units</span><span class="l">Departments</span>', tier: 1, cost: '<span class="l">from </span>' + money(P.cost_spec[1]) + '/yr' },
     { t: 'hub', name: 'Planned care hub', l: 'Planned<span class="l"> care hub</span>', tier: 2, cost: money(P.cap_hub), reach: P.hub_reach },
     { t: 'care', name: 'Community care', l: 'Community<span class="l"> care</span>', tier: 2, cost: money(P.cost_care_unit) + '/yr', reach: P.care_reach },
     { t: 'gp', name: 'GP access', l: 'GP<span class="l"> access</span>', tier: 2, cost: money(P.cost_gp) + '/yr', reach: P.gp_reach }
@@ -94,7 +119,7 @@ function tools() { const edCost = b => M.capitalOf({ type: 'ed' }, b);
 function symSVG(t) { const i = T.ink, c = T.card, cross = (x, y, s, col) => '<path d="M' + x + ' ' + (y - s) + 'v' + 2 * s + 'M' + (x - s) + ' ' + y + 'h' + 2 * s + '" stroke="' + col + '" stroke-width="2.6" fill="none"/>';
   const b = { ed: '<rect x="5" y="5" width="18" height="18" rx="1.5" fill="' + i + '"/>' + cross(14, 14, 5, c),
     ucc: '<circle cx="14" cy="14" r="8.4" fill="' + c + '" stroke="' + i + '" stroke-width="2.4"/>' + cross(14, 14, 4, i),
-    spec: '<rect x="7.5" y="12" width="13" height="13" rx="1.5" fill="' + i + '"/>' + cross(14, 18.5, 3.6, c) + '<path d="M14 2l3.6 3.6L14 9.2l-3.6-3.6z" fill="' + i + '"/>',
+    spec: '<path d="M7 3.5l5 8.5H2z" fill="' + T.dStroke + '"/><rect x="16" y="4" width="8" height="8" fill="' + T.dHeart + '"/><path d="M14 14l5 6.5-5 6.5-5-6.5z" fill="' + T.dTrauma + '"/>',
     hub: '<rect x="6" y="6" width="16" height="16" fill="' + c + '" stroke="' + i + '" stroke-width="2.4"/><path d="M10 14h8" stroke="' + i + '" stroke-width="2.4"/>',
     care: '<path d="M5.5 13.5L14 5.5l8.5 8v9h-17z" fill="' + c + '" stroke="' + i + '" stroke-width="2.4" stroke-linejoin="round"/>',
     gp: '<circle cx="14" cy="14" r="8.4" fill="' + c + '" stroke="' + i + '" stroke-width="2.4"/><circle cx="14" cy="14" r="3.3" fill="' + i + '"/>' }[t];
@@ -104,7 +129,9 @@ function drawSym(ctx, s, X, Y, k, ghost) { // k = scale; all marks are ink on pa
   const cross = (r, col) => { ctx.beginPath(); ctx.moveTo(0, -r); ctx.lineTo(0, r); ctx.moveTo(-r, 0); ctx.lineTo(r, 0); ctx.strokeStyle = col; ctx.lineWidth = 2.2; ctx.stroke(); };
   if (s.type === 'ed') { const r = 7 + Math.min(4, Math.sqrt((s.beds || 400) / 100)); ctx.beginPath(); ctx.rect(-r, -r, 2 * r, 2 * r);
     if (s.off) { ctx.fillStyle = T.card; ctx.fill(); ctx.setLineDash([3, 3]); ctx.stroke(); ctx.setLineDash([]); cross(r * .5, T.ink); } else { ctx.fillStyle = T.ink; ctx.fill(); cross(r * .5, T.card); }
-    for (let i = 0; i < (s.spec || 0); i++) { const dx = (i - (s.spec - 1) / 2) * 8.5, dy = -r - 6.5; ctx.beginPath(); ctx.moveTo(dx, dy - 3.6); ctx.lineTo(dx + 3.6, dy); ctx.lineTo(dx, dy + 3.6); ctx.lineTo(dx - 3.6, dy); ctx.closePath(); ctx.fillStyle = T.ink; ctx.fill(); ctx.strokeStyle = T.card; ctx.lineWidth = 1; ctx.stroke(); }
+    // the shapes this hospital accepts, in a row above it: always emergency, then each department it has
+    const pips = ['ed'].concat(['stroke', 'heart', 'trauma'].filter(k => s.u && s.u[k]));
+    pips.forEach((k, i) => { const dx = (i - (pips.length - 1) / 2) * 9, dy = -26; shapePath(ctx, DEPT[k].shape, dx, dy, 3.3); ctx.fillStyle = T[DEPT[k].col]; ctx.fill(); ctx.strokeStyle = T.card; ctx.lineWidth = 1.2; ctx.stroke(); });
   } else if (s.type === 'ucc') { ctx.beginPath(); ctx.arc(0, 0, 6.5, 0, 7); ctx.fillStyle = T.card; ctx.fill(); ctx.stroke(); cross(3, T.ink); }
   else if (s.type === 'hub') { ctx.beginPath(); ctx.rect(-6.5, -6.5, 13, 13); ctx.fillStyle = T.card; ctx.fill(); ctx.stroke(); ctx.beginPath(); ctx.moveTo(-3, 0); ctx.lineTo(3, 0); ctx.stroke(); }
   else if (s.type === 'care') { ctx.beginPath(); ctx.moveTo(-7, 0); ctx.lineTo(0, -7); ctx.lineTo(7, 0); ctx.lineTo(7, 7); ctx.lineTo(-7, 7); ctx.closePath(); ctx.fillStyle = T.card; ctx.fill(); ctx.stroke(); }
@@ -130,13 +157,20 @@ function draw(now) {
   GEO.lakeP.forEach(p => { ctx.fillStyle = T.lough; ctx.fill(p); ctx.lineWidth = px(.9); ctx.strokeStyle = T.water; ctx.stroke(p); });
   ctx.setTransform(d, 0, 0, d, 0, 0);
   // towns
-  const A = run && run.A, anyEd = A && A.eds.length > 0;
+  const A = run && run.A, anyEd = A && A.eds.length > 0, placing = !!(G.tool && G.tool.t !== 'spec' || G.drag || G.moving);
+  const unitsOn = { stroke: anyEd && A.eds.some(e => e.u.stroke), heart: anyEd && A.eds.some(e => e.u.heart), trauma: anyEd && A.eds.some(e => e.u.trauma) };
   ctx.font = '500 12.5px Barlow, sans-serif'; ctx.textBaseline = 'middle';
   W.pts.forEach((p, i) => { if (!p.town) return; const X = sx(p.x), Y = sy(p.y), r = Math.min(5, 1.3 + Math.sqrt(p.pop) / 130) * Math.min(1.6, .8 + cam.zf * .2);
+    p._X = X; p._Y = Y; p._r = r;
+    if (G.focus && anyEd) { const ok = okFor(i, G.focus), d = DEPT[G.focus], rr = Math.max(3.2, r + 1); // one patient type picked in the strip: every town shows whether it is reached in time
+      shapePath(ctx, d.shape, X, Y, rr); ctx.fillStyle = ok ? T[d.col] : T.card; ctx.fill(); ctx.lineWidth = ok ? 1 : 1.8; ctx.strokeStyle = ok ? T.card : T.brick; ctx.stroke(); return; }
     const far = anyEd && A.ptInfo[i].edT > P.ed_access_min;
     ctx.beginPath(); ctx.arc(X, Y, r, 0, 7); ctx.fillStyle = T.card; ctx.fill(); ctx.lineWidth = 1.2; ctx.strokeStyle = far ? T.brick : T.ink; ctx.stroke();
     if (far) { ctx.beginPath(); ctx.arc(X, Y, Math.max(1, r - 1.6), 0, 7); ctx.fillStyle = T.brick; ctx.fill(); }
-    p._X = X; p._Y = Y; p._r = r; });
+    // patients waiting at this town who cannot reach the department they need in time: small red outlines beside it (like a crowded station)
+    // shown only once at least one such unit exists (before that the strip already says 0%), and not while choosing where to build
+    if (anyEd && !placing) { let j = 0; ['stroke', 'heart', 'trauma'].forEach(k => { if (!G.reveal[k] || !unitsOn[k] || okFor(i, k)) return;
+      shapePath(ctx, DEPT[k].shape, X + r + 4.5 + j * 6.5, Y + 1, 2.3); ctx.fillStyle = T.card; ctx.fill(); ctx.lineWidth = 1.3; ctx.strokeStyle = T.brick; ctx.stroke(); j++; }); } });
   W.pts.forEach(p => { if (!p.town) return; const X = p._X, Y = p._Y, r = p._r;
     if (p.show || cam.zf > 2.2 && p.pop > 9000) { ctx.fillStyle = T.ink2; const left = p.label === 'Belfast' || p.label === 'Downpatrick' || p.label === 'Coleraine'; ctx.textAlign = left ? 'left' : 'right'; ctx.lineWidth = 3; ctx.strokeStyle = T.paper; ctx.strokeText(p.label, X + (left ? r + 5 : -r - 5), Y + (p.label === 'Craigavon' ? 9 : 0)); ctx.fillText(p.label, X + (left ? r + 5 : -r - 5), Y + (p.label === 'Craigavon' ? 9 : 0)); } });
   ctx.font = 'italic 500 12.5px Barlow, sans-serif'; ctx.textAlign = 'center'; ctx.fillStyle = T.water; ctx.fillText('Lough Neagh', sx(W.px(-6.42)), sy(W.py(54.61)));
@@ -148,18 +182,28 @@ function draw(now) {
   if (tool && hover && hover.on) { const def = tools().find(t => t.t === tool.t); if (def && def.reach) { const X = hover.X, Y = hover.Y, rr = kmFor(def.reach) * z;
       ctx.beginPath(); ctx.arc(X, Y, rr, 0, 7); ctx.setLineDash([4, 5]); ctx.lineWidth = 1.2; ctx.strokeStyle = T.ink2; ctx.stroke(); ctx.setLineDash([]);
       ctx.font = '500 12.5px Barlow, sans-serif'; ctx.fillStyle = T.ink2; ctx.textAlign = 'center'; ctx.lineWidth = 3; ctx.strokeStyle = T.paper; ctx.strokeText(def.reach + ' minutes', X, Y - rr - 9); ctx.fillText(def.reach + ' minutes', X, Y - rr - 9); }
-    if (tool.t !== 'spec') drawSym(ctx, { type: tool.t, beds: P.ed_beds_default }, hover.X, hover.Y, 1, true); else { ctx.globalAlpha = .6; drawSym(ctx, { type: 'ed', beds: 200, spec: 1 }, hover.X, hover.Y, .9, true); ctx.globalAlpha = 1; } }
+    if (tool.t !== 'spec') drawSym(ctx, { type: tool.t, beds: P.ed_beds_default }, hover.X, hover.Y, 1, true); else { ctx.globalAlpha = .6; drawSym(ctx, { type: 'ed', beds: 200, u: { stroke: true } }, hover.X, hover.Y, .9, true); ctx.globalAlpha = 1; } }
   // travelling people
   G.parts.forEach(q => { const u = q.t / q.dur, e = u < .5 ? 2 * u * u : 1 - Math.pow(-2 * u + 2, 2) / 2, X = sx(q.x0 + (q.x1 - q.x0) * e), Y = sy(q.y0 + (q.y1 - q.y0) * e) - Math.sin(e * Math.PI) * q.arc;
-    ctx.globalAlpha = Math.min(1, u * 6, (1 - u) * 6) * .75; ctx.fillStyle = ctx.strokeStyle = q.late ? T.brick : T.ink; ctx.lineWidth = 1.1;
-    if (q.kind === 'ed') { ctx.beginPath(); ctx.arc(X, Y, 1.9, 0, 7); ctx.fill(); } else if (q.kind === 'care') { ctx.fillRect(X - 1.8, Y - 1.8, 3.6, 3.6); } else { ctx.beginPath(); ctx.arc(X, Y, 2, 0, 7); ctx.stroke(); } });
+    let a = Math.min(1, u * 6, (1 - u) * 6) * .85; if (G.focus && q.dept !== G.focus) a *= .15; ctx.globalAlpha = a;
+    if (q.stuck) { const pul = .5 + .5 * Math.sin(q.t * 9); shapePath(ctx, DEPT[q.dept].shape, sx(q.x0), sy(q.y0) - 7 - u * 6, 3 + pul); ctx.lineWidth = 1.6; ctx.strokeStyle = T.brick; ctx.stroke(); return; }
+    const col = q.late ? T.brick : q.dept ? T[DEPT[q.dept].col] : T.ink;
+    if (q.trail) { ctx.beginPath(); ctx.moveTo(sx(q.x0), sy(q.y0)); ctx.lineTo(X, Y); ctx.globalAlpha = a * .35; ctx.lineWidth = 1.2; ctx.strokeStyle = col; ctx.stroke(); ctx.globalAlpha = a; }
+    ctx.fillStyle = ctx.strokeStyle = col; ctx.lineWidth = 1.1;
+    if (q.kind === 'ucc') { ctx.beginPath(); ctx.arc(X, Y, 2, 0, 7); ctx.stroke(); }
+    else if (q.dept) { shapePath(ctx, DEPT[q.dept].shape, X, Y, q.dept === 'ed' ? 2.1 : 2.7); ctx.fill(); }
+    else if (q.kind === 'care') { ctx.fillRect(X - 1.8, Y - 1.8, 3.6, 3.6); } else { ctx.beginPath(); ctx.arc(X, Y, 2, 0, 7); ctx.stroke(); } });
   ctx.globalAlpha = 1;
   // services, with one accent: a brick red ring that closes as beds fill past the 12-hour threshold
   if (run) { const order = run.net.slice().sort((a, b) => (a.type === 'ed') - (b.type === 'ed') || b.y - a.y);
     order.forEach(s => { const mv = G.moving && G.moving.s === s, X = mv ? G.moving.X : sx(s.x), Y = mv ? G.moving.Y : sy(s.y), k = Math.min(1.5, .85 + cam.zf * .15) * (s.grow < 1 ? s.grow = Math.min(1, (s.grow || 0) + dt * 5) : 1), h = R && R.h[s.id];
       if (s === G.sel) { ctx.beginPath(); ctx.arc(X, Y, 21 * k, 0, 7); ctx.fillStyle = 'rgba(252,250,240,.75)'; ctx.fill(); ctx.lineWidth = 1.2; ctx.strokeStyle = T.ink; ctx.stroke(); }
-      if (s.type === 'ed' && h && !s.off && h.occ != null) { const pr = Math.max(0, Math.min(1, (h.occ - P.p12_occ0) / (1.05 - P.p12_occ0)));
-        if (pr > 0) { ctx.beginPath(); ctx.arc(X, Y, 17 * k, -Math.PI / 2, -Math.PI / 2 + pr * Math.PI * 2); ctx.lineWidth = 2.6 * k; ctx.strokeStyle = T.brick; ctx.lineCap = 'butt'; ctx.stroke(); } }
+      if (G.focus && s.type === 'ed' && (G.focus === 'ed' || s.u[DEPT[G.focus].unit])) { ctx.beginPath(); ctx.arc(X, Y, 23 * k, 0, 7); ctx.fillStyle = T[DEPT[G.focus].col]; ctx.globalAlpha = .18; ctx.fill(); ctx.globalAlpha = 1; }
+      // pressure ring: fills with bed occupancy; amber once waits start to climb (R13's threshold), red when there are more patients than staffed beds
+      if (s.type === 'ed' && h && !s.off && h.occ != null && !(s.building > 0)) { const o = h.occ, lvl = o >= 1 ? 2 : o >= P.p12_occ0 ? 1 : 0, rr = 17 * k;
+        ctx.beginPath(); ctx.arc(X, Y, rr, 0, 7); ctx.lineWidth = 2.6 * k; ctx.strokeStyle = 'rgba(34,41,46,.10)'; ctx.stroke();
+        ctx.beginPath(); ctx.arc(X, Y, rr, -Math.PI / 2, -Math.PI / 2 + Math.min(1, o) * Math.PI * 2); ctx.strokeStyle = lvl === 2 ? T.brick : lvl === 1 ? T.amber : T.ink3; ctx.lineCap = 'butt'; ctx.stroke(); ctx.lineCap = 'round';
+        if (lvl === 2) { const pul = .5 + .5 * Math.sin(now / 260); ctx.beginPath(); ctx.arc(X, Y, rr + 3 + pul * 3, 0, 7); ctx.lineWidth = 1.4; ctx.strokeStyle = T.brick; ctx.globalAlpha = .55 * (1 - pul * .6); ctx.stroke(); ctx.globalAlpha = 1; } }
       if (s.building > 0) { ctx.globalAlpha = .4; drawSym(ctx, s, X, Y, k, true); ctx.globalAlpha = 1; ctx.beginPath(); ctx.arc(X, Y, 15 * k, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * (1 - s.building / (s.type === 'ed' || s.type === 'hub' ? P.build_weeks_major : P.build_weeks_minor))); ctx.lineWidth = 1.6; ctx.strokeStyle = T.ink2; ctx.stroke(); }
       else drawSym(ctx, s, X, Y, k); }); }
   requestAnimationFrame(draw);
@@ -169,14 +213,30 @@ function tick(dt) { const run = G.run; if (!run) return;
     if (ev) { G.playing = false; simAcc = 0; M.runEval(run); bar(); ev === 'end' ? endCard() : yearCard(); return; } M.runEval(run); bar(); if (G.sel && !$('#sheet').hidden && (G.sheetT = (G.sheetT || 0) + dt) > 1 && !$('#sheet').matches(':hover')) { G.sheetT = 0; sheetFor(G.sel, true); } }
   // people in motion (pictures the flows; counts are not to scale)
   const A = run.A; G.parts = G.parts.filter(q => (q.t += dt) < q.dur); if (!A || !A.eds.length || matchMedia('(prefers-reduced-motion:reduce)').matches) return;
-  let spawn = dt * 26 + (G.spawnR || 0); while (spawn >= 1 && G.parts.length < 110) { spawn--; let r = Math.random() * W.popAll, lo = 0, hi = W.cum.length - 1; while (lo < hi) { const m = (lo + hi) >> 1; if (W.cum[m] < r) lo = m + 1; else hi = m; }
-    const p = W.pts[lo], info = A.ptInfo[lo], u = Math.random(); let q = null;
-    if (G.tier === 2 && u < .14 && info.hub) q = { kind: 'hub', to: info.hub }; else if (G.tier === 2 && u < .24 && info.care && info.ed) q = { kind: 'care', from: info.ed, to: info.care }; else if (G.tier === 2 && u < .32 && info.gp) { const g = A.gps.find(g => M.travelMin(Math.hypot(p.x - g.x, p.y - g.y)) <= P.gp_reach); if (g) q = { kind: 'gp', to: g }; }
-    else if (u < .5 && info.ucc && info.ucc.type === 'ucc') q = { kind: 'ucc', to: info.ucc };
-    if (!q && info.ed) { const h = run.R && run.R.h[info.ed.id]; q = { kind: 'ed', to: info.ed, late: info.edT > P.ed_access_min || (h && h.occ > 1) }; }
-    if (!q) continue; const f = q.from || p, dist = Math.hypot(q.to.x - f.x, q.to.y - f.y); if (dist < 1.5) continue;
-    G.parts.push({ kind: q.kind, late: q.late, x0: f.x, y0: f.y, x1: q.to.x, y1: q.to.y, t: 0, dur: 1.1 + dist / 45, arc: Math.min(14, dist * cam.z * .06) }); }
+  // Patient types are over-represented so rare ones can be seen (strokes are about 1 in 100 emergency visits); the dots picture who goes where, not how many
+  const R = run.R, amb = R ? R.ambDelta || 0 : 0, mix = [['ed', .46], ['stroke', .15], ['heart', .12], ['trauma', .07]].concat(G.tier === 2 ? [['hub', .08], ['care', .06], ['gp', .06]] : []).filter(m => G.reveal[m[0] === 'hub' ? 'planned' : m[0]] || m[0] === 'care' || m[0] === 'gp'),
+    mixT = mix.reduce((x, m) => x + m[1], 0);
+  let spawn = dt * 30 + (G.spawnR || 0); while (spawn >= 1 && G.parts.length < 140) { spawn--; let r = Math.random() * W.popAll, lo = 0, hi = W.cum.length - 1; while (lo < hi) { const m = (lo + hi) >> 1; if (W.cum[m] < r) lo = m + 1; else hi = m; }
+    const p = W.pts[lo], info = A.ptInfo[lo]; let u = Math.random() * mixT, kind = mix[0][0]; for (const m of mix) { if (u < m[1]) { kind = m[0]; break; } u -= m[1]; }
+    let q = null;
+    if (kind === 'hub') { if (info.hub) q = { kind, dept: 'planned', to: info.hub }; }
+    else if (kind === 'care') { if (info.care && info.ed) q = { kind, from: info.ed, to: info.care }; }
+    else if (kind === 'gp') { if (info.gp) { const g = A.gps.find(g => M.travelMin(Math.hypot(p.x - g.x, p.y - g.y)) <= P.gp_reach); if (g) q = { kind, to: g }; } }
+    else if (kind === 'ed') { if (info.ucc && info.ucc.type === 'ucc' && Math.random() < .3) q = { kind: 'ucc', dept: 'ed', to: info.ucc };
+      else if (info.ed) { const h = R && R.h[info.ed.id]; q = { kind, dept: 'ed', to: info.ed, late: info.edT > P.ed_access_min || (h && h.occ > 1) }; } }
+    else { const d = DEPT[kind], to = kind === 'stroke' ? info.st : kind === 'heart' ? info.he : info.tr;
+      if (!to) { if (p.town && R) q = { kind, dept: kind, stuck: true, to: p }; } // no unit anywhere: the patient is stuck at their town
+      else { const late = !okFor(lo, kind); q = { kind, dept: kind, to, late, trail: to !== info.ed || late }; } }
+    if (!q) continue; const f = q.from || p, dist = Math.hypot(q.to.x - f.x, q.to.y - f.y); if (!q.stuck && dist < 1.5) continue;
+    G.parts.push({ kind: q.kind, dept: q.dept, late: q.late, stuck: q.stuck, trail: q.trail, x0: f.x, y0: f.y, x1: q.to.x, y1: q.to.y, t: 0, dur: q.stuck ? 1.6 : 1.1 + dist / 45, arc: q.trail ? 0 : Math.min(14, dist * cam.z * .06) }); }
   G.spawnR = spawn; }
+// Is this map point reached in time for this patient type? Mirrors the model's in-time tests (R06/R13, R02/R07, R04/R08, R05).
+function okFor(i, k) { const run = G.run, A = run.A, R = run.R, info = A && A.ptInfo[i]; if (!info || !R) return false; const amb = R.ambDelta || 0;
+  if (k === 'ed') { const h = info.ed && R.h[info.ed.id]; return !!info.ed && info.edT <= P.ed_access_min && !(h && h.occ > 1); }
+  if (k === 'stroke') return !!info.st && info.stT + amb <= P.stroke_max;
+  if (k === 'heart') return !!info.he && info.heT + amb <= P.stemi_max && !!R.h[info.he.id] && R.h[info.he.id].heartOk;
+  if (k === 'trauma') return !!info.tr && !!R.h[info.tr.id] && R.h[info.tr.id].mtcOk;
+  return true; }
 
 // ---------- top strip ----------
 function bar() { const run = G.run; if (!run) return; const R = run.R || M.runEval(run), w = run.week % 52;
@@ -184,22 +244,60 @@ function bar() { const run = G.run; if (!run) return; const R = run.R || M.runEv
   $('#cap').textContent = money(run.started ? run.capital : (run.mode === 'reform' ? run.fund : run.capBudget) - M.capitalSpent(run)); $('#capL').textContent = run.started || run.mode === 'reform' ? 'capital fund' : 'left to build';
   $('#free').textContent = money(Math.abs(R.free)); $('#freeL').textContent = (R.free < 0 ? 'over budget' : 'left a year') + (run.debt > 0.5 ? ' · ' + money(run.debt) + ' debt' : ''); $('#freeB').classList.toggle('over', R.free < 0);
   $('#score').textContent = Math.round(R.score);
+  const py = parYear(), any = run.A && run.A.eds.length; $('#scoreL').textContent = py ? 'score · ' + (run.mode === 'reform' ? 'as was ' : 'NI ') + Math.round(py.score) : 'score';
+  $('#scoreB').classList.toggle('ahead', !!(py && any && R.score >= py.score)); $('#scoreB').classList.toggle('behind', !!(py && any && R.score < py.score)); strip();
   $('#playT').textContent = !run.started ? 'Start' : run.done ? 'Done' : G.playing ? 'Pause' : 'Go';
   $('#play svg path').setAttribute('d', G.playing ? 'M2 1h3v10H2zM7 1h3v10H7z' : 'M2 1l9 5-9 5z');
   $('#play').disabled = !run.A || !run.A.eds.length || run.done; $('#speed').textContent = G.speed + '×'; }
+// ---------- the patient-type strip: each type treated in time, against par (NI's real hospitals, or the 2016 network left alone) ----------
+function parYear() { const run = G.run, ys = run && run.par && run.par.years; if (!ys || !ys.length) return null; return ys[Math.max(0, Math.min(ys.length, run.started ? run.year : 1) - 1)]; }
+const parRef = d => { const y = parYear(); return y ? y[d.yk] : 0; };
+const parName = () => G.run.mode === 'reform' ? 'left alone' : 'NI\'s real hospitals';
+const deptsOn = () => DEPTS.filter(d => !d.tier || d.tier <= G.tier);
+function deptState(d) { const R = G.run.R, any = G.run.A && G.run.A.eds.length, v = any ? d.val(R) : 0, ref = parRef(d); return { v, ref, st: v >= ref - 1e-9 ? 'ok' : v >= ref - P.par_band ? 'warn' : 'bad' }; }
+function strip() { const run = G.run, el = $('#depts'); if (!run) { el.innerHTML = ''; return; }
+  if (el.dataset.t !== String(G.tier)) { el.innerHTML = deptsOn().map(d => '<button class="dept" data-k="' + d.k + '">' + dSVG(d.k, 15) + '<span class="nm">' + d.name + '</span><span class="bar"><i></i></span><b></b></button>').join(''); el.dataset.t = String(G.tier); fit(); }
+  deptsOn().forEach(d => { const b = el.querySelector('[data-k="' + d.k + '"]'), hid = !G.reveal[d.k]; if (b.hidden !== hid) b.hidden = hid; if (hid) return;
+    const x = deptState(d), cls = 'dept ' + x.st + (G.focus === d.k ? ' on' : '') + (G.fresh === d.k ? ' new' : ''); if (b.className !== cls) b.className = cls;
+    const w = pct(Math.max(0, Math.min(1, x.v))); if (b.firstChild && b.dataset.w !== w) { b.dataset.w = w; b.querySelector('i').style.width = w; b.querySelector('b').textContent = w; b.setAttribute('aria-label', d.name + ': ' + w + ' treated in time, ' + parName() + ' ' + pct(x.ref)); } }); }
+const MISS = { ed: 'edMiss', stroke: 'stMiss', heart: 'heMiss', trauma: 'trMiss' };
+function missOf(k) { const R = G.run.R, f = MISS[k]; if (!f || !R.lg) return null; let tot = 0, wi = -1, wv = 0; R.lg.forEach((o, i) => { const v = o[f] || 0; tot += v; if (v > wv) { wv = v; wi = i; } }); return { tot, worst: wi >= 0 ? W.lgdList[wi].name : null, wv }; }
+function needsOf(d) { return d.needs.replace('{stroke_max}', n('stroke_max', P.stroke_max + ' minutes')).replace('{stemi_max}', n('stemi_max', P.stemi_max + ' minutes')).replace('{mtc_minvol}', n('mtc_minvol', fmt(P.mtc_minvol))); }
+function deptHint(k) { const d = DEPT[k], x = deptState(d), m = missOf(k), any = G.run.A && G.run.A.eds.length;
+  let H = dSVG(k, 14) + ' <b>' + d.name + '</b> ' + pct(x.v) + ' treated in time (' + parName() + ' ' + pct(x.ref) + '). They need ' + needsOf(d) + '.';
+  if (any && m && m.tot >= 1) H += ' About ' + fmt(m.tot) + ' a year miss out' + (m.worst && m.wv >= 1 ? ', most in ' + esc(m.worst) : '') + '.';
+  if (any && k !== 'planned') H += ' Red towns are not reached in time.';
+  return H + ' ' + n('o:dept:' + k, 'How this works'); }
+$('#depts').addEventListener('click', e => { const b = e.target.closest('.dept'); if (!b || e.target.closest('[data-f]')) return; const k = b.dataset.k; G.focus = G.focus === k ? null : k; G.fresh = null; strip(); hint(G.focus ? deptHint(k) : '', G.focus ? 0 : 1); });
+function reveal(ks, say) { let fresh = null; ks.forEach(k => { if (!G.reveal[k]) { G.reveal[k] = true; fresh = fresh || k; } }); if (fresh) { G.fresh = fresh; setTimeout(() => { if (G.fresh === fresh) { G.fresh = null; strip(); } }, 4600); } strip(); }
+
+// ---------- what a placement would change, shown while choosing a town ----------
+function preview(t, site) { const run = G.run; if (!run || !site || t === 'spec' || G.tut === 0 && t !== 'ed') return;
+  const key = t + '|' + site.x + '|' + site.y + '|' + run.net.length; if (G.pvKey === key) return; G.pvKey = key;
+  if (run.net.some(o => o.type === t && Math.hypot(o.x - site.x, o.y - site.y) < .5)) return;
+  const R0 = run.R, far0 = run.A ? run.A.far : 0, had = run.A && run.A.eds.length, v0 = {}; deptsOn().forEach(d => { v0[d.k] = had ? d.val(R0) : 0; });
+  const tmp = M.svc(t, site.x, site.y, t === 'ed' ? { beds: P.ed_beds_default } : {}); run.net.push(tmp); run.dirty = true; const R1 = M.runEval(run), far1 = run.A.far, has = run.A.eds.length;
+  const v1 = {}; deptsOn().forEach(d => { v1[d.k] = has ? d.val(R1) : 0; }); const s1 = R1.score, s0 = R0.score;
+  run.net.pop(); run.dirty = true; M.runEval(run);
+  const cost = M.capitalOf(tmp), ok = M.canBuild(run, cost), ch = [];
+  deptsOn().filter(d => G.reveal[d.k]).forEach(d => { const dv = v1[d.k] - v0[d.k]; if (Math.abs(dv) >= .01) ch.push([Math.abs(dv), dSVG(d.k, 13) + ' ' + pct(v0[d.k]) + '→' + pct(v1[d.k])]); });
+  ch.sort((a, b) => b[0] - a[0]); const fd = (had ? far0 : W.popAll) - far1;
+  hint('<b>' + esc(site.label || 'Here') + '</b>: score ' + Math.round(s0) + ' → <b>' + Math.round(s1) + '</b>' + (ch.length ? ' · ' + ch.slice(0, 3).map(c => c[1]).join(' · ') : '') + (t === 'ed' && Math.abs(fd) >= 500 ? ' · ' + fmt(Math.abs(fd)) + (fd > 0 ? ' more' : ' fewer') + ' people within an hour' : '') +
+    ' · build ' + money(cost) + (ok ? '' : ' <span class="tag">over budget</span>') + (run.started ? ' · opens in ' + Math.round((t === 'ed' || t === 'hub' ? P.build_weeks_major : P.build_weeks_minor) / 4.33) + ' months' : ''), 0); }
 function hint(html, ms) { const h = $('#hint'); clearTimeout(G.hintT); if (!html) { h.classList.add('off'); return; } h.innerHTML = html; h.classList.remove('off'); if (ms) G.hintT = setTimeout(() => { h.classList.add('off'); if (G.tut != null) tutShow(); }, ms); }
 function rotaFlash(e) { const r = G.run.R && G.run.R.h[e.id]; hint('An emergency hospital lost 24/7 cover: too few consultants for its rota. Tap it to see.', 6000); }
 
 // ---------- guided first year ----------
-const TUT = ['Tap <b>Emergency hospital</b> below, then tap a circled town. Belfast is a good start.',
-  'Drag the <b>Beds</b> slider to size it. Watch the build cost, and how full the beds get.',
-  'Now tap <b>Add</b> next to <b>Stroke unit</b>. Each unit says what it improves.',
-  'Red towns are over an hour from a hospital. Add more where you can afford it, then press <b>Start</b>.',
-  'Year 1 is running. A red ring round a hospital means its beds are filling. You can still build, but it costs the capital fund and takes months.'];
-function tutShow() { if (G.tut == null) { hint(''); return; } hint(TUT[G.tut] + (G.tut < 4 ? '<button data-a="skip">Skip</button>' : ''));
+// One patient type at a time: emergency first, then strokes, then the rest. Each step is one action and shows its effect.
+const TUT = [() => dSVG('ed', 14) + ' Circles are <b>emergency patients</b>. Tap <b>Emergency hospital</b> below, then a circled town. Belfast is a good start.',
+  () => 'The ring round your hospital fills as its beds fill: <b style="color:' + T.amber + '">amber</b> when waits start to climb, <b style="color:' + T.brick + '">red</b> when there are more patients than beds. Drag <b>Beds</b> to size it.',
+  () => dSVG('stroke', 14) + ' Triangles are <b>strokes</b>. They need a stroke unit within ' + P.stroke_max + ' minutes, or they turn red. Tap <b>Add</b> next to <b>Stroke unit</b>.',
+  () => dSVG('heart', 14) + ' heart attacks and ' + dSVG('trauma', 14) + ' severe injuries need their own units too. The strip at the top compares each type with NI\'s real hospitals: aim for green, then press <b>Start</b>.',
+  () => 'Year 1 is running. To win, beat NI\'s real hospitals over 10 years: your score is green when you are ahead. You can still build, but it costs the capital fund and takes months.'];
+function tutShow() { if (G.tut == null) { hint(''); return; } hint(TUT[G.tut]() + (G.tut < 4 ? '<button data-a="skip">Skip</button>' : ''));
   document.querySelectorAll('.tool').forEach(b => b.classList.toggle('nudge', G.tut === 0 && b.dataset.t === 'ed' && !G.tool)); $('#play').classList.toggle('pulse', G.tut === 3 && !$('#play').disabled); }
-function tutGo(to) { if (G.tut == null) return; G.tut = to; clearTimeout(G.tutT); if (to === 4) G.tutT = setTimeout(() => tutEnd(), 9000); tutShow(); }
-function tutEnd() { G.tut = null; clearTimeout(G.tutT); hint(''); document.querySelectorAll('.tool').forEach(b => b.classList.remove('nudge')); $('#play').classList.remove('pulse'); }
+function tutGo(to) { if (G.tut == null) return; G.tut = to; if (to >= 2) reveal(['stroke']); if (to >= 3) reveal(['heart', 'trauma', 'planned']); clearTimeout(G.tutT); if (to === 4) G.tutT = setTimeout(() => tutEnd(), 9000); tutShow(); }
+function tutEnd() { reveal(DEPTS.map(d => d.k)); G.tut = null; clearTimeout(G.tutT); hint(''); document.querySelectorAll('.tool').forEach(b => b.classList.remove('nudge')); $('#play').classList.remove('pulse'); }
 
 // ---------- building ----------
 const locked = () => G.run.started && G.run.week < G.run.lockUntil;
@@ -208,9 +306,8 @@ const LOCKMSG = 'No Executive: new hospitals, closures and bed changes need a mi
 function changed() { const run = G.run; run.dirty = true; M.runEval(run); bar(); }
 function place(t, x, y) { const run = G.run; if (reformLock() && (t === 'ed' || t === 'hub' || t === 'spec')) { hint(LOCKMSG, 5000); return false; } if (locked()) { hint('No Executive: nothing can be opened, closed or changed until it returns.', 4000); return false; }
   if (t === 'spec') { let best = null, bd = 26 / cam.z; run.net.forEach(s => { if (s.type !== 'ed') return; const dd = Math.hypot(s.x - x, s.y - y); if (dd < bd) { bd = dd; best = s; } });
-    if (!best) { hint(run.net.some(s => s.type === 'ed') ? 'A specialist centre sits inside an emergency hospital. Tap one to add it.' : 'Place an emergency hospital first; specialist centres sit inside one.', 4500); return false; }
-    if (best.spec >= 3) { hint('That hospital already has every specialist centre.', 3500); return false; }
-    best.spec++; changed(); select(best); return true; }
+    if (!best) { hint(run.net.some(s => s.type === 'ed') ? 'Departments go inside an emergency hospital. Tap one to choose.' : 'Place an emergency hospital first; departments go inside one.', 4500); return false; }
+    select(best); hint('Pick a department on its card: each shows what it would change.', 4000); return true; }
   const spot = siteFor(t, x, y); if (!spot) return false; x = spot.x; y = spot.y;
   const s = M.svc(t, x, y, t === 'ed' ? { beds: P.ed_beds_default } : {}), cost = M.capitalOf(s);
   if (!M.canBuild(run, cost)) { hint(noMoney(cost), 5000); return false; }
@@ -238,10 +335,10 @@ function moveSvc(s, x, y) { // planning phase only: services can be picked up an
 function removeSvc(s) { const run = G.run; if (reformLock() && (s.type === 'ed' || s.type === 'hub')) { hint(LOCKMSG, 5000); return; } if (locked()) { hint('No Executive: nothing can be opened, closed or changed until it returns.', 4000); return; } run.net.splice(run.net.indexOf(s), 1); select(null); changed(); }
 function arm(t) { G.tool = t ? { t } : null; document.querySelectorAll('.tool').forEach(b => b.classList.toggle('armed', !!t && b.dataset.t === t)); if (t) select(null);
   if (G.tut != null) tutShow(); else if (t) { const first = !(G.seen = G.seen || {})[t]; G.seen[t] = 1;
-    hint((first ? TOOLHELP[t] + ' ' : '') + (t === 'spec' ? 'Tap an emergency hospital to add one.' : 'Tap a circled town to place it.'), first ? 7000 : 4000); } else hint(''); }
+    hint((first ? TOOLHELP[t] + ' ' : '') + (t === 'spec' ? 'Tap an emergency hospital to choose.' : 'Tap a circled town: you will see what it changes first.'), first ? 7000 : 4000); } else hint(''); }
 const TOOLHELP = { ed: '<b>Emergency hospital:</b> a 24/7 emergency department with beds. Size it with the slider; specialist units go inside it.',
   ucc: '<b>Urgent care unit:</b> sees minor injuries nearby, which takes a little pressure off emergency departments.',
-  spec: '<b>Specialist unit:</b> a stroke unit, heart attack centre or major trauma centre inside an emergency hospital. Each needs a big enough hospital.',
+  spec: '<b>Departments:</b> a stroke unit, heart attack centre or major trauma centre inside an emergency hospital. Each takes its own patients and needs a big enough hospital.',
   hub: '<b>Planned care hub:</b> operations protected from emergency pressure, which keeps the waiting list moving.',
   care: '<b>Community care:</b> care home places and home care, so people fit to leave hospital can go home and free beds.',
   gp: '<b>GP access:</b> better access to a GP nearby trims emergency visits a little.' };
@@ -262,35 +359,35 @@ const UNIT = [null,
   { name: 'Heart attack centre', does: 'Major heart attacks reached within {stemi_max} get their artery opened in time.' },
   { name: 'Major trauma centre', does: 'Severe injuries do better at a centre treating at least {mtc_minvol} a year.' }];
 function unitDoes(i) { return UNIT[i].does.replace('{stroke_max}', n('stroke_max', P.stroke_max + ' minutes')).replace('{stemi_max}', n('stemi_max', P.stemi_max + ' minutes')).replace('{mtc_minvol}', n('mtc_minvol', fmt(P.mtc_minvol))); }
-function upgradePreview(s) { const run = G.run, key = [s.id, s.spec, s.beds, run.net.length, run.net.map(x => x.spec + ':' + x.beds + ':' + Math.round(x.x)).join(',')].join('|'); if (G.pv && G.pv.key === key) return G.pv;
-  const R0 = run.R; s.spec++; run.dirty = true; const R1 = M.runEval(run); s.spec--; run.dirty = true; M.runEval(run);
-  return (G.pv = { key, deaths: R0.deaths - R1.deaths, tc: R1.tc - R0.tc }); }
+function upgradePreview(s, k) { const run = G.run, key = [s.id, k, s.beds, run.net.length, run.net.map(x => unitsOf(x).join('') + ':' + x.beds + ':' + Math.round(x.x)).join(',')].join('|'); G.pvs = G.pvs || {}; if (G.pvs[key]) return G.pvs[key];
+  const R0 = run.R, d = DEPTS.find(x => x.unit === k); s.u[k] = true; run.dirty = true; const R1 = M.runEval(run); delete s.u[k]; run.dirty = true; M.runEval(run);
+  return (G.pvs[key] = { deaths: R0.deaths - R1.deaths, v0: d.val(R0), v1: d.val(R1), score: R1.score - R0.score }); }
 function bedLine(s, h) { const run = G.run, b = s.bedsTo || s.beds;
   const build = run.started ? 'Extra beds cost ' + n('cap_bed', money(P.cap_bed)) + ' each from the capital fund and open after ' + n('build_weeks_minor', Math.round(P.build_weeks_minor / 4.33) + ' months') : 'Build ' + n('o:cap', money(M.capitalOf(s, b)));
   return build + ' · runs ' + n('o:cost:' + s.id, money(h.cost || 0)) + ' a year · serves about ' + n('o:pop:' + s.id, fmt(run.A && run.A.h[s.id] ? run.A.h[s.id].pop : 0)) + ' people'; }
-function edSheet(s, h) { const run = G.run, B = W.base, min = Math.max(P.ed_beds_min, B.specMin[s.spec] || 0), cur = s.bedsTo || s.beds; let H = '<h2>Emergency hospital</h2>';
-  H += '<p><b>Includes</b> a 24/7 emergency department and ' + fmt(s.beds) + ' acute beds' + (s.bedsWait ? ', rising to ' + fmt(s.bedsTo) + ' in ' + Math.max(1, Math.round(s.bedsWait / 4.33)) + ' months' : '') + (s.spec ? ', with a ' + SPEC[s.spec] : '') + '.' + (h.consNeed ? ' Needs about ' + n('o:cons:' + s.id, fmt(h.consNeed)) + ' emergency consultants and ' + n('o:nurses:' + s.id, fmt(h.nurseNeed)) + ' nurses.' : '') + '</p>';
+function edSheet(s, h) { const run = G.run, B = W.base, us = unitsOf(s), min = Math.max.apply(null, [P.ed_beds_min].concat(us.map(k => B.specMin[UNITK[k]] || 0))), cur = s.bedsTo || s.beds;
+  let H = '<h2>' + (s.name ? esc(s.name) : 'Emergency hospital') + ' <span class="takes">' + ['ed'].concat(us).map(k => dSVG(k, 15)).join('') + '</span></h2>';
+  H += '<p><b>Includes</b> a 24/7 emergency department and ' + fmt(s.beds) + ' acute beds' + (s.bedsWait ? ', rising to ' + fmt(s.bedsTo) + ' in ' + Math.max(1, Math.round(s.bedsWait / 4.33)) + ' months' : '') + (us.length ? ', with a ' + andList(us.map(k => UNITNAME[k])) : '') + '.' + (h.consNeed ? ' Needs about ' + n('o:cons:' + s.id, fmt(h.consNeed)) + ' emergency consultants and ' + n('o:nurses:' + s.id, fmt(h.nurseNeed)) + ' nurses.' : '') + '</p>';
   if (s.building > 0) H += '<p><span class="tag">being built</span> Opens in ' + Math.max(1, Math.round(s.building / 4.33)) + ' months.</p>';
   else if (s.off) H += '<p><span class="tag">24/7 cover suspended</span> Too few consultants for the rota (' + n('o:fill:' + s.id, pct(h.fill || 0)) + ' of the standard). It runs as urgent care for ' + s.off + ' more weeks.</p>';
   else if (h.occ != null) { H += '<p>Beds ' + n('o:occ:' + s.id, pct(Math.min(h.occ, 9.99)), h.occ > .95 ? 'r' : '') + ' full, so ' + n('o:p12:' + s.id, pct(1 - h.inTime), h.p12 > .1 ? 'r' : '') + ' wait over 12 hours. ' + n('o:att:' + s.id, fmt(h.att)) + ' visits a year.' + (h.occ > P.p12_occ0 ? ' About ' + n('o:delayed:' + s.id, fmt(h.delayed)) + ' beds are held by people fit to leave but waiting for care.' : '') + '</p>';
-    H += '<p>Consultant rota ' + n('o:fill:' + s.id, pct(h.fill), h.fragile ? 'r' : '') + ' of the standard' + (h.fragile ? ' <span class="tag">at risk</span>' : '') + '.' + (s.spec >= 1 ? ' ' + specLine(s, h) : '') + '</p>'; }
+    H += '<p>Consultant rota ' + n('o:fill:' + s.id, pct(h.fill), h.fragile ? 'r' : '') + ' of the standard' + (h.fragile ? ' <span class="tag">at risk</span>' : '') + '.' + (us.length ? ' ' + specLine(s, h) : '') + '</p>'; }
   H += '<div class="beds"><label for="bs">Beds <b id="bv">' + fmt(cur) + '</b></label><input id="bs" type="range" data-a="bedslider" min="' + min + '" max="' + P.ed_beds_max + '" step="' + P.ed_beds_step + '" value="' + cur + '"><p class="fine" id="bprev">' + bedLine(s, h) + '</p></div>';
-  H += '<h3>Specialist units</h3><div class="units">';
-  for (let i = 1; i <= 3; i++) { const have = i <= s.spec, next = i === s.spec + 1, need = B.specMin[i], small = cur < need, cost = P.cost_spec[i] - P.cost_spec[i - 1], cid = 'cost_spec_' + ['', 'stroke', 'heart', 'trauma'][i];
+  H += '<h3>Departments</h3><div class="units">';
+  ['stroke', 'heart', 'trauma'].forEach(k => { const i = UNITK[k], have = !!s.u[k], need = B.specMin[i], small = cur < need, cost = P.cost_spec[i];
     let act = '', more = '';
-    if (have && i === s.spec) act = '<button class="act q" data-a="down">Remove</button>';
-    else if (next && !small && !s.building) { act = '<button class="act" data-a="up">Add</button>'; const pv = run.started || G.playing ? null : upgradePreview(s);
-      if (pv) more = ' On your map now: ' + (pv.deaths >= .5 ? 'about ' + fmt(pv.deaths) + ' fewer avoidable deaths a year' : 'little change in avoidable deaths') + (Math.abs(pv.tc) >= .005 ? ', ' + pct(Math.abs(pv.tc)) + (pv.tc > 0 ? ' more' : ' fewer') + ' time-critical patients treated in time' : '') + '.'; }
-    else if (next && small) more = ' Needs at least ' + fmt(need) + ' beds: the smallest NI hospital running one today' + (B.specSite[i] ? ' (' + esc(B.specSite[i]) + ')' : '') + ' has about that many.';
-    else if (!have) more = ' Add the ' + UNIT[i - 1].name.toLowerCase() + ' first.';
-    H += '<div class="unit' + (have ? ' on' : '') + '"><div><b>' + UNIT[i].name + '</b> <span class="fine">' + n('cost_spec', money(cost) + '/yr') + (have ? ' · added' : '') + '</span><span class="d">' + unitDoes(i) + more + '</span></div>' + act + '</div>'; }
+    if (have) act = '<button class="act q" data-a="drop" data-u="' + k + '">Remove</button>';
+    else if (!small && !s.building) { act = '<button class="act" data-a="add" data-u="' + k + '">Add</button>'; const pv = G.playing ? null : upgradePreview(s, k);
+      if (pv) more = ' On your map: ' + DEPTS.find(d => d.unit === k).many + ' in time ' + pct(pv.v0) + ' → <b>' + pct(pv.v1) + '</b>' + (pv.deaths >= .5 ? ', about ' + fmt(pv.deaths) + ' fewer avoidable deaths a year' : '') + ', score ' + (pv.score >= 0 ? '+' : '−') + Math.abs(pv.score).toFixed(1) + '.'; }
+    else if (small) more = ' Needs at least ' + fmt(need) + ' beds: the smallest NI hospital running one today' + (B.specSite[i] ? ' (' + esc(B.specSite[i]) + ')' : '') + ' has about that many.';
+    H += '<div class="unit' + (have ? ' on' : '') + '">' + dSVG(k, 18) + '<div><b>' + UNIT[i].name + '</b> <span class="fine">' + n('cost_spec', money(cost) + '/yr') + (have ? ' · added' : '') + '</span><span class="d">' + unitDoes(i) + more + '</span></div>' + act + '</div>'; });
   H += '</div><div class="acts"><button class="act q" data-a="toucc">Downgrade to urgent care</button>' + rmBtn() + '</div>';
   return H; }
 function tutEvent(k) { if (G.tut == null) return; if (k === 'resize' && G.tut === 1) tutGo(2); else if (k === 'unit' && G.tut <= 2 && G.tut >= 1) tutGo(3); }
 function rmBtn() { return '<button class="act q" data-a="rm">' + (G.run.started ? 'Close' : 'Remove') + '</button>'; }
-function specLine(s, h) { const b = []; b.push(n('o:strokes:' + s.id, fmt(h.strokes)) + ' strokes a year' + (h.strokeFast ? '' : ' (under ' + n('stroke_fastvol', fmt(P.stroke_fastvol)) + ', so a slower start)'));
-  if (s.spec >= 2) b.push(n('o:stemi:' + s.id, fmt(h.stemi)) + ' heart attacks' + (h.heartOk ? '' : ' (under ' + n('stemi_minvol', fmt(P.stemi_minvol)) + ': too few to run)'));
-  if (s.spec >= 3) b.push(n('o:trauma:' + s.id, fmt(h.trauma)) + ' severe injuries' + (h.mtcOk ? '' : ' (under ' + n('mtc_minvol', fmt(P.mtc_minvol)) + ': no survival benefit)')); return 'Treats ' + b.join(', ') + '.'; }
+function specLine(s, h) { const b = []; if (s.u.stroke) b.push(n('o:strokes:' + s.id, fmt(h.strokes)) + ' strokes a year' + (h.strokeFast ? '' : ' (under ' + n('stroke_fastvol', fmt(P.stroke_fastvol)) + ', so a slower start)'));
+  if (s.u.heart) b.push(n('o:stemi:' + s.id, fmt(h.stemi)) + ' heart attacks' + (h.heartOk ? '' : ' (under ' + n('stemi_minvol', fmt(P.stemi_minvol)) + ': too few to run)'));
+  if (s.u.trauma) b.push(n('o:trauma:' + s.id, fmt(h.trauma)) + ' severe injuries' + (h.mtcOk ? '' : ' (under ' + n('mtc_minvol', fmt(P.mtc_minvol)) + ': no survival benefit)')); return 'Treats ' + b.join(', ') + '.'; }
 let bsT = 0;
 $('#sheet').addEventListener('input', e => { if (!e.target.matches('#bs')) return; const s = G.sel, run = G.run, v = +e.target.value; $('#bv').textContent = fmt(v);
   if (run.started) return; // during the run the order is placed on release
@@ -303,7 +400,7 @@ $('#sheet').addEventListener('click', e => { const b = e.target.closest('[data-a
   if (a === 'close') return select(null); if (!s) return; if (a === 'rm') return removeSvc(s);
   if (locked()) return hint('No Executive: nothing can be opened, closed or changed until it returns.', 4000);
   if (reformLock() && s.type === 'ed') return hint(LOCKMSG, 5000);
-  if (a === 'up') { s.spec = Math.min(3, s.spec + 1); G.pv = null; tutEvent('unit'); } if (a === 'down') { s.spec = Math.max(0, s.spec - 1); G.pv = null; }
+  if (a === 'add') { const k = b.dataset.u; if ((s.bedsTo || s.beds) < W.base.specMin[UNITK[k]]) return; s.u[k] = true; G.pvs = null; tutEvent('unit'); } if (a === 'drop') { delete s.u[b.dataset.u]; G.pvs = null; }
   if (a === 'toucc') { const u = M.svc('ucc', s.x, s.y); run.net[run.net.indexOf(s)] = u; changed(); return select(u); }
   changed(); sheetFor(s); });
 
@@ -336,6 +433,9 @@ function factHTML(key) {
     case 'pop': return O('People served', fmt(G.run.A.h[k[2]] ? G.run.A.h[k[2]].pop : 0), 'People share their visits between hospitals within half an hour of their nearest one, weighted by size and distance, so this is a share of nearby people, not a boundary.', ['R01', 'R28']);
     case 'cons': return O('Emergency consultants needed', fmt(h.consNeed), 'At least ' + fig('cons_floor', P.cons_floor) + ' for any 24/7 emergency department, or one for every ' + fig('cons_per_att', fmt(P.cons_per_att)) + ' visits if more. NI has ' + fig('cons_pool', P.cons_pool) + ' in all, about half the college standard, so every extra site thins the rota.', ['R11', 'R12']);
     case 'nurses': return O('Nurses needed', fmt(h.nurseNeed), fig('nurse_per_bed', P.nurse_per_bed) + ' per acute bed plus the emergency department team (' + fig('nurse_per_ed', P.nurse_per_ed) + ' for a department seeing ' + fig('nurse_ed_ref', fmt(P.nurse_ed_ref)) + ' visits).', ['R11', 'R26']);
+    case 'dept': { const d = DEPT[k[2]], x = deptState(d), m = missOf(d.k), RU = { ed: ['R13', 'R06', 'R01'], stroke: ['R02', 'R07', 'R21'], heart: ['R04', 'R08', 'R21'], trauma: ['R05'], planned: ['R30', 'R16'] }[d.k];
+      return O(d.name + ': treated in time', pct(x.v), 'They need ' + needsOf(d) + '. ' + (d.k === 'ed' ? 'In time means seen without waiting over 12 hours, which depends on free beds, and within ' + fig('ed_access_min', P.ed_access_min + ' minutes') + ' of an emergency department. ' : d.k === 'planned' ? 'In time means waiting under a year for planned care. ' : '') +
+        'The strip compares this with ' + parName() + ' in the same year (' + pct(x.ref) + '): green at or above it, amber up to ' + fig('par_band', pct(P.par_band)) + ' below, red further below.' + (m && m.tot >= 1 ? ' About ' + fmt(m.tot) + ' a year are not treated in time' + (m.worst ? ', most in ' + esc(m.worst) + ' (' + fmt(m.wv) + ')' : '') + '.' : '') + ' The moving shapes show who goes where, not how many: rare types are drawn more often so they can be seen.', RU); }
     case 'list': return O('Waiting list', fmt(+k[2]), 'Starts at ' + fig('list_today', fmt(P.list_today)) + ' and changes each week by new referrals less patients treated. Hospitals cancel operations above ' + fig('cancel_from', pct(P.cancel_from)) + ' full; hubs are protected.', ['R30', 'R16']);
   }
   return '<h3>No detail for this number</h3>'; }
@@ -347,13 +447,14 @@ document.addEventListener('click', e => { const f = e.target.closest('[data-f]')
 function modal(html, wide) { $('#modal').innerHTML = '<div class="card' + (wide ? ' wide' : '') + '">' + html + '</div>'; $('#modal').hidden = false; $('#modal').scrollTop = 0; }
 const closeModal = () => { $('#modal').hidden = true; };
 function introCard() { document.body.classList.add('intro');
-  modal('<h1>Catchment</h1><p>Rebuild Northern Ireland\'s health system on a blank map, then keep it running for 10 years. Close to people, or big enough to staff: you cannot have both everywhere.</p>' +
+  const key = DEPTS.filter(d => !d.tier).map(d => dSVG(d.k, 15) + ' ' + d.many).join(' · ');
+  modal('<h1>Catchment</h1><p>Rebuild Northern Ireland\'s health system on a blank map, then keep it running for 10 years. Close to people, or big enough to staff: you cannot have both everywhere.</p><p><b>To win:</b> get every kind of patient to the right hospital in time, and beat the score NI\'s real hospitals would get over the same 10 years.</p><p class="fine">' + key + '</p>' +
     '<button class="choice" data-a="tier" data-v="1"><b>Tier 1: Hospitals</b><span>Place emergency hospitals, urgent care and specialist centres. Planned care, social care and GPs run at today\'s levels.</span></button>' +
     '<button class="choice" data-a="tier" data-v="2"><b>Tier 2: The system</b><span>You also run planned care hubs, community care and GP access, and see patients flow between them.</span></button>' +
     '<button class="choice" data-a="reform"><b>Reform: 2016 to 2026</b><span>Start from Northern Ireland\'s real hospitals in 2016 and change them. Beat what would have happened if nothing changed.</span></button>' +
     '<button class="link" data-a="how">How to play</button><button class="link" data-a="method">Sources and method</button>'); }
-function howCard() { const key = [['ed', '<b>Emergency hospital</b> 24/7 emergency department with beds. Diamonds above it are specialist centres.'], ['ucc', '<b>Urgent care unit</b> minor injuries; takes a little pressure off.'], ['hub', '<b>Planned care hub</b> operations protected from emergencies (Tier 2).'], ['care', '<b>Community care</b> gets people home, which frees beds (Tier 2).'], ['gp', '<b>GP access</b> trims emergency visits slightly (Tier 2).']];
-  modal('<button class="x" data-a="closem" aria-label="Close">×</button><h2>How to play</h2><ol><li><b>Place services in towns.</b> Tap one in the strip below, then tap a circled town. Before Start you can drag anything to another town, resize it or remove it for a full refund.</li><li><b>Size hospitals and add units.</b> Tap a hospital: the slider sets its beds, and specialist units (stroke, heart attack, major trauma) need a big enough hospital.</li><li><b>Two budgets.</b> The build budget pays for building while you plan; what is left becomes a small capital fund for building later, which takes months. The yearly running budget pays to run everything. Overspending becomes debt, and too much debt ends the run.</li><li><b>Watch the dots and the red ring.</b> Dots are people travelling for care; red towns are over an hour from a hospital. The ring closes as a hospital\'s beds fill, and full beds mean long waits.</li><li><b>Press Start</b> and keep it running for 10 years, with an event each year. In Reform, beat what would have happened if nothing changed.</li></ol><p>Tap any underlined number to see its value, source and grade. Pinch or scroll to zoom.</p><div class="key">' + key.map(k => symSVG(k[0]) + '<span>' + k[1] + '</span>').join('') + '</div><button class="go" data-a="closem">Got it</button><button class="link" data-a="method">Sources and method</button>'); }
+function howCard() { const key = [['ed', '<b>Emergency hospital</b> 24/7 emergency department with beds. The shapes above it are the patients it takes.'], ['ucc', '<b>Urgent care unit</b> minor injuries; takes a little pressure off.'], ['hub', '<b>Planned care hub</b> operations protected from emergencies (Tier 2).'], ['care', '<b>Community care</b> gets people home, which frees beds (Tier 2).'], ['gp', '<b>GP access</b> trims emergency visits slightly (Tier 2).']];
+  modal('<button class="x" data-a="closem" aria-label="Close">×</button><h2>How to play</h2><p><b>The goal:</b> get every kind of patient to a hospital that can treat them, in time, for 10 years, and beat the score NI\'s real hospitals would get with the same events.</p><div class="key">' + DEPTS.map(d => dSVG(d.k, 22) + '<span><b>' + d.name + '</b> ' + d.many + ' need ' + needsOf(d) + (d.tier ? ' (Tier 2)' : '') + '.</span>').join('') + '</div><ol><li><b>Read the strip at the top.</b> Each shape shows how many of those patients are treated in time, against NI\'s real hospitals in the same year: green ahead, amber a little behind, red well behind. Tap a shape to see which towns miss out.</li><li><b>Place services in towns.</b> Tap one in the strip below, then tap a circled town. Before Start you can drag anything to another town, resize it or remove it for a full refund.</li><li><b>Size hospitals and add departments.</b> Tap a hospital: the slider sets its beds. Add a stroke unit, heart attack centre or major trauma centre in any order; each needs a big enough hospital. The shapes above a hospital are the patients it takes.</li><li><b>Two budgets.</b> The build budget pays for building while you plan; what is left becomes a small capital fund for building later, which takes months. The yearly running budget pays to run everything. Overspending becomes debt, and too much debt ends the run.</li><li><b>Watch the shapes and the rings.</b> Shapes travel from towns to the hospital that treats them; a long trail means they passed a nearer hospital that could not. Red shapes are late, and red outlines beside a town are patients it cannot get treated in time. A hospital\'s ring fills with its beds: amber when waits start to climb, red and pulsing when there are more patients than beds.</li><li><b>Press Start</b> and keep it running for 10 years, with an event each year. In Reform, beat what would have happened if nothing changed.</li></ol><p>Tap any underlined number to see its value, source and grade. Pinch or scroll to zoom.</p><div class="key">' + key.map(k => symSVG(k[0]) + '<span>' + k[1] + '</span>').join('') + '</div><button class="go" data-a="closem">Got it</button><button class="link" data-a="method">Sources and method</button>'); }
 function methodCard() { const rows = Object.keys(RULES).map(id => RULES[id]), on = rows.filter(r => r.status.toLowerCase() === 'on'), off = rows.filter(r => r.status.toLowerCase() !== 'on'), B = W.base, g = { A: 0, B: 0, C: 0, D: 0 }; Object.keys(FIG).forEach(k => { g[FIG[k].grade] = (g[FIG[k].grade] || 0) + 1; });
   modal('<button class="x" data-a="closem" aria-label="Close">×</button><h2>Sources and method</h2>' +
     '<p><b>Data in use:</b> ' + esc(SOURCE) + '. ' + Object.keys(FIG).length + ' figures and ' + rows.length + ' rules.' + (G.notes && G.notes.length ? ' ' + esc(G.notes.join('; ')) + '.' : '') + '</p>' +
@@ -365,6 +466,12 @@ function methodCard() { const rows = Object.keys(RULES).map(id => RULES[id]), on
     '<h3>What the picture does not claim</h3><p>The moving dots picture who goes where; they are not counts. The coast, loughs and roads are simplified from Natural Earth; hill tints and the Republic\'s coast are decorative. Rebuild mode names no real hospital and gives no verdict on one. Theme: ' + esc(T.name) + '.</p>' +
     '<button class="go" data-a="closem">Close</button>', true); }
 function debtText() { const run = G.run; return ' Overspending is allowed, but it is carried as debt with ' + n('debt_interest', pct(P.debt_interest)) + ' interest, ' + n('debt_repay_share', pct(P.debt_repay_share)) + ' of the debt is taken back from next year\'s budget, and if the debt passes ' + n('debt_floor', pct(P.debt_floor)) + ' of the yearly budget the Department steps in and the run ends.' + (run.debt > 0.5 ? ' Debt now: ' + money(run.debt) + (run.repay ? '; this year\'s budget is ' + money(run.repay) + ' lower to pay it back.' : '.') : ''); }
+function deptNudge(y) { const run = G.run, py = run.par && run.par.years[y.year - 1]; if (!py) return '';
+  let worst = null, gap = P.par_band; deptsOn().forEach(d => { if (d.k === 'planned') return; const g = py[d.yk] - y[d.yk]; if (g > gap) { gap = g; worst = d; } }); if (!worst) return '';
+  const m = missOf(worst.k), verb = { ed: 'are waiting too long or travelling too far for an emergency department', stroke: 'are not reaching a stroke unit in time', heart: 'are not reaching a heart attack centre in time', trauma: 'are not reaching a major trauma centre that is busy enough' }[worst.k];
+  return dSVG(worst.k, 14) + ' <b>' + worst.many[0].toUpperCase() + worst.many.slice(1) + (m && m.worst ? ' in ' + esc(m.worst) : '') + ' ' + verb + '</b>: ' + pct(y[worst.yk]) + ' in time, against ' + pct(py[worst.yk]) + ' for ' + parName() + '. ' + DEPT[worst.k].many[0].toUpperCase() + DEPT[worst.k].many.slice(1) + ' need ' + needsOf(worst) + '. '; }
+function deptRows(y) { const py = G.run.par && G.run.par.years[y.year - 1]; return deptsOn().map(d => { const v = y[d.yk], r = py ? py[d.yk] : 0, st = v >= r - 1e-9 ? 'ok' : v >= r - P.par_band ? 'warn' : 'bad';
+  return '<div class="row"><span class="lab">' + dSVG(d.k, 14) + ' ' + d.name + '</span><span class="val ' + st + '">' + pct(v) + ' <span class="fine">· ' + pct(r) + '</span></span></div>'; }).join(''); }
 function why(y) { const R = G.run.R, A = G.run.A; let over = 0; A.eds.forEach(e => { if (R.h[e.id].occ > 1) over++; });
   if (over) return over + ' of your ' + A.eds.length + ' emergency hospitals had more patients than staffed beds, which is why ' + pct(y.p12) + ' waited over 12 hours.';
   if (A.far / A.popAll > .05) return fmt(A.far) + ' people live over an hour from an emergency hospital.';
@@ -373,10 +480,12 @@ function why(y) { const R = G.run.R, A = G.run.A; let over = 0; A.eds.forEach(e 
   return 'Beds averaged ' + pct(y.occ) + ' full. Waits rise steeply above ' + pct(P.p12_occ0) + '.'; }
 function yearCard() { const run = G.run, y = run.years[run.years.length - 1], e = run.ev, prev = run.years[run.years.length - 2];
   if (run.mode === 'reform') return reformYearCard(run, y);
-  let H = '<h2>Year ' + y.year + ' review</h2><div class="big">' + Math.round(y.score) + '<small>score this year' + (prev ? ' (' + (y.score >= prev.score ? '+' : '−') + Math.abs(Math.round(y.score - prev.score)) + ')' : '') + '</small></div>' +
-    '<div class="rows"><div class="row"><span class="lab">Treated in time</span><span class="val">' + pct(y.time) + '</span></div><div class="row"><span class="lab">Waited over 12 hours in an emergency department</span><span class="val">' + pct(y.p12) + '</span></div><div class="row"><span class="lab">Avoidable deaths (rough estimate)</span><span class="val">' + n('o:deaths:' + Math.round(y.deaths), fmt(y.deaths)) + '</span></div><div class="row"><span class="lab">Waiting list</span><span class="val">' + n('o:list:' + Math.round(y.list), fmt(y.list)) + '</span></div>' +
+  const py = run.par.years[y.year - 1], d = y.score - py.score;
+  let H = '<h2>Year ' + y.year + ' review</h2><div class="big ' + (d >= 0 ? 'ok' : 'bad') + '">' + Math.round(y.score) + '<small>score this year' + (prev ? ' (' + (y.score >= prev.score ? '+' : '−') + Math.abs(Math.round(y.score - prev.score)) + ')' : '') + '</small></div>' +
+    '<p><b>' + (d >= 0 ? 'Ahead of' : 'Behind') + ' NI\'s real hospitals</b>, which would score ' + Math.round(py.score) + ' this year with the same events.</p>' +
+    '<div class="rows"><div class="row head"><span class="lab">Treated in time</span><span class="val">you <span class="fine">· NI</span></span></div>' + deptRows(y) + '<div class="row"><span class="lab">Waited over 12 hours in an emergency department</span><span class="val">' + pct(y.p12) + '</span></div><div class="row"><span class="lab">Avoidable deaths (rough estimate)</span><span class="val">' + n('o:deaths:' + Math.round(y.deaths), fmt(y.deaths)) + '</span></div><div class="row"><span class="lab">Waiting list</span><span class="val">' + n('o:list:' + Math.round(y.list), fmt(y.list)) + '</span></div>' +
     (G.tier === 2 ? '<div class="row"><span class="lab">Ambulance capacity lost to handovers</span><span class="val">' + n('o:amb:' + y.amb.toFixed(3), pct(y.amb)) + '</span></div>' : '') +
-    '<div class="row"><span class="lab">Money</span><span class="val">' + (y.free < 0 ? money(-y.free) + ' over' : money(y.free) + ' left') + '</span></div>' + (y.debt > 0.5 ? '<div class="row"><span class="lab">Debt carried ' + n('debt_floor', 'limit') + '</span><span class="val">' + money(G.run.debt + (G.run.repay || 0)) + '</span></div>' : '') + '</div><p>' + why(y) + '</p>';
+    '<div class="row"><span class="lab">Money</span><span class="val">' + (y.free < 0 ? money(-y.free) + ' over' : money(y.free) + ' left') + '</span></div>' + (y.debt > 0.5 ? '<div class="row"><span class="lab">Debt carried ' + n('debt_floor', 'limit') + '</span><span class="val">' + money(G.run.debt + (G.run.repay || 0)) + '</span></div>' : '') + '</div><p>' + deptNudge(y) + why(y) + '</p>';
   if (e) { const opts = e.opts ? e.opts() : null; H += '<div class="event"><b>Year ' + run.year + ': ' + e.t + '</b><span>' + e.d() + ' ' + n(e.figs[0], 'source') + ' <span class="tag">speculative</span></span></div>' + (opts ? opts.map((o, i) => '<button class="choice" data-a="opt" data-v="' + i + '"><b>' + o[0] + '</b><span>' + o[1] + '</span></button>').join('') : '<button class="go" data-a="next">Start year ' + run.year + '</button>'); }
   else H += '<button class="go" data-a="next">Start year ' + run.year + '</button>';
   modal(H); }
@@ -385,7 +494,7 @@ function reformYearCard(run, y) { const b = run.baseline[y.year - 1], i = y.year
     '<div class="rows"><div class="row"><span class="lab">Waited over 12 hours (you · left alone · real)</span><span class="val">' + pct(y.p12) + ' · ' + pct(b.p12) + ' · ' + n('real_p12', run.real.p12[i].toFixed(1) + '%') + '</span></div>' +
     '<div class="row"><span class="lab">Outpatient waiting list (you · left alone · real)</span><span class="val">' + fmt(y.list) + ' · ' + fmt(b.list) + ' · ' + n('real_list', fmt(run.real.list[i])) + '</span></div>' +
     '<div class="row"><span class="lab">Avoidable deaths (you · left alone)</span><span class="val">' + fmt(y.deaths) + ' · ' + fmt(b.deaths) + '</span></div>' +
-    '<div class="row"><span class="lab">Money</span><span class="val">' + (y.free < 0 ? money(-y.free) + ' over' : money(y.free) + ' left') + '</span></div></div><p>' + why(y) + '</p>' +
+    '<div class="row"><span class="lab">Money</span><span class="val">' + (y.free < 0 ? money(-y.free) + ' over' : money(y.free) + ' left') + '</span></div></div><div class="rows"><div class="row head"><span class="lab">Treated in time</span><span class="val">you <span class="fine">· left alone</span></span></div>' + deptRows(y) + '</div><p>' + deptNudge(y) + why(y) + '</p>' +
     (M.lockedAt(run, run.week) ? '<p><span class="tag">no Executive</span> ' + LOCKMSG + '</p>' : '') + '<button class="go" data-a="next">Start ' + M.reformYearLabel(run.year) + '</button>'); }
 function reformEnd(run) { const F = M.finalScore(run), d = F.score - run.baseFinal, yl = run.years[run.years.length - 1], b = run.baseline[run.baseline.length - 1];
   const verdict = d >= 5 ? 'You beat what would have happened.' : d >= 1 ? 'A little better than leaving it alone. In this system, that counts.' : d > -1 ? 'About the same as leaving it alone.' : 'Worse than leaving it alone.';
@@ -395,8 +504,11 @@ function reformEnd(run) { const F = M.finalScore(run), d = F.score - run.baseFin
     '<p class="fine">Rough first version. Left alone, the model\'s waiting list tracks the real one closely, because planned capacity is set to match its real 2016–2023 growth. Its 12-hour waits start far too high (about 14% in 2016/17 against a real 1%), because the bed-occupancy rule cannot explain the 2016–2026 rise. Scoring against the same model left alone cancels most of that bias. Real events other than the Executive gaps are not yet in the game.</p>' +
     '<button class="go" data-a="again">Play again</button><button class="link" data-a="method">Sources and method</button>'); }
 function endCard() { if (G.run.mode === 'reform') return reformEnd(G.run); const run = G.run, F = M.finalScore(run), ys = run.years, yl = ys[ys.length - 1], A = run.A, reach = 1 - A.far / A.popAll, avgDelayed = ys.reduce((a, y) => a + y.delayed, 0) / ys.length;
-  const dep = run.ended === 'department';
-  modal((dep ? '<h2>The Department has stepped in</h2><p>Your debt passed ' + n('debt_floor', pct(P.debt_floor)) + ' of the yearly budget in year ' + yl.year + ', so the run ends here. The years you did not reach score nothing.</p>' : '<h2>Ten years on</h2>') + '<div class="big">' + Math.round(F.score) + '<small>final score, Tier ' + G.tier + '</small></div><div class="badges">' + F.badges.filter(b => b.won).map(b => '<span class="badge" title="' + esc(b.why) + '">' + b.t + '</span>').join('') + '</div>' + (F.badges.some(b => !b.won) ? '<p class="fine">Badges still to win: ' + F.badges.filter(b => !b.won).map(b => b.t + ' ' + n(b.fig, 'rule')).join(', ') + '.</p>' : '') +
+  const dep = run.ended === 'department', par = run.par, beat = F.score >= par.final, py10 = par.years[par.years.length - 1];
+  const allGreen = !dep && deptsOn().every(d => yl[d.yk] >= py10[d.yk] - 1e-9), stars = (dep ? 0 : 1) + (beat && !dep ? 1 : 0) + (beat && allGreen ? 1 : 0);
+  const starRow = '<div class="stars" aria-label="' + stars + ' of 3 stars">' + [0, 1, 2].map(i => '<span class="' + (i < stars ? 'won' : '') + '">★</span>').join('') + '</div>' +
+    '<ul class="fine starkey"><li class="' + (dep ? '' : 'won') + '">Keep it running for 10 years</li><li class="' + (beat && !dep ? 'won' : '') + '">Beat NI\'s real hospitals over the 10 years (' + Math.round(par.final) + ')</li><li class="' + (beat && allGreen ? 'won' : '') + '">…and in year 10 treat every type of patient in time at least as well as they would</li></ul>';
+  modal((dep ? '<h2>The Department has stepped in</h2><p>Your debt passed ' + n('debt_floor', pct(P.debt_floor)) + ' of the yearly budget in year ' + yl.year + ', so the run ends here. The years you did not reach score nothing.</p>' : '<h2>Ten years on</h2>') + '<div class="big">' + Math.round(F.score) + '<small>final score, Tier ' + G.tier + ' · NI\'s real hospitals ' + Math.round(par.final) + '</small></div>' + starRow + '<div class="rows"><div class="row head"><span class="lab">Year 10, treated in time</span><span class="val">you <span class="fine">· NI</span></span></div>' + deptRows(yl) + '</div><div class="badges">' + F.badges.filter(b => b.won).map(b => '<span class="badge" title="' + esc(b.why) + '">' + b.t + '</span>').join('') + '</div>' + (F.badges.some(b => !b.won) ? '<p class="fine">Badges still to win: ' + F.badges.filter(b => !b.won).map(b => b.t + ' ' + n(b.fig, 'rule')).join(', ') + '.</p>' : '') +
     '<div class="rows"><div class="row"><span class="lab">Avoidable deaths prevented ' + n('w_deaths', '× ' + P.w_deaths) + '</span><span class="val">' + pct(F.sDeaths) + '</span></div><div class="row"><span class="lab">Treated in time ' + n('w_time', '× ' + P.w_time) + '</span><span class="val">' + pct(F.time) + '</span></div><div class="row"><span class="lab">Staff ' + n('w_staff', '× ' + P.w_staff) + '</span><span class="val">' + pct(F.sStaff) + '</span></div><div class="row"><span class="lab">Budget balance ' + n('w_budget', '× ' + P.w_budget) + '</span><span class="val">' + pct(F.sBudget) + '</span></div><div class="row"><span class="lab">Value for money against today\'s network</span><span class="val">× ' + F.vfm.toFixed(2) + '</span></div></div>' +
     '<h3>What your map shows</h3><ul><li><b>Close or big.</b> You ran ' + A.eds.length + ' emergency hospital' + (A.eds.length === 1 ? '' : 's') + '; Northern Ireland has 10. ' + pct(reach) + ' of people lived within an hour of one.</li><li><b>Full beds make queues.</b> ' + pct(yl.p12) + ' waited over 12 hours in year 10 (' + n('p12_today', pct(P.p12_today, 1)) + ' in NI today), with about ' + fmt(avgDelayed) + ' beds a day held by people waiting for care.</li><li><b>Planned care pays for the rest.</b> The waiting list ended at ' + fmt(yl.list) + ' (' + n('list_today', fmt(P.list_today)) + ' today).</li></ul>' +
     '<p class="fine">The model applies published relationships; it does not predict a real hospital. Deaths are rough estimates.</p><button class="go" data-a="again">Play again</button><button class="link" data-a="method">Sources and method</button>'); }
@@ -405,7 +517,12 @@ $('#modal').addEventListener('click', e => { const b = e.target.closest('[data-a
   else if (a === 'closem') { if (!run) introCard(); else if (typeof G.back === 'string') { $('#modal').innerHTML = G.back; G.back = null; } else closeModal(); }
   else if (a === 'opt') { M.chooseOption(run, +b.dataset.v); closeModal(); resume(); } else if (a === 'next') { closeModal(); resume(); } else if (a === 'again') { G.run = null; G.parts = []; select(null); introCard(); } });
 function resume() { M.runEval(G.run); G.playing = true; bar(); if (G.run.week < G.run.lockUntil) hint('No Executive: nothing can be opened, closed or changed for now.', 5000); }
-function startGame(tier, mode) { document.body.classList.remove('intro'); G.tier = tier; G.run = mode === 'reform' ? M.newReform(W, DATA, tier, 20160401) : M.newRun(W, tier, 20261127 + tier); G.playing = false; G.speed = 1; G.parts = []; cam.zf = 1; buildTray(); M.runEval(G.run); bar();
+const PAR = {}; // par runs are the same for everyone in a tier, so they are worked out once
+function startGame(tier, mode) { document.body.classList.remove('intro'); G.tier = tier; G.focus = null; G.fresh = null; G.pvKey = null;
+  const seed = 20261127 + tier; G.run = mode === 'reform' ? M.newReform(W, DATA, tier, 20160401) : M.newRun(W, tier, seed);
+  if (mode !== 'reform') G.run.par = PAR[tier] || (PAR[tier] = M.parRun(W, DATA, tier, seed));
+  G.reveal = mode === 'reform' ? Object.fromEntries(DEPTS.map(d => [d.k, true])) : { ed: true };
+  G.playing = false; G.speed = 1; G.parts = []; cam.zf = 1; buildTray(); M.runEval(G.run); bar();
   if (mode === 'reform') { G.tut = null; hint('Spring 2016: these are NI\'s real hospitals. Tap one to change it, add services from the strip, then press <b>Start</b>. Beat what happens if nothing changes.', 9000); } else { G.tut = 0; tutShow(); } }
 
 // ---------- input ----------
@@ -415,14 +532,14 @@ $('#help').addEventListener('click', () => { G.wasPlaying = G.playing; G.playing
 $('#freeB').addEventListener('click', () => showFact('o:free')); $('#capB').addEventListener('click', () => showFact('o:cap')); $('#scoreB').addEventListener('click', () => showFact('o:score'));
 $('#hint').addEventListener('click', e => { if (e.target.closest('[data-a="skip"]')) tutEnd(); });
 $('#tools').addEventListener('pointerdown', e => { const b = e.target.closest('.tool'); if (!b) return; G.drag = { t: b.dataset.t, X: e.clientX, Y: e.clientY, x0: e.clientX, y0: e.clientY, on: false, id: e.pointerId }; });
-window.addEventListener('pointermove', e => { const d = G.drag; if (!d || e.pointerId !== d.id) return; d.X = e.clientX; d.Y = e.clientY; d.on = Math.hypot(d.X - d.x0, d.Y - d.y0) > 12 && d.Y < cam.h - $('#tray').offsetHeight && d.Y > $('#bar').offsetHeight; });
+window.addEventListener('pointermove', e => { const d = G.drag; if (!d || e.pointerId !== d.id) return; d.X = e.clientX; d.Y = e.clientY; d.on = Math.hypot(d.X - d.x0, d.Y - d.y0) > 12 && d.Y < cam.h - $('#tray').offsetHeight && d.Y > $('#bar').offsetHeight; if (d.on) preview(d.t, nearestSite(wx(d.X), wy(d.Y))); });
 window.addEventListener('pointerup', e => { const d = G.drag; if (!d || e.pointerId !== d.id) return; G.drag = null;
   if (d.on) { place(d.t, wx(d.X), wy(d.Y)); } else if (Math.hypot(e.clientX - d.x0, e.clientY - d.y0) <= 12) arm(G.tool && G.tool.t === d.t ? null : d.t); });
 const ptrs = new Map(); let gest = null;
 const cv = $('#c');
 cv.addEventListener('pointerdown', e => { cv.setPointerCapture(e.pointerId); ptrs.set(e.pointerId, { X: e.clientX, Y: e.clientY });
   if (ptrs.size === 1) gest = { X0: e.clientX, Y0: e.clientY, moved: false, cx: cam.cx, cy: cam.cy, svc: G.tool ? null : svcAt(e.clientX, e.clientY) }; else if (ptrs.size === 2) { const p = [...ptrs.values()]; gest = { pinch: Math.hypot(p[0].X - p[1].X, p[0].Y - p[1].Y), moved: true }; } });
-cv.addEventListener('pointermove', e => { G.hover = { X: e.clientX, Y: e.clientY, on: e.pointerType === 'mouse' && !!G.tool }; if (!ptrs.has(e.pointerId) || !gest) return; ptrs.set(e.pointerId, { X: e.clientX, Y: e.clientY });
+cv.addEventListener('pointermove', e => { G.hover = { X: e.clientX, Y: e.clientY, on: e.pointerType === 'mouse' && !!G.tool }; if (G.hover.on) preview(G.tool.t, nearestSite(wx(e.clientX), wy(e.clientY))); if (!ptrs.has(e.pointerId) || !gest) return; ptrs.set(e.pointerId, { X: e.clientX, Y: e.clientY });
   if (ptrs.size === 2 && gest.pinch) { const p = [...ptrs.values()], dd = Math.hypot(p[0].X - p[1].X, p[0].Y - p[1].Y); zoomAt((p[0].X + p[1].X) / 2, (p[0].Y + p[1].Y) / 2, dd / gest.pinch); gest.pinch = dd; return; }
   const dx = e.clientX - gest.X0, dy = e.clientY - gest.Y0; if (!gest.moved && Math.hypot(dx, dy) > 7) gest.moved = true;
   if (gest.moved && gest.svc) { if (G.run.started) { if (!gest.warned) { gest.warned = true; hint('Once the clock is running, services stay where they are. Close one and build again instead.', 4000); } return; }
