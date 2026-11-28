@@ -8,7 +8,7 @@ Owner: Matt. Use British English throughout (code comments, UI text, commit mess
 1. **The data bank is the single source of truth.** The game reads every figure from `bank/`; `src/figmap.js` only says which bank row each game number uses. No hard-coded numbers in game code. Research updates only the data files, never the logic.
 2. **Assumptions follow from the data.** Rough figures are fine, but every effect must trace back to a data entry.
 3. **Defensible over fun.** Never change an accurate figure to make the game more fun.
-4. **Politically neutral.** Show trade-offs and evidence, never a verdict on a real hospital, trust or party. Avoid recent politically awkward events (e.g. COVID) as scenarios.
+4. **Politically neutral.** Show trade-offs and evidence, never a verdict on a real hospital, trust or party. COVID-19 is allowed (Matt, 28 Nov 2026) as a hindsight scenario built from real data; present NI's real response as one option replayed in the model, with the model's blind spots stated, never as a verdict.
 5. **Keep it cheap to maintain.** Plain HTML/CSS/JS, no heavy build step or paid services. Matt should be able to make small changes later on a standard Pro plan.
 6. **Scope discipline.** Fix and finish the core loop before adding modes or features. Matt playtests himself, so don't build persona playtest panels.
 
@@ -43,7 +43,8 @@ node src/trial.js && node src/selftest.js   # selftest needs Playwright: npm i p
 
 ## Modes
 - **Rebuild** (main): blank NI map. A separate **one-off build budget** (roughly what the system costs to build) and a **yearly running budget**. Build, then survive 10 years of random events.
-- **Reform** (next to build): starts from the real ~2015/16 system and is scored against what actually happened.
+- **Reform**: starts from the real ~2015/16 system and is scored against what actually happened.
+- **COVID-19 in hindsight**: NI's real hospitals from March 2020 to February 2022 with the real weekly COVID waves; pause planned care, open surge beds or close an ED per hospital. Scored against NI's real response and against carrying on as normal; a solver finds the best per-hospital plan.
 - Later, not now: see `docs/FEATURES.md` (difficulty tiers, higher-level features, historical scenarios, Sandbox, competitive scoring, daily challenge, themes).
 
 ## Done
@@ -51,7 +52,8 @@ node src/trial.js && node src/selftest.js   # selftest needs Playwright: npm i p
 - [x] v3 fix list 1–9 (27 Nov 2026), see NOTES.md: free planning phase (drag, resize, remove with full refund); two budgets (build budget = capital cost of today's network, leftover → capital fund over 10 years, builds after Start take `build_weeks_*`); overspend → debt with interest, Department ends the run past `debt_floor` (R39); bed slider; default units card with minimum sizes from the smallest real NI site running each unit; town-only placement; guided first turn and first-use tool help; rule bounds enforced where units match; Reform mode v1.
 - [x] v4 legibility (27 Nov 2026, brief in `docs/briefs/2026-11-27-legibility.md`), see NOTES.md: patient types as shapes and colours (● emergency ▲ stroke ■ heart ◆ trauma ▬ planned) that travel to the hospital that treats them, with trails, late and stuck patients; independent departments (`svc.u`); a top strip of each type treated in time against NI's real hospitals (par run, `parRun`), tappable to show where it misses; score shown against par; pressure rings grey/amber/red; placement preview; one-type-at-a-time guided start; 1–3 star win condition.
 
-- [x] v4.1 bug fixes (27 Nov 2026), from the review's section K: K1–K13 and K15, see NOTES.md. K14 (pandemic event) waits for Matt.
+- [x] v4.1 bug fixes (27 Nov 2026), from the review's section K: K1–K13 and K15, see NOTES.md. K14 (pandemic event) resolved by Matt's rule change on 28 Nov 2026: COVID is now allowed, so the event stays.
+- [x] COVID-19 mode with a best-plan solver (28 Nov 2026), see NOTES.md. Bank rules R40–R43, R35 on.
 
 ## Current fix list
 Empty. Matt adds items after playtesting; new ideas go in `docs/FEATURES.md` first.
@@ -59,7 +61,7 @@ Empty. Matt adds items after playtesting; new ideas go in `docs/FEATURES.md` fir
 ## Known gaps to keep in mind
 - Reform: 12-hour waits start far too high (model ~18% in 2016/17 vs real 1%) because R13 can't explain 2016–2026; the list back-test is good because planned capacity is calibrated to real 2016–2023 growth. Only the Executive gaps are replayed as real events.
 - Bounds not enforced where the game's quantity isn't in the rule's effect unit: R02, R04, R05, R07, R15, R21, R24, R26 (see NOTES.md).
-- ICU and maternity units are not modelled (no evidence-backed effect in the bank yet).
+- ICU and maternity units are not modelled (no evidence-backed effect in the bank yet). In COVID mode this means the model undervalues pausing planned care (whose main purpose was staffing intensive care).
 - Placement uses the 60 largest towns, not road distance (the map's roads are simplified).
 
 ## Playable in 30 seconds

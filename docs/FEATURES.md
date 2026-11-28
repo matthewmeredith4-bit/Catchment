@@ -52,6 +52,9 @@ Matt found specialist units confusing and not intuitive: you only learn that str
 
 ---
 
+## 1c. COVID-19 in hindsight: Done (28 Nov 2026)
+Matt's idea: replay 2020 to 2022 with hindsight, and find an optimised solution. Built: real waves (R40), pause planned care (R41), crowding and COVID deaths (R42), surge beds (R43), people staying away (R35), news on the real dates, and a solver that searches one rule per hospital and can be watched. Ideas for later: intensive care as its own unit (needs NI critical care beds and outcomes in the bank), staff absence, care homes and testing, lockdown timing (an Executive decision, so check neutrality first), a finer solver (week-by-week schedules).
+
 ## 2. Higher-level features: Idea
 Suggested on 27 Nov 2026 to add depth through real NI constraints rather than more buttons. Matt wants these in a **higher level of the game** (a harder tier), not the starting level.
 
@@ -86,7 +89,7 @@ Suggested on 27 Nov 2026 to add depth through real NI constraints rather than mo
 | --- | --- |
 | **Reform mode, full version** | v1 is done (real 2015/16 network, Executive gaps, scored against leaving it alone). Full version: replay more real events from the bank, real budgets, and fix the 12-hour-wait back-test |
 | **Difficulty tiers** | Each tier adds infrastructure and levers; the higher-level features in section 2 live here |
-| **Historical scenarios** | e.g. the Black Death. Avoid recent, politically awkward events such as COVID |
+| **Historical scenarios** | e.g. the Black Death. COVID-19 is now allowed and built (see below) |
 | **Sandbox mode** | Free play with no score |
 | **Competitive scoring** | For uni students and young people. Cheap first step: shareable seeds, so everyone plays the same 10 years and compares scores, before any leaderboard |
 | **Daily challenge** | A daily ~5-minute puzzle, Wordle / LinkedIn games style |

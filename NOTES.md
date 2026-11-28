@@ -1,5 +1,57 @@
 # Catchment notes
 
+## 28 Nov 2026: COVID-19 mode, 2020 to 2022 in hindsight, with a solver
+
+Matt changed the no-COVID rule (CLAUDE.md rule 4) and asked for a mode where you handle COVID with hindsight, plus an optimised solution that "solves the game".
+
+### How it plays
+- Start from the intro card: **COVID-19: 2020 to 2022, in hindsight**. NI's 9 real emergency hospitals on 2 March 2020, without the major trauma centre (it opens on its real date, 26 Oct 2020); Daisy Hill still takes strokes.
+- Each week the real number of COVID patients in NI hospitals arrives (hollow ink rings) and is shared between open hospitals by the emergency patients each serves. The bar shows COVID patients in hospital.
+- Three tools in the tray, each a tap on a hospital (also on its card): **pause planned care**, **surge beds** (60 → 120 → 230 → 0) and **close an ED** for now. Paused hospitals show a crossed-out planned bar; surge beds a dashed square.
+- "What NI did" appears as hints on the real dates (curtailment, lockdown, Daisy Hill's ED, the Nightingale, restart, second surge plan, trauma centre, vaccines, third surge, restart).
+- Two years, with a review card at each (you · NI did · real), then an end card against **what NI did** and **carrying on as normal**, both replayed in the same model.
+- Stars: ★ finish without the Department stepping in; ★★ beat both what NI did and carrying on as normal; ★★★ also fewer COVID deaths and fewer avoidable deaths than either.
+- **Find the best plan** runs the solver in the browser (about 7 seconds), shows the plan hospital by hospital with its results, and lets you **watch it** play out.
+
+### The model (plain English)
+- **R40 the waves.** Weekly COVID inpatients (UK coronavirus dashboard, NI, via Our World in Data) are added to each hospital's bed need in proportion to its share of emergency bed demand.
+- **R35 people stayed away.** ED visits −26.2% in 2020/21 and −9.2% in 2021/22; other emergency bed use × 0.792 and × 0.939 (derived from NI occupied beds after taking out COVID and planned patients).
+- **R41 planned care.** Planned patients use about 14.5% of acute beds (NI admissions × England lengths of stay). With COVID circulating, precautions cost 15.0% of planned work (2021/22 day cases, no regional pause). Pausing a hospital cuts 63.7% of its planned work (derived from 2020/21's −34.2% day cases and the real pause dates) and frees the elective share of its beds. Planned care hubs (autopilot) pause in proportion to hospital beds paused.
+- **R42 crowding and COVID deaths.** COVID patients' odds of death ×1.23 when their hospital is over 85% full and ×0.83 under 45% (Wilde et al. 2021; the study measured intensive care beds, the game uses acute beds). The base death rate is fitted so that NI's real response, replayed, gives NI's real hospital deaths to the end of 2021 (4,036 × 69.9% = 2,821): fitted rate 26.1% (the bank's rough derived figure is 28.7%).
+- **R43 surge beds** join the hospital's beds and nurse need and cost the usual bed-day price. Without spare nurses they add little.
+- Budget: what the real network costs to run in a normal year plus the usual rise. COVID money is not modelled.
+
+### The solver
+A coordinate search over one rule per hospital: pause planned care while COVID patients fill more than θ of its beds (θ = always, 5%, 10%, 15%, 25% or never; restart below θ/2), open surge beds while paused (0, 60, 120, 230: steps of the real Nightingale up to its planned size), and close the ED while NI's COVID inpatients exceed the median or upper quartile of the real wave. It starts from carrying on and from NI's real response, keeps any change that raises the final score, and stops when a sweep finds nothing. 273 plans, about 9 seconds in Node.
+
+| Run | Final score | COVID deaths in hospital | Avoidable deaths | Beds full (yr 1, yr 2) | Planned under a year (yr 2) |
+| --- | --- | --- | --- | --- | --- |
+| What NI did | 90.0 | 3,329 | 479 | 76.6%, 87.5% | 46% |
+| Carrying on as normal | 91.4 | 3,346 | 503 | 77.2%, 88.0% | 48% |
+| **Best plan found** | **92.4** | **3,226** | **302** | 75.7%, 83.7% | 39% |
+
+The best plan: pause planned care at the Royal and Craigavon once COVID patients fill 10% of their beds, opening 60 surge beds while paused; at the Mater and South West Acute from 5%; at the Ulster, Causeway and Daisy Hill from 10%; keep Antrim and Altnagelvin running; close no ED. In words: pause where and when the COVID patients are, not everywhere for set dates, and keep every ED open.
+
+### Back-test and honest caveats
+- Occupancy, replaying NI's response: 76.6% (year 1) and 87.5% (year 2), against real acute occupancy of 67.3% (2020/21) and 77.7% (2021/22). The model starts too full, because it uses today's beds and demand rolled back to 2020.
+- Hospital deaths match by construction (fitted), so they are a calibration, not a test.
+- The waiting list reaches 388,054 against a real 374,054 (March 2022), but it hits rule R30's yearly limit in every plan, so it barely differs between plans. The cost of pausing shows in planned patients waiting under a year. Referrals fell in the pandemic, which the model does not know.
+- **Carrying on as normal outscores NI's real response in this model.** The main reason is that the model cannot see intensive care, and the main purpose of pausing planned care was to move theatre staff into intensive care. So the model undervalues pausing. That is why the stars need you to beat both, and why the end card says to read the comparison as a lesson about beds and waiting lists, not a verdict.
+- The waves are fixed (lockdowns and vaccines are already in them). Staff absence, care homes, testing and hospital-acquired infection are not modelled.
+- The DoH NI dashboard reported more inpatients at the peak (869 on 13 Jan 2021) than the UK dashboard series used (532), because of a wider definition. The game uses the lower series.
+- Source checks: the waves and admissions series were downloaded and checked. The other new rows (Wilde et al., NISRA, Belfast Trust FOI, Health Foundation, rebuild dates) were checked against search summaries only, because this environment cannot reach those sites. Each such row says so in its notes; please confirm them.
+- Rebuild and Reform results are unchanged (Tier 1 par 54.4, five big 59.3, Reform left alone 74.1).
+
+### Tests
+`check_bank.py` passes; `trial.js` prints the COVID runs and the solver; `selftest.js` passes (38 checks, including COVID start, tools, a full two-year run, the solver and watching the best plan; no console errors).
+
+### Questions for Matt
+1. Shall I add intensive care to COVID mode? It needs NI's critical care beds (baseline and surge), COVID intensive care patients (the series exists) and their outcomes in the bank. It would let pausing planned care show its real purpose.
+2. Is "beat both what NI did and carrying on as normal" the right goal, or would you rather score against NI's real response only?
+3. Should lockdown timing be a lever? It was an Executive decision, so it is political; the evidence (e.g. a week earlier) is strong but contested.
+4. The solver tries one rule per hospital. Do you want a finer week-by-week search (slower, maybe a minute in the browser)?
+5. K14: with COVID now allowed, I've kept Rebuild's "novel pandemic" event and its badge as they were. Happy with that?
+
 ## 27 Nov 2026: v4.1, bug fixes from the playtest review
 
 Matt asked for the bugs in `docs/reviews/2026-11-27-playtest-and-genre-review.md` (section K) to be fixed. K1–K13 and K15 are fixed; K14 is his call. No figure in the bank changed and no model rule changed, so every trial score is the same as v4 (Tier 1 par 54.4, Tier 2 par 56.1, five big 59.3 / 60.1).
