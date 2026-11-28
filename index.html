@@ -1226,7 +1226,8 @@ function place(t, x, y) { const run = G.run; if (isCovid()) return covidAct(t, x
   if (t === 'ed' && beds < P.ed_beds_default && G.tut == null) setTimeout(() => hint('Built at ' + fmt(beds) + ' beds, the most the money left allows. Free up money to make it bigger.', 4500), 0);
   if (run.started) { M.buildDuring(run, s, cost); hint(SVCNAME[t] + ' ordered: it opens in ' + Math.round(s.building / 4.33) + ' months.', 4000); }
   s.grow = 0; run.net.push(s); changed();
-  if (G.tut === 0 && t === 'ed') { arm(null); select(s); tutGo(1); } else select(s);
+  arm(null); // one placement per pick: the tool lets go, so nothing is left following the pointer
+  if (G.tut === 0 && t === 'ed') { select(s); tutGo(1); } else select(s);
   return true; }
 // K7: a new emergency hospital starts at the default size, or the largest size the money left allows (never below the minimum)
 function fitBeds(run) { let b = P.ed_beds_default; while (b - P.ed_beds_step >= P.ed_beds_min && !M.canBuild(run, M.capitalOf({ type: 'ed' }, b))) b -= P.ed_beds_step; return Math.max(P.ed_beds_min, b); }
@@ -1250,7 +1251,7 @@ function moveSvc(s, x, y) { // planning phase only: services can be picked up an
 function removeSvc(s) { const run = G.run; if (reformLock() && (s.type === 'ed' || s.type === 'hub')) { hint(LOCKMSG, 5000); return; } if (locked()) { hint('No Executive: nothing can be opened, closed or changed until it returns.', 4000); return; } run.net.splice(run.net.indexOf(s), 1); select(null); changed(); }
 function arm(t) { G.tool = t ? { t } : null; document.querySelectorAll('.tool').forEach(b => b.classList.toggle('armed', !!t && b.dataset.t === t)); if (t) select(null);
   if (G.tut != null) tutShow(); else if (t) { const first = !(G.seen = G.seen || {})[t]; G.seen[t] = 1;
-    hint((first ? TOOLHELP[t] + ' ' : '') + (t === 'spec' ? 'Tap an emergency hospital to choose.' : 'Tap a circled town: you will see what it changes first.'), first ? 7000 : 4000); } else hint(''); }
+    hint((first ? TOOLHELP[t] + ' ' : '') + (t === 'spec' ? 'Tap an emergency hospital to choose.' : 'Tap a circled town: you will see what it changes first.') + ' To cancel, tap the tool again, right-click or press Esc.', first ? 7000 : 4000); } else hint(''); }
 const TOOLHELP = { ed: '<b>Emergency hospital:</b> a 24/7 emergency department with beds. Size it with the slider; specialist units go inside it.',
   ucc: '<b>Urgent care unit:</b> sees minor injuries nearby, which takes a little pressure off emergency departments.',
   spec: '<b>Departments:</b> a stroke unit, heart attack centre or major trauma centre inside an emergency hospital. Each takes its own patients and needs a big enough hospital.',
@@ -1602,11 +1603,12 @@ function svcsAt(X, Y) { const run = G.run; if (!run) return []; return run.net.m
   .sort((a, b) => (b.s.type === 'ed') - (a.s.type === 'ed') || a.d - b.d).map(o => o.s); }
 function svcAt(X, Y, cycle) { const c = svcsAt(X, Y); if (!c.length) return null; const i = cycle ? c.indexOf(G.sel) : -1; return i >= 0 ? c[(i + 1) % c.length] : c[0]; }
 cv.addEventListener('pointerup', endPtr); cv.addEventListener('pointercancel', endPtr); cv.addEventListener('pointerleave', () => { if (G.hover) G.hover.on = false; });
+cv.addEventListener('contextmenu', e => { if (G.tool) { e.preventDefault(); arm(null); } });
 cv.addEventListener('wheel', e => { e.preventDefault(); zoomAt(e.clientX, e.clientY, e.deltaY < 0 ? 1.15 : 1 / 1.15); }, { passive: false });
 function tap(X, Y) { const run = G.run; if (!run) return; const x = wx(X), y = wy(Y);
   if (G.tool) { if (place(G.tool.t, x, y) && G.tool && G.tool.t === 'spec') arm(null); return; }
   const best = svcAt(X, Y, true);
-  select(best); if (best && svcsAt(X, Y).length > 1) hint('Several services here: tap again for the next one, or pinch to zoom in.', 2500); if (best && G.tut === 3) hint(TUT[3]); }
+  select(best); if (best && svcsAt(X, Y).length > 1) hint('Several services here: tap again for the next one, or pinch to zoom in.', 2500); if (best && G.tut === 3) tutShow(); }
 window.addEventListener('resize', () => { if (GEO) fit(); });
 document.addEventListener('keydown', e => { if (e.key === 'Escape') { $('#fact').hidden = true; if (G.tool) arm(null); else select(null); } });
 

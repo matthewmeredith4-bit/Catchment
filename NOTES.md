@@ -1,5 +1,10 @@
 # Catchment notes
 
+## 28 Nov 2026: two fixes from Matt's playtest
+
+- **Tutorial hint showed code.** Tapping a hospital at step 4 of the guided start printed the hint's source ("() => dSVG(...)") instead of the hint. It now shows the hint text.
+- **Placed hospitals kept following the pointer.** After placing a service the tool stayed armed, so a ghost hospital followed the mouse and the next click placed another. Now the tool lets go after each placement (pick it again to place another). While a tool is held, the hint says how to cancel: tap the tool again, right-click or press Esc (right-click is new). COVID mode's tools still stay picked, since they only act on hospitals and draw nothing under the pointer.
+
 ## 28 Nov 2026: COVID-19 mode, 2020 to 2022 in hindsight, with a solver
 
 Matt changed the no-COVID rule (CLAUDE.md rule 4) and asked for a mode where you handle COVID with hindsight, plus an optimised solution that "solves the game".
