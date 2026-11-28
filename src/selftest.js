@@ -58,7 +58,26 @@ const srv = http.createServer((q, s) => { const f = path.join(root, decodeURICom
   { // the published Claude artifact (dist/artifact.html, opened on its own): choosing a mode must close the start screen
     const page = await browser.newPage(), errs = []; page.on('pageerror', e => errs.push(String(e)));
     await page.goto('file://' + path.join(__dirname, '../dist/artifact.html')); await page.waitForFunction(() => window.__catchment && window.__catchment.ready);
-    for (const sel of ['[data-a="tier"][data-v="1"]', '[data-a="tier"][data-v="2"]', '[data-a="reform"]']) { await page.click(sel); await page.waitForTimeout(250);
+    for (const sel of ['[data-a="tier"][data-v="1"]', '[data-a="tier"][data-v="2"]', '[data-a="reform"]', '[data-a="covid"]']) { await page.click(sel); await page.waitForTimeout(250);
       say(!(await page.isVisible('#modal')) && errs.length === 0, 'artifact page: ' + sel + ' opens the game'); await page.reload(); await page.waitForFunction(() => window.__catchment && window.__catchment.ready); }
     await page.close(); }
+  { // COVID mode: real hospitals and waves; levers by tool; two years run to the end; the solver finds a plan at least as good as what NI did
+    const page = await browser.newPage({ viewport: { width: 1280, height: 800 } }), errs = []; page.on('pageerror', e => errs.push(String(e))); page.on('console', m => { if (m.type() === 'error') errs.push(m.text()); });
+    await page.goto('http://localhost:8765/index.html'); await page.waitForFunction(() => window.__catchment && window.__catchment.ready);
+    await page.click('[data-a="covid"]'); await page.waitForTimeout(300);
+    say(await page.evaluate(() => { const r = window.__catchment.G.run; return r.mode === 'covid' && r.net.filter(s => s.type === 'ed').length === 9 && !r.net.find(s => s.site === 'rvh').u.trauma; }), 'COVID: starts from the 9 real emergency hospitals, no major trauma centre yet');
+    const at = site => page.evaluate(s => { const c = window.__catchment, h = c.G.run.net.find(x => x.site === s); return [c.sx(h.x), c.sy(h.y)]; }, site);
+    await page.click('.tool[data-t="pause"]'); let [x, y] = await at('antrim'); await page.mouse.click(x, y); await page.click('.tool[data-t="surge"]'); [x, y] = await at('ulster'); await page.mouse.click(x, y); await page.click('.tool[data-t="surge"]');
+    say(await page.evaluate(() => { const r = window.__catchment.G.run, f = s => r.net.find(x => x.site === s); return f('antrim').pause === true && f('ulster').surge > 0; }), 'COVID: tools pause planned care and open surge beds at the tapped hospital');
+    await page.click('#play'); await page.evaluate(() => { window.__catchment.G.speed = 40; });
+    let guard = 0; while (guard++ < 300) { await page.waitForTimeout(150); if (await page.isVisible('[data-a="solve"]')) break; if (await page.isVisible('[data-a="next"]')) { await page.click('[data-a="next"]'); await page.evaluate(() => { window.__catchment.G.speed = 40; }); } }
+    const res = await page.evaluate(() => { const c = window.__catchment, r = c.G.run, F = c.M.finalScore(r); return { done: r.done, years: r.years.length, final: F.score, cov: F.covDeaths, peak: Math.max.apply(null, c.M.covidData().occ) }; });
+    say(res.done && res.years === 2 && isFinite(res.final) && res.cov > 0, 'COVID: two-year run completed: final ' + res.final.toFixed(1) + ', COVID deaths in hospital ' + Math.round(res.cov) + ' (real wave peak ' + res.peak + ' patients a week)');
+    await page.screenshot({ path: path.join(shots, 'covid-end.png') });
+    await page.click('[data-a="solve"]'); await page.waitForSelector('[data-a="watch"]', { timeout: 120000 });
+    const sv = await page.evaluate(() => { const c = window.__catchment, S = c.G.solved, C = c.M.covidData(); return { best: S.score, real: C.real.final, none: C.none.final, n: S.n }; });
+    say(sv.best >= sv.real && sv.best >= sv.none, 'COVID: the solver tried ' + sv.n + ' plans; best ' + sv.best.toFixed(1) + ' against what NI did ' + sv.real.toFixed(1) + ' and carrying on ' + sv.none.toFixed(1));
+    await page.screenshot({ path: path.join(shots, 'covid-solved.png') });
+    await page.click('[data-a="watch"]'); await page.waitForTimeout(300); say(await page.evaluate(() => window.__catchment.G.run.kind === 'plan'), 'COVID: the best plan can be watched');
+    say(errs.length === 0, 'COVID console errors: ' + (errs.length ? errs.join(' | ') : 'none')); await page.close(); }
   await browser.close(); srv.close(); console.log(fail ? fail + ' FAILED' : 'ALL PASSED'); process.exit(fail ? 1 : 0); })();

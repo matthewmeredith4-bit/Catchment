@@ -161,7 +161,31 @@ const FIGMAP = {
   "real_del": {"list": ["doh_resource_del_2015_16", "doh_resource_del_2016_17", "doh_resource_del_2017_18", "doh_resource_del_2018_19", "doh_resource_del_2019_20", "doh_resource_del_2020_21", "doh_resource_del_2021_22", "doh_resource_del_2022_23", "doh_resource_del_2023_24", "doh_resource_del_2024_25", "ni_doh_budget_2025_26_resource_del_gbp_m"], "rule": "R33"},
   "capital_del": {"id": "ni_doh_budget_2025_26_capital_del_gbp_m", "rule": "R34"},
   "exec_dates": {"list": ["event_executive_collapse_2017", "event_executive_restored_2020", "event_executive_collapse_2022", "event_executive_restored_2024"], "rule": "R34"},
-  "mtc_opened": {"id": "event_major_trauma_centre_live", "rule": "R05"}
+  "mtc_opened": {"id": "event_major_trauma_centre_live", "rule": "R05"},
+  // COVID mode (R35, R40 to R43)
+  "covid_occ": {"id": "covid_inpatients_weekly", "rule": "R40"},
+  "covid_adm": {"id": "covid_admissions_weekly", "rule": "R42"},
+  "covid_deaths": {"id": "covid_deaths_to_2021", "rule": "R42"},
+  "covid_hosp_share": {"id": "covid_deaths_hospital_share", "scale": 0.01, "rule": "R42"},
+  "covid_fatality": {"id": "covid_hosp_fatality", "rule": "R42"},
+  "covid_or_hi": {"id": "covid_strain_or_high", "rule": "R42"},
+  "covid_occ_hi": {"id": "covid_strain_occ_high", "rule": "R42"},
+  "covid_or_lo": {"id": "covid_strain_or_low", "rule": "R42"},
+  "covid_occ_lo": {"id": "covid_strain_occ_low", "rule": "R42"},
+  "covid_elec": {"id": "covid_elective_bed_share", "rule": "R41"},
+  "covid_prec": {"id": "covid_precaution_loss", "rule": "R41"},
+  "covid_pause": {"id": "covid_pause_loss", "rule": "R41"},
+  "covid_bed20": {"id": "covid_bed_demand_2020_21", "rule": "R35"},
+  "covid_bed21": {"id": "covid_bed_demand_2021_22", "rule": "R35"},
+  "covid_ed20": {"id": "covid_ed_attendance_change_pct", "scale": 0.01, "rule": "R35"},
+  "covid_ed21": {"id": "covid_ed_change_2021_22_pct", "scale": 0.01, "rule": "R35"},
+  "covid_dates": {"list": ["event_covid_first_case", "event_covid_services_curtailed", "covid_rebuild_phase1", "event_covid_third_surge", "covid_third_surge_end", "covid_nightingale_open", "covid_nightingale_close"], "rule": "R41"},
+  "covid_ng_beds": {"id": "covid_nightingale_beds", "rule": "R43"},
+  "covid_ng_max": {"id": "covid_nightingale_planned", "rule": "R43"},
+  "covid_dh_closed": {"id": "event_daisy_hill_ed_temp_closure_2020", "rule": "R40"},
+  "covid_list": {"list": ["ts_wl_op_total_waiting_2020_03_31", "ts_wl_op_total_waiting_2021_03_31", "ts_wl_op_total_waiting_2022_03_31"], "rule": "R30"},
+  "covid_news": {"list": ["event_covid_lockdown_regulations", "event_covid_second_surge_plan", "event_covid_vaccination_start"], "rule": "R40"},
+  "covid_occ_real": {"list": ["acute_bed_occupancy_pct_2019_20", "acute_bed_occupancy_pct_2020_21", "acute_bed_occupancy_pct_2021_22"], "rule": "R13"}
 };
 
 // Builds the figure and rule tables the model reads, keyed by game key, from the bank rows.

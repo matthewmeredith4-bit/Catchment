@@ -8,7 +8,7 @@ const THEMES = {
   os: { name: 'Ordnance Survey paper map', sea: '#D3E3EA', paper: '#F5F0DE', other: '#EBE6D6', green: '#DCE4C3', lough: '#C9DDE8', coast: '#2F3D46', grid: 'rgba(59,108,138,.13)', road: '#B8733F', roadCase: '#F9F4E4',
     ink: '#22292E', ink2: '#566068', ink3: '#8A9197', card: '#FCFAF0', line: '#D9D1B9', brick: '#B03A2A', water: '#3B6C8A',
     // one colour per patient type (each also has its own shape, so colour is never the only cue); amber and brick red are kept for pressure
-    dEd: '#2B6298', dStroke: '#7B4B9E', dHeart: '#17847A', dTrauma: '#B0457A', dPlanned: '#8A6A2A', ok: '#3A7D44', amber: '#D08A1C' }
+    dEd: '#2B6298', dStroke: '#7B4B9E', dHeart: '#17847A', dTrauma: '#B0457A', dPlanned: '#8A6A2A', dCovid: '#22292E', ok: '#3A7D44', amber: '#D08A1C' }
 };
 const T = THEMES.os;
 ['sea', 'paper', 'green', 'road', 'ink', 'ink2', 'ink3', 'card', 'line', 'brick', 'water', 'ok', 'amber'].forEach(k => document.documentElement.style.setProperty('--' + k, T[k]));
@@ -111,7 +111,12 @@ function zoomAt(X, Y, f) { const x = wx(X), y = wy(Y); cam.zf = Math.max(1, Math
 const UNITNAME = { stroke: 'stroke unit', heart: 'heart attack centre', trauma: 'major trauma centre' };
 const unitsOf = s => ['stroke', 'heart', 'trauma'].filter(k => s.u && s.u[k]);
 const andList = a => a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1];
+const isCovid = () => !!G.run && G.run.mode === 'covid';
 function tools() { const edCost = b => M.capitalOf({ type: 'ed' }, b);
+  if (isCovid()) return [ // COVID mode acts on the real hospitals: each tool is a tap on one of them
+    { t: 'pause', name: 'Pause planned care', l: 'Pause<span class="l"> planned care</span>', cost: 'frees beds' },
+    { t: 'surge', name: 'Surge beds', l: 'Surge<span class="l"> beds</span>', cost: '+' + P.covid_ng_beds + ' beds' },
+    { t: 'shut', name: 'Close an ED', l: 'Close<span class="l"> an ED</span>', cost: 'staff move' }];
   return [
     { t: 'ed', name: 'Emergency hospital', l: 'Emergency<span class="l"> hospital</span>', tier: 1, cost: '<span class="l">from </span>' + money(edCost(P.ed_beds_min)), reach: P.ed_access_min },
     { t: 'ucc', name: 'Urgent care unit', l: 'Urgent<span class="l"> care</span>', tier: 1, cost: money(P.cap_ucc), reach: P.miu_reach },
@@ -126,13 +131,18 @@ function symSVG(t) { const i = T.ink, c = T.card, cross = (x, y, s, col) => '<pa
     spec: '<path d="M7 3.5l5 8.5H2z" fill="' + T.dStroke + '"/><rect x="16" y="4" width="8" height="8" fill="' + T.dHeart + '"/><path d="M14 14l5 6.5-5 6.5-5-6.5z" fill="' + T.dTrauma + '"/>',
     hub: '<rect x="6" y="6" width="16" height="16" fill="' + c + '" stroke="' + i + '" stroke-width="2.4"/><path d="M10 14h8" stroke="' + i + '" stroke-width="2.4"/>',
     care: '<path d="M5.5 13.5L14 5.5l8.5 8v9h-17z" fill="' + c + '" stroke="' + i + '" stroke-width="2.4" stroke-linejoin="round"/>',
-    gp: '<circle cx="14" cy="14" r="8.4" fill="' + c + '" stroke="' + i + '" stroke-width="2.4"/><circle cx="14" cy="14" r="3.3" fill="' + i + '"/>' }[t];
+    gp: '<circle cx="14" cy="14" r="8.4" fill="' + c + '" stroke="' + i + '" stroke-width="2.4"/><circle cx="14" cy="14" r="3.3" fill="' + i + '"/>',
+    pause: '<rect x="3" y="10" width="22" height="8" fill="' + T.dPlanned + '"/><path d="M6 23L22 5" stroke="' + i + '" stroke-width="2.4"/>',
+    surge: '<rect x="8" y="8" width="12" height="12" fill="' + i + '"/><rect x="3.5" y="3.5" width="21" height="21" fill="none" stroke="' + i + '" stroke-width="1.8" stroke-dasharray="3 2.4"/>',
+    shut: '<rect x="5" y="5" width="18" height="18" rx="1.5" fill="' + c + '" stroke="' + i + '" stroke-width="2" stroke-dasharray="3 3"/><path d="M14 9v10M9 14h10" stroke="' + i + '" stroke-width="2.4"/>' }[t];
   return '<svg viewBox="0 0 28 28" aria-hidden="true">' + b + '</svg>'; }
 function drawSym(ctx, s, X, Y, k, ghost) { // k = scale; all marks are ink on paper
   ctx.save(); ctx.translate(X, Y); ctx.scale(k, k); ctx.lineWidth = 2; ctx.strokeStyle = T.ink; ctx.lineJoin = 'round'; if (ghost) ctx.globalAlpha = .55;
   const cross = (r, col) => { ctx.beginPath(); ctx.moveTo(0, -r); ctx.lineTo(0, r); ctx.moveTo(-r, 0); ctx.lineTo(r, 0); ctx.strokeStyle = col; ctx.lineWidth = 2.2; ctx.stroke(); };
   if (s.type === 'ed') { const r = 7 + Math.min(4, Math.sqrt((s.beds || 400) / 100)); ctx.beginPath(); ctx.rect(-r, -r, 2 * r, 2 * r);
-    if (s.off) { ctx.fillStyle = T.card; ctx.fill(); ctx.setLineDash([3, 3]); ctx.stroke(); ctx.setLineDash([]); cross(r * .5, T.ink); } else { ctx.fillStyle = T.ink; ctx.fill(); cross(r * .5, T.card); }
+    if (s.off || s.shut) { ctx.fillStyle = T.card; ctx.fill(); ctx.setLineDash([3, 3]); ctx.stroke(); ctx.setLineDash([]); cross(r * .5, T.ink); } else { ctx.fillStyle = T.ink; ctx.fill(); cross(r * .5, T.card); }
+    if (s.surge > 0) { ctx.beginPath(); ctx.rect(-r - 4.5, -r - 4.5, 2 * r + 9, 2 * r + 9); ctx.setLineDash([2.5, 2]); ctx.lineWidth = 1.4; ctx.strokeStyle = T.ink; ctx.stroke(); ctx.setLineDash([]); }
+    if (s.pause) { shapePath(ctx, 'bar', r + 7, r + 4, 3.2); ctx.fillStyle = T.dPlanned; ctx.fill(); ctx.beginPath(); ctx.moveTo(r + 3, r + 8.5); ctx.lineTo(r + 11, r - .5); ctx.lineWidth = 1.6; ctx.strokeStyle = T.ink; ctx.stroke(); }
     // the shapes this hospital accepts, in a row above it: always emergency, then each department it has
     const pips = ['ed'].concat(['stroke', 'heart', 'trauma'].filter(k => s.u && s.u[k]));
     pips.forEach((k, i) => { const dx = (i - (pips.length - 1) / 2) * 9, dy = -26; shapePath(ctx, DEPT[k].shape, dx, dy, 3.3); ctx.fillStyle = T[DEPT[k].col]; ctx.fill(); ctx.strokeStyle = T.card; ctx.lineWidth = 1.2; ctx.stroke(); });
@@ -161,7 +171,7 @@ function draw(now) {
   GEO.lakeP.forEach(p => { ctx.fillStyle = T.lough; ctx.fill(p); ctx.lineWidth = px(.9); ctx.strokeStyle = T.water; ctx.stroke(p); });
   ctx.setTransform(d, 0, 0, d, 0, 0);
   // towns
-  const A = run && run.A, anyEd = A && A.eds.length > 0, placing = !!(G.tool && G.tool.t !== 'spec' || G.drag || G.moving);
+  const A = run && run.A, anyEd = A && A.eds.length > 0, placing = !isCovid() && !!(G.tool && G.tool.t !== 'spec' || G.drag || G.moving);
   const unitsOn = { stroke: anyEd && A.eds.some(e => e.u.stroke), heart: anyEd && A.eds.some(e => e.u.heart), trauma: anyEd && A.eds.some(e => e.u.trauma) };
   ctx.font = '500 12.5px Barlow, sans-serif'; ctx.textBaseline = 'middle';
   W.pts.forEach((p, i) => { if (!p.town) return; const X = sx(p.x), Y = sy(p.y), r = Math.min(5, 1.3 + Math.sqrt(p.pop) / 130) * Math.min(1.6, .8 + cam.zf * .2);
@@ -177,11 +187,11 @@ function draw(now) {
       shapePath(ctx, DEPT[k].shape, X + r + 4.5 + j * 6.5, Y + 1, 2.3); ctx.fillStyle = T.card; ctx.fill(); ctx.lineWidth = 1.3; ctx.strokeStyle = T.brick; ctx.stroke(); j++; }); } });
   ctx.font = 'italic 500 12.5px Barlow, sans-serif'; ctx.textAlign = 'center'; ctx.fillStyle = T.water; ctx.fillText('Lough Neagh', sx(W.px(-6.42)), sy(W.py(54.61)));
   // valid towns light up while a service is being placed or moved
-  if (G.tool && G.tool.t !== 'spec' || G.drag && G.drag.t !== 'spec' || G.moving) { const hv = G.moving || G.drag || (G.hover && G.hover.on ? G.hover : null), near = hv ? nearestSite(wx(hv.X), wy(hv.Y)) : null;
+  if (!isCovid() && (G.tool && G.tool.t !== 'spec' || G.drag && G.drag.t !== 'spec' || G.moving)) { const hv = G.moving || G.drag || (G.hover && G.hover.on ? G.hover : null), near = hv ? nearestSite(wx(hv.X), wy(hv.Y)) : null;
     W.sites.forEach(p => { const X = sx(p.x), Y = sy(p.y), hot = p === near; ctx.beginPath(); ctx.arc(X, Y, hot ? 11 : 8, 0, 7); ctx.lineWidth = hot ? 2 : 1.2; ctx.strokeStyle = hot ? T.ink : T.ink2; ctx.setLineDash(hot ? [] : [2, 3]); ctx.stroke(); ctx.setLineDash([]); }); }
   // reach ring for the armed or dragged service
   const tool = G.drag || G.tool, hover = G.drag ? G.drag : G.hover;
-  if (tool && hover && hover.on) { const def = tools().find(t => t.t === tool.t); if (def && def.reach) { const X = hover.X, Y = hover.Y, rr = kmFor(def.reach) * z;
+  if (tool && hover && hover.on && !isCovid()) { const def = tools().find(t => t.t === tool.t); if (def && def.reach) { const X = hover.X, Y = hover.Y, rr = kmFor(def.reach) * z;
       ctx.beginPath(); ctx.arc(X, Y, rr, 0, 7); ctx.setLineDash([4, 5]); ctx.lineWidth = 1.2; ctx.strokeStyle = T.ink2; ctx.stroke(); ctx.setLineDash([]);
       ctx.font = '500 12.5px Barlow, sans-serif'; ctx.fillStyle = T.ink2; ctx.textAlign = 'center'; ctx.lineWidth = 3; ctx.strokeStyle = T.paper; ctx.strokeText(def.reach + ' minutes', X, Y - rr - 9); ctx.fillText(def.reach + ' minutes', X, Y - rr - 9); }
     if (tool.t !== 'spec') drawSym(ctx, { type: tool.t, beds: P.ed_beds_default }, hover.X, hover.Y, 1, true); else { ctx.globalAlpha = .6; drawSym(ctx, { type: 'ed', beds: 200, u: { stroke: true } }, hover.X, hover.Y, .9, true); ctx.globalAlpha = 1; } }
@@ -192,7 +202,8 @@ function draw(now) {
     const col = q.late ? T.brick : q.dept ? T[DEPT[q.dept].col] : T.ink;
     if (q.trail) { ctx.beginPath(); ctx.moveTo(sx(q.x0), sy(q.y0)); ctx.lineTo(X, Y); ctx.globalAlpha = a * .35; ctx.lineWidth = 1.2; ctx.strokeStyle = col; ctx.stroke(); ctx.globalAlpha = a; }
     ctx.fillStyle = ctx.strokeStyle = col; ctx.lineWidth = 1.1;
-    if (q.kind === 'ucc') { ctx.beginPath(); ctx.arc(X, Y, 2, 0, 7); ctx.stroke(); }
+    if (q.kind === 'covid') { ctx.beginPath(); ctx.arc(X, Y, 2.7, 0, 7); ctx.lineWidth = 1.5; ctx.strokeStyle = T.dCovid; ctx.stroke(); }
+    else if (q.kind === 'ucc') { ctx.beginPath(); ctx.arc(X, Y, 2, 0, 7); ctx.stroke(); }
     else if (q.dept) { shapePath(ctx, DEPT[q.dept].shape, X, Y, q.dept === 'ed' ? 2.1 : 2.7); ctx.fill(); }
     else if (q.kind === 'care') { ctx.fillRect(X - 1.8, Y - 1.8, 3.6, 3.6); } else { ctx.beginPath(); ctx.arc(X, Y, 2, 0, 7); ctx.stroke(); } });
   ctx.globalAlpha = 1;
@@ -219,17 +230,18 @@ function draw(now) {
   requestAnimationFrame(draw);
 }
 function tick(dt) { const run = G.run; if (!run) return;
-  if (G.playing) { simAcc += dt * 4 * G.speed; let ev = null; while (simAcc >= 1 && !ev) { simAcc -= 1; ev = M.stepWeek(run); if (run.flash) rotaFlash(run.flash); if (run.opened) { hint(SVCNAME[run.opened.type] + ' has opened.', 3000); run.opened = null; } }
+  if (G.playing) { simAcc += dt * 4 * G.speed; let ev = null; while (simAcc >= 1 && !ev) { simAcc -= 1; ev = M.stepWeek(run); if (isCovid()) covidNews(run.week); if (run.flash) rotaFlash(run.flash); if (run.opened) { hint(SVCNAME[run.opened.type] + ' has opened.', 3000); run.opened = null; } }
     if (ev) { G.playing = false; simAcc = 0; M.runEval(run); bar(); ev === 'end' ? endCard() : yearCard(); return; } M.runEval(run); bar(); if (G.sel && !$('#sheet').hidden && (G.sheetT = (G.sheetT || 0) + dt) > 1 && !$('#sheet').matches(':hover')) { G.sheetT = 0; sheetFor(G.sel, true); } }
   // people in motion (pictures the flows; counts are not to scale)
   const A = run.A; G.parts = G.parts.filter(q => (q.t += dt) < q.dur); if (!A || !A.eds.length || matchMedia('(prefers-reduced-motion:reduce)').matches) return;
   // Patient types are over-represented so rare ones can be seen (strokes are about 1 in 100 emergency visits); the dots picture who goes where, not how many
-  const R = run.R, amb = R ? R.ambDelta || 0 : 0, mix = [['ed', .46], ['stroke', .15], ['heart', .12], ['trauma', .07]].concat(G.tier === 2 ? [['hub', .08], ['care', .06], ['gp', .06]] : []).filter(m => G.reveal[m[0] === 'hub' ? 'planned' : m[0]] || m[0] === 'care' || m[0] === 'gp'),
+  const R = run.R, amb = R ? R.ambDelta || 0 : 0, mix = [['ed', .46], ['stroke', .15], ['heart', .12], ['trauma', .07]].concat(G.tier === 2 ? [['hub', .08], ['care', .06], ['gp', .06]] : []).concat(R && R.cov ? [['covid', Math.min(.9, 2.4 * R.cov.beds / Math.max(1, R.effBeds))]] : []).filter(m => G.reveal[m[0] === 'hub' ? 'planned' : m[0]] || m[0] === 'care' || m[0] === 'gp' || m[0] === 'covid'),
     mixT = mix.reduce((x, m) => x + m[1], 0);
   let spawn = dt * 30 + (G.spawnR || 0); while (spawn >= 1 && G.parts.length < 140) { spawn--; let r = Math.random() * W.popAll, lo = 0, hi = W.cum.length - 1; while (lo < hi) { const m = (lo + hi) >> 1; if (W.cum[m] < r) lo = m + 1; else hi = m; }
     const p = W.pts[lo], info = A.ptInfo[lo]; let u = Math.random() * mixT, kind = mix[0][0]; for (const m of mix) { if (u < m[1]) { kind = m[0]; break; } u -= m[1]; }
     let q = null;
-    if (kind === 'hub') { if (info.hub) q = { kind, dept: 'planned', to: info.hub }; }
+    if (kind === 'covid') { if (info.ed) q = { kind, to: info.ed }; }
+    else if (kind === 'hub') { if (info.hub) q = { kind, dept: 'planned', to: info.hub }; }
     else if (kind === 'care') { if (info.care && info.ed) q = { kind, from: info.ed, to: info.care }; }
     else if (kind === 'gp') { if (info.gp) { const g = A.gps.find(g => M.travelMin(Math.hypot(p.x - g.x, p.y - g.y)) <= P.gp_reach); if (g) q = { kind, to: g }; } }
     else if (kind === 'ed') { if (info.ucc && info.ucc.type === 'ucc' && Math.random() < .3) q = { kind: 'ucc', dept: 'ed', to: info.ucc };
@@ -252,13 +264,14 @@ function okFor(i, k) { const run = G.run, A = run.A, R = run.R, info = A && A.pt
 function bar() { const run = G.run; if (!run) return; const R = run.R || M.runEval(run), w = run.week % 52;
   // words in <span class="l"> are dropped on a phone, so the bar never cuts a label short (K2)
   const html = (sel, h) => { const el = $(sel); if (el.innerHTML !== h) el.innerHTML = h; };
+  if (isCovid()) { covidBar(run, R, html); } else {
   html('#when', run.mode === 'reform' ? (run.started ? M.reformYearLabel(run.year) : 'Spring 2016') + '<small>' + (run.started ? MONTHS[Math.min(11, Math.floor(w / 4.34))] + (reformLock() ? ' · no Executive' : '') : 'change, then start') + '</small>' : run.done ? 'Done<small>10 years</small>' : run.started ? 'Year ' + run.year + '<span class="l"> of 10</span><small>' + MONTHS[Math.min(11, Math.floor(w / 4.34))] + (run.week < run.lockUntil ? ' · no Executive' : '') + '</small>' : 'Set-up<small>' + (run.A && run.A.eds.length ? 'build, then start' : 'no patients yet') + '</small>');
-  $('#cap').textContent = money(run.started ? run.capital : (run.mode === 'reform' ? run.fund : run.capBudget) - M.capitalSpent(run)); html('#capL', run.started || run.mode === 'reform' ? '<span class="l">capital </span>fund' : '<span class="l">left </span>to build');
+  $('#cap').textContent = money(run.started ? run.capital : (run.mode === 'reform' ? run.fund : run.capBudget) - M.capitalSpent(run)); html('#capL', run.started || run.mode === 'reform' ? '<span class="l">capital </span>fund' : '<span class="l">left </span>to build'); }
   $('#free').textContent = money(Math.abs(R.free)); html('#freeL', (R.free < 0 ? 'over<span class="l"> budget</span>' : '<span class="l">left </span>a year') + (run.debt > 0.5 ? ' · ' + money(run.debt) + ' debt' : '')); $('#freeB').classList.toggle('over', R.free < 0);
   // once the ten years are over, the bar shows the same final score and target as the end card (K3)
   const F = run.done && run.years.length ? M.finalScore(run) : null, mine = F ? F.score : R.score, py = parYear(), ref = F ? run.par && run.par.final : py && py.score, any = run.A && run.A.eds.length;
   $('#score').textContent = Math.round(mine);
-  html('#scoreL', ref != null ? '<span class="l">' + (F ? 'final' : 'score') + ' · </span>' + (run.mode === 'reform' ? 'as was ' : 'NI ') + Math.round(ref) : F ? 'final' : 'score');
+  html('#scoreL', ref != null ? '<span class="l">' + (F ? 'final' : 'score') + ' · </span>' + (run.mode === 'reform' ? 'as was ' : isCovid() ? 'NI did ' : 'NI ') + Math.round(ref) : F ? 'final' : 'score');
   $('#scoreB').classList.toggle('ahead', !!(ref != null && any && mine >= ref)); $('#scoreB').classList.toggle('behind', !!(ref != null && any && mine < ref)); strip();
   $('#playT').textContent = !run.started ? 'Start' : run.done ? 'Done' : G.playing ? 'Pause' : 'Go';
   $('#play svg path').setAttribute('d', G.playing ? 'M2 1h3v10H2zM7 1h3v10H7z' : 'M2 1l9 5-9 5z');
@@ -271,11 +284,11 @@ function parYear() { const run = G.run, ys = run && run.par && run.par.years; if
 const parRef = d => { const y = parYear(); return y ? y[d.yk] : 0; };
 function setupOf(run) { const R = M.runEval(run), o = { score: R.score }; DEPTS.forEach(d => { o[d.yk] = d.val(R); }); return o; }
 function parSetup(tier, seed) { const r = M.newRun(W, tier, seed); r.net = M.realNetwork(W, DATA).filter(s => tier === 2 || s.type !== 'hub'); r.dirty = true; return setupOf(r); }
-const parName = () => G.run.mode === 'reform' ? 'left alone' : 'NI\'s real hospitals';
-const deptsOn = () => DEPTS.filter(d => !d.tier || d.tier <= G.tier);
+const parName = () => G.run.mode === 'reform' ? 'left alone' : isCovid() ? 'what NI did' : 'NI\'s real hospitals';
+const deptsOn = () => DEPTS.filter(d => !d.tier || d.tier <= G.tier || isCovid()); // planned care is half of COVID mode's trade-off, so it always shows there
 function deptState(d) { const R = G.run.R, any = G.run.A && G.run.A.eds.length, v = any ? d.val(R) : 0, ref = parRef(d); return { v, ref, st: v >= ref - 1e-9 ? 'ok' : v >= ref - P.par_band ? 'warn' : 'bad' }; }
 function strip() { const run = G.run, el = $('#depts'); if (!run) { el.innerHTML = ''; return; }
-  if (el.dataset.t !== String(G.tier)) { el.innerHTML = deptsOn().map(d => '<button class="dept" data-k="' + d.k + '">' + dSVG(d.k, 15) + '<span class="nm">' + d.name + '</span><span class="bar"><i></i></span><b></b></button>').join(''); el.dataset.t = String(G.tier); el.dataset.n = String(deptsOn().length); fit(); }
+  if (el.dataset.t !== G.tier + (isCovid() ? 'c' : '')) { el.innerHTML = deptsOn().map(d => '<button class="dept" data-k="' + d.k + '">' + dSVG(d.k, 15) + '<span class="nm">' + d.name + '</span><span class="bar"><i></i></span><b></b></button>').join(''); el.dataset.t = G.tier + (isCovid() ? 'c' : ''); el.dataset.n = String(deptsOn().length); fit(); }
   deptsOn().forEach(d => { const b = el.querySelector('[data-k="' + d.k + '"]'), hid = !G.reveal[d.k]; if (b.hidden !== hid) b.hidden = hid; if (hid) return;
     const x = deptState(d), cls = 'dept ' + x.st + (G.focus === d.k ? ' on' : '') + (G.fresh === d.k ? ' new' : ''); if (b.className !== cls) b.className = cls;
     const w = pct(Math.max(0, Math.min(1, x.v))); if (b.firstChild && b.dataset.w !== w) { b.dataset.w = w; b.querySelector('i').style.width = w; b.querySelector('b').textContent = w; b.setAttribute('aria-label', d.name + ': ' + w + ' treated in time, ' + parName() + ' ' + pct(x.ref)); } }); }
@@ -323,7 +336,7 @@ const locked = () => G.run.started && G.run.week < G.run.lockUntil;
 const reformLock = () => G.run.mode === 'reform' && G.run.started && M.lockedAt(G.run, G.run.week);
 const LOCKMSG = 'No Executive: new hospitals, closures and bed changes need a minister, so they wait. Urgent care, community care and GP access can still go ahead.';
 function changed() { const run = G.run; run.dirty = true; M.runEval(run); bar(); }
-function place(t, x, y) { const run = G.run; if (reformLock() && (t === 'ed' || t === 'hub' || t === 'spec')) { hint(LOCKMSG, 5000); return false; } if (locked()) { hint('No Executive: nothing can be opened, closed or changed until it returns.', 4000); return false; }
+function place(t, x, y) { const run = G.run; if (isCovid()) return covidAct(t, x, y); if (reformLock() && (t === 'ed' || t === 'hub' || t === 'spec')) { hint(LOCKMSG, 5000); return false; } if (locked()) { hint('No Executive: nothing can be opened, closed or changed until it returns.', 4000); return false; }
   if (t === 'spec') { let best = null, bd = 26 / cam.z; run.net.forEach(s => { if (s.type !== 'ed') return; const dd = Math.hypot(s.x - x, s.y - y); if (dd < bd) { bd = dd; best = s; } });
     if (!best) { hint(run.net.some(s => s.type === 'ed') ? 'Departments go inside an emergency hospital. Tap one to choose.' : 'Place an emergency hospital first; departments go inside one.', 4500); return false; }
     select(best); hint('Pick a department on its card: each shows what it would change.', 4000); return true; }
@@ -370,7 +383,7 @@ function buildTray() { $('#tools').innerHTML = tools().map(t => '<button class="
 function select(s) { G.sel = s; if (s) sheetFor(s); else $('#sheet').hidden = true; }
 function sheetFor(s, keep) { const el = $('#sheet'), run = G.run, R = run.R, h = R.h[s.id] || {}, A = run.A; let H = '<button class="x" data-a="close" aria-label="Close">×</button>';
   if (keep && el.contains(document.activeElement) && document.activeElement.tagName === 'BUTTON') return;
-  if (s.type === 'ed') H += edSheet(s, h);
+  if (s.type === 'ed') H += isCovid() ? covidSheet(s, h) : edSheet(s, h);
   else if (s.type === 'ucc') H += '<h2>Urgent care unit</h2><p>Sees ' + n('o:ucc:' + s.id, fmt(h.uccAtt || 0)) + ' minor injuries and illnesses a year from people within ' + n('miu_reach', P.miu_reach + ' minutes') + ', which avoids about ' + n('miu_avoid_per_att', fmt((h.uccAtt || 0) * P.miu_avoid_per_att)) + ' emergency department visits <span class="tag">speculative</span>. Costs ' + money(h.cost || 0) + ' a year.</p><div class="acts">' + rmBtn() + '</div>';
   else if (s.type === 'hub') H += '<h2>Planned care hub</h2><p>Treats ' + n('o:hub:' + s.id, fmt(h.yield || 0)) + ' planned patients a year, protected from emergency pressure. A full hub treats ' + n('hub_yield', fmt(P.hub_yield)) + '.' + ((h.yield || 0) < P.hub_yield * .98 ? ' Too few people live within ' + n('hub_reach', P.hub_reach + ' minutes') + ' for it to run full.' : '') + ' Costs ' + money(h.cost || 0) + ' a year.</p><div class="acts">' + rmBtn() + '</div>';
   else if (s.type === 'care') H += '<h2>Community care</h2><p>Adds ' + n('care_unit', fmt(P.care_unit)) + ' care home places and home care packages for people within ' + n('care_reach', P.care_reach + ' minutes') + '. Nearby hospitals discharge people sooner, which frees beds: ' + n('care_elasticity', '0.35% fewer delays') + ' for each 1% more care. The effect is modest. Costs ' + n('cost_care_unit', money(P.cost_care_unit)) + ' a year.</p><div class="acts">' + rmBtn() + '</div>';
@@ -426,7 +439,7 @@ $('#sheet').addEventListener('change', e => { if (!e.target.matches('#bs')) retu
   if (run.started) { if (locked() || reformLock()) { hint('No Executive: nothing can be opened, closed or changed until it returns.', 4000); return sheetFor(s); } setBeds(s, v); }
   changed(); sheetFor(s); tutEvent('resize'); });
 $('#sheet').addEventListener('click', e => { const b = e.target.closest('[data-a]'); if (!b) return; const a = b.dataset.a, s = G.sel, run = G.run;
-  if (a === 'close') return select(null); if (!s) return; if (a === 'rm') return removeSvc(s);
+  if (a === 'close') return select(null); if (!s) return; if (a.indexOf('cv-') === 0) return covidLever(s, a.slice(3)); if (a === 'rm') return removeSvc(s);
   if (locked()) return hint('No Executive: nothing can be opened, closed or changed until it returns.', 4000);
   if (reformLock() && s.type === 'ed') return hint(LOCKMSG, 5000);
   if (a === 'add') { const k = b.dataset.u; if ((s.bedsTo || s.beds) < unitMin(s, k)) return; s.u[k] = true; G.pvs = null; tutEvent('unit'); } if (a === 'drop') { delete s.u[b.dataset.u]; G.pvs = null; }
@@ -465,6 +478,8 @@ function factHTML(key) {
     case 'dept': { const d = DEPT[k[2]], x = deptState(d), m = missOf(d.k), RU = { ed: ['R13', 'R06', 'R01'], stroke: ['R02', 'R07', 'R21'], heart: ['R04', 'R08', 'R21'], trauma: ['R05'], planned: ['R30', 'R16'] }[d.k];
       return O(d.name + ': treated in time', pct(x.v), 'They need ' + needsOf(d) + '. ' + (d.k === 'ed' ? 'In time means seen without waiting over 12 hours, which depends on free beds, and within ' + fig('ed_access_min', P.ed_access_min + ' minutes') + ' of an emergency department. ' : d.k === 'planned' ? 'In time means waiting under a year for planned care. ' : '') +
         'The strip compares this with ' + parName() + ' in the same year (' + pct(x.ref) + '): green at or above it, amber up to ' + fig('par_band', pct(P.par_band)) + ' below, red further below.' + (m && m.tot >= 1 ? ' About ' + fmt(m.tot) + ' a year are not treated in time' + (m.worst ? ', most in ' + esc(m.worst) + ' (' + fmt(m.wv) + ')' : '') + '.' : '') + ' The moving shapes show who goes where, not how many: rare types are drawn more often so they can be seen.', RU); }
+    case 'covid': { const C = M.covidData(); return O('COVID patients in hospital', fmt(R.cov ? R.cov.beds : 0), 'The real number of COVID patients in NI hospitals this week (' + fig('covid_occ', 'the UK coronavirus dashboard') + '), shared between the open emergency hospitals by how many emergency patients each serves. You cannot change the waves: lockdowns and vaccines are already in them. You can change how full each hospital is when they arrive. Fewer people came to hospital for anything else: emergency visits ' + fig('covid_ed20', pct(P.covid_ed20)) + ' and other emergency bed use ' + fig('covid_bed20', '× ' + P.covid_bed20) + ' in 2020/21.', ['R40', 'R35']); }
+    case 'cvdeaths': { const C = M.covidData(); return O('COVID deaths in hospital', fmt(+k[2]), 'Patients admitted with COVID (' + fig('covid_adm', 'real weekly admissions') + ') die at a rate fitted so that what NI really did gives NI\'s real hospital deaths to the end of 2021 (' + fig('covid_deaths', fmt(P.covid_deaths)) + ' deaths × ' + fig('covid_hosp_share', pct(P.covid_hosp_share, 1)) + ' in hospital): ' + pct(C.p, 1) + ' (the bank\'s rough figure is ' + fig('covid_fatality', pct(P.covid_fatality, 1)) + '). In a hospital over ' + fig('covid_occ_hi', pct(P.covid_occ_hi)) + ' full the odds of death are ' + fig('covid_or_hi', '× ' + P.covid_or_hi) + '; under ' + fig('covid_occ_lo', pct(P.covid_occ_lo)) + ', ' + fig('covid_or_lo', '× ' + P.covid_or_lo) + '. The study measured intensive care beds; the game uses each hospital\'s beds, because it does not model intensive care.', ['R42']); }
     case 'list': return O('Waiting list', fmt(+k[2]), 'Starts at ' + fig('list_today', fmt(P.list_today)) + ' and changes each week by new referrals less patients treated. Hospitals cancel operations above ' + fig('cancel_from', pct(P.cancel_from)) + ' full; hubs are protected.', ['R30', 'R16']);
   }
   return '<h3>No detail for this number</h3>'; }
@@ -481,15 +496,17 @@ function introCard() { document.body.classList.add('intro');
     '<button class="choice" data-a="tier" data-v="1"><b>Tier 1: Hospitals</b><span>Place emergency hospitals, urgent care and specialist centres. Planned care, social care and GPs run at today\'s levels.</span></button>' +
     '<button class="choice" data-a="tier" data-v="2"><b>Tier 2: The system</b><span>You also run planned care hubs, community care and GP access, and see patients flow between them.</span></button>' +
     '<button class="choice" data-a="reform"><b>Reform: 2016 to 2026</b><span>Start from Northern Ireland\'s real hospitals in 2016 and change them. Beat what would have happened if nothing changed.</span></button>' +
+    (M.hasCovid() ? '<button class="choice" data-a="covid"><b>COVID-19: 2020 to 2022, in hindsight</b><span>NI\'s real hospitals meet the real waves of COVID patients. Choose where and when to pause planned care, open surge beds or close an ED. Beat both what NI did and carrying on as normal.</span></button>' : '') +
     '<button class="link" data-a="how">How to play</button><button class="link" data-a="method">Sources and method</button>'); }
 function howCard() { const key = [['ed', '<b>Emergency hospital</b> 24/7 emergency department with beds. The shapes above it are the patients it takes.'], ['ucc', '<b>Urgent care unit</b> minor injuries; takes a little pressure off.'], ['hub', '<b>Planned care hub</b> operations protected from emergencies (Tier 2).'], ['care', '<b>Community care</b> gets people home, which frees beds (Tier 2).'], ['gp', '<b>GP access</b> trims emergency visits slightly (Tier 2).']];
-  modal('<button class="x" data-a="closem" aria-label="Close">×</button><h2>How to play</h2><p><b>The goal:</b> get every kind of patient to a hospital that can treat them, in time, for 10 years, and beat the score NI\'s real hospitals would get with the same events.</p><div class="key">' + DEPTS.map(d => dSVG(d.k, 22) + '<span><b>' + d.name + '</b> ' + d.many + ' need ' + needsOf(d) + (d.tier ? ' (Tier 2)' : '') + '.</span>').join('') + '</div><ol><li><b>Read the strip at the top.</b> Each shape shows how many of those patients are treated in time, against NI\'s real hospitals in the same year: green ahead, amber a little behind, red well behind. Tap a shape to see which towns miss out.</li><li><b>Place services in towns.</b> Tap one in the strip below, then tap a circled town. Before Start you can drag anything to another town, resize it or remove it for a full refund.</li><li><b>Size hospitals and add departments.</b> Tap a hospital: the slider sets its beds. Add a stroke unit, heart attack centre or major trauma centre in any order; each needs a big enough hospital. The shapes above a hospital are the patients it takes.</li><li><b>Two budgets.</b> The build budget pays for building while you plan; what is left becomes a small capital fund for building later, which takes months. The yearly running budget pays to run everything. Overspending becomes debt, and too much debt ends the run.</li><li><b>Watch the shapes and the rings.</b> Shapes travel from towns to the hospital that treats them; a long trail means they passed a nearer hospital that could not. Red shapes are late, and red outlines beside a town are patients it cannot get treated in time. A hospital\'s ring fills with its beds: amber when waits start to climb, red and pulsing when there are more patients than beds.</li><li><b>Press Start</b> and keep it running for 10 years, with an event each year. In Reform, beat what would have happened if nothing changed.</li></ol><p>Tap any underlined number to see its value, source and grade. Pinch or scroll to zoom.</p><div class="key">' + key.map(k => symSVG(k[0]) + '<span>' + k[1] + '</span>').join('') + '</div><button class="go" data-a="closem">Got it</button><button class="link" data-a="method">Sources and method</button>'); }
+  modal('<button class="x" data-a="closem" aria-label="Close">×</button><h2>How to play</h2><p><b>The goal:</b> get every kind of patient to a hospital that can treat them, in time, for 10 years, and beat the score NI\'s real hospitals would get with the same events.</p><div class="key">' + DEPTS.map(d => dSVG(d.k, 22) + '<span><b>' + d.name + '</b> ' + d.many + ' need ' + needsOf(d) + (d.tier ? ' (Tier 2)' : '') + '.</span>').join('') + '</div><ol><li><b>Read the strip at the top.</b> Each shape shows how many of those patients are treated in time, against NI\'s real hospitals in the same year: green ahead, amber a little behind, red well behind. Tap a shape to see which towns miss out.</li><li><b>Place services in towns.</b> Tap one in the strip below, then tap a circled town. Before Start you can drag anything to another town, resize it or remove it for a full refund.</li><li><b>Size hospitals and add departments.</b> Tap a hospital: the slider sets its beds. Add a stroke unit, heart attack centre or major trauma centre in any order; each needs a big enough hospital. The shapes above a hospital are the patients it takes.</li><li><b>Two budgets.</b> The build budget pays for building while you plan; what is left becomes a small capital fund for building later, which takes months. The yearly running budget pays to run everything. Overspending becomes debt, and too much debt ends the run.</li><li><b>Watch the shapes and the rings.</b> Shapes travel from towns to the hospital that treats them; a long trail means they passed a nearer hospital that could not. Red shapes are late, and red outlines beside a town are patients it cannot get treated in time. A hospital\'s ring fills with its beds: amber when waits start to climb, red and pulsing when there are more patients than beds.</li><li><b>Press Start</b> and keep it running for 10 years, with an event each year. In Reform, beat what would have happened if nothing changed.</li></ol>' + (M.hasCovid() ? '<p><b>COVID-19 mode.</b> NI\'s real hospitals from March 2020 to February 2022, with the real number of COVID patients each week (hollow rings). Pick a tool and tap a hospital: <b>pause planned care</b> frees the beds planned patients use but makes waits longer; <b>surge beds</b> add beds that need nurses from the same pool; <b>close an ED</b> sends its patients and staff to the others. COVID patients are more likely to die in a hospital over ' + n('covid_occ_hi', pct(P.covid_occ_hi)) + ' full. Beat both what NI did and carrying on as normal, each replayed in the same model. At the end, ask the game to find the best plan it can.</p>' : '') + '<p>Tap any underlined number to see its value, source and grade. Pinch or scroll to zoom.</p><div class="key">' + key.map(k => symSVG(k[0]) + '<span>' + k[1] + '</span>').join('') + '</div><button class="go" data-a="closem">Got it</button><button class="link" data-a="method">Sources and method</button>'); }
 function methodCard() { const rows = Object.keys(RULES).map(id => RULES[id]), on = rows.filter(r => r.status.toLowerCase() === 'on'), off = rows.filter(r => r.status.toLowerCase() !== 'on'), B = W.base, g = { A: 0, B: 0, C: 0, D: 0 }; Object.keys(FIG).forEach(k => { g[FIG[k].grade] = (g[FIG[k].grade] || 0) + 1; });
   modal('<button class="x" data-a="closem" aria-label="Close">×</button><h2>Sources and method</h2>' +
     '<p><b>Data in use:</b> ' + esc(SOURCE) + '. ' + Object.keys(FIG).length + ' figures and ' + rows.length + ' rules.' + (G.notes && G.notes.length ? ' ' + esc(G.notes.join('; ')) + '.' : '') + '</p>' +
     '<p>The game holds no numbers of its own. Every value is a row in the master data bank, <code>bank/figures.csv</code> (' + fmt(G.bankRows || 0) + ' sourced rows; the game reads ' + Object.keys(FIG).length + ' of them), and every effect is a rule in <code>bank/rules.csv</code>. Tap any number to see the bank row behind it. Change a cell and the game changes.</p>' +
     '<p><b>Grades:</b> A published NI figure (' + g.A + '), B UK or international figure applied to NI (' + g.B + '), C derived (' + g.C + '), D assumption (' + g.D + ').</p>' +
     '<h3>Check against today</h3><p>With NI\'s real 2025/26 network placed on the map, the model gives ' + pct(B.backtest.p12, 1) + ' waiting over 12 hours (published ' + pct(P.p12_today, 1) + '; the curve is fitted to this), beds ' + pct(B.backtest.occ, 1) + ' full (published ' + pct(P.occ_today, 1) + ') and ' + fmt(B.backtest.delayed) + ' beds held by delayed discharges at the hospitals modelled. That is a calibration, not a test. The honest test, replaying 2016 to 2026, comes with Reform mode.</p>' +
+    (M.hasCovid() ? covidMethod() : '') +
     '<h3>Rules in use</h3><div class="tw"><table><tr><th>Rule</th><th>What it says</th><th>Strength</th><th>Used for</th></tr>' + on.map(r => '<tr><td>' + esc(r.id) + '</td><td>' + esc(r.rule) + (r.formula && r.formula !== r.spec_formula ? ' <span class="fine">In this game: ' + esc(r.formula) + '</span>' : '') + (r.notes ? ' <span class="fine">' + esc(r.notes) + '</span>' : '') + '</td><td>' + (r.strength.toLowerCase() === 'speculative' ? '<span class="tag">speculative</span>' : esc(r.strength)) + '</td><td>' + esc(r.mechanic) + '</td></tr>').join('') + '</table></div>' +
     '<h3>Rules not in use</h3><p>' + off.map(r => '<b>' + esc(r.id) + '</b> ' + esc(r.rule) + ' (' + esc(r.status) + ': ' + esc(r.notes) + ')').join(' ') + '</p>' +
     '<h3>What the picture does not claim</h3><p>The moving dots picture who goes where; they are not counts. The coast, loughs and roads are simplified from Natural Earth; hill tints and the Republic\'s coast are decorative. Rebuild mode names no real hospital and gives no verdict on one. Theme: ' + esc(T.name) + '.</p>' +
@@ -508,7 +525,7 @@ function why(y) { const R = G.run.R, A = G.run.A; let over = 0; A.eds.forEach(e 
   if (y.planned < .5) return 'Planned care cannot keep up with referrals, so the waiting list reached ' + fmt(y.list) + '.';
   return 'Beds averaged ' + pct(y.occ) + ' full. Waits rise steeply above ' + pct(P.p12_occ0) + '.'; }
 function yearCard() { const run = G.run, y = run.years[run.years.length - 1], e = run.ev, prev = run.years[run.years.length - 2];
-  if (run.mode === 'reform') return reformYearCard(run, y);
+  if (run.mode === 'reform') return reformYearCard(run, y); if (isCovid()) return covidYearCard(run, y);
   const py = run.par.years[y.year - 1], d = y.score - py.score;
   let H = '<h2>Year ' + y.year + ' review</h2><div class="big ' + (d >= 0 ? 'ok' : 'bad') + '">' + Math.round(y.score) + '<small>score this year' + (prev ? ' (' + (y.score >= prev.score ? '+' : '−') + Math.abs(Math.round(y.score - prev.score)) + ')' : '') + '</small></div>' +
     '<p><b>' + (d >= 0 ? 'Ahead of' : 'Behind') + ' NI\'s real hospitals</b>, which would score ' + Math.round(py.score) + ' this year with the same events.</p>' +
@@ -537,7 +554,7 @@ function reformEnd(run) { const F = M.finalScore(run), d = F.score - run.baseFin
 function closeCall(mine, ref, dep) { if (dep) return ''; const d = mine - ref, g = Math.abs(d).toFixed(1);
   const head = d >= 0 ? (g === '0.0' ? 'Level with' : g + ' points ahead of') : (Math.round(mine) === Math.round(ref) ? 'Just ' : '') + g + ' points behind';
   return '<p><b>' + head + ' NI\'s real hospitals</b> (' + mine.toFixed(1) + ' against ' + ref.toFixed(1) + ')' + (d < 0 ? ', so the second star was missed.' : '.') + '</p>'; }
-function endCard() { if (G.run.mode === 'reform') return reformEnd(G.run); const run = G.run, F = M.finalScore(run), ys = run.years, yl = ys[ys.length - 1], A = run.A, reach = 1 - A.far / A.popAll, avgDelayed = ys.reduce((a, y) => a + y.delayed, 0) / ys.length;
+function endCard() { if (G.run.mode === 'reform') return reformEnd(G.run); if (isCovid()) return covidEnd(G.run); const run = G.run, F = M.finalScore(run), ys = run.years, yl = ys[ys.length - 1], A = run.A, reach = 1 - A.far / A.popAll, avgDelayed = ys.reduce((a, y) => a + y.delayed, 0) / ys.length;
   const dep = run.ended === 'department', par = run.par, beat = F.score >= par.final, py10 = par.years[par.years.length - 1];
   const allGreen = !dep && deptsOn().every(d => yl[d.yk] >= py10[d.yk] - 1e-9), stars = (dep ? 0 : 1) + (beat && !dep ? 1 : 0) + (beat && allGreen ? 1 : 0);
   const starRow = '<div class="stars" aria-label="' + stars + ' of 3 stars">' + [0, 1, 2].map(i => '<span class="' + (i < stars ? 'won' : '') + '">★</span>').join('') + '</div>' +
@@ -547,7 +564,7 @@ function endCard() { if (G.run.mode === 'reform') return reformEnd(G.run); const
     '<h3>What your map shows</h3><ul><li><b>Close or big.</b> You ran ' + A.eds.length + ' emergency hospital' + (A.eds.length === 1 ? '' : 's') + '; Northern Ireland has 10. ' + pct(reach) + ' of people lived within an hour of one.</li><li><b>Full beds make queues.</b> ' + pct(yl.p12) + ' waited over 12 hours in year 10 (' + n('p12_today', pct(P.p12_today, 1)) + ' in NI today), with about ' + fmt(avgDelayed) + ' beds a day held by people waiting for care.</li><li><b>Planned care pays for the rest.</b> The waiting list ended at ' + fmt(yl.list) + ' (' + n('list_today', fmt(P.list_today)) + ' today).</li></ul>' +
     '<p class="fine">The model applies published relationships; it does not predict a real hospital. Deaths are rough estimates.</p><button class="go" data-a="again">Play again</button><button class="link" data-a="method">Sources and method</button>'); }
 $('#modal').addEventListener('click', e => { const b = e.target.closest('[data-a]'); if (!b) return; const a = b.dataset.a, run = G.run;
-  if (a === 'tier') { closeModal(); startGame(+b.dataset.v); } else if (a === 'reform') { closeModal(); startGame(2, 'reform'); } else if (a === 'how') { G.back = !run; howCard(); } else if (a === 'method') { G.back = !run || $('#modal .big') ? $('#modal').innerHTML : G.back; methodCard(); }
+  if (a === 'tier') { closeModal(); startGame(+b.dataset.v); } else if (a === 'reform') { closeModal(); startGame(2, 'reform'); } else if (a === 'covid') { closeModal(); startGame(1, 'covid'); } else if (a === 'solve') { solveCard(); } else if (a === 'watch') { closeModal(); startGame(1, 'covid', G.solved && G.solved.best); } else if (a === 'solved') { solvedCard(); } else if (a === 'how') { G.back = !run; howCard(); } else if (a === 'method') { G.back = !run || $('#modal .big') ? $('#modal').innerHTML : G.back; methodCard(); }
   else if (a === 'closem') { if (!run) introCard(); else if (typeof G.back === 'string') { $('#modal').innerHTML = G.back; G.back = null; } else closeModal(); }
   else if (a === 'opt') { M.chooseOption(run, +b.dataset.v); closeModal(); resume(); } else if (a === 'next') { closeModal(); resume(); } else if (a === 'again') { G.run = null; G.parts = []; select(null); introCard(); } });
 function resume() { M.runEval(G.run); G.playing = true; bar(); if (G.run.week < G.run.lockUntil) hint('No Executive: nothing can be opened, closed or changed for now.', 5000); }
@@ -557,7 +574,8 @@ const PAR = {}; // par runs depend on the tier and the run's events (its seed), 
 const SEEDS = {}; function seedFor(tier) { const s = SEEDS[tier] == null ? 20261127 + tier : (Math.random() * 2147483647) | 0; SEEDS[tier] = s; return s; }
 // K8: the guided start runs once; later games (and reloads) start with every patient type showing
 const store = { get: k => { try { return localStorage.getItem('catchment.' + k); } catch (e) { return null; } }, set: (k, v) => { try { localStorage.setItem('catchment.' + k, v); } catch (e) { /* storage blocked: remember for this visit only */ } } };
-function startGame(tier, mode) { document.body.classList.remove('intro'); G.tier = tier; G.focus = null; G.fresh = null; G.pvKey = null;
+function startGame(tier, mode, plan) { document.body.classList.remove('intro'); G.tier = tier; G.focus = null; G.fresh = null; G.pvKey = null; G.newsAt = -1;
+  if (mode === 'covid') return startCovid(plan);
   const seed = mode === 'reform' ? 20160401 : seedFor(tier); G.run = mode === 'reform' ? M.newReform(W, DATA, tier, seed) : M.newRun(W, tier, seed);
   if (mode !== 'reform') { G.run.par = PAR[tier + ':' + seed] || (PAR[tier + ':' + seed] = M.parRun(W, DATA, tier, seed)); if (!G.run.par.setup) G.run.par.setup = parSetup(tier, seed); }
   else { G.run.net.forEach(s => { s.beds0 = s.beds; }); G.run.par.setup = setupOf(G.run); } // Reform starts from the real 2016 network, so its set-up target is that network before any change
@@ -568,11 +586,119 @@ function startGame(tier, mode) { document.body.classList.remove('intro'); G.tier
   else if (guided) { G.tut = 0; tutShow(); }
   else { G.tut = null; hint('New decade, new events. Build your network, then press <b>Start</b>. Beat NI\'s real hospitals over 10 years.', 6000); } }
 
+// ---------- COVID mode: NI's real hospitals, March 2020 to February 2022, with the real waves (R35, R40 to R43) ----------
+const cvDay = iso => new Date(iso + 'T00:00:00Z').toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
+const cvYear = y => y === 1 ? 'March 2020 to February 2021' : 'March 2021 to February 2022';
+function covidBar(run, R, html) { const d = M.covidDate(Math.min(run.week, M.COVID_WEEKS - 1)), mon = d.toLocaleString('en-GB', { month: 'short', year: 'numeric', timeZone: 'UTC' });
+  html('#when', run.done ? 'Done<small>2020 to 2022</small>' : (run.started ? mon : 'Mar 2020') + '<small>' + (run.started ? 'Year ' + run.year + '<span class="l"> of 2</span>' : 'set up, then start') + '</small>');
+  $('#cap').textContent = fmt(R.cov ? R.cov.beds : 0); html('#capL', 'COVID<span class="l"> in hospital</span>'); }
+function covidNewsList() { const C = M.covidData(), nw = FIG.covid_news.value.split('|'), d = FIG.covid_dates.value.split('|'), wk = M.covidWeekOf;
+  return [[C.wCurtail, cvDay(d[1]) + ': NI curtails non-urgent care. In your game, pausing planned care is your call: tap a hospital.'],
+    [wk(nw[0]), cvDay(nw[0]) + ': the first lockdown. Fewer people come to hospital: emergency visits run about ' + pct(-P.covid_ed20) + ' lower this year.'],
+    C.dh ? [C.dh[0], 'NI closes Daisy Hill\'s emergency department for now (' + esc(FIG.covid_dh_closed.value) + '). Yours stays open unless you close it.'] : null,
+    [C.ng[0], cvDay(d[5]) + ': NI opens a Nightingale unit at Belfast City Hospital, ' + P.covid_ng_beds + ' beds, until ' + cvDay(d[6]) + '.'],
+    [C.pauses[0][1], cvDay(d[2]) + ': NI restarts planned care.'],
+    [wk(nw[1]), cvDay(nw[1]) + ': a second surge plan. Patients are rising again.'],
+    [C.mtc, cvDay(FIG.mtc_opened.value) + ': the Royal\'s major trauma centre opens.'],
+    [wk(nw[2]), cvDay(nw[2]) + ': vaccination starts. Its effect is already in the waves you see.'],
+    [C.pauses[1][0], cvDay(d[3]) + ': the third surge. NI pauses planned care again.'],
+    [C.pauses[1][1], cvDay(d[4]) + ': NI restarts planned care.']].filter(Boolean); }
+function covidNews(w) { if (G.newsAt === w || !G.news) return; G.newsAt = w; const say = G.news.filter(x => x[0] === w).map(x => x[1]); if (say.length) hint('<b>What NI did.</b> ' + say.join(' '), 8000); }
+const watching = () => isCovid() && G.run.kind === 'plan';
+function covidLever(s, what) { const run = G.run;
+  if (watching()) { hint('This is the best plan playing itself. Play again to make your own calls.', 4000); return; }
+  if (what === 'pause') { s.pause = !s.pause; hint(s.pause ? 'Planned care paused at ' + esc(s.name) + ': its planned patients\' beds are free for emergencies, but ' + pct(P.covid_pause) + ' of its planned work stops.' : 'Planned care restarted at ' + esc(s.name) + '.', 4500); }
+  if (what === 'surge') { const st = [0, P.covid_ng_beds, 2 * P.covid_ng_beds, P.covid_ng_max], i = st.indexOf(s.surge || 0); s.surge = st[(i + 1) % st.length];
+    hint(s.surge ? s.surge + ' surge beds at ' + esc(s.name) + '. They need ' + fmt(s.surge * P.nurse_per_bed) + ' nurses from the same pool, so they help most while planned care is paused.' : 'Surge beds closed at ' + esc(s.name) + '.', 5000); }
+  if (what === 'surge0') s.surge = 0;
+  if (what === 'shut') { const open = run.net.filter(x => x.type === 'ed' && !x.shut).length; if (!s.shut && open <= 1) return hint('Keep at least one emergency department open.', 3000);
+    s.shut = !s.shut; run.dirty = true; hint(s.shut ? esc(s.name) + '\'s emergency department is closed for now: its patients go to the next nearest, and its staff join the other hospitals.' : esc(s.name) + '\'s emergency department has reopened.', 5000); }
+  changed(); sheetFor(s); }
+function covidAct(t, x, y) { const run = G.run; let best = null, bd = 26 / cam.z; run.net.forEach(s => { if (s.type !== 'ed') return; const dd = Math.hypot(s.x - x, s.y - y); if (dd < bd) { bd = dd; best = s; } });
+  if (!best) { hint('Tap a hospital.', 2500); return false; } select(best); covidLever(best, t); return true; }
+function covidSheet(s, h) { const run = G.run, us = unitsOf(s), R = run.R, prec = R && R.cov && run.started ? M.covidWeek(run).prec : 0, dis = watching() ? ' disabled' : '';
+  let H = '<h2>' + esc(s.name || 'Emergency hospital') + ' <span class="takes">' + ['ed'].concat(us).map(k => dSVG(k, 15)).join('') + '</span></h2>';
+  if (s.shut) H += '<p><b class="lvl1">Emergency department closed for now.</b> Its patients go to the nearest open one, and its nurses and consultants join the other hospitals. It still sees minor injuries.</p>';
+  else if (h.occ != null) { const lvl = h.occ >= 1 ? 2 : h.occ >= P.p12_occ0 ? 1 : 0, word = ['Coping', 'Stretched', 'Overwhelmed'][lvl];
+    H += '<p><b class="lvl' + lvl + '">' + word + ':</b> beds ' + n('o:occ:' + s.id, pct(Math.min(h.occ, 9.99)), lvl ? 'r' : '') + ' full, with ' + n('o:covid', fmt(h.covid || 0)) + ' COVID patients. ' + n('o:p12:' + s.id, pct(1 - h.inTime), h.p12 > .1 ? 'r' : '') + ' wait over 12 hours.' +
+      (h.covOR > 1 ? ' Over ' + n('covid_occ_hi', pct(P.covid_occ_hi)) + ' full, COVID patients here are more likely to die.' : h.covOR < 1 ? ' Under ' + n('covid_occ_lo', pct(P.covid_occ_lo)) + ' full, COVID patients here do a little better.' : '') + '</p>';
+    H += '<p>' + (s.pause ? '<b>Planned care paused.</b> Frees about ' + fmt((h.needBase || 0) * P.covid_elec * (P.covid_pause - prec)) + ' beds, but ' + n('covid_pause', pct(P.covid_pause)) + ' of its planned work stops, so waits grow.' : '<b>Planned care running</b>' + (prec ? ', with precautions that cost ' + n('covid_prec', pct(P.covid_prec)) + ' of its work.' : '.')) +
+      (s.surge ? ' <b>' + s.surge + ' surge beds</b> open: they need ' + fmt(s.surge * P.nurse_per_bed) + ' nurses from the same pool' + (R && R.staffed < 1 ? ', which is short, so every ward runs a little thinner' : '') + ', and cost ' + money(s.surge * M.bedYear) + ' a year.' : '') + '</p>'; }
+  if (watching()) H += '<p class="fine">The best plan is playing itself, so these are its choices.</p>';
+  H += '<div class="acts"><button class="act' + (s.pause ? ' cur' : '') + '" data-a="cv-pause"' + dis + '>' + (s.pause ? 'Restart planned care' : 'Pause planned care') + '</button>' +
+    '<button class="act' + (s.surge ? ' cur' : '') + '" data-a="cv-surge"' + dis + '>Surge beds: ' + (s.surge || 0) + ' → ' + ([0, P.covid_ng_beds, 2 * P.covid_ng_beds, P.covid_ng_max][([0, P.covid_ng_beds, 2 * P.covid_ng_beds, P.covid_ng_max].indexOf(s.surge || 0) + 1) % 4]) + '</button>' +
+    '<button class="act q" data-a="cv-shut"' + dis + '>' + (s.shut ? 'Reopen the ED' : 'Close the ED for now') + '</button></div>';
+  return H; }
+function covidRows(y, py, real) { const r = (lab, a, b, c) => '<div class="row"><span class="lab">' + lab + '</span><span class="val">' + a + ' <span class="fine">· ' + b + (c != null ? ' · ' + c : '') + '</span></span></div>';
+  return r('COVID deaths in hospital', n('o:cvdeaths:' + Math.round(y.covDeaths || 0), fmt(y.covDeaths || 0)), fmt(py.covDeaths || 0)) +
+    r('Avoidable deaths (rough: crowding, long waits, late care)', n('o:deaths:' + Math.round(y.deaths), fmt(y.deaths)), fmt(py.deaths)) +
+    r('Beds full, on average', pct(y.occ), pct(py.occ), real && real.occ != null ? n('covid_occ_real', 'real ' + real.occ.toFixed(1) + '%') : null) +
+    r('Waited over 12 hours', pct(y.p12), pct(py.p12)) + r('Planned patients waiting under a year', pct(y.planned), pct(py.planned)) +
+    r('Waiting list', n('o:list:' + Math.round(y.list), fmt(y.list)), fmt(py.list), real && real.list != null ? n('covid_list', 'real ' + fmt(real.list)) : null) +
+    r('Money', y.free < 0 ? money(-y.free) + ' over' : money(y.free) + ' left', py.free < 0 ? money(-py.free) + ' over' : money(py.free) + ' left'); }
+function covidReal(i) { const C = M.covidData(), o = FIG.covid_occ_real.value.split('|').map(Number); return { occ: o[i], list: C.list[i] }; }
+function covidYearCard(run, y) { const py = run.par.years[y.year - 1], d = y.score - py.score;
+  modal('<h2>' + cvYear(y.year) + '</h2><div class="big ' + (d >= 0 ? 'ok' : 'bad') + '">' + y.score.toFixed(1) + '<small>score this year · what NI did ' + py.score.toFixed(1) + '</small></div>' +
+    '<p><b>' + (Math.abs(d) < 0.05 ? 'Level with' : d >= 0 ? 'Ahead of' : 'Behind') + ' what NI did</b>, replayed in the same model with the same waves.</p>' +
+    '<div class="rows"><div class="row head"><span class="lab"></span><span class="val">you <span class="fine">· NI did · real</span></span></div>' + covidRows(y, py, covidReal(y.year)) + '</div>' +
+    '<div class="rows"><div class="row head"><span class="lab">Treated in time</span><span class="val">you <span class="fine">· NI did</span></span></div>' + deptRows(y) + '</div><p>' + deptNudge(y) + why(y) + '</p>' +
+    '<button class="go" data-a="next">Carry on to March 2021</button>'); }
+// Stars need you to beat both what NI did and carrying on as normal: in this model, which cannot see intensive care, carrying on scores a little higher than NI's real response
+function covidStars(F, real, none, dep) { const bar = Math.max(real.final, none.final), beat = !dep && F.score > bar + 1e-9,
+    fewer = beat && F.deaths <= Math.min(real.F.deaths, none.F.deaths) && F.covDeaths <= Math.min(real.F.covDeaths, none.F.covDeaths);
+  const stars = (dep ? 0 : 1) + (beat ? 1 : 0) + (fewer ? 1 : 0);
+  return '<div class="stars" aria-label="' + stars + ' of 3 stars">' + [0, 1, 2].map(i => '<span class="' + (i < stars ? 'won' : '') + '">★</span>').join('') + '</div>' +
+    '<ul class="fine starkey"><li class="' + (dep ? '' : 'won') + '">Keep it running for the two years</li><li class="' + (beat ? 'won' : '') + '">Beat both what NI did (' + real.final.toFixed(1) + ') and carrying on as normal (' + none.final.toFixed(1) + ')</li><li class="' + (fewer ? 'won' : '') + '">…with fewer COVID deaths and fewer avoidable deaths than either</li></ul>'; }
+function covidEnd(run) { const F = M.finalScore(run), C = M.covidData(), real = run.par, none = C.none, dep = run.ended === 'department', yl = run.years[run.years.length - 1];
+  if (!watching()) G.mine = { score: F.score, F, planned: yl.planned };
+  const r = (lab, a, b, c) => '<div class="row"><span class="lab">' + lab + '</span><span class="val">' + a + ' <span class="fine">· ' + b + ' · ' + c + '</span></span></div>';
+  modal((dep ? '<h2>The Department has stepped in</h2><p>Your debt passed ' + n('debt_floor', pct(P.debt_floor)) + ' of the yearly budget, so the run ends here.</p>' : '<h2>' + (watching() ? 'The best plan, played out' : 'March 2020 to February 2022') + '</h2>') +
+    '<div class="big">' + F.score.toFixed(1) + '<small>final score · what NI did ' + real.final.toFixed(1) + '</small></div>' + covidStars(F, real, none, dep) +
+    '<div class="rows"><div class="row head"><span class="lab">Over the two years</span><span class="val">you <span class="fine">· NI did · carried on as normal</span></span></div>' +
+    r('Score', F.score.toFixed(1), real.final.toFixed(1), none.final.toFixed(1)) +
+    r('COVID deaths in hospital', fmt(F.covDeaths), fmt(real.F.covDeaths), fmt(none.F.covDeaths)) +
+    r('Avoidable deaths (rough)', fmt(F.deaths), fmt(real.F.deaths), fmt(none.F.deaths)) +
+    r('Planned patients waiting under a year, last year', pct(yl.planned), pct(real.years[real.years.length - 1].planned), pct(none.years[none.years.length - 1].planned)) +
+    r('Waiting list, February 2022', fmt(yl.list), fmt(real.years[real.years.length - 1].list), fmt(none.years[none.years.length - 1].list)) + '</div>' +
+    '<p class="fine">"What NI did" replays NI\'s real decisions in this model: planned care paused from 13 March to 1 June 2020 and from 8 January to 1 April 2021, the Nightingale unit, and Daisy Hill\'s emergency department closed from March to October 2020. "Carried on as normal" changes nothing. The model does not see intensive care, which is where pausing planned care mattered most (theatre staff moved there), so it undervalues NI\'s pauses: read the comparison as a lesson about beds and waiting lists, not a verdict. Real NI: ' + n('covid_deaths', fmt(P.covid_deaths * P.covid_hosp_share)) + ' COVID deaths in hospital to the end of 2021, and a waiting list of ' + n('covid_list', fmt(C.list[2])) + ' in March 2022.</p>' +
+    '<button class="go" data-a="solve">' + (G.solved ? 'See the best plan the search found' : 'Find the best plan') + '</button><button class="go" data-a="again">Play again</button><button class="link" data-a="method">Sources and method</button>'); }
+function solveCard() { if (G.solved) return solvedCard(); if (G.solving) return;
+  modal('<h2>Looking for the best plan</h2><p>The search gives each hospital a rule: when to pause planned care, how many surge beds to open while paused, and whether to close its emergency department in a big wave. It plays the two years again for each change and keeps whatever scores better.</p><div class="big" id="solveN">0<small>plans tried</small></div><p class="fine" id="solveS"></p>');
+  const it = M.covidSolve(W, DATA, 3); G.solving = true;
+  (function step() { if (!G.solving) return; const t0 = performance.now(); let x = null;
+    while (performance.now() - t0 < 35) { const nx = it.next(); if (nx.done) break; x = nx.value; if (x.done) break; }
+    const el = $('#solveN'); if (x && el) { el.innerHTML = x.n + '<small>plans tried</small>'; $('#solveS').textContent = 'Best so far: ' + x.score.toFixed(1) + ' (what NI did: ' + M.covidData().real.final.toFixed(1) + ')'; }
+    if (x && x.done) { G.solving = false; G.solved = x; return solvedCard(); }
+    if (!el) { G.solving = false; return; } setTimeout(step, 0); })(); }
+function planText(best) { const C = M.covidData(), groups = {}, names = {}; G.run.net.forEach(s => { if (s.type === 'ed') names[s.site] = s.name; });
+  Object.keys(names).forEach(k => { const q = best[k] || { on: null, surge: 0, shut: 0 };
+    let t = q.on == null ? 'keep planned care running throughout' : q.on <= 0 ? 'pause planned care from ' + cvDay(FIG.covid_dates.value.split('|')[1]) + ' to the end' : 'pause planned care while COVID patients fill more than ' + pct(q.on) + ' of their beds, and restart below ' + pct(q.on / 2);
+    if (q.surge) t += ', opening ' + q.surge + ' surge beds while paused'; if (q.shut) t += '; close the emergency department while more than ' + fmt(q.shut) + ' COVID patients are in NI hospitals';
+    (groups[t] = groups[t] || []).push(names[k]); });
+  return '<ul>' + Object.keys(groups).map(t => '<li><b>' + andList(groups[t].map(esc)) + ':</b> ' + t + '.</li>').join('') + '</ul>'; }
+function solvedCard() { const S = G.solved, C = M.covidData(), real = C.real, none = C.none, mine = G.mine;
+  const r = (lab, a, b, c, d) => '<div class="row"><span class="lab">' + lab + '</span><span class="val">' + a + ' <span class="fine">· ' + b + ' · ' + c + (d != null ? ' · ' + d : '') + '</span></span></div>';
+  modal('<h2>The best plan the search found</h2><div class="big">' + S.score.toFixed(1) + '<small>against ' + real.final.toFixed(1) + ' for what NI did' + (mine ? ' and ' + mine.score.toFixed(1) + ' for you' : '') + '</small></div>' + planText(S.best) +
+    '<div class="rows"><div class="row head"><span class="lab"></span><span class="val">best <span class="fine">· NI did · as normal' + (mine ? ' · you' : '') + '</span></span></div>' +
+    r('COVID deaths in hospital', fmt(S.F.covDeaths), fmt(real.F.covDeaths), fmt(none.F.covDeaths), mine ? fmt(mine.F.covDeaths) : null) +
+    r('Avoidable deaths (rough)', fmt(S.F.deaths), fmt(real.F.deaths), fmt(none.F.deaths), mine ? fmt(mine.F.deaths) : null) +
+    r('Planned patients waiting under a year, last year', pct(S.years[S.years.length - 1].planned), pct(real.years[real.years.length - 1].planned), pct(none.years[none.years.length - 1].planned), mine ? pct(mine.planned) : null) +
+    r('Waiting list, February 2022', fmt(S.years[S.years.length - 1].list), fmt(real.years[real.years.length - 1].list), fmt(none.years[none.years.length - 1].list), mine ? fmt(mine.F.list) : null) + '</div>' +
+    '<p class="fine">' + S.n + ' plans tried. This is the best the search found inside this model, not a verdict on what NI should have done. It knew the waves in advance; NI did not. The model does not see intensive care, and the main reason to pause planned care was to move theatre staff into intensive care, so it undervalues pausing. Staff off sick, care homes and testing are not modelled either. The plan is a rule per hospital, so a cleverer plan may exist. The waiting list barely differs between plans because it moves by at most rule R30\'s yearly limit; the cost of pausing shows in how many planned patients wait under a year.</p>' +
+    '<button class="go" data-a="watch">Watch the best plan</button><button class="go" data-a="again">Play again</button><button class="link" data-a="method">Sources and method</button>'); }
+function covidMethod() { const C = G.cv || (G.cv = M.covidCalibrate(W, DATA)), o = FIG.covid_occ_real.value.split('|').map(Number), ry = C.real.years;
+  return '<h3>COVID mode check</h3><p>Replaying what NI did, the model\'s hospitals average ' + pct(ry[0].occ, 1) + ' full in the first year and ' + pct(ry[1].occ, 1) + ' in the second; the published acute occupancy was ' + o[1] + '% in 2020/21 and ' + o[2] + '% in 2021/22 (' + o[0] + '% in 2019/20, before COVID). The model starts too full, because it uses today\'s beds and demand rolled back to 2020. The death rate of COVID patients in hospital (' + pct(C.p, 1) + ') is fitted so that the replay gives NI\'s real hospital deaths to the end of 2021: a calibration, not a test. The waiting list reaches ' + fmt(ry[1].list) + ' (real ' + fmt(C.list[2]) + ' in March 2022); it moves by at most rule R30\'s yearly limit, and referrals fell in the pandemic, which the model does not know.</p>'; }
+function startCovid(plan) { if (!G.cv) G.cv = M.covidCalibrate(W, DATA);
+  G.run = M.newCovid(W, DATA, plan ? 'plan' : 'player', plan); G.run.par = G.cv.real; if (!G.cv.real.setup) G.cv.real.setup = setupOf(G.run);
+  G.reveal = Object.fromEntries(DEPTS.map(d => [d.k, true])); G.tut = null; G.playing = false; G.speed = 1; G.parts = []; cam.zf = 1; G.news = covidNewsList(); buildTray(); M.runEval(G.run); bar();
+  hint(plan ? 'The best plan the search found, playing itself. Press <b>Start</b> and watch where it pauses planned care (crossed-out bar) and opens surge beds (dashed square).'
+    : 'March 2020: NI\'s real hospitals, days after the first case. Hollow rings are COVID patients, arriving on the real dates. Pick a tool below and tap a hospital to pause planned care, open surge beds or close its ED. Press <b>Start</b>, and beat both what NI did and carrying on as normal.', 11000); }
+
 // ---------- input ----------
 $('#play').addEventListener('click', () => { const run = G.run; if (!run || run.done) return; if (!run.started) { run.setupScore = run.R ? run.R.score : null; M.start(run); arm(null); select(null); if (G.tut != null) tutGo(4); else hint(''); /* K6: the set-up hint goes once the clock starts */ } G.playing = !G.playing; M.runEval(run); bar(); $('#play').classList.remove('pulse'); });
 $('#speed').addEventListener('click', () => { G.speed = G.speed === 1 ? 3 : 1; bar(); });
 $('#help').addEventListener('click', () => { G.wasPlaying = G.playing; G.playing = false; bar(); G.back = null; howCard(); });
-$('#freeB').addEventListener('click', () => showFact('o:free')); $('#capB').addEventListener('click', () => showFact('o:cap')); $('#scoreB').addEventListener('click', () => showFact('o:score'));
+$('#freeB').addEventListener('click', () => showFact('o:free')); $('#capB').addEventListener('click', () => showFact(isCovid() ? 'o:covid' : 'o:cap')); $('#scoreB').addEventListener('click', () => showFact('o:score'));
 $('#hint').addEventListener('click', e => { if (e.target.closest('[data-a="skip"]')) tutEnd(); });
 $('#tools').addEventListener('pointerdown', e => { const b = e.target.closest('.tool'); if (!b) return; G.drag = { t: b.dataset.t, X: e.clientX, Y: e.clientY, x0: e.clientX, y0: e.clientY, on: false, id: e.pointerId }; });
 window.addEventListener('pointermove', e => { const d = G.drag; if (!d || e.pointerId !== d.id) return; d.X = e.clientX; d.Y = e.clientY; d.on = Math.hypot(d.X - d.x0, d.Y - d.y0) > 12 && d.Y < cam.h - $('#tray').offsetHeight && d.Y > $('#bar').offsetHeight; if (d.on) preview(d.t, nearestSite(wx(d.X), wy(d.Y))); });

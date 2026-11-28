@@ -40,3 +40,11 @@ function fmtN(v) { return Math.round(v).toLocaleString('en-GB'); }
 { const run = M.newReform(W, D, 2, 2016); [[-5.93, 54.6], [-6.4, 54.44], [-7.3, 54.99]].forEach(c => run.net.push(M.svc('care', W.px(c[0]), W.py(c[1]))));
   run.dirty = true; M.start(run); let g = 0; while (!run.done && g++ < 600) M.stepWeek(run);
   console.log('REFORM + 3 community care: final', f(M.finalScore(run).score), 'vs left alone', f(run.baseFinal), '| ended', run.ended || 'ran 10 years'); }
+// COVID mode (R35, R40 to R43): NI's real hospitals and the real waves, March 2020 to February 2022
+if (M.hasCovid()) { const C = M.covidCalibrate(W, D), sh = (name, o) => console.log(('COVID ' + name).padEnd(22), 'FINAL', f(o.final), 'yearly', o.years.map(y => f(y.score)).join(' '),
+    'covid deaths', f(o.F.covDeaths, 0), 'avoidable', f(o.F.deaths, 0), 'occ', o.years.map(y => f(y.occ * 100)).join(' '), 'planned', o.years.map(y => f(y.planned, 2)).join(' '), 'list', f(o.F.list, 0), 'money', o.years.map(y => f(y.free, 0)).join(' '));
+  console.log('COVID fit: hospital death rate', f(C.p, 3), '(bank', P_(C.fit.pBank) + ') so the real response gives', f(C.fit.target, 0), 'hospital deaths to Dec 2021; real list 2020-22', C.list.map(fmtN).join(' '));
+  sh('what NI did', C.real); sh('carry on as normal', C.none);
+  const t0 = Date.now(), S = M.covidSolveNow(W, D, 3); sh('best plan found', { final: S.score, years: S.years, F: S.F });
+  console.log('COVID solver:', S.n, 'plans in', ((Date.now() - t0) / 1000).toFixed(1) + 's; plan', JSON.stringify(S.best)); }
+function P_(v) { return v.toFixed(3); }
