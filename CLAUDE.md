@@ -8,7 +8,7 @@ Owner: Matt. Use British English throughout (code comments, UI text, commit mess
 1. **The data bank is the single source of truth.** The game reads every figure from `bank/`; `src/figmap.js` only says which bank row each game number uses. No hard-coded numbers in game code. Research updates only the data files, never the logic.
 2. **Assumptions follow from the data.** Rough figures are fine, but every effect must trace back to a data entry.
 3. **Defensible over fun.** Never change an accurate figure to make the game more fun.
-4. **Politically neutral.** Show trade-offs and evidence, never a verdict on a real hospital, trust or party. Avoid recent politically awkward events (e.g. COVID) as scenarios.
+4. **Politically neutral.** Show trade-offs and evidence, never a verdict on a real hospital, trust or party. COVID-19 is in scope (Matt's decision, 29 Nov 2026) as the flagship Outbreak scenario. Handle it, and every real outbreak, with respect: use real NI data with sources; never name politicians, clinicians or patients; quote UK COVID Inquiry findings as the Inquiry's own; never treat deaths as points (no counters, sounds or jokes); add a content note and a dedication; and never say a real hospital or its staff failed.
 5. **Keep it cheap to maintain.** Plain HTML/CSS/JS, no heavy build step or paid services. Matt should be able to make small changes later on a standard Pro plan.
 6. **Scope discipline.** Fix and finish the core loop before adding modes or features. Matt playtests himself, so don't build persona playtest panels.
 
@@ -42,6 +42,8 @@ node src/trial.js && node src/selftest.js   # selftest needs Playwright: npm i p
 - Back-test: with no player action, the model should roughly reproduce real recent figures. Report the result honestly in a Sources and method sheet.
 
 ## Modes
+**Redesign under review (29 Nov 2026):** Matt is reviewing a full redesign with four modes (Survival, Design, Outbreak, Daily), staff teams instead of money in the core modes, and no department cards. The plan lives in the Claude doc "Catchment redesign: fundamentals, modes and development plan". Don't build any of it until Matt confirms the plan and names a phase. The modes below describe the current v4.1 game.
+
 - **Rebuild** (main): blank NI map. A separate **one-off build budget** (roughly what the system costs to build) and a **yearly running budget**. Build, then survive 10 years of random events.
 - **Reform** (next to build): starts from the real ~2015/16 system and is scored against what actually happened.
 - Later, not now: see `docs/FEATURES.md` (difficulty tiers, higher-level features, historical scenarios, Sandbox, competitive scoring, daily challenge, themes).

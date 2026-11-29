@@ -86,7 +86,7 @@ Suggested on 27 Nov 2026 to add depth through real NI constraints rather than mo
 | --- | --- |
 | **Reform mode, full version** | v1 is done (real 2015/16 network, Executive gaps, scored against leaving it alone). Full version: replay more real events from the bank, real budgets, and fix the 12-hour-wait back-test |
 | **Difficulty tiers** | Each tier adds infrastructure and levers; the higher-level features in section 2 live here |
-| **Historical scenarios** | e.g. the Black Death. Avoid recent, politically awkward events such as COVID |
+| **Historical scenarios** | Now part of the planned Outbreak mode (redesign, 29 Nov 2026): COVID-19 in NI as the flagship (Matt decided to include it), 1918 flu in Belfast, Belfast cholera, 1950s polio, plague, and labelled fictional diseases |
 | **Sandbox mode** | Free play with no score |
 | **Competitive scoring** | For uni students and young people. Cheap first step: shareable seeds, so everyone plays the same 10 years and compares scores, before any leaderboard |
 | **Daily challenge** | A daily ~5-minute puzzle, Wordle / LinkedIn games style |
