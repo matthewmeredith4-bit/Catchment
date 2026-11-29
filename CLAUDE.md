@@ -56,7 +56,9 @@ node src/trial.js && node src/selftest.js   # selftest needs Playwright: npm i p
 - [x] v4.1 bug fixes (27 Nov 2026), from the review's section K: K1–K13 and K15, see NOTES.md. K14 (pandemic event) waits for Matt.
 
 ## Current fix list
-Empty. Matt adds items after playtesting; new ideas go in `docs/FEATURES.md` first.
+- [ ] **Four rough prototypes of the core** (Matt asked, 29 Nov 2026): brief in `docs/briefs/2026-11-30-four-prototypes.md`. Built on the `prototypes` branch by four scheduled runs; throwaway tests, not the game. Don't touch the main game for this.
+
+Matt adds items after playtesting; new ideas go in `docs/FEATURES.md` first.
 
 ## Known gaps to keep in mind
 - Reform: 12-hour waits start far too high (model ~18% in 2016/17 vs real 1%) because R13 can't explain 2016–2026; the list back-test is good because planned capacity is calibrated to real 2016–2023 growth. Only the Executive gaps are replayed as real events.
