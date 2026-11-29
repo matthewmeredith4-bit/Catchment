@@ -1,5 +1,29 @@
 # Catchment notes
 
+## 29 Nov 2026: optimal-play and evidence-check run (analysis, branch `analysis/optimal-play`)
+
+Matt asked how to play the game as well as possible, to find out whether it works, what to fix, and whether the best strategy matches the evidence. Full write-up: `docs/optimal-play-report.md`. How the simulation works now: `ANALYSIS_NOTES.md`. No bank figure and no model rule changed.
+
+### What was added
+- `sim/`: a headless harness around the unchanged `src/model.js`. `npm run sim -- --strategy <name> --seeds 500` runs a scripted strategy; `npm run optimise` searches for the best plan; `sim/levers.js`, `sim/robustness.js` and `sim/extras.js` produce the report's tables; `sim/charts.js` draws the two charts. `npm run sim:test` proves the harness matches the browser on 3 fixed seeds (same random draws; scores equal to 1e-9).
+- `index.html?seed=N` replays a game with a fixed seed.
+- **One gameplay-facing change, in its own commit so it can be dropped:** year 1's event choice (open winter beds in the flu winter) is now offered when Start is first pressed. It existed in the model but no card ever showed it.
+
+### Main findings
+- Best plan found: 73.5 (Tier 1) against par 55.4 and 66.1 for today's layout rebuilt. Scores vary little by seed because every run gets all 10 events.
+- **Dominant recipe, not supported by evidence:** every top plan includes a tiny hospital (50 beds, about 400% occupancy) that soaks up one region's demand. It is worth 5 to 7 points and leaves Fermanagh and Omagh with 17% of emergency patients treated in time. Cause: the 12-hour-wait rule's cap, no diversion from a full hospital, and no equity term in the score.
+- Dead levers: planned care hubs, community care and GP access all lose points, so Tier 2's best plan is a Tier 1 plan. Urgent care units and event choices are worth under half a point.
+- A near-empty network scores 25 to 43, because the staff and budget parts are full when almost nothing is built.
+- Tiny-hospital spam does not work in v4.1 (25 points; rotas fail).
+- Consistent with the bank's evidence: one trauma centre, 4–5 stroke units, 2 heart attack centres, fewer and bigger hospitals.
+
+### Known weaknesses of this run
+- **No source could be opened.** The session's network policy blocked every publisher host, so the evidence table rests on the bank's own rows (checked 27 Nov 2026) and on the summaries in Matt's brief, marked as such.
+- The search optimises the starting plan only; mid-run building is not searched. Tier 2 had less search time than Tier 1. The robustness sweep is Tier 1 only with a fixed panel of plans. Reform mode was not analysed.
+
+### Questions for Matt
+The five questions are at the end of `docs/optimal-play-report.md` (sources, which spam plan, equity in the score, the year-1 flu card, Tier 2 scoring).
+
 ## 27 Nov 2026: v4.1, bug fixes from the playtest review
 
 Matt asked for the bugs in `docs/reviews/2026-11-27-playtest-and-genre-review.md` (section K) to be fixed. K1–K13 and K15 are fixed; K14 is his call. No figure in the bank changed and no model rule changed, so every trial score is the same as v4 (Tier 1 par 54.4, Tier 2 par 56.1, five big 59.3 / 60.1).

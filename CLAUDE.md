@@ -22,6 +22,7 @@ Owner: Matt. Use British English throughout (code comments, UI text, commit mess
 - `src/model.js`: the rules (no constants; reads figures by id). `src/ui.js`: map and interface (one `THEMES` object holds every colour). `src/geo.json`: map geometry. `src/style.css`, `src/body.html`: page shell.
 - `src/build.js`: builds the page. `src/trial.js`: scripted strategy runs. `src/selftest.js`: checks.
 - `index.html` (root): the playable built page; reads `bank/*.csv` at runtime, with a built-in copy of the rows it uses as a fallback. `dist/artifact.html`: the same page for republishing the Claude artifact (not committed).
+- `sim/`: headless analysis harness (Node, no browser) around the unchanged model: scripted strategies, plan search, lever and robustness tools. `npm run sim -- --strategy <name> --seeds 500`; `npm run sim:test` checks it against the browser. Results in `docs/data/`.
 - `NOTES.md`: what changed, model in plain English, known weaknesses, questions for Matt.
 - New or changed figures go in `bank/` with a `changelog.csv` row. Rules the game applies need `status` = on and a `game_formula`.
 
@@ -52,6 +53,7 @@ node src/trial.js && node src/selftest.js   # selftest needs Playwright: npm i p
 - [x] v4 legibility (27 Nov 2026, brief in `docs/briefs/2026-11-27-legibility.md`), see NOTES.md: patient types as shapes and colours (● emergency ▲ stroke ■ heart ◆ trauma ▬ planned) that travel to the hospital that treats them, with trails, late and stuck patients; independent departments (`svc.u`); a top strip of each type treated in time against NI's real hospitals (par run, `parRun`), tappable to show where it misses; score shown against par; pressure rings grey/amber/red; placement preview; one-type-at-a-time guided start; 1–3 star win condition.
 
 - [x] v4.1 bug fixes (27 Nov 2026), from the review's section K: K1–K13 and K15, see NOTES.md. K14 (pandemic event) waits for Matt.
+- [x] Optimal-play and evidence-check run (29 Nov 2026): headless harness in `sim/`, report in `docs/optimal-play-report.md`, simulation notes in `ANALYSIS_NOTES.md`. Analysis only; its recommended changes wait for Matt.
 
 ## Current fix list
 Empty. Matt adds items after playtesting; new ideas go in `docs/FEATURES.md` first.
