@@ -516,9 +516,10 @@ function yearCard() { const run = G.run, y = run.years[run.years.length - 1], e 
     '<div class="rows"><div class="row head"><span class="lab">Treated in time</span><span class="val">you <span class="fine">· NI</span></span></div>' + deptRows(y) + '<div class="row"><span class="lab">Waited over 12 hours in an emergency department</span><span class="val">' + pct(y.p12) + '</span></div><div class="row"><span class="lab">Avoidable deaths (rough estimate)</span><span class="val">' + n('o:deaths:' + Math.round(y.deaths), fmt(y.deaths)) + '</span></div><div class="row"><span class="lab">Waiting list</span><span class="val">' + n('o:list:' + Math.round(y.list), fmt(y.list)) + '</span></div>' +
     (G.tier === 2 ? '<div class="row"><span class="lab">Ambulance capacity lost to handovers</span><span class="val">' + n('o:amb:' + y.amb.toFixed(3), pct(y.amb)) + '</span></div>' : '') +
     '<div class="row"><span class="lab">Money</span><span class="val">' + (y.free < 0 ? money(-y.free) + ' over' : money(y.free) + ' left') + '</span></div>' + (y.debt > 0.5 ? '<div class="row"><span class="lab">Debt carried ' + n('debt_floor', 'limit') + '</span><span class="val">' + money(G.run.debt + (G.run.repay || 0)) + '</span></div>' : '') + '</div><p>' + deptNudge(y) + why(y) + '</p>';
-  if (e) { const opts = e.opts ? e.opts() : null; H += '<div class="event"><b>Year ' + run.year + ': ' + e.t + '</b><span>' + e.d() + ' ' + n(e.figs[0], 'source') + ' <span class="tag">speculative</span></span></div>' + (opts ? opts.map((o, i) => '<button class="choice" data-a="opt" data-v="' + i + '"><b>' + o[0] + '</b><span>' + o[1] + '</span></button>').join('') : '<button class="go" data-a="next">Start year ' + run.year + '</button>'); }
-  else H += '<button class="go" data-a="next">Start year ' + run.year + '</button>';
-  modal(H); }
+  H += eventHTML(run); modal(H); }
+// the year's event and its choices (also shown when the clock first starts, so year 1's choice can be taken)
+function eventHTML(run) { const e = run.ev; if (!e) return '<button class="go" data-a="next">Start year ' + run.year + '</button>'; const opts = e.opts ? e.opts() : null;
+  return '<div class="event"><b>Year ' + run.year + ': ' + e.t + '</b><span>' + e.d() + ' ' + n(e.figs[0], 'source') + ' <span class="tag">speculative</span></span></div>' + (opts ? opts.map((o, i) => '<button class="choice" data-a="opt" data-v="' + i + '"><b>' + o[0] + '</b><span>' + o[1] + '</span></button>').join('') : '<button class="go" data-a="next">Start year ' + run.year + '</button>'); }
 function reformYearCard(run, y) { const b = run.baseline[y.year - 1], i = y.year, d = Math.round(y.score - b.score);
   modal('<h2>' + M.reformYearLabel(i) + ' review</h2><div class="big">' + (d >= 0 ? '+' : '−') + Math.abs(d) + '<small> points against leaving it as it was (' + Math.round(y.score) + ' vs ' + Math.round(b.score) + ')</small></div>' +
     '<div class="rows"><div class="row"><span class="lab">Waited over 12 hours (you · left alone · real)</span><span class="val">' + pct(y.p12) + ' · ' + pct(b.p12) + ' · ' + n('real_p12', run.real.p12[i].toFixed(1) + '%') + '</span></div>' +
@@ -554,7 +555,9 @@ function resume() { M.runEval(G.run); G.playing = true; bar(); if (G.run.week < 
 const PAR = {}; // par runs depend on the tier and the run's events (its seed), so each is worked out once
 // K15: each Rebuild draws a fresh order of events (flu still comes first). NI's real hospitals face the same events, so the target stays fair.
 // The first Rebuild in a tier uses the fixed seed the trials use, so a first game is the one that has been tested.
-const SEEDS = {}; function seedFor(tier) { const s = SEEDS[tier] == null ? 20261127 + tier : (Math.random() * 2147483647) | 0; SEEDS[tier] = s; return s; }
+// A fixed seed can be given in the address (index.html?seed=123), so a browser game can be replayed exactly by the headless harness in sim/
+const URLSEED = (() => { try { const v = new URLSearchParams(location.search).get('seed'); return v != null && /^\d+$/.test(v) ? +v : null; } catch (e) { return null; } })();
+const SEEDS = {}; function seedFor(tier) { if (URLSEED != null) return URLSEED; const s = SEEDS[tier] == null ? 20261127 + tier : (Math.random() * 2147483647) | 0; SEEDS[tier] = s; return s; }
 // K8: the guided start runs once; later games (and reloads) start with every patient type showing
 const store = { get: k => { try { return localStorage.getItem('catchment.' + k); } catch (e) { return null; } }, set: (k, v) => { try { localStorage.setItem('catchment.' + k, v); } catch (e) { /* storage blocked: remember for this visit only */ } } };
 function startGame(tier, mode) { document.body.classList.remove('intro'); G.tier = tier; G.focus = null; G.fresh = null; G.pvKey = null;
@@ -569,7 +572,8 @@ function startGame(tier, mode) { document.body.classList.remove('intro'); G.tier
   else { G.tut = null; hint('New decade, new events. Build your network, then press <b>Start</b>. Beat NI\'s real hospitals over 10 years.', 6000); } }
 
 // ---------- input ----------
-$('#play').addEventListener('click', () => { const run = G.run; if (!run || run.done) return; if (!run.started) { run.setupScore = run.R ? run.R.score : null; M.start(run); arm(null); select(null); if (G.tut != null) tutGo(4); else hint(''); /* K6: the set-up hint goes once the clock starts */ } G.playing = !G.playing; M.runEval(run); bar(); $('#play').classList.remove('pulse'); });
+$('#play').addEventListener('click', () => { const run = G.run; if (!run || run.done) return; if (!run.started) { run.setupScore = run.R ? run.R.score : null; M.start(run); arm(null); select(null); if (G.tut != null) tutGo(4); else hint(''); /* K6: the set-up hint goes once the clock starts */
+    if (run.mode !== 'reform' && run.ev && run.ev.opts) { M.runEval(run); bar(); return modal('<h2>Year 1 begins</h2>' + eventHTML(run)); } } /* year 1's event choice was never offered before */ G.playing = !G.playing; M.runEval(run); bar(); $('#play').classList.remove('pulse'); });
 $('#speed').addEventListener('click', () => { G.speed = G.speed === 1 ? 3 : 1; bar(); });
 $('#help').addEventListener('click', () => { G.wasPlaying = G.playing; G.playing = false; bar(); G.back = null; howCard(); });
 $('#freeB').addEventListener('click', () => showFact('o:free')); $('#capB').addEventListener('click', () => showFact('o:cap')); $('#scoreB').addEventListener('click', () => showFact('o:score'));
