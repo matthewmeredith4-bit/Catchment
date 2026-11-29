@@ -1,0 +1,12 @@
+{
+  "name": "catchment",
+  "private": true,
+  "description": "Catchment: rebuild Northern Ireland's health system. Plain HTML/JS; these scripts are for the headless analysis harness in sim/.",
+  "scripts": {
+    "build": "node src/build.js",
+    "trial": "node src/trial.js",
+    "sim": "node sim/cli.js",
+    "sim:test": "node sim/test_clone.js && node sim/test_equivalence.js",
+    "optimise": "node sim/optimise.js"
+  }
+}
