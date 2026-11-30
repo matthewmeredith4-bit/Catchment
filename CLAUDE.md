@@ -56,7 +56,7 @@ node src/trial.js && node src/selftest.js   # selftest needs Playwright: npm i p
 - [x] v4.1 bug fixes (27 Nov 2026), from the review's section K: K1–K13 and K15, see NOTES.md. K14 (pandemic event) waits for Matt.
 
 ## Current fix list
-- [ ] **Four rough prototypes of the core** (Matt asked, 29 Nov 2026): brief in `docs/briefs/2026-11-30-four-prototypes.md`. Built on the `prototypes` branch by four scheduled runs; throwaway tests, not the game. Don't touch the main game for this.
+- [ ] **Five rough prototypes of the core** (Matt asked, 29 Nov 2026): brief in `docs/briefs/2026-11-30-four-prototypes.md`. Built on the `prototypes` branch by five scheduled runs; throwaway tests, not the game. Don't touch the main game for this.
 
 Matt adds items after playtesting; new ideas go in `docs/FEATURES.md` first.
 

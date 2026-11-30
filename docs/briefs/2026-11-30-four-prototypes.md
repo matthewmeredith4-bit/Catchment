@@ -1,9 +1,9 @@
-# Brief: four rough prototypes of Catchment's core (30 Nov 2026)
+# Brief: five rough prototypes of Catchment's core (30 Nov 2026)
 
-Matt asked for this on 29 Nov 2026. Four scheduled runs build one prototype each, on the `prototypes` branch. Matt will play each for about 10 minutes and pick the core the real game is built on. **These are throwaway tests of the fundamentals, not the game.**
+Matt asked for this on 29 Nov 2026. Five scheduled runs build one prototype each, on the `prototypes` branch. Matt will play each for about 10 minutes and pick the core the real game is built on. **These are throwaway tests of the fundamentals, not the game.**
 
 ## Why
-Matt isn't yet convinced by Catchment's fundamentals. The full redesign (four modes, layers, Blueprint) lives in the Claude doc "Catchment redesign: fundamentals, modes and development plan", Fundamentals tab. Before building any of it, we test four different cores side by side. The agreed structure is that the game unlocks in layers: 1 the network, 2 the doors, 3 the pipeline, 4 real NI. Each prototype only needs to show its own core idea.
+Matt isn't yet convinced by Catchment's fundamentals. The full redesign (four modes, layers, Blueprint) lives in the Claude doc "Catchment redesign: fundamentals, modes and development plan", Fundamentals tab. Before building any of it, we test five different cores side by side. The agreed structure is that the game unlocks in layers: 1 the network, 2 the doors, 3 the pipeline, 4 real NI. Each prototype only needs to show its own core idea.
 
 ## Rules for every prototype
 - **One self-contained page:** `prototypes/<slug>/index.html`, plain HTML/CSS/JS, with no build step and no external libraries or fonts loaded from the web.
@@ -34,6 +34,9 @@ Turn-based. Each turn is one year. You get a budget and split it across two kind
 - **Tomorrow** cards: train staff (they arrive in 3 to 5 years), home care workforce, GP teams, prevention, merging two small hospitals. Cheaper for what they do, permanent, but slow to pay off.
 
 After you choose, the year plays out in about 20 seconds on a simple chart or map (ED waits, waiting list, delayed discharges, staff). Then the next year starts. Add one event per year (hard winter, budget freeze, strike), shown a year ahead. Run 10 years. Score: final state of the system compared with doing nothing. Show public trust as a simple meter that falls when you merge hospitals and rises when waits improve; if it hits zero, Tomorrow cards that close or merge sites are blocked. This tests whether the firefighting-versus-reform trade-off is the most compelling core.
+
+### 5. `build-review`: plan, run, review (added 30 Nov, Matt's version 1 idea)
+Realistic rather than arcade, on the NI map. **Plan phase:** with a build budget, place basic hospitals, add-ons (stroke unit at least), bed blocks and clinics; nothing runs until you press Start. **Run:** one or two years play out at speed (about 20 to 30 seconds), with patients flowing and queues visible. **Review:** the game pauses on a short, clear statement: this period's budget, the running costs of what you built, and how the system performed (patients treated in time, ED queues, delayed discharges). Then it offers a handful of options to pick from or adjust: change staff levels at a hospital, add or remove a service, merge two small hospitals, add home care, or put money into quick fixes (Today) or slow reforms (Tomorrow). Then the next period runs. About 10 years in total. Running costs must matter: building more than you can afford to run should hurt at the first review. Score: system performance at the end compared with NI's real network left alone (a rough comparison is fine). This tests whether a calmer plan-and-review rhythm beats real-time play.
 
 ## Delivery for each run
 1. Work on the `prototypes` branch (create it from `main` if it doesn't exist; otherwise pull it first). Before pushing, `git pull --rebase origin prototypes` so the four runs don't clash.
