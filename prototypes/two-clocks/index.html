@@ -1,0 +1,610 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Catchment: two clocks</title>
+<style>
+:root{
+  --paper:#f3eee2; --paper2:#ebe4d3; --ink:#2a2924; --muted:#7d786b; --line:#cfc6b1;
+  --today:#a8487a; --tomorrow:#2c7a70; --ghost:#8f8a7c; --amber:#c98a1b; --red:#b23a2a; --good:#2c7a70;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{background:var(--paper);color:var(--ink);font:15px/1.35 Georgia,"Iowan Old Style","Palatino Linotype",serif;font-variant-numeric:tabular-nums;}
+button{font:inherit;color:inherit}
+header{padding:8px 14px 6px;border-bottom:1px solid var(--line)}
+.goal{font-size:15px;margin:0 0 4px}
+.goal b{font-weight:bold}
+.row{display:flex;flex-wrap:wrap;gap:6px 16px;align-items:center;font-size:13px}
+#year{font-weight:bold}
+.ev{color:var(--muted);margin-right:10px} .ev.now{color:var(--ink)}
+#trust{display:flex;align-items:center;gap:6px;margin-left:auto}
+#trust .bar{width:90px;height:8px;background:var(--paper2);border:1px solid var(--line);border-radius:4px;overflow:hidden;display:inline-block}
+#trust .bar span{display:block;height:100%;background:var(--ink);transition:width .6s ease}
+#trust .bar span.amber{background:var(--amber)} #trust .bar span.red{background:var(--red)}
+.tl{color:var(--muted)}
+main{padding:6px 10px 0;position:relative}
+#tabs{flex-shrink:0;display:flex;gap:4px;overflow-x:auto;scrollbar-width:none}
+.tab{border:1px solid var(--line);background:transparent;border-radius:6px;padding:3px 8px;display:flex;flex-direction:column;align-items:flex-start;min-width:84px;cursor:pointer}
+.tab.on{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+.tn{font-size:12px;opacity:.8} .tvv{font-size:16px;font-weight:bold}
+.tvv.better::after{content:" \25BC";font-size:10px;color:var(--good)} .tab.on .tvv.better::after{color:#8fd3c8}
+.tvv.worse::after{content:" \25B2";font-size:10px;color:var(--red)} .tab.on .tvv.worse::after{color:#f0a090}
+.legend{flex-shrink:0;font-size:12px;color:var(--muted);display:flex;gap:12px;flex-wrap:wrap;margin:4px 2px 0}
+.lg{display:inline-flex;align-items:center;gap:4px}
+.sw{display:inline-block;width:18px;height:0;border-top:2.5px solid var(--ink)} .sw.g{border-top:2px dashed var(--ghost)} .sw.p{border-top:2px dotted var(--ink);opacity:.6}
+#chart{width:100%;height:clamp(200px,34vh,340px);display:block}
+.band{fill:transparent} .band.alt{fill:rgba(0,0,0,.022)} .band.cur{fill:rgba(44,122,112,.08)}
+.winter{fill:rgba(74,110,150,.07)}
+.grid{stroke:var(--line);stroke-width:1}
+.ax{font-size:11px;fill:var(--muted)}
+.evl{font-size:10px;fill:var(--muted);font-style:italic}
+.crisis{stroke:var(--red);stroke-dasharray:4 3;stroke-width:1.2} .crl{font-size:10px;fill:var(--red)}
+.mine{fill:none;stroke:var(--ink);stroke-width:2.5;stroke-linejoin:round}
+.ghost{fill:none;stroke:var(--ghost);stroke-width:2;stroke-dasharray:5 4}
+.proj{fill:none;stroke:var(--ink);stroke-width:1.6;stroke-dasharray:1.5 3.5;opacity:.6}
+.dot{fill:var(--ink)}
+.tdy{fill:none;stroke:var(--today);stroke-width:2}
+.tmw{fill:var(--paper);stroke:var(--tomorrow);stroke-width:2} .tmw.in{fill:var(--tomorrow)} .tmw.pend{stroke-dasharray:2 2}
+.lagl{stroke:var(--tomorrow);stroke-width:1;opacity:.45} .lagl.pend{stroke-dasharray:2 3}
+#mtip{font-size:12px;color:var(--muted);margin:0 2px 2px;min-height:1em}
+#hint{position:absolute;left:50%;top:70px;transform:translateX(-50%);max-width:440px;width:calc(100% - 32px);background:var(--ink);color:var(--paper);padding:10px 12px;border-radius:8px;font-size:14px;z-index:5}
+#flash{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--red);color:#fff;padding:6px 12px;border-radius:6px;font-size:14px;z-index:9}
+#flash.good{background:var(--tomorrow)}
+#tray{border-top:1px solid var(--line);background:var(--paper2);padding:8px 10px 10px}
+#summary{background:var(--paper);border:1px solid var(--line);border-radius:8px;padding:6px 10px;margin-bottom:8px;font-size:14px}
+#summary p{margin:3px 0}
+.mk{display:inline-block;width:10px;height:10px;margin-right:6px;vertical-align:-1px}
+.mk.today{border:2px solid var(--today);border-radius:50%} .mk.tomorrow{background:var(--tomorrow)}
+#preview{display:flex;flex-wrap:wrap;gap:4px 18px;font-size:14px;margin:0 0 6px;min-height:20px}
+.pv.quiet{color:var(--muted)}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.colh{font-size:13px;margin:0 0 4px}
+.colh b{font-size:15px}
+.colh.today b{color:var(--today)} .colh.tomorrow b{color:var(--tomorrow)}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px}
+.card{position:relative;text-align:left;border:1.5px solid var(--line);background:var(--paper);border-radius:8px;padding:6px 8px 6px 26px;cursor:pointer;display:flex;flex-direction:column;gap:1px;transition:transform .12s ease,background .12s}
+.card .mark{position:absolute;left:8px;top:9px;width:11px;height:11px}
+.card.today .mark{border:2px solid var(--today);border-radius:50%}
+.card.tomorrow .mark{border:2px solid var(--tomorrow)}
+.card.today.on{border-color:var(--today);background:#f6e6ee} .card.today.on .mark{background:var(--today)}
+.card.tomorrow.on{border-color:var(--tomorrow);background:#e1efec} .card.tomorrow.on .mark{background:var(--tomorrow)}
+.card.dim{opacity:.45}
+.card:active{transform:scale(.97)}
+.nm{font-weight:bold;font-size:14px} .nm i{font-weight:normal;font-size:11px;color:var(--muted)}
+.cost{font-size:13px}
+.what{font-size:12px}
+.when{font-size:11px;color:var(--muted)}
+.card.today .when{color:var(--today)} .card.tomorrow .when{color:var(--tomorrow)}
+.foot{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;margin-top:8px}
+#budget{font-size:14px} #budget .sub{color:var(--muted);font-size:12px}
+.btns{margin-left:auto;display:flex;gap:8px}
+#run{background:var(--ink);color:var(--paper);border:0;border-radius:8px;padding:10px 18px;font-size:16px;font-weight:bold;cursor:pointer}
+#run:disabled{opacity:.5;cursor:default}
+#speed{background:transparent;border:1px solid var(--ink);border-radius:8px;padding:8px 12px;cursor:pointer;display:none}
+#tray.running #speed{display:inline-block}
+#tray.running .cols{opacity:.5;pointer-events:none}
+#end{position:fixed;inset:0;background:rgba(42,41,36,.55);display:flex;align-items:center;justify-content:center;z-index:20;padding:16px}
+#end[hidden],#hint[hidden],#flash[hidden],#summary[hidden]{display:none}
+.endbox{background:var(--paper);border-radius:10px;max-width:520px;padding:18px 20px}
+.endbox h2{margin:0 0 8px;font-size:22px}
+#endScore{font-size:17px;margin:0 0 10px}
+#endWhy{font-size:16px;margin:0 0 10px}
+#endDetail{font-size:13px;color:var(--muted);margin:0 0 14px}
+#again{background:var(--ink);color:var(--paper);border:0;border-radius:8px;padding:10px 18px;font-size:16px;cursor:pointer}
+@media (max-width:640px){
+  body{font-size:14px}
+  header{padding:6px 10px 4px}
+  .goal{font-size:14px}
+  #trust{margin-left:0}
+  .cols{grid-template-columns:1fr 1fr;gap:6px}
+  .cards{grid-template-columns:1fr}
+  .card{padding:5px 6px 5px 22px}
+  .card .mark{left:6px;top:8px;width:10px;height:10px}
+  .what{display:none}
+  .card.on .what{display:block}
+  .nm{font-size:13px}
+  #chart{height:clamp(200px,34vh,300px)}
+  .tab{min-width:70px;padding:2px 6px}
+  .tvv{font-size:14px}
+  #run{padding:9px 14px;font-size:15px}
+}
+</style>
+</head>
+<body>
+<header>
+  <p class="goal"><b>Goal:</b> after 10 years, leave NI’s health system in better shape than doing nothing would. Each year, spend the budget on cards, then watch the year play out.</p>
+  <div class="row"><span id="year"></span><span id="events"></span><span id="trust"></span></div>
+</header>
+<main>
+  <div id="tabs"></div>
+  <div class="legend"><span class="lg"><span class="sw"></span>you</span><span class="lg"><span class="sw g"></span>doing nothing</span><span class="lg"><span class="sw p"></span>if you stop now</span><span class="lg"><span class="mk today"></span>Today card</span><span class="lg"><span class="mk tomorrow"></span>Tomorrow card lands</span></div>
+  <svg id="chart" aria-label="Chart of the selected measure over ten years"></svg>
+  <p id="mtip"></p>
+  <div id="hint" hidden></div>
+</main>
+<section id="tray">
+  <div id="summary" hidden></div>
+  <div id="preview"></div>
+  <div class="cols">
+    <div><p class="colh today"><b>Today</b> works at once, gone next year, costs more</p><div class="cards" id="todayCards"></div></div>
+    <div><p class="colh tomorrow"><b>Tomorrow</b> slow to arrive, lasts, cheaper</p><div class="cards" id="tomorrowCards"></div></div>
+  </div>
+  <div class="foot"><span id="budget"></span><span class="btns"><button id="speed">Faster &raquo;</button><button id="run">Run</button></span></div>
+</section>
+<div id="flash" hidden></div>
+<div id="end" hidden><div class="endbox"><h2 id="endTitle"></h2><p id="endScore"></p><p id="endWhy"></p><p id="endDetail"></p><button id="again">Play again</button></div></div>
+<script>
+// ===== Model (pure functions; no DOM) =====
+// Every number here is listed in NOTES.md with its bank id or marked as a placeholder.
+var F = {
+  beds: 3117,            // net_beds_avg_available_acute_4trusts 3,116.6 (A)
+  cover0: 0.928,         // 1 - ni_hsc_vacancies_31mar2026_rate_pct 7.2% (A)
+  delayed0: 470,         // ni_delayed_discharge_bed_days_latest_12m_beds_per_day (A)
+  need0: 2220,           // placeholder: beds needed by patients still needing hospital care, tuned so occupancy ~93% of staffed beds
+  h12_0: 17.7,           // ni_ed_latest_quarter_jul_sep_2026_pct_over_12h_all (A): calibrated as the year-0 average
+  h12Slope: 160,         // placeholder: 12-hour-wait points per unit of occupancy
+  list0: 585760,         // bt_waiting_list_outpatient 504,537 + bt_waiting_list_inpatient_daycase 81,223 (A)
+  listGrowth: 26579,     // bt_waiting_list_outpatient_growth (C): net extra waits a year if nothing changes
+  demandGrowth: 0.0115,  // dem_demand_growth_2025_to_2036_pct_acute_bed_days 13.4% over 11 years (C)
+  delayedGrowth: 12,     // dem_demand_growth_..._domiciliary_care_client 30.9% over 11 years ~2.5%/yr x 470 (C)
+  coverDrift: 0.002,     // placeholder: staff cover slips 0.2 points a year (vacancies grow)
+  winter: 1.09,          // demand_winter_multiplier (C), Dec-Feb
+  budget: 120,           // placeholder £m a year to spend on cards (scale: ni_doh_budget_2026_27_draft_waiting_list_ringfence_per_year £165m)
+  crisis: 35             // placeholder: run ends if a year's 12-hour-wait share averages above this
+};
+
+var CARDS = [
+  // Today: work at once, vanish next year, cost more for what they do
+  {id:'agency', clock:'today', name:'Agency staff', cost:40, what:'+2% staff cover this year'},
+  {id:'overtime', clock:'today', name:'Overtime shifts', cost:20, what:'+1% staff cover this year, but tired staff leave: −0.3% for good'},
+  {id:'winterBeds', clock:'today', name:'Extra winter beds', cost:40, what:'+150 beds, December to March'},
+  {id:'spot', clock:'today', name:'Buy care-home places', cost:30, what:'50 fewer beds blocked by people ready to leave'},
+  {id:'blitz', clock:'today', name:'Waiting-list blitz', cost:60, what:'40,000 extra treated this year'},
+  // Tomorrow: slow, permanent, cheaper for what they do
+  {id:'nurses', clock:'tomorrow', name:'Train more nurses', cost:20, lag:3, cap:4, what:'+1.5% staff cover'},
+  {id:'doctors', clock:'tomorrow', name:'Train more doctors', cost:25, lag:5, cap:3, what:'+1% staff cover'},
+  {id:'homecare', clock:'tomorrow', name:'Home care workforce', cost:30, upkeep:5, lag:2, cap:2, what:'60 fewer beds blocked'},
+  {id:'gp', clock:'tomorrow', name:'GP practice teams', cost:35, upkeep:5, lag:2, cap:3, what:'1.5% fewer emergency admissions'},
+  {id:'prevention', clock:'tomorrow', name:'Prevention', cost:20, lag:4, cap:2, what:'demand grows 0.3% a year slower', spec:true},
+  {id:'hub', clock:'tomorrow', name:'Planned-care hub', cost:50, upkeep:5, lag:3, cap:2, what:'30,000 more treated a year, fewer cancellations'},
+  {id:'merge', clock:'tomorrow', name:'Merge two small hospitals', cost:40, lag:2, cap:3, trust:25, what:'+2.5% staff cover (rotas combined); public trust −25 now'}
+];
+var CARD = {}; CARDS.forEach(function(c){ CARD[c.id] = c; });
+
+var EVENTS = {
+  quiet:   {name:'A quieter year', what:'No extra pressure.'},
+  winter:  {name:'Hard winter', what:'Winter demand +16% instead of +9%.'},
+  freeze:  {name:'Budget freeze', what:'You get 40% less to spend this year.'},
+  strike:  {name:'Strike', what:'Staff cover falls sharply for one month; 8,000 operations cancelled.'},
+  flu:     {name:'Early flu season', what:'Demand +4% from October to March.'},
+  pay:     {name:'Pay deal', what:'£20m less to spend, but fewer staff leave: +0.5% cover for good.'}
+};
+
+function rng(seed){ return function(){ seed |= 0; seed = seed + 0x6D2B79F5 | 0; var t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+
+function makeEvents(seed){
+  var r = rng(seed), pool = ['quiet','winter','flu','pay','strike','freeze','quiet','winter'];
+  var ev = ['winter','freeze','strike'];
+  while (ev.length < 10) ev.push(pool[Math.floor(r()*pool.length)]);
+  return ev.map(function(k, y){ return {key:k, month: k==='strike' ? 8 + Math.floor(r()*3) : -1}; });
+}
+
+function newState(){
+  return {y:0, cover:F.cover0, delayed:F.delayed0, needIdx:1, list:F.list0, trust:50, upkeep:0,
+    gpMult:1, slow:0, hubs:0, used:{}, pipeline:[], lastH12:F.h12_0, mergeBlocked:false, A:null};
+}
+function clone(s){ return JSON.parse(JSON.stringify(s)); }
+
+// Solve the intercept so a quiet do-nothing year 0 averages F.h12_0.
+function calibrate(){
+  var s = newState(); s.A = 0;
+  var r = simYear(s, [], {key:'quiet', month:-1}, true);
+  return F.h12_0 - r.rawMean;
+}
+
+function budgetFor(s, ev){
+  var b = F.budget - s.upkeep;
+  if (ev.key === 'pay') b -= 20;
+  if (ev.key === 'freeze') b *= 0.6;
+  return Math.max(0, Math.round(b));
+}
+
+// Simulate one year (12 months, April to March). Returns monthly series and the next state.
+function simYear(s0, plays, ev, raw){
+  var s = clone(s0), y = s.y, A = raw ? 0 : s.A;
+  var arrived = [];
+  s.pipeline = s.pipeline.filter(function(p){
+    if (p.at > y) return true;
+    arrived.push(p.id);
+    if (p.id==='nurses') s.cover += 0.015;
+    if (p.id==='doctors') s.cover += 0.01;
+    if (p.id==='merge') s.cover += 0.025;
+    if (p.id==='homecare') s.delayed -= 60;
+    if (p.id==='gp') s.gpMult *= 0.985;
+    if (p.id==='prevention') s.slow += 0.003;
+    if (p.id==='hub') s.hubs += 1;
+    return false;
+  });
+  s.cover = Math.min(0.99, s.cover);
+  var has = {}; plays.forEach(function(id){ has[id] = true; });
+  var tCover = (has.agency ? 0.02 : 0) + (has.overtime ? 0.01 : 0);
+  var tDelayed = has.spot ? 50 : 0, blitz = has.blitz ? 40000 : 0;
+  plays.forEach(function(id){
+    var c = CARD[id]; if (c.clock !== 'tomorrow') return;
+    s.pipeline.push({id:id, at:y + c.lag, bought:y});
+    s.used[id] = (s.used[id]||0) + 1;
+    if (c.upkeep) s.upkeep += c.upkeep;
+    if (id === 'merge') s.trust = Math.max(0, s.trust - 25);
+  });
+  if (ev.key === 'pay') s.cover = Math.min(0.99, s.cover + 0.005);
+  var months = [], list = s.list, delayed = Math.max(80, s.delayed - tDelayed);
+  var sumH = 0, sumRaw = 0, sumS = 0, sumC = 0, maxOcc = 0;
+  var growth = F.listGrowth * Math.pow(1.03, y);
+  for (var m = 0; m < 12; m++){
+    var wf = 1;
+    // Seasonal swing on bed need is damped to 60% of the A&E winter multiplier (planned work is cut back in winter).
+    if (m >= 8 && m <= 10) wf = 1 + 0.6 * ((ev.key === 'winter' ? 1.16 : F.winter) - 1);
+    else if (m === 7 || m === 11) wf = 1.02;
+    if (ev.key === 'flu' && m >= 6) wf += 0.04;
+    var cov = Math.min(0.995, s.cover + tCover);
+    if (ev.key === 'strike' && m === ev.month) cov -= 0.08;
+    var beds = F.beds + (has.winterBeds && m >= 8 ? 150 : 0);
+    var need = F.need0 * s.needIdx * s.gpMult * wf;
+    var occ = (need + delayed) / (beds * cov);
+    maxOcc = Math.max(maxOcc, occ);
+    var rawH = F.h12Slope * occ;
+    var h12 = Math.max(1, Math.min(75, A + rawH));
+    var cancel = Math.max(0, occ - 0.97) * 25000 * (1 - 0.3 * Math.min(s.hubs, 2));
+    list += (growth - blitz - s.hubs * 30000) / 12 + cancel;
+    if (ev.key === 'strike' && m === ev.month) list += 8000;
+    list = Math.max(150000, list);
+    var score = Math.max(0, Math.min(100, 100 - h12 - list / 30000 - delayed / 40));
+    months.push({h12:h12, list:list, delayed:delayed, cover:cov, score:score, occ:occ});
+    sumH += h12; sumRaw += rawH; sumS += score; sumC += cov;
+  }
+  var res = {months:months, arrived:arrived, h12:sumH/12, rawMean:sumRaw/12, score:sumS/12,
+    list:list, delayed:delayed, cover:sumC/12};
+  // Trust: rises when waits improve on last year, falls when they worsen.
+  s.trust += 2 * (s.lastH12 - res.h12) + (s.list - list) / 20000;
+  if (res.h12 > 30) s.trust -= 10;
+  s.trust = Math.max(0, Math.min(100, s.trust));
+  if (s.trust <= 0) s.mergeBlocked = true;
+  // Drift into next year
+  s.lastH12 = res.h12;
+  s.list = list;
+  s.needIdx *= 1 + Math.max(0, F.demandGrowth - s.slow);
+  s.delayed += F.delayedGrowth;
+  s.cover -= F.coverDrift + (has.overtime ? 0.003 : 0);
+  s.y = y + 1;
+  res.next = s;
+  return res;
+}
+
+// Run the rest of the game from state s with these plays this year and nothing after.
+function project(s, plays, events){
+  var out = [], st = s, first = null;
+  for (var y = s.y; y < 10; y++){
+    var r = simYear(st, y === s.y ? plays : [], events[y]);
+    if (!first) first = r;
+    out.push(r); st = r.next;
+  }
+  return {years:out, first:first, final:out[out.length-1]};
+}
+
+if (typeof module !== 'undefined' && module.exports) module.exports = {F:F, CARDS:CARDS, CARD:CARD, EVENTS:EVENTS, makeEvents:makeEvents, newState:newState, calibrate:calibrate, simYear:simYear, project:project, budgetFor:budgetFor};
+
+</script>
+<script>
+// ===== UI =====
+(function(){
+var YEARS = 10, MONTH_MS = 1300; // ~16 s a year at normal speed
+var MON = ['Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec','Jan','Feb','Mar'];
+var MEASURES = {
+  h12:   {label:'12-hour A&E waits', short:'12-hour waits', fmt:function(v){return v.toFixed(0)+'%';}, lo:0, hi:50, good:'down',
+          tip:'Share of A&E patients waiting over 12 hours. Starts at NI’s real 17.7% (Jul–Sep 2026).'},
+  list:  {label:'Waiting list', short:'Waiting list', fmt:function(v){return Math.round(v/1000)+'k';}, lo:300000, hi:1100000, good:'down',
+          tip:'People waiting for a first outpatient appointment or an operation. Starts at NI’s real 585,760 (June 2026).'},
+  delayed:{label:'Beds blocked', short:'Beds blocked', fmt:function(v){return Math.round(v);}, lo:0, hi:700, good:'down',
+          tip:'Beds held each day by people well enough to leave who have nowhere to go. Starts at NI’s real 470.'},
+  cover: {label:'Staff cover', short:'Staff cover', fmt:function(v){return (v*100).toFixed(1)+'%';}, lo:0.82, hi:1.0, good:'up',
+          tip:'Share of funded posts filled. Starts at 92.8% (NI vacancy rate 7.2%, March 2026).'},
+  score: {label:'System score', short:'Score', fmt:function(v){return v.toFixed(0);}, lo:0, hi:100, good:'up',
+          tip:'100 minus 12-hour waits (%), minus the list in 30,000s, minus blocked beds in 40s.'}
+};
+
+var G; // game state
+var $ = function(id){ return document.getElementById(id); };
+function yl(y){ return (2027+y) + '/' + String((28+y)%100).padStart(2,'0'); }
+
+function start(){
+  var seed = Math.floor(Math.random()*1e9);
+  var events = makeEvents(seed);
+  var s = newState(); s.A = calibrate();
+  // Ghost: doing nothing, same events.
+  var ghost = [], gs = s;
+  for (var y = 0; y < YEARS; y++){ var r = simYear(gs, [], events[y]); ghost.push(r); gs = r.next; }
+  G = {s:s, events:events, ghost:ghost, played:[], sel:[], measure:'h12', phase:'plan',
+       anim:null, speed:1, spent:{today:0, tomorrow:0}, hinted:false, history:[], over:false, arrivedMsg:[]};
+  $('end').hidden = true;
+  renderAll();
+}
+
+// ---------- planning ----------
+function budget(){ return budgetFor(G.s, G.events[Math.min(G.s.y, YEARS-1)]); }
+function spentSel(){ return G.sel.reduce(function(a,id){ return a + CARD[id].cost; }, 0); }
+function blockReason(c){
+  var s = G.s;
+  if (c.cap && (s.used[c.id]||0) >= c.cap) return 'Used up (' + c.cap + ' max)';
+  if (c.id === 'merge' && s.mergeBlocked) return 'Blocked: public trust hit zero';
+  if (c.id === 'merge' && s.trust < 25) return 'Needs public trust of 25';
+  if ((c.id === 'nurses' || c.id === 'doctors') && s.cover >= 0.985) return 'No vacancies left';
+  return null;
+}
+function toggle(id){
+  if (G.phase !== 'plan') return;
+  var i = G.sel.indexOf(id);
+  if (i >= 0) G.sel.splice(i,1);
+  else {
+    var c = CARD[id];
+    if (blockReason(c)) return;
+    if (spentSel() + c.cost > budget()) { flash('Not enough budget left this year'); return; }
+    G.sel.push(id);
+  }
+  renderCards(); renderPreview(); drawChart();
+}
+
+function renderCards(){
+  ['today','tomorrow'].forEach(function(clock){
+    var box = $(clock+'Cards'); box.innerHTML = '';
+    CARDS.filter(function(c){ return c.clock === clock; }).forEach(function(c){
+      var b = document.createElement('button');
+      b.className = 'card ' + clock + (G.sel.indexOf(c.id) >= 0 ? ' on' : '');
+      var why = blockReason(c);
+      var left = budget() - spentSel();
+      if (why || (G.sel.indexOf(c.id) < 0 && c.cost > left) || G.phase !== 'plan') b.classList.add('dim');
+      var when = clock === 'today' ? 'Now · gone next year' : 'Arrives ' + yl(G.s.y + c.lag) + ' · lasts';
+      var extra = c.upkeep ? ' + £' + c.upkeep + 'm a year after' : '';
+      var used = c.cap ? ' · ' + (G.s.used[c.id]||0) + '/' + c.cap + ' used' : '';
+      b.innerHTML = '<span class="mark"></span><span class="nm">' + c.name + (c.spec ? ' <i>(weak evidence)</i>' : '') + '</span>' +
+        '<span class="cost">£' + c.cost + 'm' + extra + '</span>' +
+        '<span class="what">' + c.what + '</span>' +
+        '<span class="when">' + (why || when + used) + '</span>';
+      b.onclick = function(){ toggle(c.id); };
+      box.appendChild(b);
+    });
+  });
+  var left = budget() - spentSel();
+  $('budget').innerHTML = '<b>£' + left + 'm</b> left of £' + budget() + 'm' +
+    (G.s.upkeep ? ' <span class="sub">(£' + G.s.upkeep + 'm a year already goes on upkeep)</span>' : '') +
+    ' <span class="sub">Unspent money is lost.</span>';
+  $('run').disabled = G.phase !== 'plan';
+  $('run').textContent = G.phase === 'plan' ? 'Run ' + yl(G.s.y) + ' ▶' : G.phase === 'over' ? 'Finished' : 'Running…';
+  $('tray').classList.toggle('running', G.phase !== 'plan');
+}
+
+function renderPreview(){
+  if (G.phase !== 'plan') { $('preview').innerHTML = ''; return; }
+  var base = project(G.s, [], G.events), mine = project(G.s, G.sel, G.events);
+  G.proj = mine;
+  var m = MEASURES.h12;
+  var t = '<span class="pv"><span class="mk today"></span>This year: 12-hour waits <b>' + m.fmt(base.first.h12) + ' → ' + m.fmt(mine.first.h12) + '</b></span>' +
+          '<span class="pv"><span class="mk tomorrow"></span>Score in 2036/37: <b>' + base.final.score.toFixed(0) + ' → ' + mine.final.score.toFixed(0) + '</b></span>';
+  $('preview').innerHTML = G.sel.length ? t : '<span class="pv quiet">Tap cards to spend this year’s money. The two numbers here show what they do now, and what’s left of it in 2036/37.</span>';
+}
+
+// ---------- running a year ----------
+function runYear(){
+  if (G.phase !== 'plan') return;
+  var y = G.s.y, ev = G.events[y];
+  var r = simYear(G.s, G.sel.slice(), ev);
+  var tSpend = 0, mSpend = 0;
+  G.sel.forEach(function(id){ if (CARD[id].clock === 'today') tSpend += CARD[id].cost; else mSpend += CARD[id].cost; });
+  G.spent.today += tSpend; G.spent.tomorrow += mSpend;
+  G.history.push({y:y, plays:G.sel.slice(), res:r, tSpend:tSpend, mSpend:mSpend, budget:budget()});
+  G.played.push(r);
+  G.sel = [];
+  G.phase = 'run';
+  G.anim = {y:y, t:0, last:performance.now()};
+  $('summary').hidden = true; $('tray').classList.add('running');
+  renderCards(); renderPreview(); renderTop();
+  requestAnimationFrame(tick);
+}
+
+function tick(now){
+  var a = G.anim; if (!a) return;
+  a.t += (now - a.last) / MONTH_MS * G.speed; a.last = now;
+  if (a.t >= 12) a.t = 12;
+  var mi = Math.min(11, Math.floor(a.t));
+  if (!G.hinted && G.s.y === 0 && mi >= 8) { G.hinted = true; hint(true); }
+  drawChart(); renderTop(mi);
+  if (a.t < 12) requestAnimationFrame(tick); else endYear();
+}
+
+function endYear(){
+  var h = G.history[G.history.length-1], r = h.res;
+  G.anim = null; hint(false);
+  G.s = r.next;
+  var crisis = r.h12 > F.crisis;
+  if (crisis || G.s.y >= YEARS) { G.phase = 'over'; drawChart(); renderTop(); renderCards(); showEnd(crisis); return; }
+  G.phase = 'plan';
+  showSummary(h);
+  $('tray').classList.remove('running');
+  renderAll();
+}
+
+function showSummary(h){
+  var r = h.res, g = G.ghost[h.y], lines = [];
+  lines.push('<b>' + yl(h.y) + ' done.</b> 12-hour waits averaged <b>' + r.h12.toFixed(0) + '%</b> (doing nothing: ' + g.h12.toFixed(0) + '%).');
+  if (h.tSpend) lines.push('<span class="mk today"></span>£' + h.tSpend + 'm on Today cards held waits down this year. <b>That help has now gone.</b>');
+  if (h.mSpend) {
+    var arr = h.plays.filter(function(id){ return CARD[id].clock === 'tomorrow'; }).map(function(id){ return CARD[id].name + ' (' + yl(h.y + CARD[id].lag) + ')'; });
+    lines.push('<span class="mk tomorrow"></span>£' + h.mSpend + 'm on Tomorrow cards: nothing yet. Arriving: ' + arr.join(', ') + ', then for good.');
+  }
+  if (!h.tSpend && !h.mSpend) lines.push('You spent nothing, so the system drifted: more demand, more blocked beds, fewer staff.');
+  var next = G.s.y, nextArr = G.s.pipeline.filter(function(p){ return p.at === next; }).map(function(p){ return CARD[p.id].name; });
+  if (nextArr.length) flash('Starting work now: ' + nextArr.join(', '), true);
+  if (nextArr.length) lines.push('<span class="mk tomorrow"></span><b>Starting work in ' + yl(next) + ':</b> ' + nextArr.join(', ') + '.');
+  if (G.s.mergeBlocked) lines.push('Public trust has hit zero: no more hospital mergers.');
+  $('summary').innerHTML = lines.map(function(l){ return '<p>' + l + '</p>'; }).join('');
+  $('summary').hidden = false;
+}
+
+// ---------- end ----------
+function showEnd(crisis){
+  var last = G.played[G.played.length-1], gIdx = G.played.length - 1, ghost = G.ghost[gIdx];
+  var tot = G.spent.today + G.spent.tomorrow, tShare = tot ? G.spent.today / tot : 0;
+  var firstArrive = null;
+  G.history.forEach(function(h){ h.plays.forEach(function(id){ var c = CARD[id]; if (c.clock === 'tomorrow') { var a = h.y + c.lag; if (firstArrive === null || a < firstArrive) firstArrive = a; } }); });
+  var why;
+  if (crisis) {
+    why = tot === 0 ? 'You spent nothing, and rising demand, blocked beds and staff gaps pushed 12-hour waits past ' + F.crisis + '% in ' + yl(gIdx) + '.' :
+      (tShare > 0.6 ? 'Your Today cards kept running out while the pressure underneath kept growing, until 12-hour waits passed ' + F.crisis + '% in ' + yl(gIdx) + '.' :
+       'Your reforms hadn’t arrived yet and nothing held the line in the meantime: 12-hour waits passed ' + F.crisis + '% in ' + yl(gIdx) + '.');
+  } else if (tot === 0) {
+    why = 'You did nothing, so you scored exactly what doing nothing scores.';
+  } else if (tShare > 0.65) {
+    why = Math.round(tShare*100) + '% of your money went on Today cards that vanished each spring, so 2036/37 inherited little more than doing nothing would have left.';
+  } else if (tShare < 0.2) {
+    why = 'Almost everything went on Tomorrow cards: the early years were as bad as doing nothing, but from ' + (firstArrive !== null ? yl(firstArrive) : 'later') + ' the staff, home care and capacity you bought kept paying back.';
+  } else {
+    why = 'You firefought with Today cards (' + Math.round(tShare*100) + '% of the money) while Tomorrow cards arrived from ' + (firstArrive !== null ? yl(firstArrive) : 'later') + ', and the permanent ones did most of the lasting work.';
+  }
+  var diff = last.score - ghost.score;
+  $('endTitle').textContent = crisis ? 'Run ended: emergency review in ' + yl(gIdx) : 'Ten years done';
+  $('endScore').innerHTML = 'Your system score <b>' + last.score.toFixed(0) + '</b> &nbsp;·&nbsp; doing nothing <b>' + ghost.score.toFixed(0) + '</b> &nbsp;(' + (diff >= 0 ? '+' : '') + diff.toFixed(0) + ')';
+  $('endWhy').textContent = why;
+  $('endDetail').innerHTML = '12-hour waits ' + last.h12.toFixed(0) + '% (doing nothing ' + ghost.h12.toFixed(0) + '%) · waiting list ' + Math.round(last.list/1000) + 'k (' + Math.round(ghost.list/1000) + 'k) · beds blocked ' + Math.round(last.delayed) + ' (' + Math.round(ghost.delayed) + ')<br>Spent £' + G.spent.today + 'm on Today, £' + G.spent.tomorrow + 'm on Tomorrow. Public trust ' + Math.round(G.s.trust) + '.';
+  $('end').hidden = false;
+}
+
+// ---------- top bar, hint, chart ----------
+function renderTop(mi){
+  var y = Math.min(G.s.y, YEARS-1), ev = G.events[y], nx = G.events[y+1];
+  var running = G.phase === 'run';
+  var yIdx = running ? G.anim.y : y;
+  var cur = running ? G.played[yIdx].months[mi||0] : null;
+  var g = running ? G.ghost[yIdx].months[mi||0] : null;
+  var yr = yl(yIdx) + (running ? ' · ' + MON[mi||0] : '');
+  $('year').textContent = 'Year ' + (yIdx+1) + ' of 10 · ' + yr;
+  var e1 = G.events[yIdx], e2 = G.events[yIdx+1];
+  $('events').innerHTML = '<span class="ev now"><b>This year:</b> ' + EVENTS[e1.key].name + ' – ' + EVENTS[e1.key].what + '</span>' +
+    (e2 ? '<span class="ev"><b>Next year:</b> ' + EVENTS[e2.key].name + '</span>' : '');
+  var tr = Math.round(G.s.trust);
+  $('trust').innerHTML = '<span class="tl">Public trust</span><span class="bar"><span style="width:' + tr + '%" class="' + (tr < 20 ? 'red' : tr < 35 ? 'amber' : '') + '"></span></span><span class="tv">' + tr + '</span>';
+  // measure tabs with live values
+  var box = $('tabs'); box.innerHTML = '';
+  Object.keys(MEASURES).forEach(function(k){
+    var M = MEASURES[k], v, gv;
+    if (cur) { v = cur[k]; gv = g[k]; }
+    else if (G.played.length) { var li = G.played.length-1; v = G.played[li][k]; gv = G.ghost[li][k]; }
+    else { var p0 = G.ghost[0].months[0]; v = p0[k]; gv = v; }
+    var b = document.createElement('button');
+    b.className = 'tab' + (k === G.measure ? ' on' : '');
+    var better = M.good === 'down' ? v < gv - 1e-6 : v > gv + 1e-6;
+    var worse = M.good === 'down' ? v > gv + 1e-6 : v < gv - 1e-6;
+    b.innerHTML = '<span class="tn">' + M.short + '</span><span class="tvv ' + (better ? 'better' : worse ? 'worse' : '') + '">' + M.fmt(v) + '</span>';
+    b.title = M.tip;
+    b.onclick = function(){ G.measure = k; $('mtip').textContent = M.tip; renderTop(mi); drawChart(); };
+    box.appendChild(b);
+  });
+}
+
+function hint(on){
+  var h = $('hint');
+  if (!on) { h.hidden = true; return; }
+  h.innerHTML = 'Winter: beds fill and A&amp;E waits climb. <b>Today</b> cards (winter beds, agency staff) push this back now. <b>Tomorrow</b> cards (home care, training) push it back for good, but only after a few years.';
+  h.hidden = false;
+  setTimeout(function(){ h.hidden = true; }, 9000);
+}
+function flash(t, good){ var f = $('flash'); f.textContent = t; f.className = good ? 'good' : ''; f.hidden = false; clearTimeout(flash.t); flash.t = setTimeout(function(){ f.hidden = true; }, good ? 3500 : 1600); }
+
+function drawChart(){
+  var svg = $('chart'), W = svg.clientWidth || 600, H = svg.clientHeight || 260;
+  svg.setAttribute('viewBox', '0 0 ' + W + ' ' + H);
+  var M = MEASURES[G.measure], k = G.measure;
+  var padL = 44, padR = 10, padT = 12, padB = 46;
+  var cw = W - padL - padR, ch = H - padT - padB;
+  // series
+  var mine = [], ghost = [], proj = [];
+  G.played.forEach(function(r, yi){
+    var lim = (G.anim && yi === G.anim.y) ? G.anim.t : 12;
+    r.months.forEach(function(m, mi){ if (mi < lim) mine.push([yi*12+mi, m[k]]); });
+  });
+  var gLim = G.anim ? G.anim.y*12 + G.anim.t : G.played.length*12;
+  G.ghost.forEach(function(r, yi){ r.months.forEach(function(m, mi){ if (yi*12+mi < gLim) ghost.push([yi*12+mi, m[k]]); }); });
+  if (G.phase === 'plan' && G.proj) G.proj.years.forEach(function(r, j){ var yi = G.s.y + j; r.months.forEach(function(m, mi){ proj.push([yi*12+mi, m[k]]); }); });
+  var lo = M.lo, hi = M.hi;
+  mine.concat(ghost, proj).forEach(function(p){ if (p[1] > hi) hi = p[1]; if (p[1] < lo) lo = p[1]; });
+  var step = k === 'h12' || k === 'score' ? 10 : k === 'list' ? 200000 : k === 'delayed' ? 100 : 0.05;
+  hi = Math.ceil(hi / step - 1e-9) * step; lo = Math.floor(lo / step + 1e-9) * step;
+  var X = function(i){ return padL + (i + 0.5) / 120 * cw; }, Y = function(v){ return padT + ch - (v - lo) / (hi - lo) * ch; };
+  var o = [];
+  // year bands
+  for (var y = 0; y < YEARS; y++){
+    var x0 = padL + y/10*cw, x1 = padL + (y+1)/10*cw;
+    var curY = G.anim ? G.anim.y : G.s.y;
+    o.push('<rect x="' + x0 + '" y="' + padT + '" width="' + (x1-x0) + '" height="' + ch + '" class="band' + (y === curY && G.phase !== 'over' ? ' cur' : (y % 2 ? ' alt' : '')) + '"/>');
+    // winter shading Dec-Feb
+    o.push('<rect x="' + X(y*12+8 - 0.5) + '" y="' + padT + '" width="' + (3/120*cw) + '" height="' + ch + '" class="winter"/>');
+    o.push('<text x="' + (x0+x1)/2 + '" y="' + (padT+ch+14) + '" class="ax" text-anchor="middle">' + (W < 520 ? "'" + String(27+y).padStart(2,'0') : yl(y)) + '</text>');
+    var e = G.events[y];
+    if (e.key !== 'quiet' && W >= 520 && (y <= curY + 1)) o.push('<text x="' + (x0+x1)/2 + '" y="' + (padT+10) + '" class="evl" text-anchor="middle">' + evShort(e.key) + '</text>');
+  }
+  // gridlines
+  var tick = (hi - lo) / step > 6 ? step * 2 : step;
+  for (var v = lo; v <= hi + 1e-9; v += tick){
+    var yy = Y(v);
+    o.push('<line x1="' + padL + '" x2="' + (W-padR) + '" y1="' + yy + '" y2="' + yy + '" class="grid"/>');
+    o.push('<text x="' + (padL-5) + '" y="' + (yy+4) + '" class="ax" text-anchor="end">' + M.fmt(v) + '</text>');
+  }
+  if (k === 'h12' && F.crisis < hi) { var cy = Y(F.crisis); o.push('<line x1="' + padL + '" x2="' + (W-padR) + '" y1="' + cy + '" y2="' + cy + '" class="crisis"/><text x="' + (W-padR-4) + '" y="' + (cy-4) + '" class="crl" text-anchor="end">emergency review if a year averages above this</text>'); }
+  var path = function(pts){ return pts.map(function(p, i){ return (i ? 'L' : 'M') + X(p[0]).toFixed(1) + ' ' + Y(p[1]).toFixed(1); }).join(''); };
+  if (proj.length) o.push('<path d="' + path(proj) + '" class="proj"/>');
+  if (ghost.length) o.push('<path d="' + path(ghost) + '" class="ghost"/>');
+  if (mine.length) {
+    o.push('<path d="' + path(mine) + '" class="mine"/>');
+    var lp = mine[mine.length-1]; o.push('<circle cx="' + X(lp[0]) + '" cy="' + Y(lp[1]) + '" r="4" class="dot"/>');
+  }
+  // card row under the axis: Today ○ in the year played, Tomorrow ■ at the year it arrives
+  var rowY = padT + ch + 30;
+  G.history.forEach(function(h){
+    var nT = 0;
+    h.plays.forEach(function(id){
+      var c = CARD[id];
+      if (c.clock === 'today') { var cx = padL + (h.y + 0.15 + nT*0.14)/10*cw; nT++; o.push('<circle cx="' + cx + '" cy="' + rowY + '" r="4.5" class="tdy"><title>' + c.name + ' (' + yl(h.y) + ' only)</title></circle>'); }
+    });
+  });
+  var arrivals = {};
+  G.history.forEach(function(h){ h.plays.forEach(function(id){ var c = CARD[id]; if (c.clock === 'tomorrow') { var a = h.y + c.lag; arrivals[a] = arrivals[a] || []; arrivals[a].push({c:c, bought:h.y}); } }); });
+  if (G.phase === 'plan') G.sel.forEach(function(id){ var c = CARD[id]; if (c.clock === 'tomorrow') { var a = G.s.y + c.lag; arrivals[a] = arrivals[a] || []; arrivals[a].push({c:c, bought:G.s.y, pending:true}); } });
+  Object.keys(arrivals).forEach(function(a){
+    a = +a; arrivals[a].forEach(function(it, j){
+      var ax = padL + (Math.min(a,9.6) + 0.15 + j*0.14)/10*cw;
+      var bx = padL + (it.bought + 0.5)/10*cw;
+      var arrivedNow = a < (G.anim ? G.anim.y + 1 : G.s.y + 1) && !it.pending && a <= (G.anim ? G.anim.y : G.s.y);
+      o.push('<line x1="' + bx + '" x2="' + ax + '" y1="' + (rowY+7) + '" y2="' + (rowY+7) + '" class="lagl' + (it.pending ? ' pend' : '') + '"/>');
+      o.push('<rect x="' + (ax-4.5) + '" y="' + (rowY-4.5) + '" width="9" height="9" class="tmw' + (arrivedNow ? ' in' : '') + (it.pending ? ' pend' : '') + '"><title>' + it.c.name + ' arrives ' + (a < 10 ? yl(a) : 'after 2036/37') + '</title></rect>');
+    });
+  });
+  svg.innerHTML = o.join('');
+}
+function evShort(k){ return {winter:'hard winter', freeze:'budget freeze', strike:'strike', flu:'early flu', pay:'pay deal'}[k] || ''; }
+
+function renderAll(){ renderTop(); renderCards(); renderPreview(); drawChart(); }
+
+window.addEventListener('resize', function(){ if (G) drawChart(); });
+document.addEventListener('DOMContentLoaded', function(){
+  $('run').onclick = runYear;
+  $('speed').onclick = function(){ G.speed = G.speed === 1 ? 4 : 1; this.textContent = G.speed === 1 ? 'Faster »' : 'Normal speed'; };
+  $('again').onclick = start;
+  $('mtip').textContent = MEASURES.h12.tip;
+  start();
+});
+window.__catchment = function(){ return G; };
+})();
+
+</script>
+</body>
+</html>
