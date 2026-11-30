@@ -42,7 +42,7 @@ node src/trial.js && node src/selftest.js   # selftest needs Playwright: npm i p
 - Back-test: with no player action, the model should roughly reproduce real recent figures. Report the result honestly in a Sources and method sheet.
 
 ## Modes
-**Redesign under review (29 Nov 2026):** Matt is reviewing a full redesign with four modes (Survival, Design, Outbreak, Daily), staff teams instead of money in the core modes, and no department cards. The plan lives in the Claude doc "Catchment redesign: fundamentals, modes and development plan". Don't build any of it until Matt confirms the plan and names a phase. The modes below describe the current v4.1 game.
+**Redesign under review (29 Nov 2026):** Matt is reviewing a full redesign with four modes (Survival, Design, Outbreak, Daily), staff teams instead of money in the core modes, and no department cards. The plan lives in the Claude doc "Catchment redesign: fundamentals, modes and development plan"; its **Current plan** tab is the source of truth (version 1 = build-and-review main mode, Daily, and three outbreaks: COVID-19 in NI, the Black Death, a mosquito-borne virus). Don't build any of it until Matt confirms the plan and names a phase. The modes below describe the current v4.1 game.
 
 - **Rebuild** (main): blank NI map. A separate **one-off build budget** (roughly what the system costs to build) and a **yearly running budget**. Build, then survive 10 years of random events.
 - **Reform** (next to build): starts from the real ~2015/16 system and is scored against what actually happened.
