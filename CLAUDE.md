@@ -22,6 +22,7 @@ Owner: Matt. Use British English throughout (code comments, UI text, commit mess
 - `src/model.js`: the rules (no constants; reads figures by id). `src/ui.js`: map and interface (one `THEMES` object holds every colour). `src/geo.json`: map geometry. `src/style.css`, `src/body.html`: page shell.
 - `src/build.js`: builds the page. `src/trial.js`: scripted strategy runs. `src/selftest.js`: checks.
 - `index.html` (root): the playable built page; reads `bank/*.csv` at runtime, with a built-in copy of the rows it uses as a fallback. `dist/artifact.html`: the same page for republishing the Claude artifact (not committed).
+- `v1/`: **the v1 core build** (started 30 Nov 2026, brief in `BRIEF.md`): a headless engine (`v1/engine/`, node types in `nodes/`) that writes an event log, a placeholder build-and-replay page (`v1/index.html`, built by `node v1/build.js`) and one check per layer (`v1/checks/`). It reads `bank/figures.csv` through `v1/engine/figmap.js`; its rows start `v1_`. Layers 0 to 2 are built; progress, assumptions and open decisions are in `PROGRESS.md`. Separate from the v4.1 game in `src/`.
 - `NOTES.md`: what changed, model in plain English, known weaknesses, questions for Matt.
 - New or changed figures go in `bank/` with a `changelog.csv` row. Rules the game applies need `status` = on and a `game_formula`.
 

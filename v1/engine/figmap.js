@@ -52,6 +52,20 @@ C.FIGMAP = {
   site_reach_min: 'v1_site_reach_min', road_good_km: 'v1_road_good_km', road_fair_km: 'v1_road_fair_km',
   grade_a_ratio: 'v1_grade_a_ratio', grade_b_ratio: 'v1_grade_b_ratio', grade_c_ratio: 'v1_grade_c_ratio', grade_d_ratio: 'v1_grade_d_ratio',
   weight_lives: 'v1_weight_lives', weight_waits: 'v1_weight_waits', weight_cost: 'v1_weight_cost', weight_fairness: 'v1_weight_fairness',
+  // staff pool: ratios, pay, agency, international recruitment, training (R11, R25, R26)
+  nurses_per_bed: 'staff_nurses_per_acute_bed', nurses_per_icu_bed: 'v1_nurses_per_icu_bed', midwives_per_maternity_bed: 'v1_midwives_per_maternity_bed',
+  ed_nurses_ref_wte: 'staff_ni_small_ed_actual_staff_nursing_wte', ed_nurses_ref_visits: 'nurse_ed_ref', doctors_per_bed: 'v1_doctors_per_bed',
+  ed_consultant_floor: 'curve_ed_minimum_staffing_consultant_floor', ed_visits_per_consultant: 'staff_ni_em_consultant_wte_attendances_per_wte',
+  ed_middle_floor: 'curve_ed_minimum_staffing_tier34_floor', ed_junior_floor: 'curve_ed_minimum_staffing_tier2_floor', paramedics_per_ambulance: 'v1_paramedics_per_ambulance',
+  wage_doctors: 'cost_ni_specialty_doctor_full_cost_recommended_with_out_of_hours', wage_nurses: 'cost_band5_nurse_full_cost', wage_paramedics: 'v1_wage_paramedic_gbp', wage_gps: 'v1_cost_gp_year_gbp',
+  agency_cap: 'agency_cap', agency_premium_doctors: 'v1_agency_premium_doctors', agency_premium_nurses: 'v1_agency_premium_nurses', agency_premium_paramedics: 'v1_agency_premium_nurses', agency_premium_gps: 'v1_agency_premium_doctors',
+  intl_cost: 'v1_intl_cost_gbp', intl_delay_days: 'v1_intl_delay_days', intl_max_doctors: 'v1_intl_max_doctors_year', intl_max_nurses: 'v1_intl_max_nurses_year', intl_max_paramedics: 'v1_intl_max_paramedics_year', intl_max_gps: 'v1_intl_max_gps_year',
+  train_years_doctors: 'train_medicine_qub', train_years_nurses: 'train_nursing_degree_ulster', train_years_paramedics: 'v1_train_years_paramedic', train_years_gps: 'v1_train_years_gp',
+  train_max_doctors: 'ni_medical_school_places_total', train_max_nurses: 'v1_train_places_nurses', train_max_paramedics: 'v1_train_places_paramedics', train_max_gps: 'v1_train_places_gps',
+  train_cost_place_year: 'v1_train_cost_place_year_gbp', staff_review_days: 'v1_staff_review_days', staff_commute_min: 'v1_staff_commute_min', staff_shortage_local_share: 'v1_staff_shortage_local_share',
+  // GPs (R17)
+  gp_consults_per_person: 'v1_gp_consults_per_person', gp_consults_per_gp: 'v1_gp_consults_per_gp_year', gp_unmet_to_ae_share: 'v1_gp_unmet_to_ae_share', gp_reach_min: 'gp_reach',
+  gp_effect_per_capacity: { id: 'gp_preferred_gp_pct_effect', scale: -1 }, gp_effect_cap: { id: 'gp_access_effect_cap_pct', scale: -0.01 }, par_gps: 'v1_par_gps',
   // NI today (used only to size v1/systems/ni_today.json)
   par_acute_beds: 'v1_par_acute_beds', par_icu_beds: 'v1_par_icu_beds', par_maternity_occupancy: 'v1_par_maternity_occupancy', par_ambulances: 'v1_par_ambulances_24_7'
 };

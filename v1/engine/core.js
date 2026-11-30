@@ -63,7 +63,7 @@ C.simulate = function (spec, D, opts) {
   sim.sendSplit = (service, group) => { const list = sim.shares(service, group.z), out = []; if (!list.length) { sim.tally('unmet_' + group.s, group.n, group.z); return out; }
     let left = group.n, rest = 1;
     for (let i = 0; i < list.length && left > 0; i++) { const x = list[i], n = i === list.length - 1 ? left : sim.rng.binomial(left, Math.min(1, x.w / rest)); rest -= x.w; left -= n;
-      if (n) { const g = { s: group.s, n, z: group.z, min: x.node.mins[group.z] }; x.node.receive(g, sim, service); out.push([x.node, n, g.min]); } }
+      if (n) { const g = { s: group.s, n, z: group.z, min: x.node.mins[group.z], extra: group.extra ? Math.round(group.extra * n / group.n) : 0 }; x.node.receive(g, sim, service); out.push([x.node, n, g.min]); } }
     return out; };
 
   // Build the nodes: automatic ones first (every run has them), then what the system file lists.

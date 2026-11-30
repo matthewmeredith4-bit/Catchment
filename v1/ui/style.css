@@ -8,7 +8,7 @@ header h1 { font-size: 18px; margin: 0 8px 0 0; font-weight: 600; }
 button { font: inherit; padding: 6px 12px; border: 1px solid var(--ink); background: var(--panel); border-radius: 4px; cursor: pointer; }
 button.main { background: var(--ink); color: var(--paper); } button:disabled { opacity: .4; cursor: default; }
 button.small { padding: 2px 9px; } button.on { background: var(--built); color: #fff; border-color: var(--built); }
-main { display: grid; grid-template-columns: minmax(0, 1fr) 360px; height: calc(100vh - 54px); }
+main { display: grid; grid-template-columns: minmax(0, 1fr) 440px; height: calc(100vh - 54px); }
 #mapwrap { position: relative; min-height: 0; display: flex; flex-direction: column; } #map { width: 100%; flex: 1; min-height: 0; display: block; touch-action: none; }
 aside { border-left: 1px solid var(--line); background: var(--panel); padding: 12px 14px; overflow: auto; }
 aside h2 { font-size: 16px; margin: 0 0 4px; } aside p { margin: 6px 0; line-height: 1.35; } .soft { color: var(--soft); }
@@ -29,3 +29,5 @@ table { border-collapse: collapse; width: 100%; } td, th { text-align: left; pad
 .queue { fill: var(--red); } .label { font-size: 11px; fill: var(--ink); pointer-events: none; }
 [hidden] { display: none !important; }
 @media (max-width: 760px) { main { grid-template-columns: 1fr; grid-template-rows: 58vh auto; height: auto; } aside { border-left: 0; border-top: 1px solid var(--line); } }
+aside table input[type=number] { width: 62px; font: inherit; padding: 2px 4px; text-align: right; }
+aside th { font-weight: 500; font-size: 13px; }

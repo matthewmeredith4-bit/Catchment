@@ -24,8 +24,16 @@ One JSON object per line. `d` is the day (0 = 1 January of year 1) and `t` the e
 | `left` | Walk-in patients who gave up after a day | `at`, `n` |
 | `postponed` | Planned stays put off because beds were full | `at`, `n` |
 | `death` | Deaths: by stream (`s`), or `why` for long waits | `at` or `z`, `n`, `min` minutes to treatment |
+| `gp` | Daily GP snapshot | `seen`, `unmet` appointments, `to_ae` people who went to A&E instead |
+| `staff` | Start of each year, per staff group | `group`, `need`, `funded`, `existing`, `trained`, `international`, `agency`, `have`, `fill` |
 | `amb` | Daily ambulance snapshot | `jobs`, `busy`, `resp` mean response minutes, `lost_hours` |
 | `first` | The first time something happens (the replay stops at the first A&E overflow) | `what`, `at`, and the overflow numbers |
 | `end` | Last line: totals behind the four grades | `summary` |
 
-More event types are listed here as layers add them.
+Firsts logged so far: `ae_overflow`, `beds_full`, `icu_full`, `crews_waiting`, `gp_swamped`, `staff_short`.
+
+## A system file
+`nodes` lists the parts: `hospital` (`site`, `wards`: `ed`, `general`, `icu`, `maternity`), `ambulance_station` (`zone`, `vehicles`), `gp_practice` (`zone`, `gps`). `staff` is optional: `funded` posts per group, `agency` true or false, `international` and `training` numbers a year per group. See `systems/ni_today.json`.
+
+## Adding a part of the system
+One new file in `engine/nodes/` calling `C.registerNode(type, {...})`, its name added to `engine/index.js`, its numbers added to `bank/figures.csv` and wired in `engine/figmap.js`.

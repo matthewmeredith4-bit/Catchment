@@ -382,6 +382,361 @@
    "type": "ambulance_station",
    "zone": "rural_newry_mourne_and_down",
    "vehicles": 1
+  },
+  {
+   "type": "gp_practice",
+   "zone": "belfast_north",
+   "gps": 57.985
+  },
+  {
+   "type": "gp_practice",
+   "zone": "belfast_east",
+   "gps": 57.985
+  },
+  {
+   "type": "gp_practice",
+   "zone": "belfast_south",
+   "gps": 57.985
+  },
+  {
+   "type": "gp_practice",
+   "zone": "belfast_west",
+   "gps": 58.609
+  },
+  {
+   "type": "gp_practice",
+   "zone": "derry",
+   "gps": 71.684
+  },
+  {
+   "type": "gp_practice",
+   "zone": "craigavon",
+   "gps": 62.769
+  },
+  {
+   "type": "gp_practice",
+   "zone": "newtownabbey",
+   "gps": 55.347
+  },
+  {
+   "type": "gp_practice",
+   "zone": "bangor",
+   "gps": 51.082
+  },
+  {
+   "type": "gp_practice",
+   "zone": "lisburn",
+   "gps": 43.656
+  },
+  {
+   "type": "gp_practice",
+   "zone": "castlereagh_lisburn_and_castlereagh_lgd_part",
+   "gps": 29.905
+  },
+  {
+   "type": "gp_practice",
+   "zone": "ballymena",
+   "gps": 26.359
+  },
+  {
+   "type": "gp_practice",
+   "zone": "newtownards",
+   "gps": 29.023
+  },
+  {
+   "type": "gp_practice",
+   "zone": "newry",
+   "gps": 41.282
+  },
+  {
+   "type": "gp_practice",
+   "zone": "carrickfergus",
+   "gps": 23.936
+  },
+  {
+   "type": "gp_practice",
+   "zone": "lisburn_belfast_lgd_part",
+   "gps": 21.055
+  },
+  {
+   "type": "gp_practice",
+   "zone": "antrim",
+   "gps": 24.03
+  },
+  {
+   "type": "gp_practice",
+   "zone": "castlereagh_belfast_lgd_part",
+   "gps": 19.536
+  },
+  {
+   "type": "gp_practice",
+   "zone": "coleraine",
+   "gps": 24.877
+  },
+  {
+   "type": "gp_practice",
+   "zone": "omagh_town",
+   "gps": 25.736
+  },
+  {
+   "type": "gp_practice",
+   "zone": "larne",
+   "gps": 18.273
+  },
+  {
+   "type": "gp_practice",
+   "zone": "banbridge",
+   "gps": 24.948
+  },
+  {
+   "type": "gp_practice",
+   "zone": "armagh",
+   "gps": 26.883
+  },
+  {
+   "type": "gp_practice",
+   "zone": "dungannon",
+   "gps": 25.516
+  },
+  {
+   "type": "gp_practice",
+   "zone": "enniskillen",
+   "gps": 18.573
+  },
+  {
+   "type": "gp_practice",
+   "zone": "strabane",
+   "gps": 20.59
+  },
+  {
+   "type": "gp_practice",
+   "zone": "cookstown",
+   "gps": 24.668
+  },
+  {
+   "type": "gp_practice",
+   "zone": "limavady",
+   "gps": 16.171
+  },
+  {
+   "type": "gp_practice",
+   "zone": "downpatrick",
+   "gps": 25.176
+  },
+  {
+   "type": "gp_practice",
+   "zone": "ballymoney",
+   "gps": 21.149
+  },
+  {
+   "type": "gp_practice",
+   "zone": "ballyclare",
+   "gps": 17.616
+  },
+  {
+   "type": "gp_practice",
+   "zone": "holywood",
+   "gps": 11.284
+  },
+  {
+   "type": "gp_practice",
+   "zone": "magherafelt",
+   "gps": 18.163
+  },
+  {
+   "type": "gp_practice",
+   "zone": "comber",
+   "gps": 10.313
+  },
+  {
+   "type": "gp_practice",
+   "zone": "warrenpoint_burren",
+   "gps": 15.212
+  },
+  {
+   "type": "gp_practice",
+   "zone": "newcastle",
+   "gps": 14.585
+  },
+  {
+   "type": "gp_practice",
+   "zone": "portstewart",
+   "gps": 8.969
+  },
+  {
+   "type": "gp_practice",
+   "zone": "donaghadee",
+   "gps": 11.347
+  },
+  {
+   "type": "gp_practice",
+   "zone": "carryduff",
+   "gps": 11.617
+  },
+  {
+   "type": "gp_practice",
+   "zone": "kilkeel",
+   "gps": 13.269
+  },
+  {
+   "type": "gp_practice",
+   "zone": "dromore_armagh_city_banbridge_and_craigavon_lgd",
+   "gps": 13.448
+  },
+  {
+   "type": "gp_practice",
+   "zone": "coalisland",
+   "gps": 11.341
+  },
+  {
+   "type": "gp_practice",
+   "zone": "ballynahinch",
+   "gps": 7.549
+  },
+  {
+   "type": "gp_practice",
+   "zone": "portrush",
+   "gps": 4.863
+  },
+  {
+   "type": "gp_practice",
+   "zone": "lisburn_lisburn_and_castlereagh_lgd_part",
+   "gps": 7.732
+  },
+  {
+   "type": "gp_practice",
+   "zone": "greenisland",
+   "gps": 6.608
+  },
+  {
+   "type": "gp_practice",
+   "zone": "ballycastle",
+   "gps": 11.346
+  },
+  {
+   "type": "gp_practice",
+   "zone": "crumlin",
+   "gps": 12.888
+  },
+  {
+   "type": "gp_practice",
+   "zone": "randalstown",
+   "gps": 9.746
+  },
+  {
+   "type": "gp_practice",
+   "zone": "moira",
+   "gps": 12.61
+  },
+  {
+   "type": "gp_practice",
+   "zone": "maghera_mid_ulster_lgd",
+   "gps": 15.989
+  },
+  {
+   "type": "gp_practice",
+   "zone": "hillsborough_and_culcavy",
+   "gps": 12.215
+  },
+  {
+   "type": "gp_practice",
+   "zone": "waringstown",
+   "gps": 8.651
+  },
+  {
+   "type": "gp_practice",
+   "zone": "culmore",
+   "gps": 2.888
+  },
+  {
+   "type": "gp_practice",
+   "zone": "saintfield",
+   "gps": 8.186
+  },
+  {
+   "type": "gp_practice",
+   "zone": "eglinton",
+   "gps": 7.034
+  },
+  {
+   "type": "gp_practice",
+   "zone": "tandragee",
+   "gps": 16.788
+  },
+  {
+   "type": "gp_practice",
+   "zone": "ahoghill",
+   "gps": 11.207
+  },
+  {
+   "type": "gp_practice",
+   "zone": "whitehead",
+   "gps": 6.161
+  },
+  {
+   "type": "gp_practice",
+   "zone": "dungiven",
+   "gps": 13.679
+  },
+  {
+   "type": "gp_practice",
+   "zone": "keady",
+   "gps": 16.506
+  },
+  {
+   "type": "gp_practice",
+   "zone": "ballygowan",
+   "gps": 10.71
+  },
+  {
+   "type": "gp_practice",
+   "zone": "broughshane",
+   "gps": 12.541
+  },
+  {
+   "type": "gp_practice",
+   "zone": "lisnaskea",
+   "gps": 10.884
+  },
+  {
+   "type": "gp_practice",
+   "zone": "rural_armagh_city_banbridge_and_craigavon",
+   "gps": 2.797
+  },
+  {
+   "type": "gp_practice",
+   "zone": "rural_causeway_coast_and_glens",
+   "gps": 9.654
+  },
+  {
+   "type": "gp_practice",
+   "zone": "rural_derry_city_and_strabane",
+   "gps": 18.402
+  },
+  {
+   "type": "gp_practice",
+   "zone": "rural_fermanagh_and_omagh",
+   "gps": 37.171
+  },
+  {
+   "type": "gp_practice",
+   "zone": "rural_mid_and_east_antrim",
+   "gps": 3.364
+  },
+  {
+   "type": "gp_practice",
+   "zone": "rural_mid_ulster",
+   "gps": 23.173
+  },
+  {
+   "type": "gp_practice",
+   "zone": "rural_newry_mourne_and_down",
+   "gps": 13.372
+  },
+  {
+   "type": "gp_practice",
+   "zone": "rural_ards_and_north_down",
+   "gps": 8.332
   }
  ]
 }

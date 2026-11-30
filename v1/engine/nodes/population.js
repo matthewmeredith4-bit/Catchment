@@ -20,10 +20,12 @@ C.registerNode('population', {
     if (node.meanYear !== sim.year) { node.meanYear = sim.year; node.means = C.STREAMS.map((s, si) => sim.zones.map((z, zi) => this.mean(node, sim, si, zi, sim.year))); }
     const season = node.seasonMid + node.seasonAmp * Math.cos(2 * Math.PI * (sim.doy - node.peak) / sim.daysPerYear);
     C.STREAMS.forEach((s, si) => { const k = (s.seasonal ? season : 1) * (node.mult[s.id] || 1);
-      for (let z = 0; z < sim.zones.length; z++) { const n = sim.rng.poisson(node.means[si][z] * k); if (!n) continue;
+      const gp = s.id === 'minor' ? sim.primary : null; // no GP appointment -> some come to A&E; spare GP capacity -> a few fewer do
+      for (let z = 0; z < sim.zones.length; z++) { const base = node.means[si][z] * k, mean = gp ? base * (1 - gp.cut[z]) + gp.extra[z] : base, n = sim.rng.poisson(mean); if (!n) continue;
+        const extra = gp && gp.extra[z] > 0 ? Math.round(n * gp.extra[z] / mean) : 0;
         sim.tally('arrivals_' + s.id, n, z);
         const svc = (sim.providers[s.entry] || []).length || !s.fallback ? s.entry : s.fallback;
-        if (s.choice) { sim.sendSplit(svc, { s: s.id, n, z }).forEach(x => sim.emit('grp', { z: sim.zones[z].id, s: s.id, n: x[1], to: x[0].id, min: Math.round(x[2]) })); continue; }
+        if (s.choice) { sim.sendSplit(svc, { s: s.id, n, z, extra }).forEach(x => sim.emit('grp', { z: sim.zones[z].id, s: s.id, n: x[1], to: x[0].id, min: Math.round(x[2]) })); continue; }
         const g = { s: s.id, n, z }, to = sim.send(svc, g);
         sim.emit('grp', { z: sim.zones[z].id, s: s.id, n, to: to ? to.id || to.type : null, min: to ? Math.round(g.min) : null }); } });
   }

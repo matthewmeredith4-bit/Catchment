@@ -22,7 +22,7 @@ C.capital = function (spec, D) {
     if (n.type === 'hospital') { const w = n.wards || {}, site = D.map.sites.find(s => s.id === n.site); if (!site) return;
       c = ((w.ed | 0) * D.n('cap_ed_space') + ((w.general | 0) + (w.maternity | 0)) * D.n('cap_bed') + (w.icu | 0) * D.n('cap_icu_bed')) * C.landTag(D, site).mult; label = site.name + ' hospital'; }
     else if (n.type === 'ambulance_station') { c = D.n('cap_ambulance_station') + (n.vehicles | 0) * D.n('cap_ambulance'); label = n.zone + ' ambulance station'; }
-    else if (C.capitalExtra) { const x = C.capitalExtra(n, D); if (!x) return; c = x.cost; label = x.label; } else return;
+    else return; // GP practices have no building cost in this version
     items.push({ label, cost: c }); total += c; });
   return { total, items };
 };
@@ -37,6 +37,7 @@ C.validate = function (spec, D) {
       C.WARDS.forEach(w => { const v = (n.wards || {})[w]; if (v !== undefined && (!(v >= 0) || v !== Math.floor(v))) errs.push(site.name + ': ' + w + ' must be a whole number, zero or more.'); });
       if ((n.wards || {}).ed > 0) eds++; }
     else if (n.type === 'ambulance_station') { if (!zoneOf(D, n.zone)) errs.push('"' + n.zone + '" is not a zone on the map.'); else if (seen['a' + n.zone]) errs.push('There are two ambulance stations in ' + n.zone + '.'); seen['a' + n.zone] = 1; }
+    else if (n.type === 'gp_practice') { if (!(n.gps >= 0)) errs.push('GP numbers must be zero or more.'); }
     else if (!C.nodeTypes[n.type]) errs.push('Unknown part "' + n.type + '".'); });
   if (!eds) errs.push('The system needs at least one hospital with an A&E.');
   const cap = C.capital(spec, D).total, b = C.budget(D).build;

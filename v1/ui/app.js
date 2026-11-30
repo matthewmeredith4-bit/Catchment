@@ -108,9 +108,9 @@ function draw() {
 // ---- replay: everything below reads the log
 const dateOf = d => { const y = Math.floor(d / 365), doy = d % 365, m = Math.min(11, Math.floor(doy / 30.42)); return (Math.floor(doy - m * 30.42) + 1) + ' ' + MONTHS[m] + ', year ' + (y + 1); };
 X.dateOf = dateOf;
-function indexLog(res) { const R = { days: res.summary.years * 365, ward: [], over: [], amb: [], firsts: [], meta: null };
+function indexLog(res) { const R = { days: res.summary.years * 365, ward: [], over: [], amb: [], gp: [], staff: [], firsts: [], meta: null };
   for (let d = 0; d < R.days; d++) { R.ward.push({}); R.over.push({}); }
-  res.events.forEach(e => { if (e.t === 'ward') R.ward[e.d][e.at] = e; else if (e.t === 'overflow' && e.ward === 'ed') R.over[e.d][e.at] = e; else if (e.t === 'amb') R.amb[e.d] = e; else if (e.t === 'first') R.firsts.push(e); else if (e.t === 'meta') R.meta = e; });
+  res.events.forEach(e => { if (e.t === 'ward') R.ward[e.d][e.at] = e; else if (e.t === 'overflow' && e.ward === 'ed') R.over[e.d][e.at] = e; else if (e.t === 'amb') R.amb[e.d] = e; else if (e.t === 'gp') R.gp[e.d] = e; else if (e.t === 'staff') R.staff.push(e); else if (e.t === 'first') R.firsts.push(e); else if (e.t === 'meta') R.meta = e; });
   return R; }
 const FIRST_TEXT = { ae_overflow: 'A&E first overflowed', beds_full: 'First patients left waiting in A&E for a bed', icu_full: 'Intensive care first full', crews_waiting: 'Ambulance crews first kept waiting outside a full A&E', gp_swamped: 'GP practices first could not see everyone', staff_short: 'First ward short of staff' };
 X.FIRST_TEXT = FIRST_TEXT;
@@ -138,13 +138,13 @@ function drawDay() { const L = state.run.log, d = state.day, slow = D.n('p12_occ
     e.setAttribute('class', 'site built' + (w.ed[2] > 0 || w.ed[3] > 0 || fill >= 1 ? ' red' : fill >= slow ? ' amber' : '') + (state.sel === id ? ' sel' : ''));
     const st = E.map.sites.find(s => s.id === id), p = px(st.lon, st.lat), q = w.ed[3] + w.ed[2];
     if (q > 0) el('rect', { x: p[0] + 12, y: p[1] - Math.min(60, q / 4), width: 5, height: Math.min(60, q / 4), class: 'queue' }, gOver); });
-  $('status').textContent = dateOf(d) + ' · ' + (load ? Math.round(long / load * 100) : 0) + '% of A&E patients waiting over 12 hours · ambulance response ' + (a.resp || '–') + ' minutes · ' + fmt(a.lost_hours || 0) + ' crew hours lost outside A&E today';
+  $('status').textContent = dateOf(d) + ' · ' + (load ? Math.round(long / load * 100) : 0) + '% of A&E patients waiting over 12 hours · ambulance response ' + (a.resp || '–') + ' minutes · ' + fmt(a.lost_hours || 0) + ' crew hours lost outside A&E today' + ((L.gp[d] || {}).unmet ? ' · ' + fmt(L.gp[d].unmet) + ' people could not see a GP, ' + fmt(L.gp[d].to_ae) + ' went to A&E instead' : '');
   $('btnPause').textContent = state.playing ? 'Pause' : 'Play';
 }
 function replayPanel(box) { const R = state.run, s = R.res.summary, sc = R.res.score, f = s.firsts.ae_overflow;
   if (state.report || !state.sel) { box.innerHTML = '<h2>Report: ' + sc.rank + '</h2><table><tr><th></th><th>Grade</th><th>You</th><th>NI today</th></tr>' + Object.keys(sc.grades).map(k => { const g = sc.grades[k], sh = v => k === 'waits' ? (v * 100).toFixed(1) + '%' : k === 'cost' ? '£' + fmt(v) : k === 'fairness' ? v.toFixed(2) : fmt(v); return '<tr><td>' + g.label + '<br><span class="soft">' + g.unit + '</span></td><td class="grade" id="grade_' + k + '">' + g.grade + '</td><td>' + sh(g.you) + '</td><td>' + sh(g.ni_today) + '</td></tr>'; }).join('') + '</table>'
       + '<p id="firstOverflow">' + (f ? '<b>A&E first overflowed on ' + dateOf(f.d) + ' at ' + siteName(f.at) + '.</b> ' + C.whyText(f) : 'A&E never overflowed.') + '</p>'
-      + '<p class="soft">Key moments: ' + (R.log.firsts.map(e => (FIRST_TEXT[e.what] || e.what) + ' (' + dateOf(e.d) + (e.at ? ', ' + siteName(e.at) : '') + ')').join('; ') || 'none') + '.</p><p class="soft">Tap a hospital to see its day. Grades compare your system with Northern Ireland\'s real network run through the same 10 years.</p>'; return; }
+      + (X.reportExtra ? X.reportExtra(R) : '') + '<p class="soft">Key moments: ' + (R.log.firsts.map(e => (FIRST_TEXT[e.what] || e.what) + ' (' + dateOf(e.d) + (e.at ? ', ' + siteName(e.at) : '') + ')').join('; ') || 'none') + '.</p><p class="soft">Tap a hospital to see its day. Grades compare your system with Northern Ireland\'s real network run through the same 10 years.</p>'; return; }
   const w = R.log.ward[state.day][state.sel], o = R.log.over[state.day][state.sel]; if (!w) { box.innerHTML = '<p>Tap a hospital.</p>'; return; }
   box.innerHTML = '<h2>' + siteName(state.sel) + '</h2><p class="soft">' + dateOf(state.day) + '</p><table>'
     + '<tr><td>A&E</td><td>' + w.ed[0] + ' patients, room to see ' + w.ed[1] + (w.ed[3] ? '<br><b>' + w.ed[3] + ' more than it could see</b>' : '') + (w.ed[2] ? '<br>' + w.ed[2] + ' waiting in A&E for a bed' : '') + '</td></tr>'

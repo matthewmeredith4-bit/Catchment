@@ -57,6 +57,7 @@ C.registerNode('hospital', {
       if (deaths) { sim.tally('deaths_' + g.s, deaths, g.z); sim.tally('urgent_deaths', deaths, g.z); sim.emit('death', { at: node.id, z: sim.zones[g.z].id, s: g.s, n: deaths, min: Math.round(minutes) }); }
       node.in.admit += g.n - deaths; return; }
     if (g.s === 'icu') node.icuGroups.push(g);
+    if (g.extra) { node.extraMinor += g.extra; sim.tally('ed_from_no_gp', g.extra, g.z); }
     node.in[g.s] += g.n;
   },
   discharge(node, sim) { node.board -= sim.rng.binomial(node.board, 1 / node.general.los); // patients who spend their whole stay in A&E still go home
@@ -121,7 +122,7 @@ C.registerNode('hospital', {
     const p12 = total ? long / total : 0, R = D.rules.R20 || {}, lo = parseFloat(R.min_effect), hi = parseFloat(R.max_effect);
     // Rule R20: crowded A&E keeps ambulance crews waiting outside.
     node.lost = has ? Math.max(lo, Math.min(hi, D.n('handover_intercept') + D.n('handover_slope') * p12 * 100)) / 100 : 0;
-    sim.tally('ed_seen', d.att, node.zone); sim.tally('ed_long', long, node.zone); sim.tally('ed_left', d.left, node.zone); const over = d.unseen + d.corridor;
+    sim.tally('ed_seen', d.att, node.zone); sim.tally('ed_load', total, node.zone); sim.tally('ed_long', long, node.zone); sim.tally('ed_left', d.left, node.zone); const over = d.unseen + d.corridor;
     if (over > 0) { // A&E has overflowed: say why
       const perSpace = D.n('ed_visits_per_space_max') * perDay, blocked = Math.round(Math.min(d.boardStart, node.ed.staffed) * perSpace), unstaffed = d.fullCap - d.staffCap, gp = Math.round(node.extraMinor);
       // the cause is whichever took the most room: spaces blocked by patients waiting for a bed, spaces without staff,

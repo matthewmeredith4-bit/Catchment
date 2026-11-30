@@ -71,3 +71,50 @@ Long waits then rise to about 33% by year 10 with no action, because the populat
 - Enniskillen and Coleraine run full in NI today, more than in reality, because the model gives every A&E the same admission rate and stay.
 - The engine treats all four urgent streams as top priority for ambulances; in reality stroke and heart attack are Category 2.
 - The log is big (about 1.5 million lines, 135 MB for 10 years) because every patient group is logged. The page keeps everything except routine patient groups.
+
+## Layer 2: Staff and GPs — done, check passed
+
+**Built**
+- `engine/staff.js`: the staff pool, four groups (hospital doctors, nurses and midwives, paramedics, GPs). Every hospital ward, A&E, ambulance and GP practice needs posts from it, at the bank's staffing ratios. Unfilled posts mean unstaffed beds, A&E spaces, ambulances and GP sessions.
+- Only existing staff at normal pay: the pool is what NI's real network needs today (5,307 doctors, 10,834 nurses, 660 ambulance staff, 1,505 GPs). By default a design gets those staff where it needs them.
+- Recruitment premiums: agency staff (29% dearer for nurses, 25% for doctors, at most 10% of posts) and recruitment from abroad (£10,000 a head, six months' delay, yearly caps).
+- Training pipeline: extra places cost £20,000 a year each. Nurses and paramedics arrive after 3 years; doctors and GPs after 5.
+- Wage budget: what NI's existing staff cost plus 5% (£1,909m a year). The staffing plan can never exceed it.
+- When doctors or nurses are short, half the gap is shared evenly and half falls on hospitals with fewer working-age people within 45 minutes (the "staff pool" site tag).
+- `engine/nodes/gp.js`: GP practices by zone. People see their own area's practice, then any within 25 minutes with room. Of those who cannot get an appointment, 7.6% go to A&E instead. GP capacity above today's trims A&E visits by at most 5% (rule R17).
+- Page: GPs and Staff tabs, a wage budget line, and GP and staffing lines in the status bar and report.
+
+**Check** (`node v1/checks/layer2.js`): passed, 22 of 22.
+- Zero GPs: people arriving at A&E rise from 863,000 to 1,652,000 a year; 61% wait over 12 hours (NI today 24% over the 10 years); 695,000 a year give up and leave. The replay stops on day 1: "A&E first overflowed on 1 Jan, year 1 at Belfast West. Too few GPs. 904 patients arrived... About 432 of the arrivals came because they could not see a GP."
+- GP spam: with three times the GP posts, the page says "4,500 posts needed, 1,505 exist in NI today... Only 33% of posts filled in year 1", A&E gains nothing, and funding every post is refused as over the wage budget.
+- Pushing for 15% more GPs with agency, recruitment abroad and training: 97% of posts filled in year 1, trainees arrive from year 6, 100% by year 10, and A&E visits fall 2.1%.
+
+**Assumptions**
+- Staff who exist = staff today's network needs. Today's vacancies are ignored, because the bank's "available beds" are already the staffed ones.
+- No staff leave during the run (the brief lists "staff leaving" as a later idea). Today's training intake is assumed to replace leavers exactly, so only extra places add staff.
+- Hospital pay is already inside the bed and A&E running costs, so the staff pool adds only the extras to the cost grade: agency premium, recruitment, training, GPs, and funded posts nobody needs.
+- A GP costs £296,536 a year including the practice (PSSRU, England). GP practices have no building cost.
+- GP numbers are headcount, shared between zones by population, so NI today has exactly enough GPs in year 1. Today's real unmet GP need is already inside the bank's A&E rates.
+- One training cost for all four groups, and one-off recruitment cost for all groups.
+
+**Data gaps hit**
+- No NI figure for: yearly caps on recruiting doctors, paramedics or GPs from abroad; paramedic training intake; cost of a training place; how much harder remote hospitals are to staff. All grade D rows, flagged speculative.
+- The share of people without a GP appointment who go to A&E (7.6%) is an England survey figure seen through search results only.
+- Doctors per bed (1.35) counts every HSC doctor against acute beds, so it overstates ward doctors.
+
+## Things for Matt to decide
+1. **Where the new core lives.** I built it in `v1/` beside the v4.1 game and left `src/` and `index.html` alone. `CLAUDE.md` still describes v4.1 as the game; say when `v1/` should take over.
+2. **Complex cases bypass hospitals without intensive care.** This makes "where to put intensive care" the centralisation decision. The alternative is separate stroke, heart and trauma units, as in v4.
+3. **Grade cut-offs and rank weights** are design rows in the bank (`v1_grade_*`, `v1_weight_*`). A system only has to beat NI today by 15% on a measure for an A.
+4. **Two budgets, not one.** A one-off build budget and a yearly wage budget. The brief says "one health and social care budget"; merging them is a design call for when social care arrives in Layer 3.
+5. **Estimates to check or replace** (all in the bank, grade D): critical care admissions, stroke mortality, on-scene time, maternity stay, training cost, land multipliers. Seven Layer 1 rows and three Layer 2 rows cite sources I could not open today; their notes say "verify".
+6. **Belfast** is four equal quarters on the map, and the Royal and City sites share one allowed site. Say if you want real Belfast geography.
+7. **The log is 135 MB for a 10-year run** because every patient group is a line. If that is a nuisance, routine groups could be logged weekly.
+
+## How to run
+```
+node v1/build.js                 # rebuild v1/index.html (open it in a browser to play)
+node v1/run.js v1/systems/ni_today.json
+node v1/checks/layer0.js && node v1/checks/layer1.js && node v1/checks/layer2.js
+python3 scripts/check_bank.py
+```

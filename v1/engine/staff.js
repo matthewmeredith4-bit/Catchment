@@ -1,0 +1,77 @@
+// The staff pool: doctors, nurses, paramedics and GPs. Every other part of the system needs staff from it.
+// Only the staff Northern Ireland has today exist at normal pay. Beyond that: agency staff (dearer, capped),
+// international recruits (a one-off cost, arriving after a delay) and extra training places (years to arrive).
+(function (C) {
+'use strict';
+C.GROUPS = ['doctors', 'nurses', 'paramedics', 'gps'];
+C.GROUP_LABEL = { doctors: 'Hospital doctors', nurses: 'Nurses and midwives', paramedics: 'Paramedics', gps: 'GPs' };
+const zero = () => ({ doctors: 0, nurses: 0, paramedics: 0, gps: 0 });
+// Posts one part of the system needs, from the bank's staffing ratios.
+C.nodeNeed = function (n, D) {
+  const r = zero();
+  if (n.type === 'hospital') { const w = n.wards || {}, B = w.general | 0, I = w.icu | 0, M = w.maternity | 0, S = w.ed | 0, visits = S * D.n('ed_visits_per_space_plan');
+    r.nurses = B * D.n('nurses_per_bed') + I * D.n('nurses_per_icu_bed') + M * D.n('midwives_per_maternity_bed') + visits * D.n('ed_nurses_ref_wte') / D.n('ed_nurses_ref_visits');
+    r.doctors = (B + I + M) * D.n('doctors_per_bed') + (S > 0 ? Math.max(D.n('ed_consultant_floor'), visits / D.n('ed_visits_per_consultant')) + D.n('ed_middle_floor') + D.n('ed_junior_floor') : 0); }
+  else if (n.type === 'ambulance_station') r.paramedics = (n.vehicles || 0) * D.n('paramedics_per_ambulance');
+  else if (n.type === 'gp_practice') r.gps = +n.gps || 0;
+  return r;
+};
+C.staffNeed = function (spec, D) { const t = zero(); (spec.nodes || []).forEach(n => { const r = C.nodeNeed(n, D); C.GROUPS.forEach(g => { t[g] += r[g]; }); }); return t; };
+// Staff who exist in NI today = what today's network needs (its available beds are, by definition, staffed).
+C.staffExisting = D => D._existing || (D._existing = C.staffNeed(D.par, D));
+C.wage = (D, g) => D.n('wage_' + g) / 1e6; // £m per whole-time post per year
+C.wageBudget = D => { const e = C.staffExisting(D); return Math.round(C.GROUPS.reduce((a, g) => a + e[g] * C.wage(D, g), 0) * D.n('budget_headroom')); };
+// The player's staffing plan, filled in with defaults: fund the posts the design needs up to the staff who exist, no agency, no extras.
+C.staffPlan = function (spec, D) {
+  const s = spec.staff || {}, need = C.staffNeed(spec, D), existing = C.staffExisting(D), P = { need, existing, funded: {}, intl: {}, train: {}, agency: !!s.agency, lines: [], cost: 0 };
+  C.GROUPS.forEach(g => { P.funded[g] = s.funded && s.funded[g] !== undefined ? +s.funded[g] : Math.min(need[g], existing[g]); P.intl[g] = (s.international || {})[g] | 0; P.train[g] = (s.training || {})[g] | 0;
+    const pay = P.funded[g] * C.wage(D, g), gap = Math.max(0, P.funded[g] - existing[g]), ag = P.agency ? Math.min(gap, D.n('agency_cap') * P.funded[g]) * C.wage(D, g) * D.n('agency_premium_' + g) : 0;
+    const extra = P.intl[g] * D.n('intl_cost') / 1e6 + P.train[g] * D.n('train_cost_place_year') / 1e6;
+    P.lines.push({ g, pay, agency: ag, extra }); P.cost += pay + ag + extra; });
+  P.budget = C.wageBudget(D); return P;
+};
+// Staff a group has on a given day: existing, plus trained cohorts, plus international arrivals, plus agency, up to the posts funded.
+C.staffSupply = function (P, D, g, day) {
+  const year = Math.max(0, day) / C.UNITS.daysPerYear, trained = P.train[g] * Math.max(0, Math.floor(year - D.n('train_years_' + g)) + 1) * (year >= D.n('train_years_' + g) ? 1 : 0);
+  const intl = day >= D.n('intl_delay_days') ? P.intl[g] * (Math.floor((day - D.n('intl_delay_days')) / C.UNITS.daysPerYear) + 1) : 0;
+  const own = P.existing[g] + trained + intl, agency = P.agency ? Math.max(0, Math.min(P.funded[g] - own, D.n('agency_cap') * P.funded[g])) : 0;
+  return { existing: P.existing[g], trained, international: intl, agency, have: Math.min(P.funded[g], own + agency) };
+};
+C.validateExtra = function (spec, D, errs) {
+  const P = C.staffPlan(spec, D);
+  (spec.nodes || []).forEach(n => { if (n.type === 'gp_practice' && !D.map.zones.find(z => z.id === n.zone)) errs.push('"' + n.zone + '" is not a zone on the map.'); });
+  C.GROUPS.forEach(g => { if (!(P.funded[g] >= 0)) errs.push('Funded ' + g + ' must be zero or more.');
+    if (P.intl[g] > D.n('intl_max_' + g)) errs.push('At most ' + D.n('intl_max_' + g) + ' ' + g + ' a year can be recruited from abroad.');
+    if (P.train[g] > D.n('train_max_' + g)) errs.push('At most ' + D.n('train_max_' + g) + ' extra training places a year for ' + g + ' (double today\'s intake).'); });
+  if (P.cost > P.budget + 1e-6) errs.push('The staffing plan costs £' + Math.round(P.cost) + 'm a year but the wage budget is £' + P.budget + 'm.');
+};
+
+C.registerNode('staff_pool', {
+  auto: true,
+  create(cfg, sim) { return { plan: C.staffPlan(sim.spec, sim.D), next: -1e9, fill: zero(), paid: 0 }; },
+  ready(node, sim) { const tags = {}; C.siteTags(sim.D).forEach(t => { tags[t.id] = t.staff_pool; });
+    node.hosp = sim.nodes.filter(n => n.type === 'hospital').map(h => ({ h, need: C.nodeNeed({ type: 'hospital', wards: h.wards }, sim.D), pool: Math.max(1, tags[h.id]) })); },
+  calendar(node, sim) {
+    const D = sim.D, P = node.plan, perDay = 1 / C.UNITS.daysPerYear;
+    if (sim.day >= node.next) { node.next = sim.day < 0 ? 0 : sim.day + D.n('staff_review_days'); node.sup = {};
+      C.GROUPS.forEach(g => { const s = node.sup[g] = C.staffSupply(P, D, g, sim.day); node.fill[g] = P.need[g] > 0 ? Math.min(1, s.have / P.need[g]) : 1; });
+      // Hospitals: a shortage is not shared evenly. Sites with fewer working-age people in reach are harder to staff.
+      node.hosp.forEach(x => { x.f = 1; });
+      ['doctors', 'nurses'].forEach(g => { const short = P.need[g] - Math.min(P.need[g], node.sup[g].have); if (short <= 0) return; const w = node.hosp.reduce((a, x) => a + x.need[g] / x.pool, 0);
+        const local = D.n('staff_shortage_local_share'), even = short / P.need[g];
+        node.hosp.forEach(x => { if (x.need[g] > 0) x.f = Math.min(x.f, Math.max(0, 1 - (1 - local) * even - local * short * (x.need[g] / x.pool) / w / x.need[g])); }); });
+      node.hosp.forEach(x => { const h = x.h; h.ed.staffed = h.ed.spaces * x.f; h.general.staffed = h.general.beds * x.f; h.icu.staffed = h.icu.beds * x.f; h.maternity.staffed = h.maternity.beds * x.f; h.staffFill = x.f; });
+      sim.nodes.forEach(n => { if (n.type === 'ambulance_station') n.crewed = n.vehicles * node.fill.paramedics; else if (n.type === 'gp_practice') n.fill = node.fill.gps; });
+      const yearStart = sim.day >= 0 && sim.doy < D.n('staff_review_days');
+      C.GROUPS.forEach(g => { const s = node.sup[g]; if (yearStart) sim.emit('staff', { group: g, need: Math.round(P.need[g]), funded: Math.round(P.funded[g]), existing: Math.round(s.existing), trained: s.trained, international: s.international, agency: Math.round(s.agency), have: Math.round(s.have), fill: +node.fill[g].toFixed(3) });
+        if (node.fill[g] < 1 - 1e-9) sim.first('staff_short', { group: g, need: Math.round(P.need[g]), have: Math.round(s.have), existing: Math.round(s.existing), funded: Math.round(P.funded[g]) }); });
+    }
+    // Costs beyond normal pay (normal pay for staffed beds, A&Es and ambulances is already in their running costs):
+    // the agency premium, recruiting from abroad, training places, GPs (their cost includes the practice), and funded posts nobody needs.
+    let c = 0; C.GROUPS.forEach(g => { const s = node.sup[g], w = C.wage(D, g);
+      c += s.agency * w * D.n('agency_premium_' + g) * perDay + P.train[g] * D.n('train_cost_place_year') / 1e6 * perDay + P.intl[g] * D.n('intl_cost') / 1e6 * perDay;
+      c += (g === 'gps' ? s.have : Math.max(0, s.have - P.need[g])) * w * perDay; });
+    sim.tally('cost_staff_extras_and_gps', c);
+  }
+});
+})(typeof module !== 'undefined' ? require('./ns') : window.CatchmentV1);
