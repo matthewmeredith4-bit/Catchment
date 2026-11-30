@@ -8,7 +8,7 @@
 'use strict';
 C.FIGMAP = {
   // run length and calendar
-  sim_years: 'v1_sim_years',
+  sim_years: 'v1_sim_years', warmup_days: 'v1_warmup_days',
   season_winter: 'demand_winter_multiplier', season_summer: 'demand_summer_multiplier', season_peak_day: 'v1_season_peak_day',
   // population (R28)
   pop_bands: { bands: 'pop_band_2025' },
@@ -21,7 +21,38 @@ C.FIGMAP = {
   rate_planned_inpatient: { bands: 'rate_elective_inpatient_admission' },
   // travel (R01)
   travel_fixed_min: 'travel_rule_fixed_min', travel_speed_near: 'travel_rule_speed_first_30km', travel_break_km: 'travel_rule_break_km', travel_speed_far: 'travel_rule_speed_beyond_30km',
+  // choice between providers
+  choice_decay_min: 'v1_choice_decay_min', choice_min_share: 'v1_choice_min_share',
   // wards
-  los_general: 'acute_avg_length_of_stay_2025_26'
+  los_general: 'v1_los_general_days', transfer_max_min: 'v1_transfer_max_min', los_icu: 'v1_icu_los_days', los_maternity: 'v1_maternity_los_days',
+  rate_icu: 'v1_icu_admissions_per_1000', rate_births: 'v1_births_per_1000', rate_ohca: 'v1_ohca_per_1000', rate_ambulance: { bands: 'rate_ambulance_incident' },
+  // A&E (R13, R14): long waits as beds fill, deaths from long waits, how many patients a space can see
+  p12_occ0: 'curve_ed_12h_share_vs_occupancy_occ0', p12_p0: 'curve_ed_12h_share_vs_occupancy_p0', p12_k: 'curve_ed_12h_share_vs_occupancy_k', p12_max: 'curve_ed_12h_share_vs_occupancy_p_max',
+  wait_nnh: 'curve_deaths_from_long_ed_waits_nnh', ed_visits_per_space_plan: 'v1_ed_visits_per_space_plan', ed_visits_per_space_max: 'v1_ed_visits_per_space_max',
+  // complex cases: time and volume (R02, R04, R05, R07, R08)
+  stroke_mortality: 'v1_stroke_mortality_30d', stroke_max_min: 'curve_stroke_unit_volume_travel_max_min', stroke_late_death: 'stroke_miss_death',
+  stroke_small_unit_death: { id: 'curve_stroke_unit_volume_centralisation_mortality_90d_points', scale: -0.01 }, stroke_min_volume: 'curve_stroke_unit_volume_min_admissions_nhse_ni',
+  stemi_door_to_balloon_min: 'v1_stemi_door_to_balloon_min', stemi_m_min: 'curve_stemi_ppci_time_mortality_m_min', stemi_m_ref: 'curve_stemi_ppci_time_mortality_m_ref_30day',
+  stemi_t_ref: 'curve_stemi_ppci_time_mortality_t_ref_min', stemi_rr_30min: 'curve_stemi_ppci_time_mortality_rr_per_30min',
+  stemi_low_volume_or: 'curve_ppci_centre_volume_speculative_or_below_minimum', stemi_min_volume: 'curve_ppci_centre_volume_min_ppci_per_year',
+  trauma_mortality: 'curve_major_trauma_time_and_mtc_baseline_mortality_iss9plus', trauma_high_volume_or: 'curve_mtc_volume_or_high_volume', trauma_volume: 'curve_mtc_volume_threshold_iss15_per_year',
+  icu_mortality: 'v1_icu_mortality', icu_low_volume_or: 'v1_icu_low_volume_or', icu_volume_low: 'v1_icu_volume_low', icu_volume_high: 'v1_icu_volume_high', icu_refused_or: 'v1_icu_refused_or',
+  ohca_s0: 'curve_ohca_response_time_s0', ohca_k_per_min: 'curve_ohca_response_time_k_per_min',
+  // ambulances and handover (R20)
+  amb_scene_min: 'v1_amb_scene_min', amb_conveyed_share: 'v1_amb_conveyed_share', handover_standard_min: 'v1_handover_standard_min',
+  handover_intercept: 'flow_handover_capacity_intercept', handover_slope: 'flow_handover_capacity_slope',
+  // running costs (R10)
+  cost_ed_fixed: 'cost_ed_cost_function_fixed_gbp', cost_ed_visit: 'cost_ed_cost_function_variable_gbp_per_attendance', cost_general_bed_day: 'v1_cost_general_bed_day', cost_icu_bed_day: 'cost_icu_bed_day',
+  cost_ambulance_year: 'v1_cost_ambulance_year_gbp_m',
+  // building costs and the build budget (R38)
+  cap_bed: { id: 'curve_capital_cost_per_bed_c_bed_whole_new_hospital_gbp', scale: 1e-6 }, cap_icu_bed: 'v1_cap_icu_bed_gbp_m', cap_ed_space: 'v1_cap_ed_space_gbp_m',
+  cap_ambulance: 'v1_cap_ambulance_gbp_m', cap_ambulance_station: 'v1_cap_ambulance_station_gbp_m', budget_headroom: 'budget_rebuild',
+  land_mult_city: 'v1_land_mult_city', land_mult_town: 'v1_land_mult_town', land_mult_rural: 'v1_land_mult_rural', land_city_pop: 'v1_land_city_pop', land_rural_pop: 'v1_land_rural_pop',
+  // site tags and grades
+  site_reach_min: 'v1_site_reach_min', road_good_km: 'v1_road_good_km', road_fair_km: 'v1_road_fair_km',
+  grade_a_ratio: 'v1_grade_a_ratio', grade_b_ratio: 'v1_grade_b_ratio', grade_c_ratio: 'v1_grade_c_ratio', grade_d_ratio: 'v1_grade_d_ratio',
+  weight_lives: 'v1_weight_lives', weight_waits: 'v1_weight_waits', weight_cost: 'v1_weight_cost', weight_fairness: 'v1_weight_fairness',
+  // NI today (used only to size v1/systems/ni_today.json)
+  par_acute_beds: 'v1_par_acute_beds', par_icu_beds: 'v1_par_icu_beds', par_maternity_occupancy: 'v1_par_maternity_occupancy', par_ambulances: 'v1_par_ambulances_24_7'
 };
 })(typeof module !== 'undefined' ? require('./ns') : window.CatchmentV1);

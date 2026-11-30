@@ -38,11 +38,11 @@ C.simulate = function (spec, D, opts) {
   // One line of the event log. d = day number (0 = first day), t = event type; the rest depends on the type.
   sim.emit = (t, o) => { const e = Object.assign({ d: sim.day, t }, o); if (keep(e)) sink(e); return e; };
   // The first time something happens is worth a line of its own (the replay jumps to these).
-  sim.first = (what, o) => { if (sim.firsts[what]) return; sim.firsts[what] = Object.assign({ d: sim.day }, o); sim.emit('first', Object.assign({ what }, o)); };
+  sim.first = (what, o) => { if (sim.warm || sim.firsts[what]) return; sim.firsts[what] = Object.assign({ d: sim.day }, o); sim.emit('first', Object.assign({ what }, o)); };
   // Running totals for the score: by year and by council area.
   sim.tally = (key, n, zone) => { if (!n) return; const s = sim.stats[key] || (sim.stats[key] = { total: 0, byYear: new Array(years).fill(0), byLgd: {} });
     s.total += n; s.byYear[Math.min(sim.year, years - 1)] += n; if (zone !== undefined) { const l = sim.zones[zone].lgd; s.byLgd[l] = (s.byLgd[l] || 0) + n; } };
-  sim.offer = (service, node) => { (sim.providers[service] = sim.providers[service] || []).push(node); sim._rank = {}; };
+  sim.offer = (service, node) => { (sim.providers[service] = sim.providers[service] || []).push(node); sim._rank = {}; sim._share = {}; };
   // Providers of a service, nearest first, for one zone. Nodes that offer a service carry node.mins (minutes from each zone).
   sim._rank = {};
   sim.ranked = (service, zone) => { const r = sim._rank[service] || (sim._rank[service] = []);
@@ -50,6 +50,21 @@ C.simulate = function (spec, D, opts) {
   // Pass a patient group on to the nearest provider of a service. Returns the node that took it, or null.
   sim.send = (service, group) => { const list = sim.ranked(service, group.z); if (!list.length) { sim.tally('unmet_' + group.s, group.n, group.z); return null; }
     const node = list[0]; group.min = node.mins[group.z]; node.receive(group, sim, service); return node; };
+
+  // Choice between providers: people mostly use the nearest, but a bigger unit a little further away draws some of them.
+  // Share is in proportion to size x exp(-minutes / decay), dropping options that would get only a sliver.
+  sim._share = {};
+  sim.shares = (service, zone) => { const r = sim._share[service] || (sim._share[service] = []); if (r[zone]) return r[zone];
+    const decay = D.n('choice_decay_min'); let list = (sim.providers[service] || []).map(n => ({ node: n, w: (n.size[service] || 0) * Math.exp(-n.mins[zone] / decay) })).filter(x => x.w > 0);
+    let sum = list.reduce((a, x) => a + x.w, 0); list.forEach(x => { x.w /= sum; }); list.sort((a, b) => b.w - a.w);
+    const kept = list.filter((x, i) => i === 0 || x.w >= D.n('choice_min_share')); sum = kept.reduce((a, x) => a + x.w, 0); kept.forEach(x => { x.w /= sum; });
+    return (r[zone] = kept); };
+  // Split a patient group between providers by those shares. Returns [[node, patients], ...].
+  sim.sendSplit = (service, group) => { const list = sim.shares(service, group.z), out = []; if (!list.length) { sim.tally('unmet_' + group.s, group.n, group.z); return out; }
+    let left = group.n, rest = 1;
+    for (let i = 0; i < list.length && left > 0; i++) { const x = list[i], n = i === list.length - 1 ? left : sim.rng.binomial(left, Math.min(1, x.w / rest)); rest -= x.w; left -= n;
+      if (n) { const g = { s: group.s, n, z: group.z, min: x.node.mins[group.z] }; x.node.receive(g, sim, service); out.push([x.node, n, g.min]); } }
+    return out; };
 
   // Build the nodes: automatic ones first (every run has them), then what the system file lists.
   const add = (def, cfg) => { const node = def.create(cfg || {}, sim); node.type = def.type; node.def = def;
@@ -59,10 +74,13 @@ C.simulate = function (spec, D, opts) {
   sim.nodes.forEach(n => { if (n.def.ready) n.def.ready(n, sim); });
 
   sim.emit('meta', { system: spec.name || 'unnamed', seed: spec.seed || 1, days, years, zones: sim.zones.length, nodes: sim.nodes.filter(n => n.id).map(n => ({ id: n.id, type: n.type, name: n.name, lon: n.lon, lat: n.lat, has: n.describe ? n.describe() : undefined })) });
-  for (let d = 0; d < days; d++) {
-    sim.day = d; sim.year = Math.min(years - 1, Math.floor(d / daysPerYear)); sim.doy = d - Math.floor(d / daysPerYear) * daysPerYear;
-    for (const ph of C.phases) for (const n of sim.nodes) if (n.def[ph]) n.def[ph](n, sim);
-  }
+  const step = d => { sim.day = d; const dd = Math.max(0, d); sim.year = Math.min(years - 1, Math.floor(dd / daysPerYear)); sim.doy = ((d % daysPerYear) + daysPerYear) % daysPerYear;
+    for (const ph of C.phases) for (const n of sim.nodes) if (n.def[ph]) n.def[ph](n, sim); };
+  // Warm-up: run the weeks before day 0 unlogged, so wards start full of patients rather than empty.
+  const realKeep = sim.emit; sim.emit = (t, o) => o; sim.warm = true;
+  for (let d = -Math.round(D.n('warmup_days')); d < 0; d++) step(d);
+  sim.emit = realKeep; sim.warm = false; sim.stats = {}; sim.firsts = {};
+  for (let d = 0; d < days; d++) step(d);
   sim.day = days - 1;
   sim.nodes.forEach(n => { if (n.def.finish) n.def.finish(n, sim); });
   const summary = C.summarise ? C.summarise(sim) : { stats: sim.stats, firsts: sim.firsts };

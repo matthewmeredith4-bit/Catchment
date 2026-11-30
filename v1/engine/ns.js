@@ -7,7 +7,7 @@ const C = {
   UNITS: { daysPerYear: 365, perThousand: 1000, minPerHour: 60, hoursPerDay: 24 },
   nodeTypes: {},
   // The day runs through these phases in order; a node type implements whichever it needs.
-  phases: ['calendar', 'staffing', 'discharge', 'demand', 'primary', 'dispatch', 'emergency', 'admit', 'close'],
+  phases: ['calendar', 'staffing', 'discharge', 'demand', 'primary', 'dispatch', 'emergency', 'admit', 'transfer', 'elective', 'close'],
   // Adding a new part of the health system = one registerNode call (plus its rows in the data bank).
   registerNode(type, def) { def.type = type; C.nodeTypes[type] = def; }
 };

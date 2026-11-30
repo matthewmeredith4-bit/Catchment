@@ -22,3 +22,52 @@ The v4.1 game (`src/`, `index.html`) is untouched; the new core lives in `v1/`.
 
 **Data gaps**
 - Zone populations come from the geometry pack (`src/geo.json`), not the bank; they are scaled to the bank's mid-2025 NI total.
+
+## Layer 1: Core — done, check passed
+
+**Built**
+- Map: 71 zones (Belfast split into four quarters) and 28 allowed sites. Each site is tagged with population within 30 minutes, land cost, road access and staff pool (`C.siteTags`).
+- `nodes/hospital.js`: a hospital is four ward buckets (A&E spaces, general, intensive care, maternity beds). Full wards spill over: intensive care to general to A&E, where waiting patients block A&E spaces. If a hospital in range (60 minutes) has a free bed, the patient is transferred there first. Past 85% full, bed managers level occupancy between nearby hospitals, and the share of A&E patients waiting over 12 hours climbs (rule R13).
+- `nodes/ambulance.js`: stations and ambulances. A call gets the nearest free ambulance; busy stations pass calls to the next nearest. Crowded A&Es take crews off the road (rule R20), which slows the next response and lowers cardiac arrest survival.
+- Small-hospital effect: complex cases (stroke, heart attack, major trauma) go to the nearest hospital with A&E and intensive care. Death risk rises where yearly volume is below the published safe volume (stroke 600, primary PCI 100, major trauma 240, intensive care 150 to 400). The site panel shows each hospital's expected yearly cases while planning.
+- `costs.js`: building costs, land multiplier, the build budget (cost of NI today's network plus 5%), and `C.validate` (allowed sites only, one hospital per site, never over budget).
+- `score.js`: four grades (lives, waiting times, cost, fairness) and an overall rank, each against "NI today": the real network (`v1/systems/ni_today.json`, made by `v1/tools/make_par.js`) run through the same engine with the same seed.
+- `v1/index.html` (built by `node v1/build.js`): placeholder page. Plan on a plain NI outline, move a hospital by dragging or with the Move button, press Play, then a replay that reads only the log. It stops at the first A&E overflow and says where, when and why.
+
+**Check** (`node v1/checks/layer1.js`): passed, 23 of 23. With a fifth of NI's general beds removed, the replay stops and reports: "A&E first overflowed on 1 Jan, year 1 at Coleraine. No free beds. 190 patients arrived and 120 were still waiting from the day before, but it could see only 35. 40 of its 49 spaces were taken by patients waiting for a bed (its 114 general beds were 100% full)." Screenshots are written to `v1/out/` (not committed).
+
+**Back-test (NI today, no player action, seed 1)**
+
+| Measure | Model | Real |
+| --- | --- | --- |
+| A&E patients over 12 hours, year 1 | 19% | 17.3% at all A&Es, 21.6% at Type 1 (2025/26) |
+| Mean ambulance response | 16.6 min | 11 min Category 1, 48 min Category 2 (2023/24) |
+| Crew hours lost to handover a year | 143,000 | 122,000 (2025/26) |
+| Cardiac arrest survival | about 4% | 5.5% to 7% (NIAS) |
+| Split of A&E visits between the nine Type 1 sites | 13.5 share points total error | Antrim is the worst fit (10% modelled, 15% real) |
+
+Long waits then rise to about 33% by year 10 with no action, because the population ages and nothing is added.
+
+**Assumptions** (each is a bank row, grade D unless stated)
+- Complex cases bypass hospitals without intensive care. So where the player puts intensive care decides where stroke, heart attack and trauma volume concentrates.
+- People choose an A&E by size and travel time (`v1_choice_decay_min` = 4 minutes, grade C, fitted to real attendances), so they mostly use the nearest.
+- Urgent patients are never turned away: beyond A&E's capacity they are counted as long waits ("corridor care") with the R14 death risk. Walk-in patients not seen wait one day, then leave.
+- An A&E space can see at most 1,400 patients a year (US planning guidance; the UK's HBN 15-01 gives no number).
+- A "vehicle" is an ambulance crewed round the clock. NI today has 58 (derived from NIAS hours lost; the fleet is 116).
+- The mean general-bed stay is 6.7 days, chosen so NI today runs at the published 95.7% occupancy.
+- Land cost: +15% in cities, -10% in rural zones. No NI land-value data; kept modest.
+- Overall rank weights: lives 0.35, waits 0.30, fairness 0.20, cost 0.15. Grade cut-offs against NI today: A up to 0.85, B 0.97, C 1.05, D 1.25.
+- With no ambulances at all, response time is the slowest the bank's rule allows (90 minutes).
+
+**Data gaps hit**
+- Not published, so estimated (grade D, flagged in the bank): NI critical care admissions a year, maternity length of stay and bed numbers, NIAS on-scene time, ambulances on the road at once, stroke 30-day mortality (SSNAP tables would not open), door-to-balloon time, A&E treatment-space numbers.
+- A&E spaces and intensive care beds per real hospital are not published. NI today's are shared out by attendances and bed numbers.
+- Source links to verify: seven new rows cite a source seen only through search results or point at a site's home page (`v1_icu_low_volume_or`, `v1_icu_refused_or`, `v1_cap_ambulance_gbp_m`, `v1_cap_ambulance_station_gbp_m`, `v1_handover_standard_min`, `v1_cap_ed_space_gbp_m`, `v1_cost_general_bed_day`). Their notes say so.
+- Road access is rough: the map's roads are simplified, so the distance is capped at 5 km.
+- A maternity unit with no free bed turns women away with no health effect modelled (no evidence in the bank).
+- Belfast has three allowed sites, not four: the Royal and City hospital sites are 1 km apart and share "Belfast West".
+
+**Known weaknesses**
+- Enniskillen and Coleraine run full in NI today, more than in reality, because the model gives every A&E the same admission rate and stay.
+- The engine treats all four urgent streams as top priority for ambulances; in reality stroke and heart attack are Category 2.
+- The log is big (about 1.5 million lines, 135 MB for 10 years) because every patient group is logged. The page keeps everything except routine patient groups.

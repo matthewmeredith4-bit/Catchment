@@ -38,6 +38,7 @@ C.loadData = function (figures, map, rules) {
 C.loadDataFromDisk = function () {
   const fs = require('fs'), path = require('path'), p = f => fs.readFileSync(path.join(__dirname, f), 'utf8');
   const D = C.loadData(C.parseCSV(p('../../bank/figures.csv')), JSON.parse(p('../map.json')), C.parseCSV(p('../../bank/rules.csv')));
+  D.par = JSON.parse(p('../systems/ni_today.json'));
   const miss = D.check(); if (miss.length) throw new Error('bank/figures.csv is missing rows the engine needs: ' + miss.join(', '));
   return D;
 };

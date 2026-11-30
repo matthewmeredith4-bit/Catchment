@@ -6,7 +6,7 @@ C.registerNode('bucket', {
   create(cfg, sim) {
     const z = sim.zones[sim.zoneIndex(cfg.zone)];
     const node = { id: cfg.id, name: cfg.name || cfg.id, lon: z.lon, lat: z.lat, services: cfg.services, ward: C.makeBucket(cfg.beds, sim.D.n(cfg.los_key || 'los_general')), turned: 0 };
-    node.mins = sim.minsFrom(node.lon, node.lat);
+    node.mins = sim.minsFrom(node.lon, node.lat); node.size = {}; cfg.services.forEach(s => { node.size[s] = cfg.beds; });
     cfg.services.forEach(s => sim.offer(s, node));
     node.describe = () => cfg.beds + ' beds';
     node.receive = (g, sm) => { if (cfg.beds_for && cfg.beds_for.indexOf(g.s) < 0) { sm.tally('sent_home', g.n, g.z); return; } // seen and sent home the same day

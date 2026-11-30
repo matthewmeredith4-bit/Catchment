@@ -1,0 +1,68 @@
+// Turns a finished run into the numbers behind the four grades, and grades them against NI today
+// (the same engine run on the real network, v1/systems/ni_today.json).
+(function (C) {
+'use strict';
+const tot = (sim, k) => (sim.stats[k] || { total: 0 }).total;
+C.summarise = function (sim) {
+  const D = sim.D, st = sim.stats, years = sim.years, lgds = D.map.lgd.map(l => l.id);
+  let popYears = 0; for (let y = 0; y < years; y++) sim.zones.forEach(z => { popYears += z.byYear[y].reduce((a, b) => a + b, 0); });
+  const capital = C.capital(sim.spec, D).total, run = Object.keys(st).filter(k => k.indexOf('cost_') === 0).reduce((a, k) => a + st[k].total, 0);
+  const deaths = tot(sim, 'urgent_deaths') + tot(sim, 'deaths_wait'), seen = tot(sim, 'ed_seen'), asked = seen + tot(sim, 'ed_left') + (sim.nodes.reduce((a, n) => a + (n.type === 'hospital' ? n.carry : 0), 0));
+  const rate = l => { const c = (st.urgent_cases || { byLgd: {} }).byLgd[l] || 0, d = (st.urgent_deaths || { byLgd: {} }).byLgd[l] || 0; return c ? d / c : 0; };
+  const overall = tot(sim, 'urgent_cases') ? tot(sim, 'urgent_deaths') / tot(sim, 'urgent_cases') : 0, by = {}; let worst = null;
+  lgds.forEach(l => { by[l] = +rate(l).toFixed(4); if (!worst || by[l] > by[worst]) worst = l; });
+  const m = k => tot(sim, 'cases_' + k) ? +(tot(sim, 'minutes_' + k) / tot(sim, 'cases_' + k)).toFixed(1) : null;
+  const totals = {}; Object.keys(st).sort().forEach(k => { totals[k] = Math.round(st[k].total * 100) / 100; });
+  return {
+    system: sim.spec.name, seed: sim.spec.seed || 1, years,
+    lives: { deaths_per_year: +(deaths / years).toFixed(1), urgent_deaths: tot(sim, 'urgent_deaths'), wait_deaths: tot(sim, 'deaths_wait'), by_stream: ['stroke', 'stemi', 'trauma', 'ohca', 'icu'].reduce((o, k) => { o[k] = tot(sim, 'deaths_' + k); return o; }, {}) },
+    waits: { long_wait_share: asked ? +((tot(sim, 'ed_long') + tot(sim, 'ed_left')) / asked).toFixed(4) : 1, visits: seen, long_waits: tot(sim, 'ed_long'), left_unseen: tot(sim, 'ed_left'), overflow_days: tot(sim, 'ed_overflow_days'), by_year: (st.ed_long || { byYear: [] }).byYear.map((v, y) => +(v / Math.max(1, st.ed_seen.byYear[y])).toFixed(3)) },
+    cost: { per_head_per_year: Math.round((capital + run) * 1e6 / popYears), build: Math.round(capital), running_per_year: Math.round(run / years), parts: Object.keys(st).filter(k => k.indexOf('cost_') === 0).reduce((o, k) => { o[k.slice(5)] = Math.round(st[k].total / years); return o; }, {}) },
+    fairness: { gap: overall ? +(by[worst] / overall).toFixed(3) : 1, worst_area: (D.map.lgd.find(l => l.id === worst) || {}).name, death_rate_by_area: by, overall_rate: +overall.toFixed(4) },
+    response: { ambulance_mean_min: +(tot(sim, 'amb_resp_sum') / sim.days).toFixed(1), crew_hours_lost_per_year: Math.round(tot(sim, 'amb_lost_hours') / years), minutes_to_treatment: { stroke: m('stroke'), stemi: m('stemi'), trauma: m('trauma'), ohca: m('ohca') } },
+    firsts: sim.firsts, totals
+  };
+};
+const GRADES = ['A', 'B', 'C', 'D', 'E'];
+// Each measure is graded on its ratio to NI today (lower is better): the cut-offs are bank rows.
+C.score = function (s, par, D) {
+  const cuts = ['grade_a_ratio', 'grade_b_ratio', 'grade_c_ratio', 'grade_d_ratio'].map(k => D.n(k));
+  const grade = r => { const i = cuts.findIndex(c => r <= c); return GRADES[i < 0 ? 4 : i]; };
+  const one = (label, mine, theirs, unit) => { const r = theirs > 0 ? mine / theirs : (mine > 0 ? 9 : 1); return { label, you: mine, ni_today: theirs, unit, ratio: +r.toFixed(3), grade: grade(r) }; };
+  const g = { lives: one('Lives', s.lives.deaths_per_year, par.lives.deaths_per_year, 'deaths a year among urgent cases and long waits'),
+    waits: one('Waiting times', s.waits.long_wait_share, par.waits.long_wait_share, 'share of A&E patients waiting over 12 hours or leaving unseen'),
+    cost: one('Cost', s.cost.per_head_per_year, par.cost.per_head_per_year, '£ per person per year, building included'),
+    fairness: one('Fairness', s.fairness.gap, par.fairness.gap, 'worst council area\'s death rate for urgent cases, against the NI average') };
+  const pts = Object.keys(g).reduce((a, k) => a + (4 - GRADES.indexOf(g[k].grade)) * D.n('weight_' + k), 0); // weighted grade points, 4 = all A
+  const rank = pts >= 3.5 ? 'Outstanding' : pts >= 2.75 ? 'Better than today' : pts >= 2 ? 'About as good as today' : pts >= 1 ? 'Worse than today' : 'In serious trouble';
+  return { grades: g, points: pts, rank };
+};
+// Run a design and NI today with the same seed, and grade one against the other.
+C.play = function (spec, D, opts) {
+  const errs = C.validate(spec, D); if (errs.length && !(opts && opts.force)) return { errors: errs };
+  const res = C.simulate(spec, D, opts), parRes = C.simulate(Object.assign({}, D.par, { seed: spec.seed || 1 }), D, { keep: () => false });
+  res.par = parRes.summary; res.score = C.score(res.summary, parRes.summary, D); res.errors = errs; return res;
+};
+C.printSummary = function (s, score) {
+  const f = s.firsts.ae_overflow, yr = d => 'day ' + d + ' (year ' + (Math.floor(d / 365) + 1) + ')';
+  console.log('lives     ', s.lives.deaths_per_year, 'deaths a year', JSON.stringify(s.lives.by_stream), 'long waits', s.lives.wait_deaths);
+  console.log('waits     ', (s.waits.long_wait_share * 100).toFixed(1) + '% over 12 hours or left; by year', s.waits.by_year.map(v => Math.round(v * 100)).join(' '));
+  console.log('cost      ', '£' + s.cost.per_head_per_year, 'per head a year; build £' + s.cost.build + 'm, running £' + s.cost.running_per_year + 'm a year', JSON.stringify(s.cost.parts));
+  console.log('fairness  ', 'gap', s.fairness.gap, 'worst:', s.fairness.worst_area);
+  console.log('ambulances', s.response.ambulance_mean_min, 'min mean response;', s.response.crew_hours_lost_per_year, 'crew hours lost a year;', JSON.stringify(s.response.minutes_to_treatment));
+  console.log('A&E first overflowed:', f ? yr(f.d) + ' at ' + f.at + ' because: ' + C.whyText(f) : 'never');
+  if (score) console.log('GRADES', Object.keys(score.grades).map(k => k + ' ' + score.grades[k].grade + ' (x' + score.grades[k].ratio + ')').join(', '), '->', score.rank);
+};
+// The reason for an A&E overflow, in a sentence, from the overflow event in the log.
+C.whyText = function (o) {
+  const base = o.arrivals + ' patients arrived' + (o.waiting_from_yesterday ? ' and ' + o.waiting_from_yesterday + ' were still waiting from the day before' : '') + ', but it could see only ' + o.can_see + '. ';
+  const parts = [];
+  if (o.blocked_by_bed_waits) parts.push(o.blocked_by_bed_waits + ' of its ' + o.spaces + ' spaces were taken by patients waiting for a bed (its ' + o.general_beds + ' general beds were ' + Math.round(o.general_fill * 100) + '% full).');
+  if (o.staffed_spaces < o.spaces) parts.push('Only ' + o.staffed_spaces + ' of its ' + o.spaces + ' spaces had staff.');
+  if (o.from_no_gp) parts.push('About ' + o.from_no_gp + ' of the arrivals came because they could not see a GP.');
+  if (o.why === 'demand' || o.why === 'gp') parts.push('Even with every space free and staffed it could see only ' + o.could_see_if_clear + ' a day' + (o.why === 'demand' ? ': the department is too small for the people who rely on it.' : '.'));
+  if (o.why === 'backlog') parts.push('It was still clearing a backlog from busier days.');
+  const head = { beds: 'No free beds. ', staff: 'Not enough staff. ', gp: 'Too few GPs. ', demand: 'Too small. ', backlog: 'Backlog. ' }[o.why];
+  return head + base + parts.join(' ');
+};
+})(typeof module !== 'undefined' ? require('./ns') : window.CatchmentV1);
