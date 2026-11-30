@@ -15,7 +15,7 @@ One JSON object per line. `d` is the day (0 = 1 January of year 1) and `t` the e
 | `t` | Meaning | Fields |
 | --- | --- | --- |
 | `meta` | First line: the system, seed and nodes | |
-| `grp` | A patient group arrives | `z` zone, `s` stream, `n` patients, `to` node, `min` travel minutes |
+| `grp` | A patient group arrives. Urgent streams (intensive care, stroke, heart attack, trauma, cardiac arrest) get a line a day; routine streams (A&E visits, emergency admissions, births, planned stays) one line a week per zone, stream and destination, dated on the week's last day | `z` zone, `s` stream, `n` patients, `to` node, `min` travel minutes; `days` (routine only) days covered |
 | `volume` | Start of run: expected yearly complex cases at a hospital (drives the small-hospital effect) | `at`, `stroke`, `stemi`, `trauma`, `icu` |
 | `ward` | End-of-day state of a hospital | `at`; `ed` [patients, room to see, waiting for a bed, overflow]; `g`, `i`, `m` [occupied, staffed] for general, intensive care, maternity; `long` waits over 12 hours; `lost` share of ambulance time lost to handover |
 | `spill` | A ward was full and patients spilled over | `at`, `from`, `to`, `n` |

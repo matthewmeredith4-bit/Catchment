@@ -4,19 +4,20 @@
 // seasonal: follows the winter/summer swing in emergency admissions (rule R29).
 // choice: people pick between providers by size and distance (sim.shares); otherwise the nearest takes them.
 // entry: the service the group needs first. A node type that offers that service takes them in.
+// routine: logged as one line a week per zone, stream and destination (the log stays small); urgent streams are logged daily.
 (function (C) {
 'use strict';
 C.STREAMS = [
-  { id: 'minor', label: 'A&E visit, sent home', rate: { plus: ['rate_ed'], minus: ['rate_emergency_adm'] }, entry: 'ed', choice: true },
-  { id: 'admit', label: 'Emergency admission', rate: { plus: ['rate_emergency_adm'], minus: ['rate_stroke', 'rate_stemi', 'rate_trauma', 'rate_icu'] }, seasonal: true, entry: 'ed', choice: true },
+  { id: 'minor', routine: true, label: 'A&E visit, sent home', rate: { plus: ['rate_ed'], minus: ['rate_emergency_adm'] }, entry: 'ed', choice: true },
+  { id: 'admit', routine: true, label: 'Emergency admission', rate: { plus: ['rate_emergency_adm'], minus: ['rate_stroke', 'rate_stemi', 'rate_trauma', 'rate_icu'] }, seasonal: true, entry: 'ed', choice: true },
   { id: 'icu', label: 'Critically ill, needs intensive care', rate: { plus: ['rate_icu'] }, seasonal: true, entry: 'ed', choice: true },
   // complex cases go by ambulance to the nearest hospital with both A&E and intensive care; if there is none, to the nearest A&E
   { id: 'stroke', label: 'Stroke', rate: { plus: ['rate_stroke'] }, entry: 'complex', fallback: 'ed', complex: true },
   { id: 'stemi', label: 'Heart attack', rate: { plus: ['rate_stemi'] }, entry: 'complex', fallback: 'ed', complex: true },
   { id: 'trauma', label: 'Major trauma', rate: { plus: ['rate_trauma'] }, entry: 'complex', fallback: 'ed', complex: true },
   { id: 'ohca', label: 'Cardiac arrest outside hospital', rate: { plus: ['rate_ohca'] }, entry: 'ohca' },
-  { id: 'maternity', label: 'Birth', rate: { plus: ['rate_births'] }, entry: 'maternity', choice: true },
-  { id: 'planned', label: 'Planned inpatient stay', rate: { plus: ['rate_planned_inpatient'] }, entry: 'planned', choice: true }
+  { id: 'maternity', routine: true, label: 'Birth', rate: { plus: ['rate_births'] }, entry: 'maternity', choice: true },
+  { id: 'planned', routine: true, label: 'Planned inpatient stay', rate: { plus: ['rate_planned_inpatient'] }, entry: 'planned', choice: true }
 ];
 C.stream = id => C.STREAMS.find(s => s.id === id);
 })(typeof module !== 'undefined' ? require('./ns') : window.CatchmentV1);

@@ -12,7 +12,7 @@ C.registerNode('population', {
       (s.rate.plus || []).forEach(k => read(k).forEach((v, b) => { r[b] += v; })); (s.rate.minus || []).forEach(k => read(k).forEach((v, b) => { r[b] -= v; }));
       return r.map(v => Math.max(0, v) / C.UNITS.perThousand / perYear); });
     const w = D.n('season_winter'), su = D.n('season_summer');
-    return { rates, seasonMid: (w + su) / 2, seasonAmp: (w - su) / 2, peak: D.n('season_peak_day'), means: null, meanYear: -1, mult: {} };
+    return { week: C.UNITS.daysPerWeek, wk: {}, rates, seasonMid: (w + su) / 2, seasonAmp: (w - su) / 2, peak: D.n('season_peak_day'), means: null, meanYear: -1, mult: {} };
   },
   // Expected patients a day for a stream from a zone in a year (before the seasonal swing). Used by planners too.
   mean(node, sim, streamIdx, zone, year) { const b = sim.zones[zone].byYear[year], r = node.rates[streamIdx]; let m = 0; for (let i = 0; i < b.length; i++) m += b[i] * r[i]; return m; },
@@ -25,9 +25,22 @@ C.registerNode('population', {
         const extra = gp && gp.extra[z] > 0 ? Math.round(n * gp.extra[z] / mean) : 0;
         sim.tally('arrivals_' + s.id, n, z);
         const svc = (sim.providers[s.entry] || []).length || !s.fallback ? s.entry : s.fallback;
-        if (s.choice) { sim.sendSplit(svc, { s: s.id, n, z, extra }).forEach(x => sim.emit('grp', { z: sim.zones[z].id, s: s.id, n: x[1], to: x[0].id, min: Math.round(x[2]) })); continue; }
+        const log = (to, k, min) => this.log(node, sim, s, z, to, k, min);
+        if (s.choice) { sim.sendSplit(svc, { s: s.id, n, z, extra }).forEach(x => log(x[0].id, x[1], x[2])); continue; }
         const g = { s: s.id, n, z }, to = sim.send(svc, g);
-        sim.emit('grp', { z: sim.zones[z].id, s: s.id, n, to: to ? to.id || to.type : null, min: to ? Math.round(g.min) : null }); } });
-  }
+        log(to ? to.id || to.type : null, n, to ? g.min : null); } });
+    if (sim.day >= 0 && (sim.day + 1) % node.week === 0) this.flush(node, sim);
+  },
+  // Urgent groups get a log line each; routine groups are added up and logged once a week per zone, stream and destination.
+  log(node, sim, s, z, to, n, min) {
+    if (!s.routine) { sim.emit('grp', { z: sim.zones[z].id, s: s.id, n, to, min: min === null ? null : Math.round(min) }); return; }
+    if (sim.warm) return; const k = z + '|' + s.id + '|' + to, w = node.wk[k] || (node.wk[k] = { z, s: s.id, to, n: 0, min });
+    w.n += n;
+  },
+  // The weekly line is dated on the week's last day; days = how many days it covers (7, or fewer at the end of the run).
+  flush(node, sim) { const days = sim.day % node.week + 1;
+    Object.keys(node.wk).forEach(k => { const w = node.wk[k]; sim.emit('grp', { z: sim.zones[w.z].id, s: w.s, n: w.n, to: w.to, min: w.min === null ? null : Math.round(w.min), days }); });
+    node.wk = {}; },
+  finish(node, sim) { if (Object.keys(node.wk).length) this.flush(node, sim); }
 });
 })(typeof module !== 'undefined' ? require('../ns') : window.CatchmentV1);
