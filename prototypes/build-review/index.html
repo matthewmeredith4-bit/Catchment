@@ -1,0 +1,656 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Catchment prototype 5: plan, run, review</title>
+<style>
+:root{
+  --paper:#f3eee2; --land:#e9e2cc; --coast:#8a7f66; --water:#bcd3d6; --ink:#2b2a26; --ink2:#6b6658;
+  --emerg:#2f5577; --stroke:#7a3f78; --home:#8a5a2b; --ok:#2e7a63; --amber:#cf8a1c; --red:#b63d2a; --card:#fbf8f0; --rule:#d8d0bb;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--paper);color:var(--ink);
+  font-family:"Avenir Next","Seravek","Gill Sans","Segoe UI",Ubuntu,"Helvetica Neue",Arial,sans-serif;
+  font-variant-numeric:tabular-nums;-webkit-user-select:none;user-select:none;touch-action:none;overflow:hidden}
+button{font:inherit;color:var(--ink);cursor:pointer}
+#top{position:fixed;left:0;right:0;top:0;padding:7px 14px;padding-top:max(7px,env(safe-area-inset-top));
+  background:var(--paper);border-bottom:1px solid var(--rule);z-index:3}
+#goal{font-size:15px;line-height:1.3}
+#status{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:14px;margin-top:3px;align-items:baseline}
+#status b{font-weight:600}
+#phase{font-weight:600}
+.warn{color:var(--amber)} .bad{color:var(--red)} .good{color:var(--ok)}
+canvas{position:fixed;left:0;top:0;display:block}
+#tray{position:fixed;left:0;right:0;bottom:0;display:flex;gap:8px;justify-content:center;align-items:stretch;padding:8px 10px;
+  padding-bottom:max(8px,env(safe-area-inset-bottom));background:var(--paper);border-top:1px solid var(--rule);z-index:3}
+.piece{background:var(--card);border:1.5px solid var(--ink);border-radius:8px;padding:6px 9px;flex:0 1 190px;
+  display:flex;align-items:center;gap:7px;cursor:pointer;touch-action:none}
+.piece svg{flex:none}
+.piece .t{font-size:12.5px;line-height:1.25}
+.piece .t b{display:block;font-size:14px}
+.piece .c{display:block;font-size:12px;color:var(--ink2)}
+.piece.off{opacity:.38}
+.piece.sel{outline:3px solid var(--amber);outline-offset:1px}
+.piece.pulse{animation:pulse 1.4s ease-in-out infinite}
+@keyframes pulse{50%{box-shadow:0 0 0 6px rgba(207,138,28,.4)}}
+#go{flex:0 0 auto;background:var(--ink);color:#f7f3e8;border:0;border-radius:8px;padding:6px 16px;font-size:15px;font-weight:600}
+#go:disabled{opacity:.35;cursor:default}
+#real{position:fixed;right:12px;z-index:3;background:var(--card);border:1px solid var(--ink2);border-radius:6px;font-size:13px;padding:5px 10px}
+#hint{position:fixed;left:50%;transform:translateX(-50%);bottom:84px;width:max-content;max-width:min(92vw,560px);background:var(--ink);color:#f7f3e8;
+  font-size:14px;line-height:1.4;padding:9px 13px;border-radius:8px;z-index:4;display:none}
+#hint.show{display:block}
+#hint .x{float:right;margin-left:12px;opacity:.7;cursor:pointer}
+#toast{position:fixed;left:50%;transform:translateX(-50%);background:var(--ok);color:#fff;font-size:14px;padding:6px 12px;border-radius:6px;z-index:6;opacity:0;transition:opacity .4s;pointer-events:none;max-width:92vw;text-align:center}
+#toast.bad{background:var(--red)}
+#info{position:fixed;z-index:5;background:var(--card);border:1.5px solid var(--ink);border-radius:8px;padding:9px 11px;font-size:13px;line-height:1.45;width:270px;display:none}
+#info b{font-size:14px}
+#info button{margin:6px 6px 0 0;font-size:13px;border:1px solid var(--ink);background:#fff;border-radius:6px;padding:3px 9px}
+#info button:disabled{opacity:.35}
+#info .row{display:flex;align-items:center;gap:6px;margin-top:4px}
+#info .row button{margin:0;min-width:28px}
+#info .x{float:right;cursor:pointer;opacity:.6;margin-left:8px}
+.ovl{position:fixed;inset:0;background:rgba(243,238,226,.86);z-index:10;display:none;align-items:flex-start;justify-content:center;padding:14px;overflow-y:auto;touch-action:pan-y}
+.box{background:var(--card);border:1.5px solid var(--ink);border-radius:10px;padding:16px 18px;max-width:520px;width:100%;margin:auto 0;user-select:text}
+.box h2{margin:0 0 8px;font-size:20px;font-weight:600}
+.box h3{margin:14px 0 6px;font-size:15px;font-weight:600}
+.box p{font-size:14.5px;line-height:1.45;margin:6px 0}
+.box table{width:100%;border-collapse:collapse;font-size:14px}
+.box td{padding:4px 0;border-bottom:1px solid #e6dfcc;vertical-align:top}
+.box td.n{text-align:right;width:62px;font-weight:600}
+.box td.p{text-align:right;width:62px;color:var(--ink2)}
+.box th{font-size:12.5px;font-weight:400;color:var(--ink2);text-align:right;padding-bottom:2px}
+.money{display:grid;grid-template-columns:1fr auto;gap:2px 12px;font-size:14.5px}
+.money .tot{font-weight:600}
+.verdict{margin-top:6px;padding:7px 10px;border-radius:6px;font-size:14px;line-height:1.4}
+.verdict.bad{background:#f4dcd5;color:#7d2717}
+.verdict.good{background:#dcebe3;color:#1d5a47}
+.verdict.warn{background:#f6e7c9;color:#6b4708}
+.opt{display:flex;align-items:center;gap:10px;padding:7px 0;border-bottom:1px solid #e6dfcc;font-size:14px;line-height:1.35}
+.opt .d{flex:1}
+.opt .d small{display:block;color:var(--ink2);font-size:12.5px}
+.opt button{border:1px solid var(--ink);background:#fff;border-radius:6px;padding:4px 10px;font-size:13.5px;white-space:nowrap}
+.opt button.on{background:var(--ink);color:#f7f3e8}
+.opt .step{display:flex;align-items:center;gap:6px}
+.opt .step button{min-width:30px;padding:4px 0}
+.big{display:block;width:100%;margin-top:12px;background:var(--ink);color:#f7f3e8;border:0;border-radius:8px;padding:10px;font-size:16px;font-weight:600}
+.score{font-size:30px;font-weight:600;margin:4px 0}
+.small{font-size:12.5px;color:var(--ink2)}
+@media (max-width:640px){
+  #top{padding:5px 10px}
+  #goal{font-size:13.5px}
+  #status{font-size:12.5px;gap:2px 10px}
+  .lg{display:none}
+  #tray{gap:4px;padding-left:4px;padding-right:4px}
+  .piece{padding:4px 3px;gap:2px;flex-direction:column;text-align:center;flex:1 1 0}
+  .piece .t{font-size:10.5px}.piece .t b{font-size:11.5px}.piece .c{font-size:10px}
+  .piece svg{width:20px;height:20px}
+  #go{padding:4px 8px;font-size:13px;max-width:86px}
+  #hint{font-size:13px}
+  .box{padding:13px 13px}
+  .box h2{font-size:18px}
+  .opt{font-size:13.5px}
+}
+</style>
+</head>
+<body>
+<div id="top">
+  <div id="goal">Goal: plan NI's hospitals, then beat the real network over ten years, within budget.</div>
+  <div id="status"></div>
+</div>
+<canvas id="cv"></canvas>
+<button id="real">Start from NI's real network</button>
+<div id="tray">
+  <div class="piece" data-k="hosp">
+    <svg width="26" height="26" viewBox="0 0 30 30"><rect x="4" y="4" width="22" height="22" rx="2" fill="#fff" stroke="#2b2a26" stroke-width="2"/><path d="M15 9v12M9 15h12" stroke="#2b2a26" stroke-width="2.4"/></svg>
+    <div class="t"><b>Hospital</b><span class="lg">A&amp;E + 200 beds</span><span class="c" id="c-hosp"></span></div>
+  </div>
+  <div class="piece" data-k="beds">
+    <svg width="26" height="26" viewBox="0 0 28 28"><g fill="none" stroke="#2b2a26" stroke-width="1.6"><rect x="4" y="5" width="9" height="8"/><rect x="15" y="5" width="9" height="8"/><rect x="4" y="15" width="9" height="8"/><rect x="15" y="15" width="9" height="8"/></g></svg>
+    <div class="t"><b>Bed block</b><span class="lg">+50 beds</span><span class="c" id="c-beds"></span></div>
+  </div>
+  <div class="piece" data-k="su">
+    <svg width="26" height="26" viewBox="0 0 28 28"><path d="M14 5L24 22H4z" fill="#7a3f78"/></svg>
+    <div class="t"><b>Stroke unit</b><span class="lg">onto a hospital</span><span class="c" id="c-su"></span></div>
+  </div>
+  <div class="piece" data-k="clinic">
+    <svg width="26" height="26" viewBox="0 0 28 28"><circle cx="14" cy="14" r="10" fill="#fff" stroke="#2e7a63" stroke-width="2"/><path d="M14 8v12M8 14h12" stroke="#2e7a63" stroke-width="2.4"/></svg>
+    <div class="t"><b>Clinic</b><span class="lg">fewer ● at A&amp;E</span><span class="c" id="c-clinic"></span></div>
+  </div>
+  <button id="go" disabled>Start ▶</button>
+</div>
+<div id="hint"></div>
+<div id="toast"></div>
+<div id="info"></div>
+<div class="ovl" id="review"><div class="box" id="revbox"></div></div>
+<div class="ovl" id="end"><div class="box" id="endbox"></div></div>
+<script>
+"use strict";
+// ---- Map data: towns (name, population incl. nearby rural areas, lon, lat), outline and loughs. From src/geo.json via prototype 1. ----
+const DATA = {"towns":[["Belfast",318793,-5.93,54.597],["Derry",92439,-7.32,54.997],["Craigavon",79375,-6.39,54.445],["Newtownabbey",72381,-5.925,54.675],["Bangor",64596,-5.669,54.66],["Lisburn",61224,-6.045,54.512],["Castlereagh",37817,-5.855,54.568],["Ballymena",33332,-6.276,54.864],["Newtownards",36701,-5.69,54.592],["Newry",58968,-6.337,54.176],["Carrickfergus",36233,-5.806,54.716],["Dunmurry",30384,-6.02,54.553],["Antrim",30388,-6.215,54.715],["Coleraine",31459,-6.668,55.132],["Omagh",58016,-7.3,54.598],["Larne",23107,-5.82,54.852],["Banbridge",31548,-6.27,54.349],["Armagh",36659,-6.655,54.35],["Dungannon",41601,-6.77,54.503],["Enniskillen",44975,-7.638,54.345],["Strabane",38567,-7.463,54.826],["Cookstown",37865,-6.745,54.645],["Limavady",20449,-6.948,55.052],["Downpatrick",38861,-5.715,54.328],["Ballymoney",26744,-6.515,55.071],["Ballyclare",22277,-6,54.752],["Holywood",14269,-5.835,54.639],["Magherafelt",22968,-6.607,54.755],["Comber",13041,-5.745,54.55],["Warrenpoint",19237,-6.255,54.105],["Newcastle",25363,-5.89,54.215],["Portstewart",19236,-6.715,55.185],["Donaghadee",17861,-5.54,54.642],["Carryduff",14691,-5.885,54.517],["Kilkeel",16779,-5.995,54.062],["Dromore",17006,-6.15,54.415],["Coalisland",14341,-6.7,54.542],["Ballynahinch",9546,-5.895,54.402],["Ballycastle",17836,-6.245,55.203],["Crumlin",16298,-6.215,54.622],["Randalstown",12324,-6.32,54.75],["Moira",15946,-6.23,54.48],["Maghera",24627,-6.672,54.843],["Hillsborough",15447,-6.085,54.465],["Waringstown",10940,-6.3,54.433],["Culmore",3652,-7.265,55.045],["Saintfield",10352,-5.83,54.46],["Eglinton",8895,-7.177,55.027],["Tandragee",21230,-6.415,54.355],["Ahoghill",14172,-6.37,54.865],["Whitehead",7791,-5.71,54.753],["Dungiven",20878,-6.92,54.928],["Keady",27637,-6.702,54.25],["Ballygowan",13544,-5.79,54.5],["Broughshane",25345,-6.205,54.893],["Lisnaskea",27150,-7.443,54.253]],"outline":[[-7.257,55.051],[-7.247,55.069],[-7.291,55.047],[-7.355,55.041],[-7.405,55.004],[-7.409,54.951],[-7.445,54.932],[-7.455,54.863],[-7.543,54.793],[-7.552,54.755],[-7.543,54.742],[-7.65,54.745],[-7.737,54.708],[-7.771,54.706],[-7.846,54.731],[-7.88,54.711],[-7.93,54.697],[-7.907,54.687],[-7.915,54.672],[-7.907,54.661],[-7.864,54.649],[-7.846,54.631],[-7.815,54.639],[-7.754,54.614],[-7.711,54.624],[-7.708,54.604],[-7.749,54.596],[-7.849,54.541],[-7.887,54.532],[-8.002,54.543],[-8.072,54.487],[-8.174,54.462],[-8.156,54.439],[-8.056,54.366],[-8.002,54.358],[-7.951,54.301],[-7.88,54.287],[-7.87,54.227],[-7.856,54.211],[-7.782,54.2],[-7.705,54.2],[-7.633,54.169],[-7.609,54.14],[-7.502,54.125],[-7.44,54.147],[-7.415,54.146],[-7.426,54.137],[-7.404,54.135],[-7.395,54.122],[-7.31,54.115],[-7.333,54.149],[-7.295,54.165],[-7.297,54.126],[-7.28,54.126],[-7.263,54.141],[-7.265,54.161],[-7.246,54.167],[-7.261,54.181],[-7.249,54.197],[-7.153,54.224],[-7.16,54.241],[-7.146,54.252],[-7.181,54.27],[-7.176,54.284],[-7.209,54.293],[-7.212,54.304],[-7.199,54.303],[-7.185,54.317],[-7.192,54.335],[-7.16,54.335],[-7.127,54.35],[-7.079,54.395],[-7.049,54.411],[-7.018,54.413],[-6.922,54.373],[-6.906,54.349],[-6.88,54.342],[-6.857,54.293],[-6.882,54.277],[-6.838,54.261],[-6.824,54.232],[-6.788,54.203],[-6.745,54.184],[-6.695,54.198],[-6.64,54.168],[-6.635,54.15],[-6.666,54.115],[-6.657,54.092],[-6.673,54.068],[-6.631,54.042],[-6.617,54.037],[-6.595,54.052],[-6.564,54.049],[-6.479,54.068],[-6.451,54.068],[-6.434,54.055],[-6.378,54.063],[-6.355,54.111],[-6.327,54.098],[-6.285,54.105],[-6.27,54.098],[-6.264,54.105],[-6.242,54.1],[-6.186,54.093],[-6.174,54.074],[-6.085,54.057],[-6.113,54.05],[-6.095,54.036],[-6.027,54.04],[-5.894,54.105],[-5.869,54.161],[-5.862,54.23],[-5.737,54.249],[-5.679,54.246],[-5.656,54.23],[-5.64,54.235],[-5.633,54.256],[-5.613,54.256],[-5.553,54.298],[-5.541,54.327],[-5.551,54.365],[-5.58,54.384],[-5.709,54.352],[-5.661,54.38],[-5.626,54.441],[-5.626,54.461],[-5.645,54.472],[-5.64,54.496],[-5.67,54.506],[-5.626,54.516],[-5.716,54.537],[-5.697,54.551],[-5.702,54.578],[-5.645,54.568],[-5.558,54.512],[-5.544,54.458],[-5.572,54.426],[-5.577,54.403],[-5.516,54.338],[-5.475,54.359],[-5.489,54.37],[-5.461,54.392],[-5.464,54.425],[-5.434,54.461],[-5.431,54.485],[-5.469,54.516],[-5.479,54.569],[-5.514,54.598],[-5.537,54.657],[-5.557,54.663],[-5.575,54.68],[-5.695,54.669],[-5.748,54.68],[-5.839,54.65],[-5.895,54.605],[-5.907,54.606],[-5.915,54.628],[-5.927,54.633],[-5.891,54.672],[-5.845,54.701],[-5.729,54.728],[-5.693,54.765],[-5.69,54.793],[-5.702,54.825],[-5.752,54.857],[-5.782,54.862],[-5.798,54.844],[-5.734,54.805],[-5.716,54.784],[-5.746,54.805],[-5.801,54.821],[-5.821,54.875],[-5.869,54.91],[-5.886,54.941],[-5.93,54.971],[-5.986,54.982],[-5.97,55.026],[-5.976,55.053],[-6.003,55.063],[-6.054,55.065],[-6.062,55.074],[-6.041,55.112],[-6.037,55.168],[-6.047,55.178],[-6.121,55.218],[-6.16,55.222],[-6.24,55.208],[-6.353,55.243],[-6.378,55.246],[-6.416,55.232],[-6.476,55.249],[-6.498,55.247],[-6.571,55.211],[-6.641,55.208],[-6.755,55.178],[-6.884,55.174],[-6.963,55.195],[-6.975,55.135],[-7.01,55.102],[-7.017,55.071],[-7.054,55.049],[-7.099,55.041],[-7.178,55.057],[-7.257,55.051]],"lakes":[[[-6.522,54.716],[-6.51,54.739],[-6.484,54.748],[-6.471,54.741],[-6.477,54.719],[-6.469,54.709],[-6.42,54.698],[-6.384,54.7],[-6.278,54.724],[-6.26,54.723],[-6.239,54.706],[-6.245,54.684],[-6.293,54.654],[-6.316,54.612],[-6.307,54.607],[-6.273,54.61],[-6.263,54.598],[-6.267,54.583],[-6.309,54.566],[-6.316,54.556],[-6.34,54.555],[-6.335,54.535],[-6.36,54.521],[-6.336,54.501],[-6.385,54.485],[-6.413,54.488],[-6.443,54.508],[-6.477,54.511],[-6.543,54.506],[-6.603,54.527],[-6.612,54.536],[-6.61,54.55],[-6.578,54.558],[-6.516,54.614],[-6.511,54.637],[-6.529,54.691],[-6.522,54.716]],[[-7.664,54.41],[-7.654,54.374],[-7.702,54.417],[-7.837,54.476],[-8.011,54.48],[-8.001,54.488],[-7.979,54.485],[-7.956,54.511],[-7.894,54.521],[-7.837,54.541],[-7.747,54.534],[-7.74,54.525],[-7.755,54.507],[-7.724,54.495],[-7.723,54.466],[-7.664,54.41]],[[-7.458,54.194],[-7.435,54.167],[-7.478,54.151],[-7.49,54.153],[-7.493,54.189],[-7.524,54.199],[-7.54,54.223],[-7.613,54.249],[-7.613,54.255],[-7.596,54.258],[-7.569,54.275],[-7.551,54.277],[-7.532,54.263],[-7.524,54.243],[-7.476,54.228],[-7.484,54.208],[-7.469,54.205],[-7.458,54.194]],[[-6.236,55.311],[-6.185,55.307],[-6.174,55.304],[-6.172,55.293],[-6.178,55.281],[-6.188,55.269],[-6.195,55.263],[-6.193,55.271],[-6.193,55.276],[-6.192,55.279],[-6.188,55.284],[-6.211,55.295],[-6.236,55.297],[-6.261,55.295],[-6.284,55.297],[-6.272,55.303],[-6.261,55.307],[-6.25,55.31],[-6.236,55.311]]]};
+// ---- Numbers. Real NI figures from bank/figures.csv where easy; the rest are placeholders (see NOTES.md). ----
+const N = {
+  emergPerYear:151673,      // bank rate_emergency_admission_acute_ni_total (C)
+  strokesPerYear:2812,      // bank rate_stroke_admission_ni_total (C)
+  realBeds:3117,            // bank net_beds_avg_available_acute_4trusts 3,116.6 (A)
+  bedDayCost:2152,          // bank cost_acute_bed_day_all_in £2,152 (C)
+  capPerBed:0.525,          // £m; bank cost_capital_ulster_asb_cost_per_bed_gbp £540k and cost_capital_altnagelvin_north_wing_cost_per_bed_gbp £510k (A), averaged
+  capED:12,                 // £m; bank cost_capital_antrim_ed_cost_gbp_m (A)
+  homeCareHour:21.35,       // bank cost_home_care_hour (A)
+  homeCareHoursWeek:12.7,   // bank dem_domiciliary_care_2023_hours_per_client (A)
+  suMin:600, suMax:1500,    // bank curve_specialist_rota_minimums_hyperacute_stroke_v_min / v_max (B)
+  travelFixed:3, travelV1:48, travelBreak:30, travelV2:62, // bank travel_rule_* (C)
+  strokeLimit:45,           // minutes; between "ideally 30, no more than 60" (bank travel_hasu_travel_guideline, B)
+  emergLimit:60,            // minutes; placeholder
+  // placeholders
+  losTreat:5,               // days in a bed being treated (stands for the bank's 6.8-day average stay, part of which is delay)
+  delayedShare:0.12,        // share of patients who then wait for home care
+  delayedShareGrowth:0.02,  // that share grows 2% a year (ageing)
+  homeCareBase:36,          // people a day leaving hospital into home care at the start; tuned so the real network holds ~470 delayed beds (bank ni_delayed_discharge_bed_days_latest_12m_beds_per_day, A)
+  homeCareStep:3, homeCareMax:5,           // extra people a day per home care step
+  homeCareWeeks:26,         // weeks of care per person (placeholder)
+  fallbackDays:30,          // without home care, a delayed patient finds another way out in about 30 days
+  waitOk:0.25, waitSpan:1,
+  growth:0.015, strokeGrowth:0.015, winter:0.12, budgetGrowth:0.005,
+  bedsBase:200, bedsBlock:50, edFixed:15,
+  suRun:6, suBuild:4, clinicRun:5, clinicBuild:6, clinicKm:16, clinicDiv:0.10,
+  quickFixBeds:0.10, quickFixPremium:1.5,
+  prevCost:40, prevDelayYears:4, prevGrowthCut:0.5,
+  newCapital:60, mergeCost:40,
+  staffLevels:[0.8,0.9,1,1.1], staffCost:[0.8,0.9,1,1.16],
+  minHospKm:5, buildSlack:1.12, maxBlocks:24,
+  periodYears:2, years:10, daysPerSec:30, minCut:0.5,
+  dotE:140, dotS:12,
+};
+N.bedCostYr = N.bedDayCost*365/1e6;                       // £m per bed per year at full staff
+N.homeCareStepCost = Math.round(N.homeCareStep*365*N.homeCareWeeks*N.homeCareHour*N.homeCareHoursWeek/1e6); // £m a year
+const COST = {
+  hosp:{build:N.bedsBase*N.capPerBed+N.capED, run:N.edFixed+N.bedsBase*N.bedCostYr},
+  beds:{build:N.bedsBlock*N.capPerBed, run:N.bedsBlock*N.bedCostYr},
+  su:{build:N.suBuild, run:N.suRun},
+  clinic:{build:N.clinicBuild, run:N.clinicRun},
+};
+const PERIODS = N.years/N.periodYears, PDAYS = N.periodYears*365;
+
+// ---- Geography ----
+const cos0 = Math.cos(54.6*Math.PI/180);
+const kmX = lon => (lon+8.2)*111.32*cos0, kmY = lat => (55.35-lat)*110.57;
+const towns = DATA.towns.map((t,i)=>({i, name:t[0], pop:t[1], kx:kmX(t[2]), ky:kmY(t[3]), x:0, y:0}));
+const totalPop = towns.reduce((a,t)=>a+t.pop,0);
+towns.forEach(t=>t.share=t.pop/totalPop);
+const km = (a,b)=>Math.hypot(a.kx-b.kx, a.ky-b.ky);
+const mins = d => N.travelFixed + (d<=N.travelBreak ? d/N.travelV1*60 : N.travelBreak/N.travelV1*60 + (d-N.travelBreak)/N.travelV2*60);
+const T = name => towns.find(t=>t.name===name);
+
+// ---- The model: one "world" (a network plus policy) stepped a day at a time. The par run uses the same code. ----
+const beds = h => N.bedsBase + N.bedsBlock*h.blocks;
+function makeHosp(w, town){ const h={id:w.nextId++, town, blocks:0, su:false, staff:2, Tr:0, D:0, Q:0, a:0, wait:1, occ:0, inT:1, acc:null}; w.hosps.push(h); return h; }
+function newWorld(){ return {hosps:[], clinics:[], homeCare:0, prevFrom:null, quickFix:false, cut:1, nextId:1}; }
+
+function wire(w){
+  w.hosps.forEach(h=>{ h.shE=0; h.shFar=0; h.shS=0; h.shSfast=0; h.towns=[]; h.sTowns=[]; });
+  w.noSU=0; w.farE=0; w.div=0;
+  towns.forEach(t=>{
+    let best=null, bm=1e9, bs=null, bsm=1e9;
+    w.hosps.forEach(h=>{ const m=mins(km(t,h.town)); if(m<bm){bm=m;best=h;} if(h.su && m<bsm){bsm=m;bs=h;} });
+    t.h=best; t.hm=bm; t.su=bs; t.sm=bsm;
+    t.clinic = w.clinics.some(c=>km(c,t)<=N.clinicKm);
+    const e = t.share*(t.clinic?1-N.clinicDiv:1); w.div += t.share-e;
+    if(best){ best.shE+=e; best.towns.push(t); if(bm>N.emergLimit){ best.shFar+=e; w.farE+=e; } }
+    if(bs){ bs.shS+=t.share; bs.sTowns.push(t); if(bsm<=N.strokeLimit) bs.shSfast+=t.share; } else w.noSU+=t.share;
+  });
+}
+function growthF(w, ye){
+  if(w.prevFrom==null||w.prevFrom<0) return Math.pow(1+N.growth, ye);
+  const on = w.prevFrom/365 + N.prevDelayYears;
+  return Math.pow(1+N.growth, Math.min(ye,on)) * Math.pow(1+N.growth*(1-N.prevGrowthCut), Math.max(0, ye-on));
+}
+const caseload = (h, ye) => h.shS*N.strokesPerYear*Math.pow(1+N.strokeGrowth, ye||0);
+const suQuality = c => (0.3+0.7*Math.min(1, c/N.suMin)) * (c>N.suMax ? N.suMax/c : 1);
+const cap = (w,h) => beds(h)*N.staffLevels[h.staff]*w.cut*(w.quickFix?1+N.quickFixBeds:1);
+function yearlyCost(w, opts){
+  opts=opts||{}; const cut = opts.cut!=null?opts.cut:w.cut;
+  let staff=0, other=0;
+  w.hosps.forEach(h=>{ other+=N.edFixed; staff+=beds(h)*N.bedCostYr*N.staffCost[h.staff]; if(h.su) other+=N.suRun; });
+  other += w.clinics.length*N.clinicRun + w.homeCare*N.homeCareStepCost + (w.prevFrom!=null||opts.prev ? N.prevCost : 0);
+  return {staff, other, total: staff*cut+other};
+}
+function quickFixCost(w){ return yearlyCost(w,{cut:1}).staff*N.quickFixBeds*N.quickFixPremium*N.periodYears; }
+function newAcc(w){ const a={e:0,eIn:0,s:0,sIn:0,Q:0,D:0,days:0,cost:0,far:0,noSU:0,smallSU:0,hosp:{}}; w.hosps.forEach(h=>a.hosp[h.id]={name:h.town.name,late:0,e:0,D:0,Q:0,full:0}); return a; }
+
+function dayStep(w, d, acc){
+  const ye=d/365, f=ye%1;
+  const A = N.emergPerYear/365 * growthF(w,ye) * (1+N.winter*Math.cos(2*Math.PI*(f-0.78)));
+  const Sx = N.strokesPerYear/365 * Math.pow(1+N.strokeGrowth, ye);
+  const fD = Math.min(0.3, N.delayedShare*Math.pow(1+N.delayedShareGrowth, ye));
+  const H = N.homeCareBase + N.homeCareStep*w.homeCare;
+  const totE = Math.max(1e-6, 1-w.div);
+  let Qs=0, Ds=0;
+  w.hosps.forEach(h=>{
+    const a = A*h.shE; h.a=a;
+    const done = h.Tr/N.losTreat; h.Tr-=done; h.D+=done*fD;
+    const clear = Math.min(h.D, H*h.shE/totE); h.D-=clear; h.D-=h.D/N.fallbackDays;
+    h.Q += a;
+    const c = cap(w,h), free = Math.max(0, c-h.Tr-h.D), adm = Math.min(h.Q, free);
+    h.Q-=adm; h.Tr+=adm;
+    if(h.Q > 2*a){ h.Q = 2*a; } // beyond two days' arrivals, patients are pushed through corridors or elsewhere (counted late)
+    h.wait = a>0 ? h.Q/a : 0;   // days
+    const ok = Math.max(0, Math.min(1, 1-(h.wait-N.waitOk)/N.waitSpan));
+    h.inT = ok; h.occ = (h.Tr+h.D)/Math.max(1,c);
+    const inT = (a - A*h.shFar)*ok;
+    acc.e+=a; acc.eIn+=inT; acc.far+=A*h.shFar;
+    const ha=acc.hosp[h.id]; if(ha){ ha.e+=a; ha.late+=a-inT; ha.D+=h.D; ha.Q+=h.Q; if(h.occ>0.97) ha.full++; }
+    Qs+=h.Q; Ds+=h.D;
+    if(h.su){
+      const cl = caseload(h, ye), q = suQuality(cl)*Math.min(1, N.staffLevels[h.staff]*w.cut);
+      acc.sIn += Sx*h.shSfast*q;
+      if(cl<N.suMin) acc.smallSU += Sx*h.shS;
+    }
+  });
+  acc.s += Sx; acc.noSU += Sx*w.noSU;
+  acc.Q+=Qs; acc.D+=Ds; acc.days++;
+  acc.cost += yearlyCost(w).total/365;
+}
+
+// ---- NI's real network, left alone: the par. Eight acute sites with A&E and a stroke unit; beds shared by demand to total the real 3,117. ----
+const REAL = ['Belfast','Castlereagh','Antrim','Craigavon','Newry','Derry','Coleraine','Enniskillen'];
+function buildReal(w){
+  REAL.forEach(n=>{ const h=makeHosp(w,T(n)); h.su=true; });
+  wire(w);
+  const spare = N.realBeds - REAL.length*N.bedsBase;
+  w.hosps.forEach(h=>{ h.blocks = Math.max(0, Math.round((N.realBeds*h.shE/(1-w.div) - N.bedsBase)/N.bedsBlock)); });
+  // trim to the real total
+  let tot = ()=>w.hosps.reduce((s,h)=>s+beds(h),0);
+  while(tot()>N.realBeds+25){ const h=w.hosps.reduce((a,b)=>beds(b)/b.shE>beds(a)/a.shE?b:a); h.blocks--; }
+  while(tot()<N.realBeds-25){ const h=w.hosps.reduce((a,b)=>beds(b)/b.shE<beds(a)/a.shE?b:a); h.blocks++; }
+}
+function warm(w){ // start each hospital roughly at its steady state so year 1 isn't empty
+  wire(w); const A=N.emergPerYear/365;
+  w.hosps.forEach(h=>{ const a=A*h.shE; h.Tr=Math.min(cap(w,h)*0.9, a*N.losTreat); h.D=Math.min(cap(w,h)*0.15, a*N.delayedShare*N.losTreat*1.3); h.Q=0; });
+}
+const parW = newWorld(); buildReal(parW);
+const PAR_YEARLY = yearlyCost(parW).total;
+const PAR_CAPITAL = parW.hosps.reduce((s,h)=>s+COST.hosp.build+h.blocks*COST.beds.build+(h.su?COST.su.build:0),0);
+const BUDGET0 = Math.ceil(PAR_YEARLY/10)*10;
+const BUILD0 = Math.round(PAR_CAPITAL*N.buildSlack/10)*10;
+function runPar(){ const parW=newWorld(); buildReal(parW); warm(parW); const out=[]; for(let p=0;p<PERIODS;p++){ const acc=newAcc(parW); for(let d=p*PDAYS; d<(p+1)*PDAYS; d++) dayStep(parW,d,acc); out.push(acc);} return out; }
+const PAR = runPar();
+const budgetFor = p => { let b=0; for(let y=p*N.periodYears; y<(p+1)*N.periodYears; y++) b+=BUDGET0*Math.pow(1+N.budgetGrowth,y); return b; };
+
+// ---- Game state ----
+let S;
+function newGame(){
+  S = { phase:'plan', period:0, day:0, w:newWorld(), capital:BUILD0, claw:0, results:[], hints:{}, fast:1, dots:[], frac:0, quickFixUsed:0, lastBudget:0 };
+  wire(S.w); closeInfo(); hideOvl(); updateUI();
+  showHint('start','Tap <b>Hospital</b>, then tap a town to build. Nothing runs until you press <b>Start</b>.', 'hosp');
+}
+const periodLabel = p => `years ${p*N.periodYears+1}–${(p+1)*N.periodYears}`;
+const fm = v => Math.abs(v)>=1000 ? '£'+(v/1000).toFixed(2)+'bn' : '£'+Math.round(v)+'m';
+const pct = (a,b) => b>0 ? Math.round(100*a/b) : 0;
+function nextPlan(){ // budget, planned cost and resulting cut for the coming period
+  const w=S.w, B = budgetFor(S.period) - S.claw;
+  const c = yearlyCost(w,{cut:1}), qf = w.quickFix?quickFixCost(w):0;
+  const avail = B - (c.other*N.periodYears) - qf;
+  let cut = Math.min(1, avail/(c.staff*N.periodYears)); cut = Math.max(N.minCut, cut);
+  return {B, planned:c.total*N.periodYears+qf, cut, qf};
+}
+
+// ---- Canvas ----
+const cv = document.getElementById('cv'), cx = cv.getContext('2d');
+let W=0,H=0,DPR=1,scale=1,offX=0,offY=0,topH=50,trayH=60;
+const allK = DATA.outline.map(p=>[kmX(p[0]),kmY(p[1])]);
+const minKX=Math.min(...allK.map(p=>p[0])), maxKX=Math.max(...allK.map(p=>p[0]));
+const minKY=Math.min(...allK.map(p=>p[1])), maxKY=Math.max(...allK.map(p=>p[1]));
+const $ = id=>document.getElementById(id);
+function resize(){
+  DPR = Math.min(window.devicePixelRatio||1, 2); W=innerWidth; H=innerHeight;
+  cv.width=W*DPR; cv.height=H*DPR; cv.style.width=W+'px'; cv.style.height=H+'px';
+  topH=$('top').offsetHeight; trayH=$('tray').offsetHeight;
+  const pad=W<640?8:18, aw=W-2*pad, ah=H-topH-trayH-2*pad-(W<640?30:0);
+  scale=Math.min(aw/(maxKX-minKX), ah/(maxKY-minKY));
+  offX=pad+(aw-(maxKX-minKX)*scale)/2-minKX*scale;
+  offY=topH+pad+(W<640?30:0)+(ah-(maxKY-minKY)*scale)/2-minKY*scale;
+  towns.forEach(t=>{t.x=offX+t.kx*scale; t.y=offY+t.ky*scale;});
+  $('hint').style.bottom=(trayH+10)+'px'; $('real').style.top=(topH+8)+'px'; $('toast').style.top=(topH+44)+'px';
+}
+const PX=(kx,ky)=>[offX+kx*scale, offY+ky*scale];
+const C={paper:'#f3eee2',land:'#e9e2cc',coast:'#8a7f66',water:'#bcd3d6',ink:'#2b2a26',ink2:'#6b6658',emerg:'#2f5577',stroke:'#7a3f78',home:'#8a5a2b',ok:'#2e7a63',amber:'#cf8a1c',red:'#b63d2a',card:'#fbf8f0'};
+function poly(pts,fill,stroke){ cx.beginPath(); pts.forEach((p,i)=>{const [x,y]=PX(kmX(p[0]),kmY(p[1])); i?cx.lineTo(x,y):cx.moveTo(x,y);}); cx.closePath(); cx.fillStyle=fill; cx.fill(); if(stroke){cx.strokeStyle=stroke;cx.lineWidth=1;cx.stroke();} }
+const k = ()=>Math.max(0.62, Math.min(1.1, scale/3.6));
+const side = h => (7+Math.sqrt(beds(h))*0.62)*k();
+function tri(x,y,s,fill,hollow){ cx.beginPath(); cx.moveTo(x,y-s); cx.lineTo(x+s*0.95,y+s*0.7); cx.lineTo(x-s*0.95,y+s*0.7); cx.closePath(); if(hollow){cx.strokeStyle=fill;cx.lineWidth=1.3;cx.stroke();} else {cx.fillStyle=fill;cx.fill();} }
+function dot(x,y,r,fill,hollow){ cx.beginPath(); cx.arc(x,y,r,0,7); if(hollow){cx.strokeStyle=fill;cx.lineWidth=1.3;cx.stroke();} else {cx.fillStyle=fill;cx.fill();} }
+function house(x,y,s,fill){ cx.beginPath(); cx.moveTo(x-s,y+s*0.9); cx.lineTo(x-s,y-s*0.1); cx.lineTo(x,y-s); cx.lineTo(x+s,y-s*0.1); cx.lineTo(x+s,y+s*0.9); cx.closePath(); cx.fillStyle=fill; cx.fill(); }
+
+function draw(){
+  cx.setTransform(DPR,0,0,DPR,0,0); cx.fillStyle=C.paper; cx.fillRect(0,0,W,H);
+  poly(DATA.outline,C.land,C.coast); DATA.lakes.forEach(l=>poly(l,C.water));
+  const w=S.w, planning = S.phase==='plan'||S.phase==='edit', small=W<640;
+  // catchment lines while planning
+  if(planning && w.hosps.length){
+    cx.lineWidth=1; towns.forEach(t=>{ if(!t.h) return; cx.strokeStyle= t.hm>N.emergLimit?'rgba(182,61,42,.45)':'rgba(43,42,38,.13)'; cx.beginPath(); cx.moveTo(t.x,t.y); cx.lineTo(t.h.town.x,t.h.town.y); cx.stroke(); });
+  }
+  // towns
+  towns.forEach(t=>{ const r=1.1+Math.sqrt(t.pop)/140; dot(t.x,t.y,r,'#7d7563');
+    if(planning && w.hosps.length && t.hm>N.emergLimit){ cx.beginPath(); cx.arc(t.x,t.y,r+3,0,7); cx.strokeStyle=C.red; cx.lineWidth=1.2; cx.stroke(); }
+    if(planning && (!w.hosps.some(h=>h.su) || t.sm>N.strokeLimit) && w.hosps.length){ tri(t.x+r+4,t.y-r-3,2.6,C.stroke,true); }
+    const big = t.pop>=(small?55000:30000), near = w.hosps.some(h=>Math.hypot(h.town.x-t.x,h.town.y-t.y)<(small?34:40));
+    if(big && !near){ cx.fillStyle=C.ink2; cx.font=`${small?10:11.5}px sans-serif`; cx.textAlign='left'; cx.fillText(t.name, t.x+4, t.y+3.5); }
+  });
+  // clinics
+  w.clinics.forEach(c=>{ const x=c.x, y=c.y+9; dot(x,y,5,'#fff'); cx.beginPath(); cx.arc(x,y,5,0,7); cx.strokeStyle=C.ok; cx.lineWidth=1.5; cx.stroke(); cx.beginPath(); cx.moveTo(x-3,y); cx.lineTo(x+3,y); cx.moveTo(x,y-3); cx.lineTo(x,y+3); cx.stroke(); });
+  // moving patients
+  S.dots.forEach(m=>{ const p=Math.min(1,m.p), e=p<0.5?2*p*p:1-Math.pow(-2*p+2,2)/2, x=m.x0+(m.x1-m.x0)*e, y=m.y0+(m.y1-m.y0)*e;
+    if(m.s) tri(x,y,3.2,m.late?C.red:C.stroke,m.late); else dot(x,y,2.3,m.late?C.red:C.emerg,m.late); });
+  w.hosps.forEach(drawHosp);
+  // selection preview
+  if(sel && hover){ const [ok,msg]=canPlace(sel,hover.t,hover.h); cx.globalAlpha=0.55; const x=hover.x,y=hover.y;
+    if(sel==='hosp'){ cx.strokeStyle=ok?C.ink:C.red; cx.lineWidth=2; cx.strokeRect(x-11,y-11,22,22); }
+    else if(sel==='clinic'){ cx.beginPath(); cx.arc(x,y,N.clinicKm*scale,0,7); cx.fillStyle='rgba(46,122,99,.15)'; cx.fill(); }
+    else if(sel==='su') tri(x,y-14,6,ok?C.stroke:C.red);
+    cx.globalAlpha=1; }
+}
+function drawHosp(h){
+  const w=S.w, s=side(h), x=h.town.x, y=h.town.y, running=S.phase==='run'||S.phase==='review', small=W<640;
+  const c=cap(w,h);
+  if(running){ // pressure ring
+    const col = h.inT<0.6?C.red: h.occ>0.95?C.amber:null;
+    if(col){ cx.beginPath(); cx.arc(x,y,s*0.78+5,0,7); cx.strokeStyle=col; cx.lineWidth=3; cx.stroke(); }
+  }
+  cx.fillStyle='#fff'; cx.fillRect(x-s/2,y-s/2,s,s);
+  if(running){ // beds filling from the bottom: treated (blue) then ⌂ (brown)
+    const fT=Math.min(1,h.Tr/Math.max(1,c)), fD=Math.min(1-fT,h.D/Math.max(1,c));
+    cx.fillStyle='rgba(47,85,119,.55)'; cx.fillRect(x-s/2,y+s/2-s*fT,s,s*fT);
+    cx.fillStyle='rgba(138,90,43,.8)'; cx.fillRect(x-s/2,y+s/2-s*fT-s*fD,s,s*fD);
+  }
+  const eff = N.staffLevels[h.staff]*w.cut;
+  cx.strokeStyle=C.ink; cx.lineWidth=1.8; if(eff<0.99) cx.setLineDash([3,2]); cx.strokeRect(x-s/2,y-s/2,s,s); cx.setLineDash([]);
+  if(!running){ cx.strokeStyle=C.ink; cx.lineWidth=2; cx.beginPath(); cx.moveTo(x,y-s*0.28); cx.lineTo(x,y+s*0.28); cx.moveTo(x-s*0.28,y); cx.lineTo(x+s*0.28,y); cx.stroke(); }
+  if(h.su){ tri(x+s/2, y-s/2, 5.2*k()+1, C.stroke); }
+  // label
+  cx.font=`600 ${small?10.5:12}px sans-serif`; cx.textAlign='center'; cx.fillStyle=C.ink;
+  let lab=h.town.name; if(eff<0.99) lab+=` · ${Math.round(eff*100)}% staff`; if(N.staffLevels[h.staff]>1) lab+=' · agency';
+  cx.fillText(lab, x, y+s/2+(small?11:13));
+  if(!running && h.su){ const cl=caseload(h); cx.font=`${small?9.5:11}px sans-serif`; cx.fillStyle=(cl<N.suMin||cl>N.suMax)?C.red:C.stroke; cx.textAlign='left'; cx.fillText(`${Math.round(cl)}/yr`, x+s/2+6, y-s/2-2); }
+  if(running){
+    // queue at the door (left): one dot per 15 waiting
+    const n=Math.min(24, Math.round(h.Q/15)), qc=h.inT<0.6?C.red:C.amber;
+    for(let i=0;i<n;i++){ const col=Math.floor(i/3), row=i%3; dot(x-s/2-5-col*5, y+(row-1)*5, 2, qc); }
+    // ⌂ waiting for home care (right)
+    if(h.D>=10){ house(x+s/2+8, y+1, 4.2, C.home); cx.font=`${small?10:11}px sans-serif`; cx.fillStyle=C.home; cx.textAlign='left'; cx.fillText(Math.round(h.D), x+s/2+14, y+5); }
+  }
+}
+
+// ---- Run phase ----
+let last=performance.now();
+function frame(now){
+  const dt=Math.min(0.05,(now-last)/1000); last=now;
+  if(S.phase==='run') runTick(dt);
+  S.dots.forEach(m=>m.p+=dt/m.dur); S.dots=S.dots.filter(m=>m.p<1);
+  draw(); requestAnimationFrame(frame);
+}
+function runTick(dt){
+  const w=S.w; S.frac += dt*N.daysPerSec*S.fast;
+  const end=(S.period+1)*PDAYS;
+  let n=0;
+  while(S.frac>=1 && S.day<end){ dayStep(w,S.day,S.acc); S.day++; S.frac-=1; n++; }
+  // visual patients
+  if(n){ const days=n; const A=N.emergPerYear/365*growthF(w,S.day/365), Sx=N.strokesPerYear/365;
+    towns.forEach(t=>{
+      if(t.h && S.dots.length<400){ let lam=A*t.share*(t.clinic?1-N.clinicDiv:1)*days/N.dotE/S.fast; while(lam>0){ if(Math.random()<Math.min(1,lam)) spawnDot(t,t.h,false,t.hm>N.emergLimit||t.h.inT<0.5); lam-=1; } }
+      const lamS=Sx*t.share*days/N.dotS/S.fast; if(Math.random()<lamS){ if(t.su) spawnDot(t,t.su,true, t.sm>N.strokeLimit || suQuality(caseload(t.su))<0.75); else spawnDot(t,t.h||null,true,true); }
+    });
+  }
+  if(!S.hints.red && w.hosps.some(h=>h.inT<0.6)){ const h=w.hosps.find(h=>h.inT<0.6);
+    showHint('red',`<b>${h.town.name}</b> is full: patients queue at its door (dots on the left). You can change things at the review.`); }
+  updateTop();
+  if(S.day>=end) endPeriod();
+}
+function spawnDot(t,h,isS,late){
+  const jx=(Math.random()-0.5)*4, jy=(Math.random()-0.5)*4;
+  if(!h){ S.dots.push({x0:t.x+jx,y0:t.y+jy,x1:t.x+jx,y1:t.y-8,p:0,dur:0.8,s:isS,late:true}); return; }
+  const d=Math.hypot(h.town.x-t.x,h.town.y-t.y); S.dots.push({x0:t.x+jx,y0:t.y+jy,x1:h.town.x-side(h)/2-3,y1:h.town.y+jy,p:0,dur:0.35+d/260,s:isS,late});
+}
+function startPeriod(){
+  const plan=nextPlan(); const w=S.w;
+  if(S.period===0){ warm(w); }
+  else w.cut = plan.cut;
+  if(S.period===0) w.cut=1; // the first two years run fully staffed; the bill arrives at the first review
+  wire(w);
+  if(w.prevFrom===-1) w.prevFrom = S.period*PDAYS;
+  S.acc=newAcc(w); S.acc.cost += w.quickFix?quickFixCost(w):0; S.qfThis=w.quickFix;
+  S.budgetThis = budgetFor(S.period) - S.claw; S.clawThis=S.claw;
+  S.phase='run'; S.fast=1; closeInfo(); hideOvl(); sel=null; updateUI();
+}
+function endPeriod(){
+  const a=S.acc, w=S.w; a.budget=S.budgetThis; a.claw=S.clawThis; a.cut=w.cut; a.quickFix=S.qfThis;
+  a.over = a.cost - a.budget; S.claw = Math.max(0, a.over);
+  S.results.push(a); w.quickFix=false;
+  S.period++; S.capital += N.newCapital; hideHint();
+  if(S.period>=PERIODS){ S.phase='end'; updateUI(); showEnd(); return; }
+  S.phase='review'; updateUI(); showReview();
+}
+
+// ---- Diagnosis: one sentence on the biggest problem ----
+function perf(a){ return { e:pct(a.eIn,a.e), s:pct(a.sIn,a.s), q:Math.round(a.Q/a.days), d:Math.round(a.D/a.days), idx:Math.round((pct(a.eIn,a.e)+pct(a.sIn,a.s))/2) }; }
+function diagnose(a, noMoney){
+  const p=perf(a), cands=[];
+  const hs=Object.values(a.hosp).filter(h=>h.e>0);
+  if(!noMoney && a.over>0.02*a.budget) cands.push([40+a.over/a.budget*400, `Running costs were ${fm(a.over)} over budget, so that comes off the next budget.`]);
+  if(a.cut<0.97) cands.push([30+(1-a.cut)*300, `The budget only paid for ${Math.round(a.cut*100)}% of staff, so beds closed and queues grew.`]);
+  if(a.noSU/a.s>0.05) cands.push([(a.noSU/a.s)*200, `${pct(a.noSU,a.s)}% of strokes had no stroke unit to go to.`]);
+  if(a.smallSU/a.s>0.15){ const n=hs.length; cands.push([(a.smallSU/a.s)*60, `Too many small stroke units: ${pct(a.smallSU,a.s)}% of strokes went to a unit seeing fewer than ${N.suMin} a year, too few to stay in practice.`]); }
+  if(a.far/a.e>0.03) cands.push([(a.far/a.e)*300, `${pct(a.far,a.e)}% of emergencies live more than an hour from an A&E.`]);
+  const worst = hs.reduce((b,h)=>(!b||h.late/h.e>b.late/b.e)?h:b, null);
+  if(worst && worst.late/worst.e>0.1){
+    const dShare = worst.D/a.days / Math.max(1, (worst.Q+worst.D)/a.days + 1);
+    const avgD = Math.round(worst.D/a.days);
+    if(avgD>40 && p.d>350) cands.push([worst.late/worst.e*100+10, `${worst.name}'s beds were clogged by about ${avgD} people waiting for home care (⌂), so its A&E queued.`]);
+    else cands.push([worst.late/worst.e*100, `${worst.name} was too small for its catchment: ${pct(worst.late,worst.e)}% of its emergencies waited over 12 hours.`]);
+  }
+  if(!cands.length) return {bad:false, text:'Patients were reached in time, and you stayed within budget.'};
+  cands.sort((x,y)=>y[0]-x[0]); return {bad:true, text:cands[0][1]};
+}
+
+// ---- Review screen ----
+function showReview(){
+  const a=S.results[S.period-1], par=PAR[S.period-1], p=perf(a), pp=perf(par), dg=diagnose(a,true);
+  const over=a.over>0;
+  const cmp=(v,pv,hi)=>{ const better = hi? v>=pv-1 : v<=pv*1.03+2; return `<td class="n ${better?'good':'bad'}">${v}${hi?'%':''}</td><td class="p">${pv}${hi?'%':''}</td>`; };
+  let h=`<h2>Review: ${periodLabel(S.period-1)}</h2>
+  <div class="money"><span>Budget for these two years${a.claw>0?` (after paying back ${fm(a.claw)})`:''}</span><span>${fm(a.budget)}</span>
+  <span>What your network cost to run</span><span>${fm(a.cost)}</span>
+  <span class="tot">${over?'Overspent':'Left over'}</span><span class="tot ${over?'bad':'good'}">${fm(Math.abs(a.over))}</span></div>
+  ${!over&&-a.over>0.05*a.budget?`<div class="verdict warn">${fm(-a.over)} unspent goes back to the Department. You could afford to run more beds or staff.</div>`:''}
+  ${over?`<div class="verdict bad">You built more than you can afford to run. The ${fm(a.over)} comes off your next budget, and staff will be cut unless you spend less.</div>`:''}
+  <h3>How patients did</h3>
+  <table><tr><th></th><th>You</th><th>Real NI</th></tr>
+  <tr><td>● Emergencies into a bed within 12 hours</td>${cmp(p.e,pp.e,true)}</tr>
+  <tr><td>▲ Strokes treated in time</td>${cmp(p.s,pp.s,true)}</tr>
+  <tr><td>Waiting in A&amp;E for a bed, on an average day</td>${cmp(p.q,pp.q,false)}</tr>
+  <tr><td>⌂ Beds held by people ready to go home</td>${cmp(p.d,pp.d,false)}</tr></table>
+  <div class="verdict ${dg.bad?'warn':'good'}">${dg.text}</div>
+  <h3>Before ${periodLabel(S.period)}</h3>
+  <div id="planline"></div>
+  <div class="opt"><div class="d">Change the network<small>Add or close hospitals, beds, stroke units, clinics; merge two hospitals; staff levels</small></div><button id="o-map">Open map</button></div>
+  <div class="opt"><div class="d">⌂ Home care<small>One step per review: ${N.homeCareStep} more people a day go home from hospital · ${fm(N.homeCareStepCost)} a year</small></div><div class="step"><button id="o-hc-">−</button><b id="o-hc">0</b><button id="o-hc+">+</button></div></div>
+  <div class="opt"><div class="d">Today: winter beds and agency staff<small>+10% beds everywhere for two years only · <span id="o-qfc"></span></small></div><button id="o-qf">Add</button></div>
+  <div class="opt"><div class="d">Tomorrow: prevention and GP teams<small>${fm(N.prevCost)} a year for good · emergencies grow half as fast from ${N.prevDelayYears} years later</small></div><button id="o-pv">Start</button></div>
+  <button class="big" id="o-go">Run ${periodLabel(S.period)} ▶</button>`;
+  $('revbox').innerHTML=h; $('review').style.display='flex'; $('review').scrollTop=0;
+  $('o-map').onclick=()=>{ hideOvl(); S.phase='edit'; updateUI(); showHint('edit','Tap a hospital to change its staff, close it or merge it. Pieces in the tray cost capital; running costs show at the top.'); };
+  $('o-hc-').onclick=()=>{ if(S.w.homeCare>0){S.w.homeCare--; refreshReview();} };
+  S.hcStart=S.w.homeCare;
+  $('o-hc+').onclick=()=>{ if(S.w.homeCare>=N.homeCareMax){ toast('That is all the home care workers NI can recruit',true); return; } if(S.w.homeCare>S.hcStart){ toast('Home care workers take time to recruit: one step per review',true); return; } S.w.homeCare++; refreshReview(); };
+  $('o-qf').onclick=()=>{ S.w.quickFix=!S.w.quickFix; refreshReview(); };
+  $('o-pv').onclick=()=>{ if(S.w.prevFrom!=null && S.w.prevFrom>=0) return; S.w.prevFrom = S.w.prevFrom===-1?null:-1; refreshReview(); };
+  $('o-go').onclick=startPeriod;
+  refreshReview();
+}
+function refreshReview(){
+  const w=S.w, pl=nextPlan();
+  $('o-hc').textContent=w.homeCare;
+  $('o-qf').textContent=w.quickFix?'Added ✓':'Add'; $('o-qf').className=w.quickFix?'on':'';
+  $('o-qfc').textContent=fm(quickFixCost(w));
+  const pv=$('o-pv'); if(w.prevFrom!=null && w.prevFrom>=0){ pv.textContent='Running'; pv.className='on'; pv.disabled=true; } else { pv.textContent=w.prevFrom===-1?'Started ✓':'Start'; pv.className=w.prevFrom===-1?'on':''; }
+  const ok = pl.planned<=pl.B+1;
+  $('planline').innerHTML=`<div class="money"><span>Budget</span><span>${fm(pl.B)}</span><span>Planned running costs</span><span class="${ok?'':'bad'}">${fm(pl.planned)}</span></div>
+   <div class="verdict ${ok?'good':'bad'}">${ok?'This fits the budget.':`Too much to run: staff will be cut to <b>${Math.round(pl.cut*100)}%</b> at every hospital, closing beds. Close, merge or staff down something to avoid it.`}</div>`;
+  updateTop();
+}
+function hideOvl(){ $('review').style.display='none'; $('end').style.display='none'; }
+
+// ---- End screen ----
+function showEnd(){
+  const a=S.results[PERIODS-1], par=PAR[PERIODS-1], p=perf(a), pp=perf(par);
+  const pen = a.over>0 ? Math.round(100*a.over/a.budget) : 0, score=p.idx-pen;
+  const sum = arr=>arr.reduce((s,x)=>({e:s.e+x.e,eIn:s.eIn+x.eIn,s:s.s+x.s,sIn:s.sIn+x.sIn}),{e:0,eIn:0,s:0,sIn:0});
+  const all=sum(S.results), allP=sum(PAR);
+  const dg=diagnose(a); const beat = score>=pp.idx;
+  $('endbox').innerHTML=`<h2>Ten years done</h2>
+  <p class="small">Score = the average of ● emergencies and ▲ strokes treated in time in the last two years${pen?`, minus ${pen} for being over budget`:''}.</p>
+  <div class="score">${score} <span class="small">· NI's real network left alone: ${pp.idx}</span></div>
+  <p><b>${beat?'You beat the real network.':'The real network did better.'}</b> ${dg.text}</p>
+  <table><tr><th></th><th>You</th><th>Real NI</th></tr>
+  <tr><td>● In time, whole decade</td><td class="n">${pct(all.eIn,all.e)}%</td><td class="p">${pct(allP.eIn,allP.e)}%</td></tr>
+  <tr><td>▲ In time, whole decade</td><td class="n">${pct(all.sIn,all.s)}%</td><td class="p">${pct(allP.sIn,allP.s)}%</td></tr>
+  <tr><td>Overspends repaid over ten years</td><td class="n">${fm(S.results.reduce((s,r)=>s+Math.max(0,r.over),0))}</td><td class="p">–</td></tr></table>
+  <p class="small">The real network here is eight acute hospitals with 3,117 beds, eight stroke units and no extra home care, run with no changes and no budget limit. Rough comparison only.</p>
+  <button class="big" id="again">Play again</button>`;
+  $('end').style.display='flex'; $('again').onclick=newGame;
+}
+
+// ---- Building ----
+let sel=null, hover=null;
+function hospAt(x,y){ let b=null,bd=1e9; S.w.hosps.forEach(h=>{ const d=Math.hypot(h.town.x-x,h.town.y-y); if(d<side(h)/2+14 && d<bd){bd=d;b=h;} }); return b; }
+function townAt(x,y,r){ let b=null,bd=r; towns.forEach(t=>{const d=Math.hypot(t.x-x,t.y-y); if(d<bd){bd=d;b=t;}}); return b; }
+function canPlace(kind,t,h){
+  const c=COST[kind]; if(S.capital<c.build-0.01) return [false,`Not enough capital: needs ${fm(c.build)}`];
+  if(kind==='hosp'){ if(!t) return [false,'Tap a town']; const near=S.w.hosps.find(x=>km(x.town,t)<N.minHospKm); if(near) return [false,`Too close to ${near.town.name}`];
+    const n=towns.filter(tt=>!tt.h || mins(km(tt,t))<tt.hm).length; return [true,`Hospital at ${t.name}: nearest A&E for ${n} town${n===1?'':'s'}`]; }
+  if(kind==='beds'){ if(!h) return [false,'Tap a hospital']; if(h.blocks>=N.maxBlocks) return [false,'That hospital is as big as it can get']; return [true,`${h.town.name}: ${beds(h)} → ${beds(h)+N.bedsBlock} beds`]; }
+  if(kind==='su'){ if(!h) return [false,'Tap a hospital']; if(h.su) return [false,'Already has a stroke unit'];
+    const w=S.w; const before=strokeShare(w); h.su=true; wire(w); const after=strokeShare(w), cl=caseload(h); h.su=false; wire(w);
+    return [true,`Strokes treated in time: ${before}% → ${after}%  (${h.town.name} would see ${Math.round(cl)} a year${cl<N.suMin?', below the '+N.suMin+' needed to stay in practice':''})`]; }
+  if(kind==='clinic'){ if(!t) return [false,'Tap a town']; if(S.w.clinics.includes(t)) return [false,'Already has a clinic'];
+    const n=towns.filter(tt=>km(tt,t)<=N.clinicKm).length; return [true,`Clinic at ${t.name}: about 1 in 10 ● from ${n} town${n===1?'':'s'} nearby is seen there instead`]; }
+}
+function strokeShare(w){ let s=0; w.hosps.forEach(h=>{ if(h.su) s+=h.shSfast*suQuality(caseload(h)); }); return Math.round(100*s); }
+function place(kind,t,h){
+  const [ok,msg]=canPlace(kind,t,h); if(!ok){ toast(msg,true); return false; }
+  const w=S.w; S.capital-=COST[kind].build;
+  if(kind==='hosp'){ const nh=makeHosp(w,t); if(S.phase!=='plan'){ nh.Tr=0; } }
+  else if(kind==='beds') h.blocks++;
+  else if(kind==='su') h.su=true;
+  else if(kind==='clinic') w.clinics.push(t);
+  wire(w); sel=null; hover=null; toast(msg); afterChange(); return true;
+}
+function afterChange(){
+  hideHint('start');
+  const w=S.w;
+  if(S.phase==='plan'){
+    const yc=yearlyCost(w).total;
+    if(yc>BUDGET0 && !S.hints.over) showHint('over',`Your network now costs <b>${fm(yc)}</b> a year to run, more than the <b>${fm(BUDGET0)}</b> yearly budget. You can still build: the first review will show the bill.`);
+    else if(w.hosps.length===1 && !S.hints.su) showHint('su','▲ Strokes need a <b>stroke unit</b> within 45 minutes. Towns marked △ have none in reach. Tap Stroke unit, then a hospital. Press <b>Start</b> when you are ready.','su');
+  }
+  updateUI(); if(S.phase==='review'||S.phase==='edit') refreshTopOnly();
+}
+function refreshTopOnly(){ updateTop(); }
+
+// ---- Hospital details popover ----
+function openInfo(h,x,y){
+  const w=S.w, plan=S.phase==='plan', el=$('info'), yc=N.edFixed+beds(h)*N.bedCostYr*N.staffCost[h.staff]+(h.su?N.suRun:0);
+  const others=w.hosps.filter(o=>o!==h), tgt=others.reduce((b,o)=>(!b||km(o.town,h.town)<km(b.town,h.town))?o:b,null);
+  const cl=h.su?Math.round(caseload(h)):0;
+  el.innerHTML=`<span class="x" id="i-x">✕</span><b>${h.town.name}</b><br>
+   A&amp;E and ${beds(h)} beds · nearest A&amp;E for ${pct(h.shE,1)}% of people<br>
+   ${h.su?`▲ Stroke unit: ${cl} strokes a year${cl<N.suMin?` <span class="bad">(below ${N.suMin}: out of practice)</span>`:cl>N.suMax?` <span class="bad">(above ${N.suMax}: overloaded)</span>`:''}<br>`:''}
+   Runs at ${fm(yc)} a year
+   <div class="row">Staff <button id="i-s-">−</button><b>${Math.round(N.staffLevels[h.staff]*100)}%</b><button id="i-s+">+</button><span class="small">${h.staff===3?'agency, costs more':h.staff<2?'fewer beds open':''}</span></div>
+   <div>${h.blocks?`<button id="i-b">− Bed block</button>`:''}${h.su?`<button id="i-su">Close stroke unit</button>`:''}<button id="i-c">Close hospital</button>
+   ${!plan&&tgt?`<button id="i-m" ${S.capital<N.mergeCost?'disabled':''}>Merge into ${tgt.town.name} (${fm(N.mergeCost)})</button>`:''}</div>
+   <div class="small">${plan?'Planning: closing or removing refunds the full cost.':'No refunds now; closing saves its running cost.'}</div>`;
+  el.style.display='block';
+  const bw=el.offsetWidth, bh=el.offsetHeight; el.style.left=Math.max(6,Math.min(W-bw-6,x-bw/2))+'px'; el.style.top=Math.max(topH+4,Math.min(H-trayH-bh-6,y+20))+'px';
+  const ref=(c)=>{ if(plan) S.capital+=c; };
+  $('i-x').onclick=closeInfo;
+  $('i-s-').onclick=()=>{ if(h.staff>0){h.staff--; afterChange(); openInfo(h,x,y);} };
+  $('i-s+').onclick=()=>{ if(h.staff<3){h.staff++; afterChange(); openInfo(h,x,y);} };
+  if(h.blocks) $('i-b').onclick=()=>{ h.blocks--; ref(COST.beds.build); wire(w); afterChange(); openInfo(h,x,y); };
+  if(h.su) $('i-su').onclick=()=>{ h.su=false; ref(COST.su.build); wire(w); afterChange(); openInfo(h,x,y); };
+  $('i-c').onclick=()=>{ ref(COST.hosp.build+h.blocks*COST.beds.build+(h.su?COST.su.build:0)); w.hosps=w.hosps.filter(o=>o!==h); wire(w); closeInfo(); afterChange(); };
+  if(!plan&&tgt) $('i-m').onclick=()=>{ if(S.capital<N.mergeCost) return; S.capital-=N.mergeCost;
+    tgt.blocks=Math.min(N.maxBlocks+8, tgt.blocks+Math.round(beds(h)/N.bedsBlock)); tgt.su=tgt.su||h.su; tgt.Tr+=h.Tr; tgt.D+=h.D; tgt.Q+=h.Q;
+    w.hosps=w.hosps.filter(o=>o!==h); wire(w); closeInfo(); toast(`${h.town.name} merged into ${tgt.town.name}: one A&E fewer to staff, the same beds`); afterChange(); };
+}
+function closeInfo(){ $('info').style.display='none'; }
+
+// ---- UI ----
+function toast(msg,bad){ const el=$('toast'); el.textContent=msg; el.className=bad?'bad':''; el.style.opacity=1; clearTimeout(toast.t); toast.t=setTimeout(()=>el.style.opacity=0,3200); }
+function showHint(key,html,piece){ if(S.hints[key]) return; S.hints[key]=1; const el=$('hint'); el.innerHTML='<span class="x">✕</span>'+html; el.classList.add('show'); el.dataset.k=key;
+  document.querySelectorAll('.piece').forEach(p=>p.classList.toggle('pulse',p.dataset.k===piece)); el.querySelector('.x').onclick=()=>hideHint(); }
+function hideHint(key){ const el=$('hint'); if(key && el.dataset.k!==key) return; el.classList.remove('show'); document.querySelectorAll('.piece').forEach(p=>p.classList.remove('pulse')); }
+function updateTop(){
+  const w=S.w, st=$('status'); let h='';
+  if(S.phase==='plan'){ const yc=yearlyCost(w).total, over=yc>BUDGET0;
+    h=`<span id="phase">Plan</span><span>Build fund <b>${fm(S.capital)}</b><span class="lg"> left of ${fm(BUILD0)}</span></span><span class="${over?'bad':yc>0.95*BUDGET0?'warn':''}">Running <b>${fm(yc)}</b>/yr of ${fm(BUDGET0)}${over?' · over budget':''}</span>`; }
+  else if(S.phase==='run'){ const a=S.acc, y=Math.floor(S.day/365)+1, f=(S.day/365)%1;
+    const season = f<0.17||f>=0.92?'spring':f<0.42?'summer':f<0.67?'autumn':'winter';
+    const used=a.cost/Math.max(1,S.budgetThis);
+    h=`<span id="phase">Year ${y} · ${season}</span><span>● in time <b>${pct(a.eIn,a.e)}%</b></span><span>▲ in time <b>${pct(a.sIn,a.s)}%</b></span><span class="${used>((S.day%PDAYS)/PDAYS)+0.03?'bad':''}">Budget used <b>${Math.round(used*100)}%</b></span>`; }
+  else if(S.phase==='edit'||S.phase==='review'){ const pl=nextPlan(), ok=pl.planned<=pl.B+1;
+    h=`<span id="phase">Before ${periodLabel(S.period)}</span><span>Capital <b>${fm(S.capital)}</b></span><span class="${ok?'':'bad'}">Running <b>${fm(pl.planned)}</b> of ${fm(pl.B)}${ok?'':` → staff cut to ${Math.round(pl.cut*100)}%`}</span>`; }
+  else h=`<span id="phase">Finished</span>`;
+  st.innerHTML=h;
+  document.querySelectorAll('.piece').forEach(p=>p.classList.toggle('off', S.capital<COST[p.dataset.k].build));
+}
+function updateUI(){
+  const ph=S.phase, building = ph==='plan'||ph==='edit';
+  document.querySelectorAll('.piece').forEach(p=>{ p.style.display=building?'':'none'; p.classList.toggle('sel', p.dataset.k===sel); });
+  const go=$('go'); go.style.display = (building||ph==='run')?'':'none';
+  if(ph==='plan'){ go.textContent='Start ▶'; go.disabled=!S.w.hosps.length; }
+  else if(ph==='edit'){ go.textContent='Back to review'; go.disabled=false; }
+  else if(ph==='run'){ go.textContent=S.fast>1?'Normal speed':'Faster ▶▶'; go.disabled=false; }
+  $('real').style.display = ph==='plan' && !S.w.hosps.length ? '' : 'none';
+  $('tray').classList.toggle('legend', ph==='run');
+  legend();
+  ['c-hosp','c-beds','c-su','c-clinic'].forEach(id=>{ const kk=id.slice(2); $(id).textContent=`${fm(COST[kk].build)} · ${fm(COST[kk].run)}/yr`; });
+  updateTop(); resize();
+}
+function legend(){
+  let el=$('legend'); if(!el){ el=document.createElement('div'); el.id='legend'; el.style.cssText='flex:1;font-size:13px;line-height:1.35;align-self:center;color:#2b2a26'; $('tray').insertBefore(el,$('go')); }
+  el.style.display=S.phase==='run'?'':'none';
+  el.innerHTML='<span style="color:#2f5577">●</span> emergency &nbsp;<span style="color:#7a3f78">▲</span> stroke &nbsp;<span style="color:#b63d2a">○</span> late &nbsp;<span style="color:#8a5a2b">⌂</span> waiting for home care<span class="lg"> &nbsp;· square fills as beds fill</span>';
+}
+
+// ---- Input ----
+document.querySelectorAll('.piece').forEach(p=>p.addEventListener('pointerdown',e=>{ e.preventDefault(); const kk=p.dataset.k;
+  sel = sel===kk?null:kk; closeInfo(); updateUI();
+  if(sel){ toast({hosp:'Now tap a town',beds:'Now tap a hospital',su:'Now tap a hospital',clinic:'Now tap a town'}[sel]); hideHint(); }
+}));
+cv.addEventListener('pointermove',e=>{ if(!sel) { hover=null; return; } const h=hospAt(e.clientX,e.clientY), t=townAt(e.clientX,e.clientY,22);
+  hover = (sel==='beds'||sel==='su') ? (h?{h,x:h.town.x,y:h.town.y}:null) : (t?{t,x:t.x,y:t.y}:null); });
+cv.addEventListener('pointerdown',e=>{
+  const x=e.clientX,y=e.clientY, ph=S.phase; if(!(ph==='plan'||ph==='edit')) return;
+  if(sel){ const h=hospAt(x,y), t=townAt(x,y,24);
+    if(sel==='beds'||sel==='su'){ if(h) place(sel,null,h); else toast('Tap a hospital',true); }
+    else { if(t) place(sel,t,null); else toast('Tap a town (a grey dot)',true); }
+    return; }
+  const h=hospAt(x,y); if(h) return openInfo(h,x,y);
+  closeInfo();
+});
+$('go').onclick=()=>{ const ph=S.phase;
+  if(ph==='plan'){ sel=null; hideHint(); startPeriod(); }
+  else if(ph==='edit'){ sel=null; hideHint(); S.phase='review'; updateUI(); $('review').style.display='flex'; refreshReview(); }
+  else if(ph==='run'){ S.fast = S.fast>1?1:4; updateUI(); }
+};
+$('real').onclick=()=>{ const w=S.w; buildReal(w); S.capital = BUILD0 - PAR_CAPITAL; wire(w); hideHint(); toast('NI\'s real network: 8 hospitals, 3,117 beds, 8 stroke units'); afterChange(); };
+addEventListener('resize',()=>{ resize(); });
+addEventListener('keydown',e=>{ if(e.key==='Escape'){ sel=null; closeInfo(); updateUI(); } });
+
+newGame(); requestAnimationFrame(frame);
+window.__G={runPar,get S(){return S;},PAR,BUDGET0,BUILD0,PAR_CAPITAL,startPeriod,place,T,perf,nextPlan,COST,N};
+
+</script>
+</body>
+</html>
