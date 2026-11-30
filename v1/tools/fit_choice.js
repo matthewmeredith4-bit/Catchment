@@ -2,7 +2,7 @@
 // Run: node v1/tools/fit_choice.js   then put the best value in bank row v1_choice_decay_min.
 'use strict';
 const fs = require('fs'), path = require('path'), C = require('../engine');
-const geo = JSON.parse(fs.readFileSync(path.join(__dirname, '../../src/geo.json'), 'utf8')), D = C.loadDataFromDisk();
+const geo = JSON.parse(fs.readFileSync(path.join(__dirname, '../geo.json'), 'utf8')), D = C.loadDataFromDisk();
 const real = {}; geo.sites.forEach(s => { if (s[9] !== 'Type 1') return; let best = null, bd = 1e9; D.map.sites.forEach(a => { const d = C.km(a.lon, a.lat, s[4], s[5]); if (d < bd) { bd = d; best = a; } }); real[best.id] = (real[best.id] || 0) + s[10]; });
 const tot = Object.values(real).reduce((a, b) => a + b, 0), fig = D.figures.v1_choice_decay_min, keepV = fig.value;
 let best = null;

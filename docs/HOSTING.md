@@ -1,6 +1,6 @@
 # Hosting Catchment for free (GitHub Pages)
 
-Turn this on once and the game has a public web address that reads the live data bank. Then editing a cell in `bank/figures.csv` on GitHub changes the game, with no Claude plan needed.
+Turn this on once and the game has a public web address. Figures live in `bank/figures.csv`; after editing one, rebuild the page (see below).
 
 1. Go to <https://github.com/matthewmeredith4-bit/catchment> and sign in.
 2. Click **Settings** (top bar), then **Pages** (left menu).
@@ -10,10 +10,10 @@ Turn this on once and the game has a public web address that reads the live data
 
 Notes:
 - GitHub Pages on a **private** repo needs a paid GitHub plan. On a free account, either make the repo public (Settings → General → Danger Zone → Change visibility) or keep sharing the Claude artifact version instead.
-- The page reads `bank/figures.csv` and `bank/rules.csv` when it opens. If it can't, it uses the copy built into `index.html` and says so in **Sources and method**.
-- After changing code in `src/`, run `node src/build.js` and commit the new `index.html`. Data-only edits in `bank/` need no rebuild.
+- The game is `v1/index.html`; the root `index.html` redirects there. It carries a copy of the bank rows it uses, made when it is built.
+- After changing code in `v1/` or a figure in `bank/`, run `node v1/build.js` and commit the new `v1/index.html`. (Unlike the archived v4.1 page, v1 does not yet read `bank/` live when it opens.)
 
 ## Changing a number without any AI
 1. Edit the cell on github.com (see `bank/README.md`).
 2. Add a row to `bank/changelog.csv` saying what changed and why.
-3. Commit. The automatic check (Actions tab) validates the bank, and the live game picks up the change on its next load.
+3. Commit. The automatic check (Actions tab) validates the bank. Then rebuild the page (`node v1/build.js`) so the game picks up the change.

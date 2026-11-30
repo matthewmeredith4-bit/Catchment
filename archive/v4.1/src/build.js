@@ -4,7 +4,7 @@
 // dist/artifact.html is the same page, for republishing the Claude artifact.
 const fs = require('fs'), path = require('path'), r = f => fs.readFileSync(path.join(__dirname, f), 'utf8');
 const CM = require('./model.js'), CB = require('./figmap.js');
-const figs = CM.parseCSV(r('../bank/figures.csv')), rules = CM.parseCSV(r('../bank/rules.csv'));
+const figs = CM.parseCSV(r('../../../bank/figures.csv')), rules = CM.parseCSV(r('../../../bank/rules.csv'));
 const res = CB.resolve(figs, rules);
 if (res.missing.length) { console.error('bank/figures.csv is missing rows the game needs:', res.missing.join(', ')); process.exit(1); }
 if (!CM.bankFits(res.figs, res.rules)) { console.error('the bank does not carry the figures the game needs'); process.exit(1); }

@@ -1,7 +1,7 @@
 // Headless check of the model: calibration against today's network, then three Rebuild strategies in each tier.
 const fs = require('fs'), path = require('path'), CM = require('./model.js');
 const D = JSON.parse(fs.readFileSync(path.join(__dirname, 'geo.json')));
-const CB = require('./figmap.js'), rd = f => CM.parseCSV(fs.readFileSync(path.join(__dirname, '../bank/' + f), 'utf8'));
+const CB = require('./figmap.js'), rd = f => CM.parseCSV(fs.readFileSync(path.join(__dirname, '../../../bank/' + f), 'utf8'));
 const bank = CB.resolve(rd('figures.csv'), rd('rules.csv')); if (bank.missing.length) throw new Error('bank is missing ' + bank.missing.join(', '));
 const figs = bank.figs, rules = bank.rules;
 console.log('bank fits', CM.bankFits(figs, rules), Object.keys(figs).length, Object.keys(rules).length);

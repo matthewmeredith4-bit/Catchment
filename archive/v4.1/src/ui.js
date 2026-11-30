@@ -57,7 +57,7 @@ function fromBank(figs, rules, source, notes) {
 async function loadBank() {
   const notes = [];
   if (location.protocol !== 'file:') {
-    for (const base of ['bank/', '../bank/']) {
+    for (const base of ['bank/', '../bank/', '../../bank/']) {
       try { const [a, b] = await Promise.all(['figures.csv', 'rules.csv'].map(f => fetch(base + f, { cache: 'no-store' }).then(r => { if (!r.ok) throw new Error(r.status); return r.text(); })));
         const out = fromBank(CM.parseCSV(a), CM.parseCSV(b), 'the master data bank (bank/figures.csv and bank/rules.csv), read when the page opened', notes);
         if (CM.bankFits(out.figs, out.rules)) return out;

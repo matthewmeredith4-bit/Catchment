@@ -5,7 +5,7 @@ Catchment is an educational browser game: the player rebuilds or reforms Norther
 Owner: Matt. Use British English throughout (code comments, UI text, commit messages).
 
 ## Golden rules
-1. **The data bank is the single source of truth.** The game reads every figure from `bank/`; `src/figmap.js` only says which bank row each game number uses. No hard-coded numbers in game code. Research updates only the data files, never the logic.
+1. **The data bank is the single source of truth.** The game reads every figure from `bank/`; `v1/engine/figmap.js` only says which bank row each game number uses. No hard-coded numbers in game code. Research updates only the data files, never the logic.
 2. **Assumptions follow from the data.** Rough figures are fine, but every effect must trace back to a data entry.
 3. **Defensible over fun.** Never change an accurate figure to make the game more fun.
 4. **Politically neutral.** Show trade-offs and evidence, never a verdict on a real hospital, trust or party. COVID-19 is in scope (Matt's decision, 29 Nov 2026) as the flagship Outbreak scenario. Handle it, and every real outbreak, with respect: use real NI data with sources; never name politicians, clinicians or patients; quote UK COVID Inquiry findings as the Inquiry's own; never treat deaths as points (no counters, sounds or jokes); add a content note and a dedication; and never say a real hospital or its staff failed.
@@ -18,19 +18,17 @@ Owner: Matt. Use British English throughout (code comments, UI text, commit mess
 - `docs/briefs/`: Matt's briefs for each build run, as given.
 - `docs/MODEL_SPEC.md`: the model spec for tiers 1–2 (mechanics, rule ids, weekly update order, score formula, badges). `docs/HOSTING.md`: how to host the game free on GitHub Pages.
 - `scripts/check_bank.py` + `.github/workflows/catchment-check.yml`: validates `bank/` on every push. Run `python3 scripts/check_bank.py` after any bank edit; it must pass.
-- `src/figmap.js`: wiring from each game key to its bank row(s), with unit conversions (ids only, never values). A new game number = a new bank row + a figmap entry.
-- `src/model.js`: the rules (no constants; reads figures by id). `src/ui.js`: map and interface (one `THEMES` object holds every colour). `src/geo.json`: map geometry. `src/style.css`, `src/body.html`: page shell.
-- `src/build.js`: builds the page. `src/trial.js`: scripted strategy runs. `src/selftest.js`: checks.
-- `index.html` (root): the playable built page; reads `bank/*.csv` at runtime, with a built-in copy of the rows it uses as a fallback. `dist/artifact.html`: the same page for republishing the Claude artifact (not committed).
-- `v1/`: **the v1 core build** (started 30 Nov 2026, brief in `BRIEF.md`): a headless engine (`v1/engine/`, node types in `nodes/`) that writes an event log, a placeholder build-and-replay page (`v1/index.html`, built by `node v1/build.js`) and one check per layer (`v1/checks/`). It reads `bank/figures.csv` through `v1/engine/figmap.js`; its rows start `v1_`. Layers 0 to 2 are built; progress, assumptions and open decisions are in `PROGRESS.md`. Separate from the v4.1 game in `src/`.
+- `v1/`: **the game** (since 30 Nov 2026; brief in `BRIEF.md`, progress, assumptions and open decisions in `PROGRESS.md`). A headless engine (`v1/engine/`: day loop `core.js`, one file per node type in `nodes/`) writes an event log; the build-and-replay page (`v1/index.html`, built by `node v1/build.js`) only reads that log. `v1/engine/figmap.js` wires each engine key to its bank row(s), with unit conversions (ids only, never values); a new engine number = a new bank row + a figmap entry. Engine rows in the bank start `v1_`. `v1/geo.json` is the map geometry; `v1/tools/` regenerates `map.json` and `systems/ni_today.json` (NI's real network, the par every grade is measured against). One check per layer in `v1/checks/`.
+- `index.html` (root): a redirect to `v1/index.html`.
+- `archive/v4.1/`: the old v4.1 game (`src/` and its built page). Kept for reference only; don't change it unless asked.
 - `NOTES.md`: what changed, model in plain English, known weaknesses, questions for Matt.
 - New or changed figures go in `bank/` with a `changelog.csv` row. Rules the game applies need `status` = on and a `game_formula`.
 
 **Build and test after every change:**
 ```
 python3 scripts/check_bank.py
-node src/build.js
-node src/trial.js && node src/selftest.js   # selftest needs Playwright: npm i playwright && npx playwright install chromium
+node v1/build.js
+node v1/checks/layer0.js && node v1/checks/layer1.js && node v1/checks/layer2.js && node v1/checks/layer3.js   # layers 1+ drive the page with Playwright
 ```
 
 ## Data bank rules
@@ -43,11 +41,9 @@ node src/trial.js && node src/selftest.js   # selftest needs Playwright: npm i p
 - Back-test: with no player action, the model should roughly reproduce real recent figures. Report the result honestly in a Sources and method sheet.
 
 ## Modes
-**Redesign under review (29 Nov 2026):** Matt is reviewing a full redesign with four modes (Survival, Design, Outbreak, Daily), staff teams instead of money in the core modes, and no department cards. The plan lives in the Claude doc "Catchment redesign: fundamentals, modes and development plan"; its **Current plan** tab is the source of truth (version 1 = build-and-review main mode, Daily, and three outbreaks: COVID-19 in NI, the Black Death, a mosquito-borne virus). Don't build any of it until Matt confirms the plan and names a phase. The modes below describe the current v4.1 game.
+**The game is the v1 core** (`v1/`, brief in `BRIEF.md`), built layer by layer: build once on the NI map, then a 10-year headless simulation, a replay that reads its log, and four grades (lives, waits, cost, fairness) against NI today. Two budgets: a one-off **build budget** and a **yearly running budget** (staff, and from Layer 3 social care). Layers 0 to 3 are built; the rest of the layer list is in `BRIEF.md`.
 
-- **Rebuild** (main): blank NI map. A separate **one-off build budget** (roughly what the system costs to build) and a **yearly running budget**. Build, then survive 10 years of random events.
-- **Reform** (next to build): starts from the real ~2015/16 system and is scored against what actually happened.
-- Later, not now: see `docs/FEATURES.md` (difficulty tiers, higher-level features, historical scenarios, Sandbox, competitive scoring, daily challenge, themes).
+The wider redesign (Survival, Design, Outbreak, Daily modes) lives in the Claude doc "Catchment redesign: fundamentals, modes and development plan"; its **Current plan** tab is the source of truth. Later ideas: see `docs/FEATURES.md`. The v4.1 modes (Rebuild, Reform) are archived in `archive/v4.1/`.
 
 ## Done
 - [x] One data bank (27 Nov 2026): the game reads `bank/`; `data/` and `gen_data.js` removed.
@@ -55,6 +51,7 @@ node src/trial.js && node src/selftest.js   # selftest needs Playwright: npm i p
 - [x] v4 legibility (27 Nov 2026, brief in `docs/briefs/2026-11-27-legibility.md`), see NOTES.md: patient types as shapes and colours (● emergency ▲ stroke ■ heart ◆ trauma ▬ planned) that travel to the hospital that treats them, with trails, late and stuck patients; independent departments (`svc.u`); a top strip of each type treated in time against NI's real hospitals (par run, `parRun`), tappable to show where it misses; score shown against par; pressure rings grey/amber/red; placement preview; one-type-at-a-time guided start; 1–3 star win condition.
 
 - [x] v4.1 bug fixes (27 Nov 2026), from the review's section K: K1–K13 and K15, see NOTES.md. K14 (pandemic event) waits for Matt.
+- [x] v1 core Layers 0–2 (30 Nov 2026), see PROGRESS.md. v1 became the game and v4.1 moved to `archive/v4.1/` (30 Nov 2026).
 
 ## Current fix list
 - [ ] **Five rough prototypes of the core** (Matt asked, 29 Nov 2026): brief in `docs/briefs/2026-11-30-four-prototypes.md`. Built on the `prototypes` branch by five scheduled runs; throwaway tests, not the game. Don't touch the main game for this.
@@ -62,10 +59,9 @@ node src/trial.js && node src/selftest.js   # selftest needs Playwright: npm i p
 Matt adds items after playtesting; new ideas go in `docs/FEATURES.md` first.
 
 ## Known gaps to keep in mind
-- Reform: 12-hour waits start far too high (model ~18% in 2016/17 vs real 1%) because R13 can't explain 2016–2026; the list back-test is good because planned capacity is calibrated to real 2016–2023 growth. Only the Executive gaps are replayed as real events.
-- Bounds not enforced where the game's quantity isn't in the rule's effect unit: R02, R04, R05, R07, R15, R21, R24, R26 (see NOTES.md).
-- ICU and maternity units are not modelled (no evidence-backed effect in the bank yet).
-- Placement uses the 60 largest towns, not road distance (the map's roads are simplified).
+- v1's known weaknesses, data gaps and estimates to verify are listed per layer in `PROGRESS.md`.
+- Belfast is simplified: four equal quarters on the map, and the Royal and City sites share one allowed site (Matt's call, 30 Nov 2026).
+- Placement uses allowed sites and straight-line travel times, not road distance (the map's roads are simplified).
 
 ## Playable in 30 seconds
 - A first-time player knows the goal and their first action within 30 seconds, with no instructions page.
@@ -84,7 +80,7 @@ Matt adds items after playtesting; new ideas go in `docs/FEATURES.md` first.
 - Inspired by Mini Metro / Mini Motorways / Islanders / Dorfromantik, but never a copy (no transit lines or Underground styling).
 
 ## How to work
-- Keep the game runnable by opening `index.html` or a simple local server (`npx serve .`). Keep code split into small, readable modules.
+- Keep the game runnable by opening `v1/index.html` or a simple local server (`npx serve .`). Keep code split into small, readable modules.
 - After each change: run the game, check there are no console errors, and test the change. When a headless browser is available, take mobile-portrait and desktop screenshots and look at them.
 - Commit small, focused changes with clear messages and push to GitHub regularly. The repo is the only copy that counts.
 - Tick items off the fix list above as they're done, and add new ones Matt raises.

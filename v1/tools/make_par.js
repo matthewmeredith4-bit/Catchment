@@ -1,8 +1,8 @@
 // Builds v1/systems/ni_today.json: NI's real network, as the engine's parts, for the four grades to be measured against.
-// Run: node v1/tools/make_par.js   (after make_map.js). Sizes come from the bank and from the real sites in src/geo.json.
+// Run: node v1/tools/make_par.js   (after make_map.js). Sizes come from the bank and from the real sites in v1/geo.json.
 'use strict';
 const fs = require('fs'), path = require('path'), C = require('../engine');
-const p = f => path.join(__dirname, f), geo = JSON.parse(fs.readFileSync(p('../../src/geo.json'), 'utf8'));
+const p = f => path.join(__dirname, f), geo = JSON.parse(fs.readFileSync(p('../geo.json'), 'utf8'));
 const D = C.loadData(C.parseCSV(fs.readFileSync(p('../../bank/figures.csv'), 'utf8')), JSON.parse(fs.readFileSync(p('../map.json'), 'utf8')));
 D.par = { nodes: [] }; // nothing to compare with yet
 const share = (total, weights) => { // split a whole number by weights, largest remainder
