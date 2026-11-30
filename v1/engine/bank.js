@@ -1,0 +1,44 @@
+// Reads the data bank (bank/figures.csv, bank/rules.csv) and hands the engine its numbers by key.
+// The engine holds no numbers of its own: figmap.js says which bank row each key reads.
+(function (C) {
+'use strict';
+C.BANDS = ['0_15', '16_44', '45_64', '65_74', '75_84', '85'];
+C.parseCSV = function (text) {
+  const rows = []; let row = [], cell = '', q = false; text = text.replace(/^﻿/, '');
+  for (let i = 0; i < text.length; i++) { const ch = text[i];
+    if (q) { if (ch === '"') { if (text[i + 1] === '"') { cell += '"'; i++; } else q = false; } else cell += ch; }
+    else if (ch === '"') q = true; else if (ch === ',') { row.push(cell); cell = ''; }
+    else if (ch === '\n') { row.push(cell); rows.push(row); row = []; cell = ''; } else if (ch !== '\r') cell += ch; }
+  if (cell !== '' || row.length) { row.push(cell); rows.push(row); }
+  const head = rows.shift(), out = {};
+  rows.forEach(r => { if (!r[0]) return; const o = {}; head.forEach((h, i) => { o[h] = r[i] === undefined ? '' : r[i]; }); out[o.id] = o; });
+  return out;
+};
+const num = v => parseFloat(String(v).replace(/,/g, ''));
+// figures: {id: row} from figures.csv. Returns the data object the engine reads.
+C.loadData = function (figures, map, rules) {
+  const missing = [], used = {};
+  const row = id => { used[id] = 1; const r = figures[id]; if (!r || isNaN(num(r.value))) { missing.push(id); return { value: 'NaN' }; } return r; };
+  const entry = key => { const m = C.FIGMAP[key]; if (!m) throw new Error('figmap has no key ' + key); return typeof m === 'string' ? { id: m } : m; };
+  const D = { map, figures, rules: rules || {}, missing, used };
+  D.n = key => { const m = entry(key); return num(row(m.id).value) * (m.scale || 1); };
+  D.bands = key => { const m = entry(key); return C.BANDS.map(b => num(row(m.bands + '_' + b).value) * (m.scale || 1)); };
+  D.lgd = (key, slug) => { const m = entry(key); return num(row(m.lgd.replace('{}', slug)).value) * (m.scale || 1); };
+  D.has = key => !!C.FIGMAP[key];
+  // Where a number comes from, for "tap any number" in the interface and for the log header.
+  D.source = key => { const m = entry(key), id = m.id || (m.bands ? m.bands + '_' + C.BANDS[0] : m.lgd.replace('{}', map.lgd[0].slug)), r = figures[id] || {};
+    return { key, id, label: r.label, value: r.value, unit: r.unit, grade: r.grade, source: r.source_title, link: r.source_url, notes: r.notes }; };
+  // Touch every key once so a missing bank row is reported at load, not half-way through a run.
+  D.check = () => { Object.keys(C.FIGMAP).forEach(k => { const m = entry(k); if (m.id) D.n(k); else if (m.bands) D.bands(k); else map.lgd.forEach(l => D.lgd(k, l.slug)); });
+    return missing.filter((x, i) => missing.indexOf(x) === i); };
+  D.bankIds = () => { D.check(); return Object.keys(used); };
+  return D;
+};
+// Node only: read the bank and map from disk.
+C.loadDataFromDisk = function () {
+  const fs = require('fs'), path = require('path'), p = f => fs.readFileSync(path.join(__dirname, f), 'utf8');
+  const D = C.loadData(C.parseCSV(p('../../bank/figures.csv')), JSON.parse(p('../map.json')), C.parseCSV(p('../../bank/rules.csv')));
+  const miss = D.check(); if (miss.length) throw new Error('bank/figures.csv is missing rows the engine needs: ' + miss.join(', '));
+  return D;
+};
+})(typeof module !== 'undefined' ? require('./ns') : window.CatchmentV1);

@@ -1,0 +1,9 @@
+{
+  "name": "Layer 0 test system (hard-coded, not a real design)",
+  "seed": 20261130,
+  "nodes": [
+    { "type": "bucket", "id": "east", "name": "Test hospital east", "zone": "belfast", "beds": 2200, "services": ["ed", "planned"], "beds_for": ["admit", "planned"] },
+    { "type": "bucket", "id": "west", "name": "Test hospital west", "zone": "derry", "beds": 800, "services": ["ed", "planned"], "beds_for": ["admit", "planned"] },
+    { "type": "bucket", "id": "south", "name": "Test hospital south", "zone": "craigavon", "beds": 900, "services": ["ed", "planned"], "beds_for": ["admit", "planned"] }
+  ]
+}

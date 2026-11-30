@@ -90,3 +90,6 @@
 2026-11-27,rules.csv,R32,,"updated: status, game_formula","The game prices beds, ED visits, units, care and day cases from the bank; status was left off after the id migration.",Claude (v3 build)
 2026-11-27,figures.csv,ui_par_band,,0.05,New display setting: colour bands for the patient-type strip (green/amber/red against NI's real hospitals).,Claude (v4 build)
 2026-11-27,figures.csv,cost_spec_heart; cost_spec_trauma,,(unchanged),"Values unchanged; the game now reads each as that unit's own running cost, as the labels say (""on top of""), because departments can be added independently. Before, they were read as cumulative totals.",Claude (v4 build)
+2026-11-30,figures.csv,v1_sim_years,,10,New row for the v1 engine.,Claude (v1 build)
+2026-11-30,figures.csv,v1_season_peak_day,,15,New row for the v1 engine.,Claude (v1 build)
+2026-11-30,figures.csv,v1_pop_growth_span_years,,14,New row for the v1 engine.,Claude (v1 build)

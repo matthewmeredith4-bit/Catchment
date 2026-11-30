@@ -1,0 +1,72 @@
+// The headless simulation loop. No graphics: it steps one day at a time and writes an event log.
+// Everything a replay or report card shows must come from that log.
+(function (C) {
+'use strict';
+const km = (aLon, aLat, bLon, bLat) => Math.hypot((aLon - bLon) * 111.32 * Math.cos((aLat + bLat) / 2 * Math.PI / 180), (aLat - bLat) * 110.57);
+C.km = km;
+// Rule R01: travel minutes from straight-line distance.
+C.travelMin = (D, d) => { const brk = D.n('travel_break_km'); return D.n('travel_fixed_min') + 60 * (Math.min(d, brk) / D.n('travel_speed_near') + Math.max(d - brk, 0) / D.n('travel_speed_far')); };
+
+// Population of every zone in every simulated year, by age band. Zone sizes come from the map; the age mix and
+// its growth come from the bank's council-area rows (NISRA estimates and 2036 projections).
+C.buildZones = function (D, years) {
+  const ni = D.bands('pop_bands'), niTot = ni.reduce((a, b) => a + b, 0), mapTot = D.map.zones.reduce((a, z) => a + z.pop, 0);
+  const u65 = ni[0] + ni[1] + ni[2], mid = ni[3] + ni[4], span = D.n('pop_growth_span_years');
+  const slug = {}; D.map.lgd.forEach(l => { slug[l.id] = l.slug; });
+  return D.map.zones.map((z, i) => {
+    const s = slug[z.lgd], pop = z.pop * niTot / mapTot, s65 = D.lgd('lgd_share_65', s), s85 = D.lgd('lgd_share_85', s);
+    const gT = Math.pow(1 + D.lgd('lgd_growth_total', s), 1 / span), g65 = Math.pow(1 + D.lgd('lgd_growth_65', s), 1 / span), g85 = Math.pow(1 + D.lgd('lgd_growth_85', s), 1 / span);
+    const byYear = [];
+    for (let y = 0; y <= years; y++) {
+      const T = pop * Math.pow(gT, y), P65 = pop * s65 * Math.pow(g65, y), P85 = pop * s85 * Math.pow(g85, y), U = T - P65, M = P65 - P85;
+      byYear.push([U * ni[0] / u65, U * ni[1] / u65, U * ni[2] / u65, M * ni[3] / mid, M * ni[4] / mid, P85]);
+    }
+    return { i, id: z.id, name: z.name, lgd: z.lgd, lon: z.lon, lat: z.lat, spread: z.spread_km, pop, byYear };
+  });
+};
+
+C.simulate = function (spec, D, opts) {
+  opts = opts || {};
+  const years = opts.years || D.n('sim_years'), daysPerYear = C.UNITS.daysPerYear, days = opts.days || Math.round(years * daysPerYear);
+  const events = [], keep = opts.keep || (() => true), sink = opts.sink || (e => { events.push(e); });
+  const sim = { D, spec, opts, years, days, daysPerYear, day: 0, year: 0, doy: 0, rng: C.makeRng(spec.seed || 1), nodes: [], byId: {}, providers: {}, stats: {}, events, firsts: {} };
+  sim.zones = C.buildZones(D, years);
+  sim.site = id => { const s = D.map.sites.find(x => x.id === id); if (!s) throw new Error('Unknown site "' + id + '". Hospitals can only go on the allowed sites in v1/map.json.'); return s; };
+  sim.zoneIndex = id => { const i = sim.zones.findIndex(z => z.id === id); if (i < 0) throw new Error('Unknown zone "' + id + '"'); return i; };
+  // Travel minutes from every zone to a point (R01). The zone's own spread stops a zone-centre site scoring zero.
+  sim.minsFrom = (lon, lat, extraKm) => sim.zones.map(z => C.travelMin(D, Math.hypot(km(z.lon, z.lat, lon, lat), z.spread) + (extraKm || 0)));
+  // One line of the event log. d = day number (0 = first day), t = event type; the rest depends on the type.
+  sim.emit = (t, o) => { const e = Object.assign({ d: sim.day, t }, o); if (keep(e)) sink(e); return e; };
+  // The first time something happens is worth a line of its own (the replay jumps to these).
+  sim.first = (what, o) => { if (sim.firsts[what]) return; sim.firsts[what] = Object.assign({ d: sim.day }, o); sim.emit('first', Object.assign({ what }, o)); };
+  // Running totals for the score: by year and by council area.
+  sim.tally = (key, n, zone) => { if (!n) return; const s = sim.stats[key] || (sim.stats[key] = { total: 0, byYear: new Array(years).fill(0), byLgd: {} });
+    s.total += n; s.byYear[Math.min(sim.year, years - 1)] += n; if (zone !== undefined) { const l = sim.zones[zone].lgd; s.byLgd[l] = (s.byLgd[l] || 0) + n; } };
+  sim.offer = (service, node) => { (sim.providers[service] = sim.providers[service] || []).push(node); sim._rank = {}; };
+  // Providers of a service, nearest first, for one zone. Nodes that offer a service carry node.mins (minutes from each zone).
+  sim._rank = {};
+  sim.ranked = (service, zone) => { const r = sim._rank[service] || (sim._rank[service] = []);
+    return r[zone] || (r[zone] = (sim.providers[service] || []).slice().sort((a, b) => a.mins[zone] - b.mins[zone])); };
+  // Pass a patient group on to the nearest provider of a service. Returns the node that took it, or null.
+  sim.send = (service, group) => { const list = sim.ranked(service, group.z); if (!list.length) { sim.tally('unmet_' + group.s, group.n, group.z); return null; }
+    const node = list[0]; group.min = node.mins[group.z]; node.receive(group, sim, service); return node; };
+
+  // Build the nodes: automatic ones first (every run has them), then what the system file lists.
+  const add = (def, cfg) => { const node = def.create(cfg || {}, sim); node.type = def.type; node.def = def;
+    if (node.id) { if (sim.byId[node.id]) throw new Error('Two nodes share the id "' + node.id + '"'); sim.byId[node.id] = node; } sim.nodes.push(node); return node; };
+  Object.keys(C.nodeTypes).forEach(t => { if (C.nodeTypes[t].auto) add(C.nodeTypes[t], (spec.settings || {})[t]); });
+  (spec.nodes || []).forEach(cfg => { const def = C.nodeTypes[cfg.type]; if (!def) throw new Error('Unknown node type "' + cfg.type + '"'); add(def, cfg); });
+  sim.nodes.forEach(n => { if (n.def.ready) n.def.ready(n, sim); });
+
+  sim.emit('meta', { system: spec.name || 'unnamed', seed: spec.seed || 1, days, years, zones: sim.zones.length, nodes: sim.nodes.filter(n => n.id).map(n => ({ id: n.id, type: n.type, name: n.name, lon: n.lon, lat: n.lat, has: n.describe ? n.describe() : undefined })) });
+  for (let d = 0; d < days; d++) {
+    sim.day = d; sim.year = Math.min(years - 1, Math.floor(d / daysPerYear)); sim.doy = d - Math.floor(d / daysPerYear) * daysPerYear;
+    for (const ph of C.phases) for (const n of sim.nodes) if (n.def[ph]) n.def[ph](n, sim);
+  }
+  sim.day = days - 1;
+  sim.nodes.forEach(n => { if (n.def.finish) n.def.finish(n, sim); });
+  const summary = C.summarise ? C.summarise(sim) : { stats: sim.stats, firsts: sim.firsts };
+  sim.emit('end', { summary });
+  return { events, summary, sim };
+};
+})(typeof module !== 'undefined' ? require('./ns') : window.CatchmentV1);
