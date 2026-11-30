@@ -1,0 +1,561 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Catchment prototype 1: network map</title>
+<style>
+:root{
+  --paper:#f3eee2; --land:#e9e2cc; --coast:#8a7f66; --water:#bcd3d6; --ink:#2b2a26; --ink2:#6b6658;
+  --emerg:#2f5577; --stroke:#7b3d8c; --ok:#2e7a63; --amber:#cf8a1c; --red:#b63d2a; --card:#fbf8f0;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--paper);color:var(--ink);
+  font-family:"Avenir Next","Seravek","Gill Sans","Segoe UI",Ubuntu,"Helvetica Neue",Arial,sans-serif;
+  font-variant-numeric:tabular-nums;-webkit-user-select:none;user-select:none;touch-action:none;overflow:hidden}
+#top{position:fixed;left:0;right:0;top:0;display:flex;align-items:center;gap:12px;padding:8px 14px;
+  padding-top:max(8px,env(safe-area-inset-top));background:var(--paper);border-bottom:1px solid #d8d0bb;z-index:3;min-height:44px}
+#goal{flex:1;font-size:15px;line-height:1.25}
+#stats{display:flex;gap:14px;font-size:14px;white-space:nowrap}
+#stats b{font-weight:600}
+#pause{border:1px solid var(--ink2);background:var(--card);border-radius:6px;font:inherit;font-size:13px;padding:4px 10px;cursor:pointer;color:var(--ink)}
+canvas{position:fixed;left:0;top:0;display:block}
+#tray{position:fixed;left:0;right:0;bottom:0;display:flex;gap:8px;justify-content:center;padding:8px 10px;
+  padding-bottom:max(8px,env(safe-area-inset-bottom));background:var(--paper);border-top:1px solid #d8d0bb;z-index:3}
+.piece{background:var(--card);border:1.5px solid var(--ink);border-radius:8px;padding:6px 10px;min-width:0;flex:0 1 210px;
+  display:flex;align-items:center;gap:8px;cursor:grab;touch-action:none}
+.piece svg{flex:none}
+.piece .t{font-size:13px;line-height:1.2}
+.piece .t b{display:block;font-size:14px}
+.piece .c{font-size:12px;color:var(--ink2)}
+.piece.off{opacity:.38}
+.piece.sel{outline:3px solid var(--amber);outline-offset:1px}
+.piece.pulse{animation:pulse 1.4s ease-in-out infinite}
+@keyframes pulse{50%{box-shadow:0 0 0 6px rgba(207,138,28,.35)}}
+#hint{position:fixed;left:50%;transform:translateX(-50%);bottom:84px;max-width:min(92vw,560px);background:var(--ink);color:#f7f3e8;
+  font-size:14px;line-height:1.35;padding:9px 13px;border-radius:8px;z-index:4;display:none}
+#hint.show{display:block}
+#toast{position:fixed;left:50%;top:64px;transform:translateX(-50%);background:var(--ok);color:#fff;font-size:14px;padding:6px 12px;border-radius:6px;z-index:4;opacity:0;transition:opacity .4s}
+#info{position:fixed;z-index:5;background:var(--card);border:1.5px solid var(--ink);border-radius:8px;padding:9px 11px;font-size:13px;line-height:1.4;max-width:260px;display:none}
+#info b{font-size:14px}
+#info button,#end button{margin-top:7px;font:inherit;font-size:13px;border:1px solid var(--ink);background:#fff;border-radius:6px;padding:4px 10px;cursor:pointer;color:var(--ink)}
+#preview{position:fixed;z-index:6;pointer-events:none;background:var(--ink);color:#fff;font-size:13px;line-height:1.3;padding:5px 9px;border-radius:6px;display:none;max-width:min(92vw,420px)}
+#end{position:fixed;inset:0;background:rgba(243,238,226,.93);z-index:10;display:none;align-items:center;justify-content:center;padding:16px}
+#end .box{background:var(--card);border:1.5px solid var(--ink);border-radius:10px;padding:20px 22px;max-width:440px}
+#end h2{margin:0 0 6px;font-size:22px;font-weight:600}
+#end .big{font-size:34px;font-weight:600;margin:6px 0}
+#end p{font-size:15px;line-height:1.45;margin:8px 0}
+@media (max-width:640px){
+  #top{flex-wrap:wrap;gap:4px 10px;padding:6px 10px}
+  #goal{flex-basis:100%;font-size:14px}
+  #stats{font-size:13px;gap:10px;flex:1}
+  .piece{padding:5px 6px;gap:5px}
+  .piece .t{font-size:11.5px}.piece .t b{font-size:12.5px}.piece .c{font-size:11px}
+  #hint{bottom:78px;font-size:13px}
+}
+</style>
+</head>
+<body>
+<div id="top">
+  <div id="goal">Goal: get as many patients as you can to a hospital in time, for ten years.</div>
+  <div id="stats"><span>Year <b id="yr">1</b></span><span><b id="teams">26</b> <span id="teamsW">staff teams</span> free</span><span>In time <b id="score">–</b></span></div>
+  <button id="pause">Pause</button>
+</div>
+<canvas id="cv"></canvas>
+<div id="tray">
+  <div class="piece" data-k="hosp">
+    <svg width="30" height="30" viewBox="0 0 30 30"><rect x="4" y="4" width="22" height="22" rx="3" fill="#fff" stroke="#2b2a26" stroke-width="2"/><path d="M15 9v12M9 15h12" stroke="#2b2a26" stroke-width="2.4"/></svg>
+    <div class="t"><b>Basic hospital</b>A&amp;E and beds <span class="c">· 2 teams</span></div>
+  </div>
+  <div class="piece" data-k="stroke">
+    <svg width="26" height="26" viewBox="0 0 26 26"><circle cx="13" cy="13" r="11" fill="#fff" stroke="#2b2a26" stroke-width="1.5" stroke-dasharray="3 2"/><path d="M13 6l7 12H6z" fill="#7b3d8c"/></svg>
+    <div class="t"><b>Stroke unit</b>add-on <span class="c">· 1 team</span></div>
+  </div>
+  <div class="piece" data-k="beds">
+    <svg width="26" height="26" viewBox="0 0 26 26"><circle cx="13" cy="13" r="11" fill="#fff" stroke="#2b2a26" stroke-width="1.5" stroke-dasharray="3 2"/><rect x="6" y="10" width="14" height="6" rx="1" fill="#2f5577"/></svg>
+    <div class="t"><b>Bed block</b>add-on <span class="c">· 1 team</span></div>
+  </div>
+</div>
+<div id="hint"></div>
+<div id="toast"></div>
+<div id="info"></div>
+<div id="preview"></div>
+<div id="end"><div class="box" id="endbox"></div></div>
+
+<script>
+"use strict";
+// ---- Map data: towns (name, population incl. nearby rural areas, lon, lat) and outline, from src/geo.json ----
+const DATA = {"towns":[["Belfast",318793,-5.93,54.597],["Derry",92439,-7.32,54.997],["Craigavon",79375,-6.39,54.445],["Newtownabbey",72381,-5.925,54.675],["Bangor",64596,-5.669,54.66],["Lisburn",61224,-6.045,54.512],["Castlereagh",37817,-5.855,54.568],["Ballymena",33332,-6.276,54.864],["Newtownards",36701,-5.69,54.592],["Newry",58968,-6.337,54.176],["Carrickfergus",36233,-5.806,54.716],["Dunmurry",30384,-6.02,54.553],["Antrim",30388,-6.215,54.715],["Coleraine",31459,-6.668,55.132],["Omagh",58016,-7.3,54.598],["Larne",23107,-5.82,54.852],["Banbridge",31548,-6.27,54.349],["Armagh",36659,-6.655,54.35],["Dungannon",41601,-6.77,54.503],["Enniskillen",44975,-7.638,54.345],["Strabane",38567,-7.463,54.826],["Cookstown",37865,-6.745,54.645],["Limavady",20449,-6.948,55.052],["Downpatrick",38861,-5.715,54.328],["Ballymoney",26744,-6.515,55.071],["Ballyclare",22277,-6,54.752],["Holywood",14269,-5.835,54.639],["Magherafelt",22968,-6.607,54.755],["Comber",13041,-5.745,54.55],["Warrenpoint",19237,-6.255,54.105],["Newcastle",25363,-5.89,54.215],["Portstewart",19236,-6.715,55.185],["Donaghadee",17861,-5.54,54.642],["Carryduff",14691,-5.885,54.517],["Kilkeel",16779,-5.995,54.062],["Dromore",17006,-6.15,54.415],["Coalisland",14341,-6.7,54.542],["Ballynahinch",9546,-5.895,54.402],["Ballycastle",17836,-6.245,55.203],["Crumlin",16298,-6.215,54.622],["Randalstown",12324,-6.32,54.75],["Moira",15946,-6.23,54.48],["Maghera",24627,-6.672,54.843],["Hillsborough",15447,-6.085,54.465],["Waringstown",10940,-6.3,54.433],["Culmore",3652,-7.265,55.045],["Saintfield",10352,-5.83,54.46],["Eglinton",8895,-7.177,55.027],["Tandragee",21230,-6.415,54.355],["Ahoghill",14172,-6.37,54.865],["Whitehead",7791,-5.71,54.753],["Dungiven",20878,-6.92,54.928],["Keady",27637,-6.702,54.25],["Ballygowan",13544,-5.79,54.5],["Broughshane",25345,-6.205,54.893],["Lisnaskea",27150,-7.443,54.253]],"outline":[[-7.257,55.051],[-7.247,55.069],[-7.291,55.047],[-7.355,55.041],[-7.405,55.004],[-7.409,54.951],[-7.445,54.932],[-7.455,54.863],[-7.543,54.793],[-7.552,54.755],[-7.543,54.742],[-7.65,54.745],[-7.737,54.708],[-7.771,54.706],[-7.846,54.731],[-7.88,54.711],[-7.93,54.697],[-7.907,54.687],[-7.915,54.672],[-7.907,54.661],[-7.864,54.649],[-7.846,54.631],[-7.815,54.639],[-7.754,54.614],[-7.711,54.624],[-7.708,54.604],[-7.749,54.596],[-7.849,54.541],[-7.887,54.532],[-8.002,54.543],[-8.072,54.487],[-8.174,54.462],[-8.156,54.439],[-8.056,54.366],[-8.002,54.358],[-7.951,54.301],[-7.88,54.287],[-7.87,54.227],[-7.856,54.211],[-7.782,54.2],[-7.705,54.2],[-7.633,54.169],[-7.609,54.14],[-7.502,54.125],[-7.44,54.147],[-7.415,54.146],[-7.426,54.137],[-7.404,54.135],[-7.395,54.122],[-7.31,54.115],[-7.333,54.149],[-7.295,54.165],[-7.297,54.126],[-7.28,54.126],[-7.263,54.141],[-7.265,54.161],[-7.246,54.167],[-7.261,54.181],[-7.249,54.197],[-7.153,54.224],[-7.16,54.241],[-7.146,54.252],[-7.181,54.27],[-7.176,54.284],[-7.209,54.293],[-7.212,54.304],[-7.199,54.303],[-7.185,54.317],[-7.192,54.335],[-7.16,54.335],[-7.127,54.35],[-7.079,54.395],[-7.049,54.411],[-7.018,54.413],[-6.922,54.373],[-6.906,54.349],[-6.88,54.342],[-6.857,54.293],[-6.882,54.277],[-6.838,54.261],[-6.824,54.232],[-6.788,54.203],[-6.745,54.184],[-6.695,54.198],[-6.64,54.168],[-6.635,54.15],[-6.666,54.115],[-6.657,54.092],[-6.673,54.068],[-6.631,54.042],[-6.617,54.037],[-6.595,54.052],[-6.564,54.049],[-6.479,54.068],[-6.451,54.068],[-6.434,54.055],[-6.378,54.063],[-6.355,54.111],[-6.327,54.098],[-6.285,54.105],[-6.27,54.098],[-6.264,54.105],[-6.242,54.1],[-6.186,54.093],[-6.174,54.074],[-6.085,54.057],[-6.113,54.05],[-6.095,54.036],[-6.027,54.04],[-5.894,54.105],[-5.869,54.161],[-5.862,54.23],[-5.737,54.249],[-5.679,54.246],[-5.656,54.23],[-5.64,54.235],[-5.633,54.256],[-5.613,54.256],[-5.553,54.298],[-5.541,54.327],[-5.551,54.365],[-5.58,54.384],[-5.709,54.352],[-5.661,54.38],[-5.626,54.441],[-5.626,54.461],[-5.645,54.472],[-5.64,54.496],[-5.67,54.506],[-5.626,54.516],[-5.716,54.537],[-5.697,54.551],[-5.702,54.578],[-5.645,54.568],[-5.558,54.512],[-5.544,54.458],[-5.572,54.426],[-5.577,54.403],[-5.516,54.338],[-5.475,54.359],[-5.489,54.37],[-5.461,54.392],[-5.464,54.425],[-5.434,54.461],[-5.431,54.485],[-5.469,54.516],[-5.479,54.569],[-5.514,54.598],[-5.537,54.657],[-5.557,54.663],[-5.575,54.68],[-5.695,54.669],[-5.748,54.68],[-5.839,54.65],[-5.895,54.605],[-5.907,54.606],[-5.915,54.628],[-5.927,54.633],[-5.891,54.672],[-5.845,54.701],[-5.729,54.728],[-5.693,54.765],[-5.69,54.793],[-5.702,54.825],[-5.752,54.857],[-5.782,54.862],[-5.798,54.844],[-5.734,54.805],[-5.716,54.784],[-5.746,54.805],[-5.801,54.821],[-5.821,54.875],[-5.869,54.91],[-5.886,54.941],[-5.93,54.971],[-5.986,54.982],[-5.97,55.026],[-5.976,55.053],[-6.003,55.063],[-6.054,55.065],[-6.062,55.074],[-6.041,55.112],[-6.037,55.168],[-6.047,55.178],[-6.121,55.218],[-6.16,55.222],[-6.24,55.208],[-6.353,55.243],[-6.378,55.246],[-6.416,55.232],[-6.476,55.249],[-6.498,55.247],[-6.571,55.211],[-6.641,55.208],[-6.755,55.178],[-6.884,55.174],[-6.963,55.195],[-6.975,55.135],[-7.01,55.102],[-7.017,55.071],[-7.054,55.049],[-7.099,55.041],[-7.178,55.057],[-7.257,55.051]],"lakes":[[[-6.522,54.716],[-6.51,54.739],[-6.484,54.748],[-6.471,54.741],[-6.477,54.719],[-6.469,54.709],[-6.42,54.698],[-6.384,54.7],[-6.278,54.724],[-6.26,54.723],[-6.239,54.706],[-6.245,54.684],[-6.293,54.654],[-6.316,54.612],[-6.307,54.607],[-6.273,54.61],[-6.263,54.598],[-6.267,54.583],[-6.309,54.566],[-6.316,54.556],[-6.34,54.555],[-6.335,54.535],[-6.36,54.521],[-6.336,54.501],[-6.385,54.485],[-6.413,54.488],[-6.443,54.508],[-6.477,54.511],[-6.543,54.506],[-6.603,54.527],[-6.612,54.536],[-6.61,54.55],[-6.578,54.558],[-6.516,54.614],[-6.511,54.637],[-6.529,54.691],[-6.522,54.716]],[[-7.664,54.41],[-7.654,54.374],[-7.702,54.417],[-7.837,54.476],[-8.011,54.48],[-8.001,54.488],[-7.979,54.485],[-7.956,54.511],[-7.894,54.521],[-7.837,54.541],[-7.747,54.534],[-7.74,54.525],[-7.755,54.507],[-7.724,54.495],[-7.723,54.466],[-7.664,54.41]],[[-7.458,54.194],[-7.435,54.167],[-7.478,54.151],[-7.49,54.153],[-7.493,54.189],[-7.524,54.199],[-7.54,54.223],[-7.613,54.249],[-7.613,54.255],[-7.596,54.258],[-7.569,54.275],[-7.551,54.277],[-7.532,54.263],[-7.524,54.243],[-7.476,54.228],[-7.484,54.208],[-7.469,54.205],[-7.458,54.194]],[[-6.236,55.311],[-6.185,55.307],[-6.174,55.304],[-6.172,55.293],[-6.178,55.281],[-6.188,55.269],[-6.195,55.263],[-6.193,55.271],[-6.193,55.276],[-6.192,55.279],[-6.188,55.284],[-6.211,55.295],[-6.236,55.297],[-6.261,55.295],[-6.284,55.297],[-6.272,55.303],[-6.261,55.307],[-6.25,55.31],[-6.236,55.311]]]};
+
+// ---- Numbers. Every one is listed in NOTES.md with its source or marked as a placeholder. ----
+const N = {
+  emergPerYear: 151673,   // bank: rate_emergency_admission_acute_ni_total (C)
+  strokePerYear: 2812,    // bank: rate_stroke_admission_ni_total (C)
+  ePerToken: 400,         // display scale: one ● = 400 emergency admissions
+  sPerToken: 40,          // display scale: one ▲ = 40 strokes (strokes drawn 10× more often than their real share)
+  hospCap: 20000,         // placeholder: emergency admissions a basic hospital handles a year (≈ NI total / its 10 type 1 EDs)
+  bedCap: 10000,          // placeholder: extra admissions a year from one bed block
+  strokeVmin: 600,        // bank: curve_specialist_rota_minimums_hyperacute_stroke_v_min (B)
+  strokeVmax: 1500,       // bank: curve_specialist_rota_minimums_hyperacute_stroke_v_max (B)
+  strokeMins: 45,         // placeholder between bank travel_hasu_travel_guideline "ideally 30, no more than 60"
+  emergMins: 60,          // placeholder
+  tFixed: 3, tBreak: 30, tV1: 48, tV2: 62, // bank: travel_rule_* (C)
+  startTeams: 26,         // placeholder: ten basic hospitals (roughly NI's real ten type 1 EDs) plus a few add-ons
+  costHosp: 2, costAdd: 1,// brief
+  yearSecs: 60,           // brief: one year is about a minute
+  years: 10,
+  growth: 0.03,           // placeholder: demand grows 3% a year (about 3× the bank's projected rate, to fit a decade of pressure into 10 minutes)
+  winter: 0.10,           // placeholder: winter surge +10%, summer −10%
+  strokeStart: 120,       // brief: strokes arrive after about 2 minutes
+  waitLateE: 6, waitLateS: 6, // placeholder: seconds at the door before a patient counts as late
+  pileExpire: 7,          // seconds a patient waits at a town with nowhere to go before counting as missed
+  doorFull: 15,            // queue length at which the crisis arc starts filling
+  arcFill: 0.003, arcDrain: 0.03,
+  slots: 3,
+  strokeQueueMax: 6       // placeholder: strokes waiting at a full unit beyond this are counted late at once
+};
+
+// ---- Geometry ----
+const cos0 = Math.cos(54.6*Math.PI/180);
+const kmX = lon => (lon+8.2)*111.32*cos0, kmY = lat => (55.35-lat)*110.57;
+const towns = DATA.towns.map((t,i)=>({i, name:t[0], pop:t[1], kx:kmX(t[2]), ky:kmY(t[3]), x:0,y:0, pile:[], missE:0, missS:0}));
+const totalPop = towns.reduce((a,t)=>a+t.pop,0);
+towns.forEach(t=>t.w = t.pop/totalPop);
+function travelMin(a,b){
+  const d = Math.hypot(a.kx-b.kx, a.ky-b.ky);
+  return N.tFixed + 60*(Math.min(d,N.tBreak)/N.tV1 + Math.max(d-N.tBreak,0)/N.tV2);
+}
+const TT = towns.map(a=>towns.map(b=>travelMin(a,b)));
+
+// ---- Canvas and projection ----
+const cv = document.getElementById('cv'), cx = cv.getContext('2d');
+let W=0,H=0,DPR=1,scale=1,offX=0,offY=0,topH=50,trayH=60;
+const allK = DATA.outline.map(p=>[kmX(p[0]),kmY(p[1])]);
+const minKX=Math.min(...allK.map(p=>p[0])), maxKX=Math.max(...allK.map(p=>p[0]));
+const minKY=Math.min(...allK.map(p=>p[1])), maxKY=Math.max(...allK.map(p=>p[1]));
+function resize(){
+  DPR = Math.min(window.devicePixelRatio||1, 2);
+  W = innerWidth; H = innerHeight;
+  cv.width = W*DPR; cv.height = H*DPR; cv.style.width=W+'px'; cv.style.height=H+'px';
+  topH = document.getElementById('top').offsetHeight; trayH = document.getElementById('tray').offsetHeight;
+  const pad = 18, aw = W-2*pad, ah = H-topH-trayH-2*pad;
+  scale = Math.min(aw/(maxKX-minKX), ah/(maxKY-minKY));
+  offX = pad + (aw-(maxKX-minKX)*scale)/2 - minKX*scale;
+  offY = topH + pad + (ah-(maxKY-minKY)*scale)/2 - minKY*scale;
+  towns.forEach(t=>{t.x=offX+t.kx*scale; t.y=offY+t.ky*scale;});
+  document.getElementById('hint').style.bottom = (trayH+10)+'px';
+}
+const P = (lon,lat)=>[offX+kmX(lon)*scale, offY+kmY(lat)*scale];
+
+// ---- Game state ----
+let S;
+function newGame(){
+  S = { t:0, started:false, paused:false, over:false, teams:N.startTeams, year:1,
+        hosps:[], tokens:[], nextId:1, accE:0, accS:0,
+        stats:{tot:0, ok:0, eTot:0, eOk:0, sTot:0, sOk:0, eFar:0, eQueue:0, eNone:0, sNone:0, sFar:0, sPractice:0, sQueue:0},
+        hintsShown:{}, endReason:null, pulse:[] };
+  towns.forEach(t=>{t.pile=[]; t.missE=0; t.missS=0;});
+  updateUI(); showHint('start');
+}
+const demandFactor = t => Math.pow(1+N.growth, t/N.yearSecs);
+const season = t => 1 + N.winter*Math.cos(2*Math.PI*((t/N.yearSecs)%1 - 0.5)); // each year starts in summer and peaks in winter half-way through
+const hospCap = h => N.hospCap + N.bedCap*h.slots.filter(s=>s==='beds').length;
+const hasStroke = h => h.slots.includes('stroke');
+
+// ---- Analytic evaluation (used for previews, rings and stroke practice) ----
+function evaluate(hosps, df){
+  const load = new Map(), cas = new Map();
+  hosps.forEach(h=>{load.set(h,0); cas.set(h,0);});
+  const nearE = [], nearS = [];
+  for(const t of towns){
+    let bE=null,dE=1e9,bS=null,dS=1e9;
+    for(const h of hosps){ const d=TT[t.i][h.town]; if(d<dE){dE=d;bE=h;} if(hasStroke(h)&&d<dS){dS=d;bS=h;} }
+    nearE.push([bE,dE]); nearS.push([bS,dS]);
+    if(bE) load.set(bE, load.get(bE)+t.w*N.emergPerYear*df);
+    if(bS) cas.set(bS, cas.get(bS)+t.w*N.strokePerYear*df);
+  }
+  let e=0,s=0;
+  towns.forEach((t,k)=>{
+    const [h,d]=nearE[k]; if(h && d<=N.emergMins) e += t.w*Math.min(1, hospCap(h)/load.get(h));
+    const [u,ds]=nearS[k]; if(u && ds<=N.strokeMins) s += t.w*practice(cas.get(u))*Math.min(1,N.strokeVmax/cas.get(u));
+  });
+  return {e, s, load, cas};
+}
+function practice(c){ return 0.3 + 0.7*Math.min(1, c/N.strokeVmin); } // placeholder shape; threshold from bank
+let EV = evaluate([],1);
+function reEval(){ EV = evaluate(S.hosps, demandFactor(S.t)); }
+
+// ---- Actions ----
+function canAfford(k){ return S.teams >= (k==='hosp'?N.costHosp:N.costAdd); }
+function placeHospital(townIdx){
+  if(!canAfford('hosp') || S.hosps.some(h=>h.town===townIdx)) return false;
+  const h={id:S.nextId++, town:townIdx, slots:Array(N.slots).fill(null), credit:1, sCredit:1, q:[], sq:[], arc:0, born:S.t};
+  S.hosps.push(h); S.teams -= N.costHosp; S.started = true;
+  reroute(); reEval(); updateUI(); pulseAt(towns[townIdx]);
+  if(!S.hintsShown.firstDone){ S.hintsShown.firstDone=1; hideHint(); }
+  return h;
+}
+function addOn(h,k){
+  if(!canAfford(k)) return false;
+  const i=h.slots.indexOf(null); if(i<0) return false;
+  if(k==='stroke' && hasStroke(h)) return false;
+  h.slots[i]=k; S.teams -= N.costAdd; reroute(); reEval(); updateUI(); pulseAt(towns[h.town]); return true;
+}
+function removeHosp(h){
+  S.teams += N.costHosp + h.slots.filter(Boolean).length*N.costAdd;
+  S.hosps = S.hosps.filter(x=>x!==h);
+  [...h.q, ...h.sq].forEach(tk=>{tk.state='travel'; tk.fromX=towns[h.town].x; tk.fromY=towns[h.town].y; tk.hosp=null;});
+  S.tokens.filter(tk=>tk.hosp===h).forEach(tk=>tk.hosp=null);
+  reroute(); reEval(); updateUI();
+}
+function removeSlot(h,i){ if(!h.slots[i]) return; h.slots[i]=null; S.teams+=N.costAdd;
+  if(!hasStroke(h)) h.sq.forEach(tk=>{tk.state='travel'; tk.hosp=null; tk.fromX=towns[h.town].x; tk.fromY=towns[h.town].y;}), h.sq=[];
+  reroute(); reEval(); updateUI(); }
+
+function nearestHosp(townIdx, needStroke){
+  let b=null,bd=1e9; for(const h of S.hosps){ if(needStroke&&!hasStroke(h)) continue; const d=TT[townIdx][h.town]; if(d<bd){bd=d;b=h;} } return b;
+}
+// Patients with nowhere to go, or whose hospital vanished, look again.
+function reroute(){
+  for(const tk of S.tokens){
+    if(tk.state==='pile' || (tk.state==='travel' && !tk.hosp)){
+      const h = nearestHosp(tk.town, tk.type==='s');
+      if(h){ const t=towns[tk.town];
+        if(tk.state==='pile'){ t.pile = t.pile.filter(x=>x!==tk); tk.fromX=t.x; tk.fromY=t.y; tk.delayed=true; }
+        tk.state='travel'; tk.hosp=h; tk.mins=TT[tk.town][h.town]; tk.t0=S.t; tk.dur=travelDur(tk.mins); }
+      else if(tk.state==='travel'){ tk.state='pile'; towns[tk.town].pile.push(tk); tk.pileT=S.t; }
+    }
+  }
+}
+const travelDur = m => Math.max(0.5, m/28);
+
+// ---- Simulation step ----
+function spawn(type){
+  let r=Math.random(), t=towns[0]; for(const x of towns){ r-=x.w; if(r<=0){t=x;break;} }
+  const tk={type, town:t.i, state:'pile', born:S.t, fromX:t.x+(Math.random()-.5)*4, fromY:t.y+(Math.random()-.5)*4, hosp:null, wait:0};
+  const h = nearestHosp(t.i, type==='s');
+  if(h){ tk.state='travel'; tk.hosp=h; tk.mins=TT[t.i][h.town]; tk.t0=S.t; tk.dur=travelDur(tk.mins); }
+  else { t.pile.push(tk); tk.pileT=S.t; }
+  S.tokens.push(tk);
+}
+function finish(tk, ok, reason){
+  tk.state='done'; tk.ok=ok; tk.doneT=S.t;
+  const st=S.stats; st.tot++; if(ok) st.ok++;
+  if(tk.type==='e'){ st.eTot++; if(ok) st.eOk++; else { st[reason]++; towns[tk.town].missE++; } }
+  else { st.sTot++; if(ok) st.sOk++; else { st[reason]++; towns[tk.town].missS++; } }
+}
+function step(dt){
+  if(S.over || S.paused || !S.started) return;
+  S.t += dt;
+  const df = demandFactor(S.t), se = season(S.t);
+  // arrivals
+  S.accE += dt * N.emergPerYear/N.ePerToken/N.yearSecs * df * se;
+  while(S.accE>=1){ S.accE-=1; spawn('e'); }
+  if(S.t >= N.strokeStart){
+    S.accS += dt * N.strokePerYear/N.sPerToken/N.yearSecs * df * se;
+    while(S.accS>=1){ S.accS-=1; spawn('s'); }
+  }
+  // travel and arrivals at hospitals
+  for(const tk of S.tokens){
+    if(tk.state==='travel' && tk.hosp && S.t-tk.t0 >= tk.dur){
+      tk.state='queue'; tk.qT=S.t;
+      if(tk.type==='s' && tk.hosp.sq.length>=N.strokeQueueMax){ finish(tk,false,'sQueue'); continue; } // the unit is full: this stroke is treated late
+      (tk.type==='e'?tk.hosp.q:tk.hosp.sq).push(tk);
+    } else if(tk.state==='pile' && S.t - tk.pileT > N.pileExpire){
+      const t=towns[tk.town]; t.pile=t.pile.filter(x=>x!==tk); finish(tk,false, tk.type==='e'?'eNone':'sNone');
+    }
+  }
+  // treatment
+  for(const h of S.hosps){
+    h.credit = Math.min(3, h.credit + dt*hospCap(h)/N.ePerToken/N.yearSecs);
+    while(h.credit>=1 && h.q.length){ h.credit-=1; const tk=h.q.shift(); const w=S.t-tk.qT;
+      const far = tk.mins>N.emergMins, late = w>N.waitLateE || tk.delayed;
+      finish(tk, !far&&!late, far?'eFar':'eQueue'); }
+    if(hasStroke(h)){
+      h.sCredit = Math.min(2, h.sCredit + dt*N.strokeVmax/N.sPerToken/N.yearSecs);
+      while(h.sCredit>=1 && h.sq.length){ h.sCredit-=1; const tk=h.sq.shift(); const w=S.t-tk.qT;
+        const cas = EV.cas.get(h)||0;
+        let reason=null;
+        if(tk.delayed) reason='sNone'; else if(tk.mins>N.strokeMins) reason='sFar';
+        else if(w>N.waitLateS) reason='sQueue'; else if(Math.random()>practice(cas)) reason='sPractice';
+        finish(tk, !reason, reason); }
+    }
+    // crisis arc
+    const over = h.q.length - N.doorFull;
+    if(over>0) h.arc += dt*N.arcFill*Math.min(over,10); else h.arc = Math.max(0, h.arc - dt*N.arcDrain);
+    if(h.arc>=1 && !S.over){ endGame('crisis', h); return; }
+    if(h.q.length>3) maybeHint('queue', h);
+    if(h.sq.length>3) maybeHint('strokeFull', h);
+    if(h.arc>0.5) maybeHint('arc', h);
+  }
+  // clean up finished tokens after their fade
+  S.tokens = S.tokens.filter(tk=>tk.state!=='done' || S.t-tk.doneT<1.2);
+  // hints about problems
+  if(S.t > N.strokeStart-20) maybeHint('strokeSoon');
+  const pileS = towns.find(t=>t.pile.filter(x=>x.type==='s').length>=2);
+  if(pileS) maybeHint('strokePile', pileS);
+  const pileE = towns.find(t=>t.pile.filter(x=>x.type==='e').length>=2);
+  if(pileE && S.hosps.length===0) maybeHint('nothing', pileE);
+  if(S.stats.eFar>=3) maybeHint('far');
+  checkSplit();
+  // years
+  const y = Math.floor(S.t/N.yearSecs)+1;
+  if(y>S.year){ S.year=y; if(y<=N.years){ S.teams++; toast('A new staff team has trained: +1 team'); } reEval(); }
+  if(S.t >= N.years*N.yearSecs) endGame('time');
+  if(Math.floor(S.t*4)!==Math.floor((S.t-dt)*4)) { reEval(); updateUI(); }
+}
+function checkSplit(){
+  const units = S.hosps.filter(hasStroke);
+  for(let a=0;a<units.length;a++) for(let b=a+1;b<units.length;b++){
+    const ca=EV.cas.get(units[a])||0, cb=EV.cas.get(units[b])||0;
+    if(ca<N.strokeVmin && cb<N.strokeVmin && TT[units[a].town][units[b].town]<40) { maybeHint('split',[units[a],units[b]]); return; }
+  }
+}
+
+// ---- Hints (one at a time, each once) ----
+const hintEl=document.getElementById('hint'); let hintTimer=null;
+function showHint(key, arg){
+  const tn = arg && arg.name ? arg.name : (arg && arg.town!==undefined ? towns[arg.town].name : '');
+  const txt = {
+    start: 'Patients will start appearing at towns. Drag a basic hospital onto a town to begin.',
+    nothing: `Patients in ${tn} have nowhere to go. Place another hospital.`,
+    queue: `${tn} hospital has more patients than beds: they queue at its door. Drag a bed block onto it, or build another hospital nearby to share the load.`,
+    arc: `${tn}'s crisis arc is filling. If it closes, the run ends. Add beds or share the load.`,
+    far: 'Some patients are over an hour from any hospital, so they arrive late. Watch for hollow shapes.',
+    strokeSoon: 'Strokes ▲ start soon. Only a hospital with a stroke unit add-on can treat them.',
+    strokeFull: `${tn}'s stroke unit has more strokes than it can take (about 1,500 a year). Put a second stroke unit on a hospital elsewhere to split them.`,
+    strokePile: `Strokes ▲ are piling up in ${tn} with nowhere to go. Drag a stroke unit onto a hospital.`,
+    split: arg && arg.length ? `${towns[arg[0].town].name} and ${towns[arg[1].town].name} split the strokes between them: both see under 600 a year, so neither team gets enough practice. Their rings stay half empty.` : ''
+  }[key];
+  if(!txt) return;
+  hintEl.textContent = txt; hintEl.classList.add('show');
+  clearTimeout(hintTimer); if(key!=='start') hintTimer=setTimeout(hideHint, 9000);
+  document.querySelector('.piece[data-k="hosp"]').classList.toggle('pulse', key==='start'||key==='nothing');
+  document.querySelector('.piece[data-k="stroke"]').classList.toggle('pulse', key==='strokePile'||key==='strokeSoon'||key==='strokeFull');
+  document.querySelector('.piece[data-k="beds"]').classList.toggle('pulse', key==='queue'||key==='arc');
+}
+function hideHint(){ hintEl.classList.remove('show'); document.querySelectorAll('.piece').forEach(p=>p.classList.remove('pulse')); }
+function maybeHint(key,arg){ if(S.hintsShown[key]) return; S.hintsShown[key]=1; showHint(key,arg); }
+function toast(msg){ const el=document.getElementById('toast'); el.textContent=msg; el.style.opacity=1; setTimeout(()=>el.style.opacity=0, 2600); }
+function pulseAt(t){ S.pulse.push({x:t.x,y:t.y,t:performance.now()}); }
+
+// ---- UI numbers ----
+function pct(a,b){ return b? Math.round(100*a/b)+'%' : '–'; }
+function updateUI(){
+  document.getElementById('yr').textContent = Math.min(N.years, S.year);
+  document.getElementById('teams').textContent = S.teams; document.getElementById('teamsW').textContent = S.teams===1?'staff team':'staff teams';
+  document.getElementById('score').textContent = pct(S.stats.ok, S.stats.tot);
+  document.querySelectorAll('.piece').forEach(p=>p.classList.toggle('off', !canAfford(p.dataset.k)));
+}
+
+// ---- End ----
+function endGame(kind, h){
+  if(S.over) return; S.over=true; reEval();
+  const st=S.stats, box=document.getElementById('endbox');
+  const real = st.eTot*N.ePerToken + st.sTot*N.sPerToken, realOk = st.eOk*N.ePerToken + st.sOk*N.sPerToken;
+  let why='';
+  if(kind==='crisis'){
+    const t=towns[h.town], ld=Math.round((EV.load.get(h)||0)/1000);
+    why = h.sq.length > h.q.length
+      ? `${t.name}'s stroke unit was swamped in year ${S.year}: about ${fmt(Math.round((EV.cas.get(h)||0)/10)*10)} strokes a year were heading there, and one unit can take about 1,500. A second unit elsewhere would have split them.`
+      : `${t.name}'s front door overflowed in year ${S.year}: about ${ld}k emergencies a year were heading there, and it had room for ${Math.round(hospCap(h)/1000)}k.`;
+  } else {
+    const r = [
+      ['eQueue', 'Most patients who missed out were stuck queuing at a hospital that was full: more beds where demand is heaviest would have helped most.'],
+      ['eFar', 'Most patients who missed out lived over an hour from a hospital: the gaps in your map cost more than queues did.'],
+      ['eNone', 'Most patients who missed out had no hospital to go to at all.'],
+      ['sNone', 'Most strokes that missed out had no stroke unit to go to: the earlier stroke units go in, the more lives they save.'],
+      ['sFar', 'Most strokes that missed out lived over 45 minutes from a stroke unit.'],
+      ['sPractice', 'Most strokes that missed out went to a stroke unit with too few patients to keep its team in practice: fewer, busier units would have done better.'],
+      ['sQueue', 'Most strokes that missed out queued at an overloaded stroke unit: one unit cannot take more than about 1,500 a year.']
+    ];
+    const miss = st.tot-st.ok;
+    const best = r.map(([k,s])=>[st[k],s]).sort((a,b)=>b[0]-a[0])[0];
+    why = miss===0 ? 'Every patient reached the right hospital in time.' :
+      (st.ok/st.tot>0.9 ? 'A strong network. ' : '') + best[1];
+  }
+  box.innerHTML = `<h2>${kind==='crisis'?'Run over: a hospital overflowed':'Ten years done'}</h2>
+    <div class="big">${pct(st.ok,st.tot)} in time</div>
+    <p>About ${fmt(realOk)} of ${fmt(real)} patients (${pct(st.eOk,st.eTot)} of emergencies ●, ${pct(st.sOk,st.sTot)} of strokes ▲) reached the right hospital in time${kind==='crisis'?' before the collapse':''}.</p>
+    <p>${why}</p>
+    <button id="again">Play again</button>`;
+  document.getElementById('end').style.display='flex';
+  document.getElementById('again').onclick=()=>{ document.getElementById('end').style.display='none'; newGame(); };
+}
+const fmt = n => n>=1e6 ? (n/1e6).toFixed(2)+' million' : Math.round(n).toLocaleString('en-GB');
+
+// ---- Drawing ----
+function poly(pts, fill, stroke){
+  cx.beginPath(); pts.forEach((p,i)=>{const [x,y]=P(p[0],p[1]); i?cx.lineTo(x,y):cx.moveTo(x,y);}); cx.closePath();
+  if(fill){cx.fillStyle=fill; cx.fill();} if(stroke){cx.strokeStyle=stroke; cx.lineWidth=1.2; cx.stroke();}
+}
+function tri(x,y,r,fill,stroke){ cx.beginPath(); cx.moveTo(x,y-r); cx.lineTo(x+r*.9,y+r*.65); cx.lineTo(x-r*.9,y+r*.65); cx.closePath();
+  if(fill){cx.fillStyle=fill;cx.fill();} if(stroke){cx.strokeStyle=stroke;cx.lineWidth=1.6;cx.stroke();} }
+function dot(x,y,r,fill,stroke){ cx.beginPath(); cx.arc(x,y,r,0,7); if(fill){cx.fillStyle=fill;cx.fill();} if(stroke){cx.strokeStyle=stroke;cx.lineWidth=1.6;cx.stroke();} }
+const ease = x => x<.5 ? 2*x*x : 1-Math.pow(-2*x+2,2)/2;
+const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const C = {}; ['paper','land','coast','water','ink','ink2','emerg','stroke','ok','amber','red','card'].forEach(k=>C[k]=css('--'+k));
+const HS = () => Math.max(7, Math.min(13, scale*2)); // hospital half-size in px
+
+function slotPos(h,i){ const t=towns[h.town], s=HS(); return [t.x - s*1.3 + i*s*1.3, t.y + s*1.95]; }
+
+function draw(){
+  cx.setTransform(DPR,0,0,DPR,0,0);
+  cx.fillStyle=C.paper; cx.fillRect(0,0,W,H);
+  poly(DATA.outline, C.land, C.coast);
+  DATA.lakes.forEach((L,i)=> poly(L, i===3?C.land:C.water, i===3?C.coast:null));
+  // towns
+  cx.textAlign='center'; cx.textBaseline='top';
+  for(const t of towns){
+    const r = 1.6 + Math.sqrt(t.pop)/140*Math.max(1,scale/2.5);
+    dot(t.x,t.y,r,C.ink2);
+    if(t.pop>40000 && !S.hosps.some(h=>h.town===t.i)){ cx.fillStyle=C.ink2; cx.font='11px '+getComputedStyle(document.body).fontFamily; cx.fillText(t.name, t.x, t.y+r+2); }
+    // piles of patients with nowhere to go
+    t.pile.forEach((tk,k)=>{ const a=k*1.1, rr=r+5+k*1.2; const x=t.x+Math.cos(a)*rr, y=t.y-8-Math.sin(a)*rr*0.6;
+      tk.type==='s'? tri(x,y,4.2,C.red) : dot(x,y,3,C.red); });
+  }
+  // dragging catchment preview: lines from towns to the hospital they would use
+  if(drag && drag.target && drag.k==='hosp'){
+    const ti=drag.target; cx.strokeStyle='rgba(43,42,38,.25)'; cx.lineWidth=1;
+    towns.forEach(t=>{ let best=null,bd=1e9; S.hosps.forEach(h=>{const d=TT[t.i][h.town]; if(d<bd){bd=d;best=h.town;}}); if(TT[t.i][ti]<bd){ cx.beginPath(); cx.moveTo(t.x,t.y); cx.lineTo(towns[ti].x,towns[ti].y); cx.stroke(); } });
+  }
+  // hospitals
+  const s=HS(), now=S.t;
+  cx.font='600 12px '+getComputedStyle(document.body).fontFamily;
+  for(const h of S.hosps){
+    const t=towns[h.town];
+    // crisis arc
+    if(h.arc>0){ cx.beginPath(); cx.arc(t.x,t.y,s*1.75,-Math.PI/2,-Math.PI/2+h.arc*2*Math.PI); cx.strokeStyle=h.arc>0.6?C.red:C.amber; cx.lineWidth=4; cx.stroke(); }
+    // body
+    cx.fillStyle='#fff'; cx.strokeStyle=C.ink; cx.lineWidth=2;
+    cx.beginPath(); cx.roundRect ? cx.roundRect(t.x-s,t.y-s,2*s,2*s,3) : cx.rect(t.x-s,t.y-s,2*s,2*s); cx.fill(); cx.stroke();
+    cx.beginPath(); cx.moveTo(t.x,t.y-s*.55); cx.lineTo(t.x,t.y+s*.55); cx.moveTo(t.x-s*.55,t.y); cx.lineTo(t.x+s*.55,t.y); cx.lineWidth=2.4; cx.stroke();
+    // slots
+    h.slots.forEach((k,i)=>{ const [x,y]=slotPos(h,i);
+      dot(x,y,s*.6,'#fff'); cx.setLineDash(k?[]:[3,2]); dot(x,y,s*.6,null,k?C.ink:C.ink2); cx.setLineDash([]);
+      if(k==='stroke'){ tri(x,y+1,s*.42,C.stroke);
+        const c=EV.cas.get(h)||0, f=Math.min(1,c/N.strokeVmin);
+        cx.beginPath(); cx.arc(x,y,s*.82,0,7); cx.strokeStyle='rgba(0,0,0,.12)'; cx.lineWidth=3; cx.stroke();
+        cx.beginPath(); cx.arc(x,y,s*.82,-Math.PI/2,-Math.PI/2+f*2*Math.PI); cx.strokeStyle=c>N.strokeVmax?C.red:(f<1?C.amber:C.ok); cx.lineWidth=3; cx.stroke(); }
+      if(k==='beds'){ cx.fillStyle=C.emerg; cx.fillRect(x-s*.4,y-s*.17,s*.8,s*.34); }
+    });
+    // name
+    cx.fillStyle=C.ink; cx.textAlign='left'; cx.textBaseline='middle';
+    cx.fillText(t.name, t.x+s+5, t.y-s*.55);
+    // door queue
+    h.q.forEach((tk,k)=>{ const col=k%10, row=Math.floor(k/10); const x=t.x+s+8+col*7, y=t.y+5+row*7; dot(x,y,2.8, (now-tk.qT>N.waitLateE)?C.red:C.emerg); });
+    h.sq.forEach((tk,k)=>{ tri(t.x-s-8-k*8, t.y+2, 4, C.stroke); });
+  }
+  // travelling and finished tokens
+  for(const tk of S.tokens){
+    let x,y,alpha=1;
+    if(tk.state==='travel' && tk.hosp){ const ht=towns[tk.hosp.town]; const f=ease(Math.min(1,(now-tk.t0)/tk.dur)); x=tk.fromX+(ht.x-tk.fromX)*f; y=tk.fromY+(ht.y-tk.fromY)*f; }
+    else if(tk.state==='done'){ const ht=tk.hosp?towns[tk.hosp.town]:towns[tk.town]; x=ht.x; y=ht.y-s-4-(now-tk.doneT)*14; alpha=1-(now-tk.doneT)/1.2; }
+    else continue;
+    cx.globalAlpha=Math.max(0,alpha);
+    const late = tk.state==='done' ? !tk.ok : (tk.mins>(tk.type==='e'?N.emergMins:N.strokeMins) || tk.delayed);
+    const col = tk.type==='e'?C.emerg:C.stroke;
+    if(tk.state==='done'){ tk.type==='e'? dot(x,y,3.2, tk.ok?C.ok:null, tk.ok?null:C.red) : tri(x,y,4.6, tk.ok?C.ok:null, tk.ok?null:C.red); }
+    else if(late){ tk.type==='e'? dot(x,y,3.2,'#fff',col) : tri(x,y,4.6,'#fff',col); }
+    else { tk.type==='e'? dot(x,y,3.2,col) : tri(x,y,4.8,col); }
+    cx.globalAlpha=1;
+  }
+  // ghost during drag
+  if(drag && drag.moved){
+    let x=drag.x,y=drag.y; if(drag.target!==null && drag.target!==undefined){ if(drag.k==='hosp'){x=towns[drag.target].x;y=towns[drag.target].y;} else {const h=drag.target; [x,y]=slotPos(h,h.slots.indexOf(null));} }
+    cx.globalAlpha=.75;
+    if(drag.k==='hosp'){ cx.fillStyle='#fff'; cx.strokeStyle=C.ink; cx.lineWidth=2; cx.strokeRect(x-s,y-s,2*s,2*s); cx.fillRect(x-s+1,y-s+1,2*s-2,2*s-2); }
+    else if(drag.k==='stroke') tri(x,y,s*.5,C.stroke); else { cx.fillStyle=C.emerg; cx.fillRect(x-s*.45,y-s*.2,s*.9,s*.4); }
+    cx.globalAlpha=1;
+  }
+  // placement pulses
+  const tn=performance.now(); S.pulse=S.pulse.filter(p=>tn-p.t<700);
+  S.pulse.forEach(p=>{ const f=(tn-p.t)/700; cx.beginPath(); cx.arc(p.x,p.y,HS()*(1+f*2),0,7); cx.strokeStyle=`rgba(46,122,99,${1-f})`; cx.lineWidth=2; cx.stroke(); });
+  if(!S.started){ cx.fillStyle=C.ink2; cx.textAlign='center'; cx.font='14px '+getComputedStyle(document.body).fontFamily; }
+}
+
+// ---- Input: drag from the tray, or tap a piece then tap the map ----
+let drag=null, selected=null;
+const prevEl=document.getElementById('preview'), infoEl=document.getElementById('info');
+document.querySelectorAll('.piece').forEach(p=>{
+  p.addEventListener('pointerdown', e=>{ e.preventDefault(); hideInfo(); if(S.over) return;
+    if(!canAfford(p.dataset.k)){ toast('Not enough staff teams free'); return; }
+    drag={k:p.dataset.k, x:e.clientX, y:e.clientY, sx:e.clientX, sy:e.clientY, moved:false, target:null, el:p};
+  });
+});
+addEventListener('pointermove', e=>{
+  if(drag){ drag.x=e.clientX; drag.y=e.clientY; if(Math.hypot(drag.x-drag.sx,drag.y-drag.sy)>8) drag.moved=true; if(drag.moved) findTarget(drag); }
+  else if(selected && e.pointerType==='mouse'){ const d={k:selected,x:e.clientX,y:e.clientY,moved:true,target:null}; findTarget(d); hoverSel=d; }
+});
+let hoverSel=null;
+addEventListener('pointerup', e=>{
+  if(!drag) return;
+  const d=drag; drag=null; prevEl.style.display='none';
+  if(!d.moved){ // a tap: select this piece for tap-to-place
+    selected = selected===d.k ? null : d.k;
+    document.querySelectorAll('.piece').forEach(p=>p.classList.toggle('sel', p.dataset.k===selected));
+    if(selected) toast(selected==='hosp' ? 'Now tap a town' : 'Now tap a hospital');
+    return; }
+  commit(d);
+});
+cv.addEventListener('pointerdown', e=>{
+  if(S.over) return;
+  if(selected){ const d={k:selected,x:e.clientX,y:e.clientY,moved:true,target:null}; findTarget(d);
+    if(d.target!==null){ commit(d); clearSel(); } else toast(selected==='hosp'?'Tap a town':'Tap a hospital with a free slot'); prevEl.style.display='none'; hoverSel=null; return; }
+  // tap a hospital for details
+  const h = hospAt(e.clientX,e.clientY); if(h) showInfo(h,e.clientX,e.clientY); else hideInfo();
+});
+function clearSel(){ selected=null; document.querySelectorAll('.piece').forEach(p=>p.classList.remove('sel')); }
+function hospAt(x,y){ let b=null,bd=HS()*2.6; for(const h of S.hosps){ const t=towns[h.town]; const d=Math.hypot(t.x-x,t.y+HS()*0.6-y); if(d<bd){bd=d;b=h;} } return b; }
+function findTarget(d){
+  d.target=null; let txt='';
+  if(d.k==='hosp'){
+    let b=null,bd=Math.max(26, scale*6); for(const t of towns){ const dd=Math.hypot(t.x-d.x,t.y-d.y); if(dd<bd && !S.hosps.some(h=>h.town===t.i)){bd=dd;b=t;} }
+    if(b){ d.target=b.i; const df=demandFactor(S.t);
+      const before=evaluate(S.hosps,df), after=evaluate([...S.hosps,{town:b.i,slots:[null,null,null]}],df);
+      txt = `Basic hospital in ${b.name}: emergencies in time ${Math.round(before.e*100)}% → ${Math.round(after.e*100)}%`; }
+  } else {
+    const h=hospAt(d.x,d.y);
+    if(h && h.slots.includes(null) && !(d.k==='stroke'&&hasStroke(h))){ d.target=h; const df=demandFactor(S.t);
+      const clone=S.hosps.map(x=>x===h?{town:x.town,slots:[...x.slots]}:x); const c=clone[S.hosps.indexOf(h)]; c.slots[c.slots.indexOf(null)]=d.k;
+      const before=evaluate(S.hosps,df), after=evaluate(clone,df);
+      if(d.k==='stroke'){ const cas=Math.round(after.cas.get(c)/10)*10;
+        txt = `Strokes treated in time: ${Math.round(before.s*100)}% → ${Math.round(after.s*100)}%  ·  ${cas} a year here (needs 600)`; }
+      else { txt = `${towns[h.town].name}: room for ${Math.round(hospCap(h)/1000)}k → ${Math.round(hospCap(c)/1000)}k a year, ${Math.round(before.load.get(h)/1000)}k arriving  ·  in time ${Math.round(before.e*100)}% → ${Math.round(after.e*100)}%`; }
+    } else if(h) txt = d.k==='stroke'&&hasStroke(h) ? 'This hospital already has a stroke unit' : 'No free slot here';
+  }
+  if(txt){ prevEl.textContent=txt; prevEl.style.display='block';
+    const pw=prevEl.offsetWidth; prevEl.style.left=Math.max(6,Math.min(W-pw-6,d.x-pw/2))+'px'; prevEl.style.top=Math.max(topH+4,d.y-prevEl.offsetHeight-44)+'px'; }
+  else prevEl.style.display='none';
+}
+function commit(d){
+  if(d.target===null || d.target===undefined) return;
+  if(d.k==='hosp') placeHospital(d.target); else addOn(d.target,d.k);
+}
+function showInfo(h,x,y){
+  const t=towns[h.town], ld=EV.load.get(h)||0, cas=EV.cas.get(h)||0;
+  let html=`<b>Basic hospital: A&amp;E and beds</b><br>${t.name} · room for ${Math.round(hospCap(h)/1000)}k emergencies a year, about ${Math.round(ld/1000)}k arriving.`;
+  if(h.q.length) html+=`<br>${h.q.length} waiting at the door.`;
+  if(hasStroke(h)) html+=`<br>Stroke unit: about ${Math.round(cas)} strokes a year (needs 600 to stay in practice, can take 1,500).`;
+  html+=`<br><button data-a="rm">Remove (get ${N.costHosp+h.slots.filter(Boolean).length} teams back)</button>`;
+  h.slots.forEach((k,i)=>{ if(k) html+=` <button data-a="slot" data-i="${i}">Remove ${k==='stroke'?'stroke unit':'bed block'}</button>`; });
+  infoEl.innerHTML=html; infoEl.style.display='block';
+  const w=infoEl.offsetWidth, hh=infoEl.offsetHeight;
+  infoEl.style.left=Math.max(6,Math.min(W-w-6,x-w/2))+'px'; infoEl.style.top=Math.max(topH+4, Math.min(H-trayH-hh-6, y+20))+'px';
+  infoEl.querySelectorAll('button').forEach(b=>b.onclick=()=>{ if(b.dataset.a==='rm') removeHosp(h); else removeSlot(h,+b.dataset.i); hideInfo(); });
+}
+function hideInfo(){ infoEl.style.display='none'; }
+document.getElementById('pause').onclick=()=>{ S.paused=!S.paused; document.getElementById('pause').textContent=S.paused?'Resume':'Pause'; };
+addEventListener('keydown',e=>{ if(e.code==='Space'){ e.preventDefault(); document.getElementById('pause').click(); } if(e.code==='Escape'){ clearSel(); hideInfo(); } });
+addEventListener('resize', resize);
+
+// ---- Loop ----
+let last=performance.now();
+function frame(now){ const dt=Math.min(0.05,(now-last)/1000); last=now; step(dt); draw(); requestAnimationFrame(frame); }
+resize(); newGame(); requestAnimationFrame(frame);
+
+// Test hook (used by the headless check; harmless in play)
+window.__net = { get S(){return S;}, towns, N, step, placeHospital, addOn, evaluate, town:n=>towns.findIndex(t=>t.name===n), reEval };
+</script>
+</body>
+</html>
