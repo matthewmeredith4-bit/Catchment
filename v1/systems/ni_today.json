@@ -14,7 +14,7 @@
    "type": "hospital",
    "site": "belfast_west",
    "wards": {
-    "ed": 162,
+    "ed": 126,
     "general": 683,
     "icu": 24,
     "maternity": 34,
@@ -30,7 +30,7 @@
    "type": "hospital",
    "site": "belfast_north",
    "wards": {
-    "ed": 51,
+    "ed": 41,
     "general": 142,
     "icu": 4,
     "maternity": 0,
@@ -57,7 +57,7 @@
    "type": "hospital",
    "site": "dundonald",
    "wards": {
-    "ed": 105,
+    "ed": 133,
     "general": 404,
     "icu": 14,
     "maternity": 24,
@@ -118,7 +118,7 @@
    "type": "hospital",
    "site": "antrim",
    "wards": {
-    "ed": 67,
+    "ed": 93,
     "general": 336,
     "icu": 11,
     "maternity": 20,
@@ -133,7 +133,7 @@
    "type": "hospital",
    "site": "coleraine",
    "wards": {
-    "ed": 49,
+    "ed": 43,
     "general": 141,
     "icu": 4,
     "maternity": 0,
@@ -148,7 +148,7 @@
    "type": "hospital",
    "site": "portadown",
    "wards": {
-    "ed": 95,
+    "ed": 90,
     "general": 353,
     "icu": 11,
     "maternity": 20,
@@ -163,7 +163,7 @@
    "type": "hospital",
    "site": "newry",
    "wards": {
-    "ed": 62,
+    "ed": 61,
     "general": 124,
     "icu": 5,
     "maternity": 8,
@@ -190,7 +190,7 @@
    "type": "hospital",
    "site": "derry_londonderry",
    "wards": {
-    "ed": 66,
+    "ed": 71,
     "general": 298,
     "icu": 10,
     "maternity": 18,
@@ -205,7 +205,7 @@
    "type": "hospital",
    "site": "enniskillen",
    "wards": {
-    "ed": 48,
+    "ed": 47,
     "general": 133,
     "icu": 5,
     "maternity": 9,

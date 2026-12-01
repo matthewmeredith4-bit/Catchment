@@ -54,6 +54,7 @@ The wider redesign (Survival, Design, Outbreak, Daily modes) lives in the Claude
 - [x] v1 core Layers 0–2 (30 Nov 2026), see PROGRESS.md. v1 became the game and v4.1 moved to `archive/v4.1/` (30 Nov 2026).
 - [x] v1 session 2 (1 Dec 2026), see PROGRESS.md: running budget (staff + social care); routine patient groups logged weekly; ambulance Categories 1 and 2 fitted to NIAS; each hospital its own admission rate, stay and delays; Layer 3 social care.
 - [x] v1 session 3 (1 Dec 2026), see PROGRESS.md: consequences of unmet care; handover delay as the core ambulance mechanic (R21 ceiling 141 min); escalation beds and running hot; Belfast A&E split by real attendances; Layer 4 planned surgery waiting list; Layer 5 mental health crisis teams and Pharmacy First.
+- [x] v1 session 4 (1 Dec 2026), see PROGRESS.md: trust catchments in the choice rule; unmet care at x1.12 with a UK / middle / US sensitivity setting; waits grade in three parts with grade D weights, shown on tap; theatre and escalation costs under the running budget; Sources and method sheet (back-test, winter gap, assumptions).
 
 ## Current fix list
 - [ ] **Five rough prototypes of the core** (Matt asked, 29 Nov 2026): brief in `docs/briefs/2026-11-30-four-prototypes.md`. Built on the `prototypes` branch by five scheduled runs; throwaway tests, not the game. Don't touch the main game for this.

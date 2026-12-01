@@ -43,7 +43,7 @@ C.validateExtra = function (spec, D, errs) {
   C.GROUPS.forEach(g => { if (!(P.funded[g] >= 0)) errs.push('Funded ' + g + ' must be zero or more.');
     if (P.intl[g] > D.n('intl_max_' + g)) errs.push('At most ' + D.n('intl_max_' + g) + ' ' + g + ' a year can be recruited from abroad.');
     if (P.train[g] > D.n('train_max_' + g)) errs.push('At most ' + D.n('train_max_' + g) + ' extra training places a year for ' + g + ' (double today\'s intake).'); });
-  const R = C.runningPlan(spec, D); if (R.cost > R.budget + 1e-6) errs.push('Staff (£' + Math.round(R.staff) + 'm) and social care (£' + Math.round(R.care) + 'm) cost £' + Math.round(R.cost) + 'm a year but the running budget is £' + R.budget + 'm.');
+  const R = C.runningPlan(spec, D); if (R.cost > R.budget + 1e-6) errs.push('Staff (£' + Math.round(R.staff) + 'm), social care (£' + Math.round(R.care) + 'm) and theatres (£' + Math.round(R.theatres) + 'm) cost £' + Math.round(R.cost) + 'm a year but the running budget is £' + R.budget + 'm.');
   const K = C.carePlan(spec, D); if (!(K.care_home_places >= 0) || !(K.home_care_packages >= 0)) errs.push('Care home places and home care packages must be zero or more.');
 };
 
@@ -54,6 +54,8 @@ C.registerNode('staff_pool', {
     node.hosp = sim.nodes.filter(n => n.type === 'hospital').map(h => ({ h, need: C.nodeNeed({ type: 'hospital', wards: h.wards }, sim.D), pool: Math.max(1, tags[h.id]) })); },
   calendar(node, sim) {
     const D = sim.D, P = node.plan, perDay = 1 / C.UNITS.daysPerYear;
+    // Each year, what the running budget has left after staff, social care and theatres is the money for escalation beds.
+    if (!sim.warm && sim.doy === 0) { const R = C.runningPlan(sim.spec, D); sim.money = { left: R.left_for_escalation, start: R.left_for_escalation }; }
     if (sim.day >= node.next) { node.next = sim.day < 0 ? 0 : sim.day + D.n('staff_review_days'); node.sup = {};
       C.GROUPS.forEach(g => { const s = node.sup[g] = C.staffSupply(P, D, g, sim.day); node.fill[g] = P.need[g] > 0 ? Math.min(1, s.have / P.need[g]) : 1; });
       // Hospitals: a shortage is not shared evenly. Sites with fewer working-age people in reach are harder to staff.

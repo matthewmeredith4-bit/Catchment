@@ -22,6 +22,10 @@ const teams = (f, only) => { const s = clone(D.par); s.nodes.forEach(x => { if (
   const more = run(teams(1.6)), w2 = more.per('mh_wait_days');
   ok(w2 < w0 && more.per('mh_psych_admissions') < par.per('mh_psych_admissions'), 'with 60% more teams: ' + n(w2) + ' days a year waiting in A&E (NI today ' + n(w0) + '), ' + n(more.per('mh_psych_admissions')) + ' psychiatric admissions from A&E (NI today ' + n(par.per('mh_psych_admissions')) + ')');
   const r0 = C.mhAdmitRatio(D, 0), r1 = C.mhAdmitRatio(D, 1); ok(Math.abs(r1 / r0 - D.n('mh_crisis_team_admit_ratio')) < 1e-9, 'the size is the trial\'s: full coverage against none gives ' + Math.round(r1 / r0 * 100) + '% of the admissions (Johnson et al. 2005: 22 in 100 against 59 in 100)');
+  // 3b. the waits grade counts days waited in A&E for a psychiatric bed (and nothing is added to the lives grade)
+  const gN = C.play(teams(0), D, { keep: () => false }), gM = C.play(teams(1.6), D, { keep: () => false }), pn = gN.score.grades.waits.parts.psychiatric_bed_waits, pm = gM.score.grades.waits.parts.psychiatric_bed_waits;
+  ok(pn.ratio > 1.5 && pn.ratio <= D.n('waits_mh_ratio_cap') && pm.ratio < 1 && gN.score.grades.waits.ratio > gM.score.grades.waits.ratio, 'the waiting times grade counts them: with no teams this part is x' + pn.ratio + ' of NI today (' + n(pn.you) + ' days a year against ' + n(pn.ni_today) + '; held at x' + D.n('waits_mh_ratio_cap') + '), with 60% more teams x' + pm.ratio + '; waits ratio ' + gN.score.grades.waits.ratio + ' against ' + gM.score.grades.waits.ratio);
+  ok(!Object.keys(gN.summary.totals).some(k => /^deaths_mh/.test(k)), 'no deaths are attributed to it: the lives grade is untouched (no sourced effect)');
   // 4. limits: teams need staff from the nurse pool, and where they are placed matters
   const need0 = C.staffNeed(D.par, D).nurses, need2 = C.staffNeed(teams(4), D).nurses, big = run(teams(4));
   ok(Math.abs((need2 - need0) - 3 * D.n('par_mh_teams') * D.n('mh_team_nurses')) < 1 && big.summary.staff.nurses < 1, 'teams need staff: four times the teams needs ' + n(need2 - need0) + ' more nurses than exist, so only ' + pct(big.summary.staff.nurses) + ' of nursing posts are filled, across wards as well');
@@ -49,7 +53,17 @@ const teams = (f, only) => { const s = clone(D.par); s.nodes.forEach(x => { if (
     fs.mkdirSync(path.join(__dirname, '../out'), { recursive: true }); await page.screenshot({ path: path.join(__dirname, '../out/layer5-replay.png') });
     await page.selectOption('#speed', '600'); await page.waitForSelector('#mhReport', { timeout: 240000 });
     ok(/waiting in A&E for one/.test(await page.textContent('#mhReport')) && /Pharmacy First was off/.test(await page.textContent('#mhReport')), 'the report: "' + (await page.textContent('#mhReport')).trim() + '"');
+    ok(await page.isHidden('#waitsParts'), 'the three parts of the waiting times grade are tucked away'); await page.click('#grade_waits');
+    const parts = await page.textContent('#waitsParts'); ok(await page.isVisible('#waitsParts') && /A&E patients over 12 hours/.test(parts) && /Planned-surgery waiting list/.test(parts) && /psychiatric bed/.test(parts) && /assumptions \(grade D/.test(parts), 'tapping the grade shows the A&E and list parts separately, with their weights: "' + parts.replace(/\s+/g, ' ').trim().slice(0, 330) + '"');
     await page.screenshot({ path: path.join(__dirname, '../out/layer5-report.png') });
+    // the Sources and method sheet: back-test, the winter gap, the sensitivity setting
+    await page.setViewportSize({ width: 1280, height: 900 }); await page.click('#btnPlay'); await page.click('#btnMethod'); await page.waitForSelector('#winterGap', { timeout: 60000 });
+    const gapText = await page.textContent('#winterGap'), wm = parseFloat(await page.textContent('#winterModel')), wr = parseFloat(await page.textContent('#winterReal'));
+    ok(/141 minutes/.test(gapText) && wr > 140 && wm > 80 && wm < 110, 'the sheet states the winter-peak gap: "' + gapText.trim().slice(0, 215) + '"');
+    ok((await page.$$('#sheet input[name=sens]')).length === 3 && await page.isChecked('#sheet input[value=middle]'), 'and offers the UK / middle / US setting for unmet care (middle by default)');
+    await page.check('#sheet input[value=us]'); await page.waitForSelector('#winterGap'); ok(await page.evaluate(() => window.CatchmentV1UI.spec().sensitivity.unmet_care === 'us'), 'choosing US changes the next run');
+    ok(+(await page.textContent('#dCount')) > 20 && !/NaN/.test(await page.textContent('#sheet')), 'it lists the engine\'s ' + (await page.textContent('#dCount')) + ' grade D assumptions and the per-hospital back-test');
+    await page.screenshot({ path: path.join(__dirname, '../out/layer5-method.png'), fullPage: false }); await page.click('#sheetClose');
     await page.setViewportSize({ width: 390, height: 844 }); await page.screenshot({ path: path.join(__dirname, '../out/layer5-phone.png') });
     ok(errors.length === 0, 'no errors in the browser console' + (errors.length ? ': ' + errors.join(' | ') : '')); await browser.close();
   }

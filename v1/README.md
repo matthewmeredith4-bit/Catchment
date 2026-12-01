@@ -33,14 +33,14 @@ One JSON object per line. `d` is the day (0 = 1 January of year 1) and `t` the e
 | `first` | The first time something happens (the replay stops at the first A&E overflow) | `what`, `at`, and the overflow numbers |
 | `end` | Last line: totals behind the four grades | `summary` |
 
-Firsts logged so far: `ae_overflow`, `beds_full`, `icu_full`, `crews_waiting`, `gp_swamped`, `staff_short`, `care_short`, `running_hot`, `ops_cancelled`, `mh_waiting`.
+Firsts logged so far: `escalation_money_out` (the running budget has nothing left for escalation beds this year), `ae_overflow`, `beds_full`, `icu_full`, `crews_waiting`, `gp_swamped`, `staff_short`, `care_short`, `running_hot`, `ops_cancelled`, `mh_waiting`.
 
 `death` lines carry `s` (a stream) or `why`: a long wait for a bed, admitted to a hospital running over 100%, or needed care and went without.
 
 An `overflow` at A&E also carries `beds_waiting_for_care`: how many of the hospital's general beds were held by patients well enough to leave but waiting for a care home place or home care.
 
 ## A system file
-`nodes` lists the parts: `hospital` (`site`, `wards`: `ed`, `general`, `icu`, `maternity`, `surgical` (ring-fenced planned-surgery beds), `theatres`; optional `real`: the real hospitals it stands for, and `feeds`: step-down units whose admissions start at its A&E, both bank ids from `engine/figmap.js`, which give it its own admission rate, stay, planned work and delayed discharges; without them it gets the NI average), `ambulance_station` (`zone`, `vehicles`), `gp_practice` (`zone`, `gps`), `mh_team` (`zone`, `teams`: community mental health crisis teams). `policies` is optional: `pharmacy_first` true or false (default false). `social_care` is optional: `care_home_places`, `home_care_packages` (default NI today's). `staff` is optional: `funded` posts per group, `agency` true or false, `international` and `training` numbers a year per group. See `systems/ni_today.json`.
+`nodes` lists the parts: `hospital` (`site`, `wards`: `ed`, `general`, `icu`, `maternity`, `surgical` (ring-fenced planned-surgery beds), `theatres`; optional `real`: the real hospitals it stands for, and `feeds`: step-down units whose admissions start at its A&E, both bank ids from `engine/figmap.js`, which give it its own admission rate, stay, planned work and delayed discharges; without them it gets the NI average), `ambulance_station` (`zone`, `vehicles`), `gp_practice` (`zone`, `gps`), `mh_team` (`zone`, `teams`: community mental health crisis teams). `policies` is optional: `pharmacy_first` true or false (default false). `sensitivity` is optional: `unmet_care` `uk`, `middle` (default) or `us`: which end of the evidence range is used for what going without care does to admissions and deaths. `social_care` is optional: `care_home_places`, `home_care_packages` (default NI today's). `staff` is optional: `funded` posts per group, `agency` true or false, `international` and `training` numbers a year per group. See `systems/ni_today.json`.
 
 ## Adding a part of the system
 One new file in `engine/nodes/` calling `C.registerNode(type, {...})`, its name added to `engine/index.js`, its numbers added to `bank/figures.csv` and wired in `engine/figmap.js`.

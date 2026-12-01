@@ -22,12 +22,12 @@ C.complexRisk = function (D, stream, minutes, vol) {
 // What the bank says about a list of real hospitals: non-elective admissions per A&E (or urgent care) attendance, the
 // average stay (occupied bed-days / inpatients, a proxy: no per-hospital stay is published) and the elective share of inpatients.
 C.realProfile = function (D, ids) {
-  let nonel = 0, att = 0, occ = 0, inpat = 0; const r = (h, k) => D.row('v1_hosp_' + h + '_' + k);
-  (ids || []).forEach(h => { nonel += r(h, 'acute_non_elective'); occ += r(h, 'acute_beds_occupied'); inpat += r(h, 'acute_inpatients');
+  let nonel = 0, att = 0, occ = 0, inpat = 0, avail = 0; const r = (h, k) => D.row('v1_hosp_' + h + '_' + k);
+  (ids || []).forEach(h => { nonel += r(h, 'acute_non_elective'); occ += r(h, 'acute_beds_occupied'); inpat += r(h, 'acute_inpatients'); avail += r(h, 'acute_beds_available');
     (C.HOSPITAL_ED[h] || []).forEach(e => { att += D.row('ni_ed_attendances_by_site_2025_26_' + e); }); });
   // days a patient waits for care: the trust's delayed bed days over the trust's acute inpatients (same in every hospital of a trust)
   let wait = 0; (ids || []).forEach(h => { wait += C.trustDelayPerInpatient(D, C.HOSPITAL_TRUST[h]) * r(h, 'acute_inpatients'); });
-  return inpat ? { nonel, att, occ, inpat, admit: att ? nonel / att : null, stay: occ * C.UNITS.daysPerYear / inpat, wait: wait / inpat, elective: (inpat - nonel) / inpat } : null;
+  return inpat ? { nonel, att, occ, inpat, avail, admit: att ? nonel / att : null, stay: occ * C.UNITS.daysPerYear / inpat, wait: wait / inpat, elective: (inpat - nonel) / inpat } : null;
 };
 C.trustDelayPerInpatient = function (D, trust) { const hs = Object.keys(C.HOSPITAL_TRUST).filter(h => C.HOSPITAL_TRUST[h] === trust);
   return D.row('ni_delayed_discharge_bed_days_latest_12m_by_trust_' + trust) / hs.reduce((a, h) => a + D.row('v1_hosp_' + h + '_acute_inpatients'), 0); };
@@ -62,7 +62,7 @@ C.icuRisk = (D, vol) => odds(D.n('icu_mortality'), 1 + (D.n('icu_low_volume_or')
 C.registerNode('hospital', {
   create(cfg, sim) {
     const D = sim.D, site = sim.site(cfg.site), w = cfg.wards || {};
-    const node = { id: site.id, name: site.name, lon: site.lon, lat: site.lat, site, cfg, zone: sim.zoneIndex(site.zone), wards: w,
+    const node = { id: site.id, name: site.name, lon: site.lon, lat: site.lat, site, cfg, trust: site.trust, zone: sim.zoneIndex(site.zone), wards: w,
       ed: { spaces: w.ed | 0, staffed: w.ed | 0 }, general: C.makeBucket(w.general | 0, D.n('los_general')), icu: C.makeBucket(w.icu | 0, D.n('los_icu')), maternity: C.makeBucket(w.maternity | 0, D.n('los_maternity')), surgical: C.makeBucket(w.surgical | 0, D.n('los_general')), theatres: w.theatres | 0, list: { stay: 0, day: 0 },
       board: 0, delayed: 0, mhWait: 0, carry: 0, lost: 0, size: { ed: w.ed | 0, planned: w.theatres | 0, daycase: w.theatres | 0, maternity: w.maternity | 0 }, vol: {}, icuGroups: [], extraMinor: 0 };
     node.in = { minor: 0, admit: 0, admitEd: 0, icu: 0, planned: 0, daycase: 0, maternity: 0, mh: 0 };
@@ -159,7 +159,10 @@ C.registerNode('hospital', {
     const d = node.day;
     // Escalation beds: a hospital with no free bed first opens extra spaces and runs over 100%, up to a ceiling.
     // Better than leaving patients in A&E, but it is "running hot": outcomes are worse and staff are stretched (see close).
-    const room = Math.max(0, Math.floor(node.general.staffed * (1 + sim.D.n('escalation_max_share'))) - node.general.occ), up = Math.min(node.board, room);
+    // ...and only while the running budget still has money for them this year (a bed-day at agency rates).
+    const afford = sim.money ? Math.floor(Math.max(0, sim.money.left) * 1e6 / C.escalationBedDay(sim.D)) - Math.max(0, node.general.occ - Math.floor(node.general.staffed)) : Infinity;
+    const room = Math.max(0, Math.floor(node.general.staffed * (1 + sim.D.n('escalation_max_share'))) - node.general.occ), up = Math.max(0, Math.min(node.board, room, afford));
+    if (afford < Math.min(node.board, room)) sim.first('escalation_money_out', { at: node.id, left_m: +Math.max(0, sim.money.left).toFixed(1) });
     if (up > 0) { node.general.occ += up; node.board -= up; }
     for (const h of node.near) { if (node.board <= 0) break; const n = C.bucketAdmit(h.general, node.board); if (!n) continue;
       node.board -= n; sim.emit('transfer', { from: node.id, to: h.id, n }); sim.tally('transfers', n, node.zone); }
@@ -186,6 +189,7 @@ C.registerNode('hospital', {
     const booked = Math.min(L.stay, Math.round(slots * (1 - D.n('day_case_share')) / sh)), beds = C.bucketFree(node.surgical) + C.bucketFree(node.general), go = Math.min(booked, beds), cancelled = booked - go;
     const inSurg = C.bucketAdmit(node.surgical, go); C.bucketAdmit(node.general, go - inSurg); L.stay -= go; slots = Math.max(0, slots - Math.round(booked * sh)); // a slot cancelled on the day is lost
     const day = Math.min(L.day, slots); L.day -= day; d.ops = [go, day, cancelled];
+    if (cancelled && !(node.ed.spaces > 0)) sim.tally('planned_postponed_no_ae', cancelled, node.zone); // emergencies spilling into a hospital with no A&E of its own
     if (cancelled) { sim.tally('planned_postponed', cancelled, node.zone); sim.emit('postponed', { at: node.id, n: cancelled, why: 'no bed: emergencies have taken them' }); sim.first('ops_cancelled', { at: node.id, n: cancelled, general_fill: +C.bucketFill(node.general).toFixed(3) }); }
     sim.tally('planned_done', go, node.zone); sim.tally('daycase_done', day, node.zone); sim.tally('emergency_ops', emerg, node.zone);
   },
@@ -222,8 +226,8 @@ C.registerNode('hospital', {
     if (d.left) sim.emit('left', { at: node.id, n: d.left });
     // running cost (rule R10): A&E fixed cost plus a cost per visit, and a cost per staffed bed per day
     // an escalation bed-day costs a normal bed-day plus the agency premium on its nursing
-    const hotCost = hotBeds * (D.n('cost_general_bed_day') + D.n('nurses_per_bed') * D.n('wage_nurses') * D.n('agency_premium_nurses') * perDay);
-    const cost = (has ? D.n('cost_ed_fixed') * perDay + D.n('cost_ed_visit') * d.att : 0) + D.n('cost_general_bed_day') * (node.general.staffed + node.maternity.staffed + node.surgical.staffed) + D.n('cost_icu_bed_day') * node.icu.staffed + hotCost + node.theatres * D.n('cost_theatre_year') * 1e6 * perDay;
+    const hotCost = hotBeds * C.escalationBedDay(D); if (sim.money) sim.money.left -= hotCost / 1e6; sim.tally('cost_escalation_beds', hotCost / 1e6, node.zone);
+    const cost = (has ? D.n('cost_ed_fixed') * perDay + D.n('cost_ed_visit') * d.att : 0) + D.n('cost_general_bed_day') * (node.general.staffed + node.maternity.staffed + node.surgical.staffed) + D.n('cost_icu_bed_day') * node.icu.staffed; sim.tally('cost_theatres', node.theatres * D.n('cost_theatre_year') * perDay, node.zone);
     sim.tally('cost_hospitals', cost / 1e6, node.zone);
     sim.emit('ward', { at: node.id, ed: [total, d.cap, node.board, over], g: [node.general.occ, Math.floor(node.general.staffed), node.delayed], i: [node.icu.occ, Math.floor(node.icu.staffed)], m: [node.maternity.occ, Math.floor(node.maternity.staffed)], long, lost: +node.lost.toFixed(3), hot: d.hot, mh: node.mhWait, s: [node.surgical.occ, Math.floor(node.surgical.staffed)], list: [node.list.stay, node.list.day], ops: d.ops || [0, 0, 0], amb: node.amb ? [+node.amb.waiting.toFixed(1), Math.round(node.amb.handover_min)] : [0, 0] });
     node.in = { minor: 0, admit: 0, admitEd: 0, icu: 0, planned: 0, daycase: 0, maternity: 0, mh: 0 }; node.extraMinor = 0;

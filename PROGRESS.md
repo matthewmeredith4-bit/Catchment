@@ -1,11 +1,88 @@
 # Catchment v1 core build: progress
 
-Build brief: `BRIEF.md` (also filed in `docs/briefs/2026-11-30-v1-core-build.md`). Session 1 built Layers 0, 1 and 2. Session 2 (30 Nov to 1 Dec 2026) recorded Matt's decisions, made two fixes and built Layer 3. Session 3 (1 Dec 2026) acted on Matt's Layer 3 answers and built Layers 4 and 5.
+Build brief: `BRIEF.md` (also filed in `docs/briefs/2026-11-30-v1-core-build.md`). Session 1 built Layers 0, 1 and 2. Session 2 (30 Nov to 1 Dec 2026) recorded Matt's decisions, made two fixes and built Layer 3. Session 3 (1 Dec 2026) acted on Matt's Layer 3 answers and built Layers 4 and 5. Session 4 (1 Dec 2026) acted on Matt's five decisions on session 3's questions.
 `v1/` is the game, on `main`. The v4.1 game is archived in `archive/v4.1/`.
 
 **Where things stand:** Layers 0 to 5 are built and their six checks pass. Still to do for v1 (finish line in `BRIEF.md`): Layer 6 (events and report card), Layer 7 (disease mode), and a verification run on estimates and sources. Nothing beyond Layer 7 is to be built.
 
-**Read the newest numbers.** The calibration changed in session 3, so where sessions disagree, the session 3 section and its back-test table (below) are current. Earlier sections are kept as a record of what was true then.
+**Read the newest numbers.** The calibration changed again in session 4, so where sessions disagree, the session 4 section and its back-test table (next) are current. Earlier sections are kept as a record of what was true then.
+
+## Session 4 (1 Dec 2026): Matt's decisions on session 3's questions — done, all six checks pass
+
+**1. Planned-surgery list stays in the waits grade at equal weight.** The weights are now bank rows tagged as grade D assumptions (`v1_waits_weight_ae` 0.475, `v1_waits_weight_list` 0.475, `v1_waits_weight_mh` 0.05). Tapping the waiting times grade on the report shows each part: you, NI today, ratio and weight.
+
+**2. Unmet care: A&E visits are the main channel.** The effect on admissions, deaths and care home need is now x1.12 each (grade D, tagged speculative; it was 1.27, 1.45 and 1.28). I applied 1.12 to care home placement as well, which you did not mention, to keep the three consistent. The new **Sources and method** sheet has a UK / middle / US setting; NI today is re-run under the same setting so grades stay comparable. Halving social care, extra a year:
+
+| Setting | A&E visits | Emergency admissions | Deaths | Grade points (NI today 2.00) |
+| --- | --- | --- | --- | --- |
+| UK (no effect) | 47,775 | 0 | 0 | 1.50 |
+| Middle (default) | 47,775 | 965 | 314 | 1.70 |
+| US (Sands 2025) | 47,775 | 5,459 | 2,833 | below 2.00 |
+
+The cut loses in every setting: the extra A&E visits and blocked beds do the damage. (The middle scores a little above the UK end because the fairness grade happens to land on B instead of C; the lives and waits grades are D in both.)
+
+**3. Trust catchments in the choice rule.** Each zone has its health trust (real geography, set in `v1/tools/make_map.js`); a hospital belongs to the trust its site is in; people are 10 times likelier to use a hospital in their own trust (`v1_choice_own_trust_boost`, fitted, worth about 9 minutes of travel). Share of NI's A&E visits by site, model against real:
+
+| Site | Before | Now | Real |
+| --- | --- | --- | --- |
+| Antrim | 9.4% | 13.2% | 13.8% |
+| Craigavon (Portadown) | 13.6% | 12.8% | 14.1% |
+| Daisy Hill (Newry) | 8.8% | 8.6% | 7.7% |
+| Belfast, both sites | 30.3% | 23.1% | 23.1% |
+| of which the Mater | 7.6% | 5.9% | 5.9% |
+| All nine sites, total error | 19.5 points | 9.4 points | |
+
+Beds full in year 1 (general and ring-fenced beds, as the published figures count them), model against real:
+
+| Site | Session 3 | Now | Real |
+| --- | --- | --- | --- |
+| Antrim | 88% | 102.7% | 101.6% |
+| Craigavon (Portadown) | 108% | 104.5% | 98.6% |
+| Daisy Hill (Newry) | 108% | 101.1% | 97.7% |
+| Dundonald (Ulster) | 106.5% | 105.3% | 108.0% |
+| Belfast West (Royal + City) | 96.5% | 93.9% | 98.4% |
+| Derry (Altnagelvin) | 87.8% | 89.4% | 87.6% |
+| Enniskillen (South West Acute) | 92.2% | 91.1% | 89.2% |
+| Coleraine (Causeway) | 94.3% | 90.2% | 90.3% |
+| Belfast North (Mater) | 101% | 96.8% | 81.6% of available beds (108% of commissioned) |
+
+The mean gap over the first eight is 2.7 points. Session 3's column counted general beds only, so it overstates how far Craigavon and Daisy Hill have moved. They are still 3 to 6 points too full, although their share of visits is now at or below the real one: the remaining cause is the Southern Trust's high delayed-discharge days, which the engine puts all in its two acute hospitals when some are in Lurgan and South Tyrone.
+
+**4. Mental health counts in the waits grade.** Days waited in A&E for a psychiatric bed are the third part of the grade (weight 0.05, ratio held at 3 times NI today). No deaths are attributed to it, so the lives grade is untouched. With no crisis teams this part is x3 and the waits ratio 1.10; with 60% more teams nobody waits and the ratio is 0.967.
+
+**5. Theatre and escalation running costs are under the running budget.** The budget is now what NI's staff, social care, theatres and escalation beds cost today, plus 5%: £3,336m a year. A design commits staff, social care and theatres up front (NI today: £3,107m); what is left pays for escalation beds as they are needed (NI today spends about £70m of its £229m in year 1). When the money runs out, no more escalation beds open that year and patients wait in A&E instead (`escalation_money_out` in the log). Twice the theatres is refused as over the budget.
+
+**Also asked for**
+- **Spill-over cancellations are on the report card:** the planned-surgery line says how many cancelled stays were at hospitals with no A&E, whose unprotected beds took emergencies from full hospitals.
+- **The winter-peak gap is stated in Sources and method:** the model's Category 2 mean reaches about 90 minutes in January; the real worst month was 141 (January 2026). The sheet says the model's winters are too mild.
+
+**Sources and method sheet (new, header button).** It re-runs NI today for a year and shows the back-test against real figures with a note on which were fitted; the winter gap; each hospital's beds full against the real figure; the sensitivity setting; the grade weights; and the engine's 64 grade D assumptions with their reasons.
+
+**Checks changed in session 4** (all recorded here so nothing is hidden)
+- **Layer 4, ring-fencing.** After the trust catchments, ring-fencing 8% of beds at the A&E hospitals still halves their own cancellations (1,247 to 663 a year) but no longer shortens the NI list (137,610 against 137,337), because the spill-over elsewhere (894 to 2,583) cancels the gain. The check now tests both cases: A&E hospitals only (their cancellations fall, spill-over rises), and with the beds at hospitals with no A&E protected too (NI cancellations 2,140 to 1,220, list 134,124, A&E long waits 34.6%).
+- **Layer 1, trust catchments (new).** My first version compared against "the effect switched off" inside a network whose A&E sizes were built with it on (12.7 points), which is not the true before figure (19.5). It now checks the error is under 12 points and reports both.
+- **Layer 3.** The "cautious end" test now uses the UK sensitivity setting, and the check asserts the cut loses in all three.
+
+**Back-test after session 4 (NI today, no player action, seed 1, year 1)**
+
+| Measure | Model | Real |
+| --- | --- | --- |
+| A&E patients over 12 hours | 20.3% | 17.3% at all A&Es, 21.6% at Type 1 |
+| Category 1 mean response | 12.1 min | 12:03 |
+| Category 2 mean response | 81.4 min | 1:21:29 |
+| Category 2, worst month | about 90 min (January) | 141 min (January 2026) |
+| Crew hours lost to handover | 128,820 | 122,191 |
+| Beds held by delayed discharges | 471 | 470 |
+| Escalation bed-days | 32,260 | about 34,400 |
+| Planned-surgery list growth | +9,452 | +9,636 a year (2016 to 2022) |
+| Planned stays and day-case operations | 36,500 and 61,420 | 39,202 and 63,104 |
+
+**Refitted values** (grade C, in the bank): medical stay 5.92 days; 7.65% of discharges wait for care; 12-hour curve steepness 8.0; Category 1 diversion 0.5; Category 2 queue scale 57.1 minutes.
+
+**For Matt**
+1. The mental health part of the waits grade is small in weight (5%) but can still be worth a grade on its own: about three more crisis teams (36 nurses) take it to nil and the waits ratio from 1.00 to about 0.97, which is the B cut-off. Its weight and cap are bank rows if you want it gentler.
+2. Southern Trust delayed discharges: splitting them between acute and non-acute hospitals needs a figure I could not find. Worth a look in the verification run.
+3. The fairness grade moves in ways that are hard to read (it improved when social care was halved). It measures the worst council area's death rate for urgent cases only. Worth revisiting before the report card in Layer 6.
 
 ## Session 3 (1 Dec 2026): Matt's Layer 3 answers, a fix, and Layers 4 and 5
 

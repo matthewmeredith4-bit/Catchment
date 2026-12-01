@@ -32,3 +32,6 @@ table { border-collapse: collapse; width: 100%; } td, th { text-align: left; pad
 @media (max-width: 760px) { main { grid-template-columns: 1fr; grid-template-rows: 58vh auto; height: auto; } aside { border-left: 0; border-top: 1px solid var(--line); } }
 aside table input[type=number] { width: 62px; font: inherit; padding: 2px 4px; text-align: right; }
 aside th { font-weight: 500; font-size: 13px; }
+#sheet { position: fixed; inset: 0; z-index: 20; background: var(--paper); overflow: auto; padding: 16px max(16px, calc((100vw - 860px) / 2)); }
+#sheet h2 { margin: 0 0 6px; } #sheet h3 { margin: 18px 0 4px; font-size: 16px; } #sheet table { width: 100%; border-collapse: collapse; margin: 6px 0; } #sheet td, #sheet th { text-align: left; padding: 4px 8px 4px 0; border-bottom: 1px solid var(--line); vertical-align: top; }
+#sheet .close { position: sticky; top: 0; float: right; } #sheet label { display: block; margin: 4px 0; }

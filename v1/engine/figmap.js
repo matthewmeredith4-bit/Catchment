@@ -23,7 +23,7 @@ C.FIGMAP = {
   // travel (R01)
   travel_fixed_min: 'travel_rule_fixed_min', travel_speed_near: 'travel_rule_speed_first_30km', travel_break_km: 'travel_rule_break_km', travel_speed_far: 'travel_rule_speed_beyond_30km',
   // choice between providers
-  choice_decay_min: 'v1_choice_decay_min', choice_min_share: 'v1_choice_min_share',
+  choice_decay_min: 'v1_choice_decay_min', choice_own_trust_boost: 'v1_choice_own_trust_boost', choice_min_share: 'v1_choice_min_share',
   // wards
   los_general: 'v1_los_general_days', transfer_max_min: 'v1_transfer_max_min', los_icu: 'v1_icu_los_days', los_maternity: 'v1_maternity_los_days',
   rate_icu: 'v1_icu_admissions_per_1000', rate_births: 'v1_births_per_1000', rate_ohca: 'v1_ohca_per_1000', rate_ambulance: { bands: 'rate_ambulance_incident' },
@@ -92,6 +92,10 @@ C.FIGMAP = {
   unmet_ae_rise: 'v1_unmet_ae_rise', unmet_ae_cut_ref: 'v1_unmet_ae_cut_ref', unmet_admission_rr: 'v1_unmet_admission_rr', unmet_base_admissions: 'v1_unmet_base_admissions',
   unmet_mortality_or: 'v1_unmet_mortality_or', unmet_base_mortality_care_home: 'v1_unmet_base_mortality_care_home', unmet_base_mortality_home_care: 'v1_unmet_base_mortality_home_care',
   unmet_placement_or: 'v1_unmet_placement_or', unmet_base_placement: 'v1_unmet_base_placement',
+  unmet_admission_rr_uk: 'v1_unmet_admission_rr_uk', unmet_admission_rr_us: 'v1_unmet_admission_rr_us', unmet_mortality_or_uk: 'v1_unmet_mortality_or_uk', unmet_mortality_or_us: 'v1_unmet_mortality_or_us',
+  unmet_placement_or_uk: 'v1_unmet_placement_or_uk', unmet_placement_or_us: 'v1_unmet_placement_or_us',
+  waits_weight_ae: 'v1_waits_weight_ae', waits_weight_list: 'v1_waits_weight_list', waits_weight_mh: 'v1_waits_weight_mh', waits_mh_ratio_cap: 'v1_waits_mh_ratio_cap', par_escalation_bed_days: 'v1_par_escalation_bed_days',
+  real_cat2_worst_month: 'v1_amb_cat2_worst_month_min', real_lost_hours: 'ni_nias_turnaround_hours_lost_2025_26', real_ed_12h_all: { id: 'ts_ed_over_12h_all_eds_pct_2025_26', scale: 0.01 }, real_ed_12h_type1: { id: 'ts_ed_over_12h_type1_pct_2025_26', scale: 0.01 },
   // NI today (used only to size v1/systems/ni_today.json)
   par_acute_beds: 'v1_par_acute_beds', par_icu_beds: 'v1_par_icu_beds', par_maternity_occupancy: 'v1_par_maternity_occupancy', par_ambulances: 'v1_par_ambulances_24_7'
 };

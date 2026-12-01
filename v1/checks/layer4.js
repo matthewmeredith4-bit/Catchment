@@ -25,8 +25,12 @@ const sum = (ev, f) => ev.reduce((a, e) => a + f(e), 0);
   const ring = clone(D.par); ring.name = 'NI today with more beds ring-fenced'; hosp(ring).forEach(h => { if (h.wards.ed > 0) { const m = Math.round(h.wards.general * 0.08); h.wards.general -= m; h.wards.surgical += m; } });
   const r = year(ring), Rr = r.summary.planned;
   const eds0 = hosp(D.par).filter(h => h.wards.ed > 0).map(h => h.site), cancAt = (run, ids, yes) => sum(run.events.filter(e => e.t === 'ward' && ids.includes(e.at) === yes), e => e.ops[2]) / YEARS;
-  ok(cancAt(r, eds0, true) < cancAt(par, eds0, true) * 0.8 && Rr.list_end < P.list_end, 'ring-fencing 8% of general beds for planned surgery at the A&E hospitals: their cancellations fall from ' + n(cancAt(par, eds0, true)) + ' to ' + n(cancAt(r, eds0, true)) + ' a year, and the list ends at ' + n(Rr.list_end) + ' (NI today ' + n(P.list_end) + ')');
+  ok(cancAt(r, eds0, true) < cancAt(par, eds0, true) * 0.8, 'ring-fencing 8% of general beds for planned surgery at the A&E hospitals: their cancellations fall from ' + n(cancAt(par, eds0, true)) + ' to ' + n(cancAt(r, eds0, true)) + ' a year');
   ok(cancAt(r, eds0, false) > cancAt(par, eds0, false), 'the squeezed emergencies spill into unprotected beds elsewhere: cancellations at hospitals with no A&E rise from ' + n(cancAt(par, eds0, false)) + ' to ' + n(cancAt(r, eds0, false)) + ' a year (their beds are not ring-fenced)');
+  // ...so ring-fencing only shortens the NI list when the beds emergencies would spill into are protected too
+  const ring2 = clone(ring); hosp(ring2).forEach(h => { if (!h.wards.ed && h.wards.theatres > 0) { const m = Math.round(h.wards.general * 0.5); h.wards.general -= m; h.wards.surgical += m; } }); const r2 = year(ring2), R2 = r2.summary.planned;
+  ok(R2.cancelled_for_beds_per_year < P.cancelled_for_beds_per_year * 0.8 && R2.list_end < P.list_end && R2.list_end < Rr.list_end, 'with half the beds at hospitals with no A&E ring-fenced as well, cancellations across NI fall from ' + n(P.cancelled_for_beds_per_year * 10 / YEARS) + ' to ' + n(R2.cancelled_for_beds_per_year * 10 / YEARS) + ' a year and the list ends at ' + n(R2.list_end) + ' (NI today ' + n(P.list_end) + '; ' + n(Rr.list_end) + ' with A&E hospitals only)');
+  ok(r2.summary.waits.long_wait_share > r.summary.waits.long_wait_share, 'the more beds are kept for planned surgery, the worse A&E gets: ' + pct(r2.summary.waits.long_wait_share) + ' wait over 12 hours');
   ok(r.summary.waits.long_wait_share > par.summary.waits.long_wait_share, 'but it competes with A&E: ' + pct(r.summary.waits.long_wait_share) + ' of A&E patients wait over 12 hours (NI today ' + pct(par.summary.waits.long_wait_share) + ')');
   // 4. theatres: more of them clears day cases; a hub does more per theatre; none at all and nothing is done
   const more = clone(D.par); hosp(more).forEach(h => { h.wards.theatres = Math.round(h.wards.theatres * 1.15); });
@@ -40,7 +44,17 @@ const sum = (ev, f) => ev.reduce((a, e) => a + f(e), 0);
   ok(z.stays_per_year === 0 && z.list_end > z.list_start + 80000, 'with no theatres nothing is done and everyone waits: the list goes from ' + n(z.list_start) + ' to ' + n(z.list_end) + ' in a year');
   // 5. the waits grade counts the list
   const g = C.play(tight, D, { keep: () => false }).score.grades.waits;
-  ok(g.parts && g.parts.planned_list > 1 && g.parts.ae_over_12_hours > 1, 'the waiting times grade counts both waits: with fewer beds, A&E long waits are x' + g.parts.ae_over_12_hours + ' and the planned list x' + g.parts.planned_list + ' of NI today (grade ' + g.grade + ')');
+  ok(g.parts && g.parts.planned_list.ratio > 1 && g.parts.ae_over_12_hours.ratio > 1 && g.parts.planned_list.weight === g.parts.ae_over_12_hours.weight, 'the waiting times grade counts the list at equal weight with A&E: with fewer beds, A&E long waits are x' + g.parts.ae_over_12_hours.ratio + ' and the planned list x' + g.parts.planned_list.ratio + ' of NI today (grade ' + g.grade + ')');
+  ok(['v1_waits_weight_ae', 'v1_waits_weight_list', 'v1_waits_weight_mh'].every(id => D.figures[id].grade === 'D'), 'the weights are bank rows tagged as assumptions (grade D): A&E ' + D.n('waits_weight_ae') + ', list ' + D.n('waits_weight_list') + ', psychiatric-bed waits ' + D.n('waits_weight_mh'));
+  // 5b. theatre and escalation running costs come under the yearly running budget
+  const RP = C.runningPlan(D.par, D); ok(RP.theatres > 0 && RP.cost <= RP.budget && RP.left_for_escalation > 0, 'the running budget covers theatres too: NI today commits £' + n(RP.cost) + 'm of £' + n(RP.budget) + 'm (staff £' + n(RP.staff) + 'm, social care £' + n(RP.care) + 'm, theatres £' + n(RP.theatres) + 'm), leaving £' + n(RP.left_for_escalation) + 'm a year for escalation beds');
+  const many = clone(D.par); hosp(many).forEach(h => { h.wards.theatres *= 2; }); const em = C.validate(many, D);
+  ok(em.some(e => /running budget/.test(e) && /theatres/.test(e)), 'theatres the budget cannot run are refused: "' + (em.find(e => /running budget/.test(e)) || '') + '"');
+  const spent = C.simulate(D.par, D, { days: 365, keep: () => false }).summary; ok(spent.budget.escalation_per_year * 10 > 0 && spent.budget.escalation_per_year * 10 < RP.left_for_escalation, 'escalation beds are paid from what is left: NI today spends about £' + n(spent.budget.escalation_per_year * 10) + 'm on them in year 1');
+  // a design that commits the whole budget has nothing left for escalation: patients wait in A&E instead
+  const broke = clone(D.par), spare = RP.left_for_escalation - 1, per = C.careCost({ care_home_places: 1, home_care_packages: 0 }, D).total; broke.social_care = { care_home_places: Math.floor(D.par.social_care.care_home_places + spare / per), home_care_packages: D.par.social_care.home_care_packages };
+  const bk = C.simulate(broke, D, { days: 365, keep: () => false }).summary;
+  ok(C.validate(broke, D).length === 0 && bk.firsts.escalation_money_out && bk.hot.bed_days_per_year < spent.hot.bed_days_per_year * 0.2, 'with the whole budget committed elsewhere there is no money for escalation beds: ' + n(bk.hot.bed_days_per_year * 10) + ' escalation bed-days in year 1 against ' + n(spent.hot.bed_days_per_year * 10) + ', and ' + n(bk.totals.spill_general || 0) + ' patients left waiting in A&E for a bed against ' + n(spent.totals.spill_general || 0));
   // 6. the page
   let pw = null; try { pw = require('playwright'); } catch (e) { console.log('SKIP  browser checks (Playwright not installed)'); }
   if (pw) {
@@ -57,6 +71,7 @@ const sum = (ev, f) => ev.reduce((a, e) => a + f(e), 0);
     await page.click('#btnPause'); await page.locator('rect[data-site="antrim"]').dispatchEvent('pointerdown'); ok(/waiting here/.test(await page.textContent('#plannedLine')), 'a hospital\'s day shows its planned surgery: "' + (await page.textContent('#plannedLine')).trim() + '"');
     fs.mkdirSync(path.join(__dirname, '../out'), { recursive: true }); await page.screenshot({ path: path.join(__dirname, '../out/layer4-replay.png') });
     await page.click('#btnPause'); await page.selectOption('#speed', '600'); await page.waitForSelector('#plannedReport', { timeout: 180000 });
+    ok(/hospitals with no A&E/.test((await page.textContent('#spillReport').catch(() => '')) || ''), 'the report card shows the spill-over cancellations: "' + ((await page.textContent('#spillReport').catch(() => '')) || '').trim() + '"');
     ok(/the waiting list went from/.test(await page.textContent('#plannedReport')), 'the report: "' + (await page.textContent('#plannedReport')).trim() + '"');
     await page.screenshot({ path: path.join(__dirname, '../out/layer4-report.png') });
     ok(errors.length === 0, 'no errors in the browser console' + (errors.length ? ': ' + errors.join(' | ') : '')); await browser.close();

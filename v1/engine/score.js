@@ -25,9 +25,10 @@ C.summarise = function (sim) {
     mental_health: { crisis_visits_per_year: Math.round(tot(sim, 'mh_crisis_visits') / years), psychiatric_admissions_from_ae_per_year: Math.round(tot(sim, 'mh_psych_admissions') / years), waiting_in_ae_on_average: +(tot(sim, 'mh_wait_days') / sim.days).toFixed(2),
       days_waited_in_ae_per_year: Math.round(tot(sim, 'mh_wait_days') / years), moved_to_general_bed_per_year: Math.round(tot(sim, 'mh_to_general_bed') / years), bed_occupancy: sim.mh ? +(tot(sim, 'mh_bed_days') / sim.days / sim.mh.beds.beds).toFixed(3) : null, coverage: sim.mh ? +(sim.mh.cover || 0).toFixed(3) : null },
     pharmacy_first: !!(sim.spec.policies || {}).pharmacy_first,
+    sensitivity: C.sensitivity(sim.spec), budget: (function () { const R = C.runningPlan(sim.spec, D); return { running: R.budget, committed: Math.round(R.cost), escalation_per_year: Math.round(tot(sim, 'cost_escalation_beds') / years), escalation_money_ran_out: !!sim.firsts.escalation_money_out }; })(),
     planned: (function () { const w = sim.waitingList || { start: 0, ends: [], last: 0 }, done = tot(sim, 'planned_done') + tot(sim, 'daycase_done');
       return { list_start: Math.round(w.start), list_end: Math.round(w.last || 0), list_by_year: w.ends, list_mean: Math.round(tot(sim, 'list_days') / sim.days), stays_per_year: Math.round(tot(sim, 'planned_done') / years), day_cases_per_year: Math.round(tot(sim, 'daycase_done') / years),
-        cancelled_for_beds_per_year: Math.round(tot(sim, 'planned_postponed') / years), emergency_operations_per_year: Math.round(tot(sim, 'emergency_ops') / years), weeks_to_clear_at_end: done ? +((w.last || 0) / (done / sim.days * C.UNITS.daysPerWeek)).toFixed(1) : null }; })(),
+        cancelled_for_beds_per_year: Math.round(tot(sim, 'planned_postponed') / years), cancelled_at_hospitals_without_ae_per_year: Math.round(tot(sim, 'planned_postponed_no_ae') / years), emergency_operations_per_year: Math.round(tot(sim, 'emergency_ops') / years), weeks_to_clear_at_end: done ? +((w.last || 0) / (done / sim.days * C.UNITS.daysPerWeek)).toFixed(1) : null }; })(),
     hot: { bed_days_per_year: Math.round(tot(sim, 'hot_bed_days') / years), hospital_days_per_year: Math.round(tot(sim, 'hot_days') / years), deaths_per_year: +(tot(sim, 'deaths_running_hot') / years).toFixed(1) },
     gps: { seen_per_year: Math.round(tot(sim, 'gp_seen') / years), could_not_get_appointment_per_year: Math.round(tot(sim, 'gp_unmet') / years), went_to_ae_instead_per_year: Math.round(tot(sim, 'gp_to_ae') / years) },
     staff: (sim.nodes.find(n => n.type === 'staff_pool') || {}).fill,
@@ -44,9 +45,14 @@ C.score = function (s, par, D) {
     waits: one('Waiting times', s.waits.long_wait_share, par.waits.long_wait_share, 'share of A&E patients waiting over 12 hours'),
     cost: one('Cost', s.cost.per_head_per_year, par.cost.per_head_per_year, '£ per person per year, building included'),
     fairness: one('Fairness', s.fairness.gap, par.fairness.gap, 'worst council area\'s death rate for urgent cases, against the NI average') };
-  // Waiting times is two waits, weighed equally: A&E patients over 12 hours, and the planned-surgery waiting list (its average size over the run).
-  if (s.planned && par.planned && par.planned.list_mean > 0) { const rl = s.planned.list_mean / par.planned.list_mean, r = (g.waits.ratio + rl) / 2;
-    g.waits.parts = { ae_over_12_hours: g.waits.ratio, planned_list: +rl.toFixed(3) }; g.waits.ratio = +r.toFixed(3); g.waits.grade = grade(r); g.waits.unit = 'share of A&E patients waiting over 12 hours; the grade also counts the planned-surgery waiting list'; }
+  // Waiting times is three waits, each as a ratio to NI today: A&E patients over 12 hours, the planned-surgery waiting list
+  // (its average size over the run), and days waited in A&E for a psychiatric bed. The weights are bank rows, tagged as assumptions.
+  if (s.planned && par.planned && par.planned.list_mean > 0) { const rl = s.planned.list_mean / par.planned.list_mean, m0 = par.mental_health.days_waited_in_ae_per_year, m1 = s.mental_health.days_waited_in_ae_per_year;
+    const rm = Math.min(D.n('waits_mh_ratio_cap'), m0 > 0 ? m1 / m0 : (m1 > 0 ? D.n('waits_mh_ratio_cap') : 1)), W = { ae: D.n('waits_weight_ae'), list: D.n('waits_weight_list'), mh: D.n('waits_weight_mh') };
+    const r = (g.waits.ratio * W.ae + rl * W.list + rm * W.mh) / (W.ae + W.list + W.mh);
+    g.waits.parts = { ae_over_12_hours: { ratio: g.waits.ratio, you: s.waits.long_wait_share, ni_today: par.waits.long_wait_share, weight: W.ae }, planned_list: { ratio: +rl.toFixed(3), you: s.planned.list_mean, ni_today: par.planned.list_mean, weight: W.list },
+      psychiatric_bed_waits: { ratio: +rm.toFixed(3), you: m1, ni_today: m0, weight: W.mh } };
+    g.waits.ratio = +r.toFixed(3); g.waits.grade = grade(r); g.waits.unit = 'A&E patients over 12 hours, the planned-surgery list, and days waited in A&E for a psychiatric bed'; }
   const pts = Object.keys(g).reduce((a, k) => a + (4 - GRADES.indexOf(g[k].grade)) * D.n('weight_' + k), 0); // weighted grade points, 4 = all A
   const rank = pts >= 3.5 ? 'Outstanding' : pts >= 2.75 ? 'Better than today' : pts >= 2 ? 'About as good as today' : pts >= 1 ? 'Worse than today' : 'In serious trouble';
   return { grades: g, points: pts, rank };
@@ -54,7 +60,7 @@ C.score = function (s, par, D) {
 // Run a design and NI today with the same seed, and grade one against the other.
 C.play = function (spec, D, opts) {
   const errs = C.validate(spec, D); if (errs.length && !(opts && opts.force)) return { errors: errs };
-  const res = C.simulate(spec, D, opts), parRes = C.simulate(Object.assign({}, D.par, { seed: spec.seed || 1 }), D, { keep: () => false });
+  const res = C.simulate(spec, D, opts), parRes = C.simulate(Object.assign({}, D.par, { seed: spec.seed || 1, sensitivity: spec.sensitivity }), D, { keep: () => false }); // NI today under the same sensitivity setting
   res.par = parRes.summary; res.score = C.score(res.summary, parRes.summary, D); res.errors = errs; return res;
 };
 C.printSummary = function (s, score) {

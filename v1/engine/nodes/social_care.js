@@ -18,9 +18,17 @@ C.careCost = function (plan, D) { const weeks = C.UNITS.daysPerYear / C.UNITS.da
   const place = (nurse * D.n('cost_care_home_week_nursing') + (1 - nurse) * D.n('cost_care_home_week_residential')) * weeks, pkg = D.n('home_care_hours_per_client') * D.n('cost_home_care_hour') * weeks;
   const ch = plan.care_home_places * place / 1e6, hc = plan.home_care_packages * pkg / 1e6; return { care_homes: ch, home_care: hc, total: ch + hc, per_place: place, per_package: pkg }; };
 // The yearly running budget: what NI's existing staff and today's social care cost, plus the same headroom as the build budget.
-C.runningBudget = D => Math.round((C.GROUPS.reduce((a, g) => a + C.staffExisting(D)[g] * C.wage(D, g), 0) + C.careCost(C.careToday(D), D).total) * D.n('budget_headroom'));
-C.runningPlan = function (spec, D) { const staff = C.staffPlan(spec, D), care = C.careCost(C.carePlan(spec, D), D);
-  return { staff: staff.cost, care: care.total, cost: staff.cost + care.total, budget: C.runningBudget(D) }; };
+C.sensitivity = spec => { const v = (spec.sensitivity || {}).unmet_care; return v === 'uk' || v === 'us' ? v : 'middle'; };
+// An escalation bed-day: a normal bed-day plus the agency premium on its nursing (£).
+C.escalationBedDay = D => D.n('cost_general_bed_day') + D.n('nurses_per_bed') * D.n('wage_nurses') * D.n('agency_premium_nurses') / C.UNITS.daysPerYear;
+const theatresOf = spec => (spec.nodes || []).reduce((a, n) => a + (n.type === 'hospital' ? ((n.wards || {}).theatres | 0) : 0), 0);
+// The yearly running budget: what NI's existing staff, today's social care, today's theatres and today's escalation beds cost,
+// plus the same headroom as the build budget.
+C.runningBudget = D => D._runBudget || (D._runBudget = Math.round((C.GROUPS.reduce((a, g) => a + C.staffExisting(D)[g] * C.wage(D, g), 0) + C.careCost(C.careToday(D), D).total
+  + theatresOf(D.par) * D.n('cost_theatre_year') + D.n('par_escalation_bed_days') * C.escalationBedDay(D) / 1e6) * D.n('budget_headroom')));
+// What a design commits each year: staff, social care and theatres. What is left pays for escalation beds as they are needed.
+C.runningPlan = function (spec, D) { const staff = C.staffPlan(spec, D), care = C.careCost(C.carePlan(spec, D), D), theatres = theatresOf(spec) * D.n('cost_theatre_year'), cost = staff.cost + care.total + theatres, budget = C.runningBudget(D);
+  return { staff: staff.cost, care: care.total, theatres, cost, budget, left_for_escalation: Math.max(0, budget - cost) }; };
 // Elasticity used, held so that a 10% rise in supply changes delays by no more than the rule's bounds (effect unit: % change).
 C.careElasticity = function (D, key, rule) { const e = D.n(key), R = D.rules[rule] || {}, lo = parseFloat(R.min_effect), hi = parseFloat(R.max_effect);
   if (isNaN(lo) || isNaN(hi)) return e; const eff = Math.max(lo, Math.min(hi, (Math.pow(1.1, e) - 1) * 100)); return Math.log(1 + eff / 100) / Math.log(1.1); };
@@ -49,11 +57,13 @@ C.registerNode('social_care', {
     //    (if it was home care they lacked) to need a care home place next year (range: UK studies find no effect, a US study a large one)
     const cost = node.cost, needCost = (P.care_home_places + node.unmet.ch) * cost.per_place + (P.home_care_packages + node.unmet.hc) * cost.per_package;
     const short = needCost > 0 ? Math.min(1 - D.n('care_ratio_floor'), (node.unmet.ch * cost.per_place + node.unmet.hc * cost.per_package) / needCost) : 0, people = node.unmet.ch + node.unmet.hc;
+    // sensitivity setting (Sources and method sheet): 'uk' = the UK findings (no effect), 'us' = the US study, otherwise the bank's cautious middle
+    const U = k => D.n(k + ({ uk: '_uk', us: '_us' }[C.sensitivity(sim.spec)] || ''));
     const more = (p, or) => { const o = p / (1 - p) * or; return o / (1 + o) - p; }, perDay = 1 / C.UNITS.daysPerYear;
     node.effects = sim.warm ? { ae_rise: 0, admissions_day: 0, deaths_day: 0 } : { ae_rise: D.n('unmet_ae_rise') * short / D.n('unmet_ae_cut_ref'),
-      admissions_day: people * D.n('unmet_base_admissions') * (D.n('unmet_admission_rr') - 1) * perDay,
-      deaths_day: (node.unmet.ch * more(D.n('unmet_base_mortality_care_home'), D.n('unmet_mortality_or')) + node.unmet.hc * more(D.n('unmet_base_mortality_home_care'), D.n('unmet_mortality_or'))) * perDay };
-    if (!sim.warm) node.extraNeed += node.unmet.hc * more(D.n('unmet_base_placement'), D.n('unmet_placement_or')); // they need a care home place from next year
+      admissions_day: people * D.n('unmet_base_admissions') * (U('unmet_admission_rr') - 1) * perDay,
+      deaths_day: (node.unmet.ch * more(D.n('unmet_base_mortality_care_home'), U('unmet_mortality_or')) + node.unmet.hc * more(D.n('unmet_base_mortality_home_care'), U('unmet_mortality_or'))) * perDay };
+    if (!sim.warm) node.extraNeed += node.unmet.hc * more(D.n('unmet_base_placement'), U('unmet_placement_or')); // they need a care home place from next year
     if (!sim.warm) sim.emit('care', { places: P.care_home_places, packages: P.home_care_packages, need_places: Math.round(n.ch * T.care_home_places / node.base.ch), need_packages: Math.round(n.hc * T.home_care_packages / node.base.hc),
       wait_multiplier: +node.mult.toFixed(3), cost_m: Math.round(node.cost.total),
       without_place: Math.round(node.unmet.ch), without_package: Math.round(node.unmet.hc), extra_ae_visits_by_over_65s: +node.effects.ae_rise.toFixed(3), extra_admissions_a_year: Math.round(node.effects.admissions_day * C.UNITS.daysPerYear), extra_deaths_a_year: Math.round(node.effects.deaths_day * C.UNITS.daysPerYear) });

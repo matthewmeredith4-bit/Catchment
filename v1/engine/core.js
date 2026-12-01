@@ -21,7 +21,7 @@ C.buildZones = function (D, years) {
       const T = pop * Math.pow(gT, y), P65 = pop * s65 * Math.pow(g65, y), P85 = pop * s85 * Math.pow(g85, y), U = T - P65, M = P65 - P85;
       byYear.push([U * ni[0] / u65, U * ni[1] / u65, U * ni[2] / u65, M * ni[3] / mid, M * ni[4] / mid, P85]);
     }
-    return { i, id: z.id, name: z.name, lgd: z.lgd, lon: z.lon, lat: z.lat, spread: z.spread_km, pop, byYear };
+    return { i, id: z.id, name: z.name, lgd: z.lgd, trust: z.trust, lon: z.lon, lat: z.lat, spread: z.spread_km, pop, byYear };
   });
 };
 
@@ -55,7 +55,8 @@ C.simulate = function (spec, D, opts) {
   // Share is in proportion to size x exp(-minutes / decay), dropping options that would get only a sliver.
   sim._share = {};
   sim.shares = (service, zone) => { const r = sim._share[service] || (sim._share[service] = []); if (r[zone]) return r[zone];
-    const decay = D.n('choice_decay_min'); let list = (sim.providers[service] || []).map(n => ({ node: n, w: (n.size[service] || 0) * Math.exp(-n.mins[zone] / decay) })).filter(x => x.w > 0);
+    const decay = D.n('choice_decay_min'); const own = D.n('choice_own_trust_boost'), zt = sim.zones[zone].trust; // people mostly use their own health trust's hospitals
+    let list = (sim.providers[service] || []).map(n => ({ node: n, w: (n.size[service] || 0) * Math.exp(-n.mins[zone] / decay) * (n.trust && n.trust === zt ? own : 1) })).filter(x => x.w > 0);
     // Providers pooled in a city the map has simplified (node.pool) share whatever that city draws in proportion to their pull
     // (node.pull[service]): where the patients really go, not which made-up quarter of the city is nearest.
     const pools = {}; list.forEach(x => { if (x.node.pool && x.node.pull && x.node.pull[service] > 0) (pools[x.node.pool] = pools[x.node.pool] || []).push(x); });
