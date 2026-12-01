@@ -4,7 +4,8 @@
 'use strict';
 const C = {
   // Units, not balance figures: days in a year, and rates quoted per 1,000 people.
-  UNITS: { daysPerYear: 365, daysPerWeek: 7, perThousand: 1000, minPerHour: 60, hoursPerDay: 24 },
+  UNITS: { daysPerYear: 365, daysPerWeek: 7, financialYearStartDoy: 90, // 1 April: 31 + 28 + 31 days after 1 January
+   perThousand: 1000, minPerHour: 60, hoursPerDay: 24 },
   nodeTypes: {},
   // The day runs through these phases in order; a node type implements whichever it needs.
   phases: ['calendar', 'staffing', 'discharge', 'demand', 'primary', 'dispatch', 'emergency', 'admit', 'transfer', 'elective', 'close'],

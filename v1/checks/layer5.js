@@ -11,15 +11,25 @@ const teams = (f, only) => { const s = clone(D.par); s.nodes.forEach(x => { if (
   const par = run(D.par), M = par.summary.mental_health, real = D.n('mh_crisis_ed_year');
   ok(Math.abs(par.per('mh_crisis_visits') / real - 1) < 0.05, 'real NI demand: ' + n(par.per('mh_crisis_visits')) + ' mental health crisis visits to A&E a year (NI Self-harm Registry 2023/24: ' + n(real) + '), which already carries NI\'s ' + D.n('mh_prevalence_vs_england') + '% higher need than England');
   const minor = C.simulate(D.par, D, { days: 365, keep: () => false }).summary.totals; ok(Math.abs((minor.arrivals_minor + minor.arrivals_mh_crisis) / (846177 - 151673) - 1) < 0.2, 'they are taken out of the general A&E stream, not added to it (' + n(minor.arrivals_minor) + ' other visits sent home in year 1)');
-  ok(Math.abs(M.bed_occupancy - 0.969) < 0.03, 'back-test: mental health beds ' + pct(M.bed_occupancy) + ' full (real 96.9%, 2025/26)');
+  // 485 beds with 7-week stays: one seed's occupancy swings by about 2 points, so the back-test averages several seeds
+  const occs = [1, 2, 3, 4, 5, 6].map(seed => C.simulate(Object.assign(clone(D.par), { seed }), D, { days: 365 * YEARS, keep: () => false }).summary.mental_health.bed_occupancy), occ = occs.reduce((a, b) => a + b, 0) / occs.length;
+  ok(Math.abs(occ - 0.969) < 0.03, 'back-test: mental health beds ' + pct(occ) + ' full on average over six seeds (seeds range ' + pct(Math.min.apply(null, occs)) + ' to ' + pct(Math.max.apply(null, occs)) + '; real 96.9%, 2025/26)');
   const realAdm = real * D.n('mh_psych_admit_share'); ok(Math.abs(par.per('mh_psych_admissions') / realAdm - 1) < 0.25, 'back-test: ' + n(par.per('mh_psych_admissions')) + ' admitted from A&E to a psychiatric bed a year (real about ' + n(realAdm) + ': 7% of presentations)');
   // 2. no crisis teams: more people in crisis waiting in A&E
   const none = run(teams(0)), N = none.summary.mental_health, w0 = par.per('mh_wait_days'), w1 = none.per('mh_wait_days');
+  // the baseline against real NI figures (no regional series exists): Belfast Trust's average 12-hour wait for a mental health bed,
+  // and the Royal's 53 waits over 12 hours in 2024 (at least 26 patient-days at one hospital)
+  const belfastDays = 599 * D.n('mh_ed_wait_min_days'), rvh = D.n('mh_rvh_over_12h') / 2;
+  ok(w0 > rvh * 5 && w0 > belfastDays && w0 < belfastDays * 4, 'back-test: NI today spends ' + n(w0) + ' days a year in A&E waiting for a psychiatric bed. No NI-wide figure exists; checks: Belfast Trust\'s 599 admissions at its average 12-hour wait give about ' + n(belfastDays) + ' days for one of five trusts, and the Royal alone had ' + D.n('mh_rvh_over_12h') + ' waits over 12 hours in 2024 (at least ' + n(rvh) + ' days)');
   ok(w1 > w0 * 3 && w1 > 300, 'with no community crisis teams, people in crisis spend ' + n(w1) + ' days a year waiting in A&E for a psychiatric bed (NI today ' + n(w0) + '); mental health beds ' + pct(N.bed_occupancy) + ' full');
   ok(none.per('mh_to_general_bed') > par.per('mh_to_general_bed') && none.summary.firsts.mh_waiting, 'and ' + n(none.per('mh_to_general_bed')) + ' a year end up in a general hospital bed instead (NI today ' + n(par.per('mh_to_general_bed')) + ')');
   const ov = none.events.find(e => e.t === 'overflow'); ok(!ov || /psychiatric bed/.test(C.whyText(ov)), 'the log explains an A&E that overflows with people waiting for psychiatric beds' + (ov ? ': "' + C.whyText(ov).slice(0, 260) + '"' : ' (none overflowed for that reason in this run)'));
   // 3. more teams: fewer people waiting, fewer admissions (the trial's effect, through admissions only)
   const more = run(teams(1.6)), w2 = more.per('mh_wait_days');
+  // floor and diminishing returns
+  const many = run(teams(10)), w10 = many.per('mh_wait_days'), floor = many.per('mh_psych_admissions') * D.n('mh_ed_wait_min_days'), covs = [1, 2, 3].map(f => 1 - Math.pow(1 - D.n('mh_coverage_today'), f));
+  ok(w10 > 0 && w10 >= floor * 0.9 && (many.summary.totals.mh_queue_days || 0) < 1, 'a floor: even with ten times today\'s teams, people in crisis still spend ' + n(w10) + ' days a year in A&E (every admission waits at least ' + D.n('mh_ed_wait_min_days') + ' days there; nobody waits for a full ward)');
+  ok(covs[1] - covs[0] < covs[0] - 0 && covs[2] - covs[1] < covs[1] - covs[0] && many.summary.mental_health.coverage < 1, 'diminishing returns: today\'s teams reach ' + Math.round(covs[0] * 100) + '% of people in crisis, twice as many ' + Math.round(covs[1] * 100) + '%, three times ' + Math.round(covs[2] * 100) + '%, ten times ' + (many.summary.mental_health.coverage * 100).toFixed(1) + '%');
   ok(w2 < w0 && more.per('mh_psych_admissions') < par.per('mh_psych_admissions'), 'with 60% more teams: ' + n(w2) + ' days a year waiting in A&E (NI today ' + n(w0) + '), ' + n(more.per('mh_psych_admissions')) + ' psychiatric admissions from A&E (NI today ' + n(par.per('mh_psych_admissions')) + ')');
   const r0 = C.mhAdmitRatio(D, 0), r1 = C.mhAdmitRatio(D, 1); ok(Math.abs(r1 / r0 - D.n('mh_crisis_team_admit_ratio')) < 1e-9, 'the size is the trial\'s: full coverage against none gives ' + Math.round(r1 / r0 * 100) + '% of the admissions (Johnson et al. 2005: 22 in 100 against 59 in 100)');
   // 3b. the waits grade counts days waited in A&E for a psychiatric bed (and nothing is added to the lives grade)

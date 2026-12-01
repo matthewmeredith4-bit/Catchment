@@ -2,7 +2,7 @@
 // Engine checks first (headless), then the same thing through the page in a headless browser.
 'use strict';
 const fs = require('fs'), path = require('path'), C = require('../engine'), D = C.loadDataFromDisk();
-let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS  ' : 'FAIL  ') + m); if (!c) fails++; };
+let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS  ' : 'FAIL  ') + m); if (!c) fails++; }; const n = v => Math.round(v).toLocaleString('en-GB');
 const clone = o => JSON.parse(JSON.stringify(o)), hosp = s => s.nodes.filter(n => n.type === 'hospital');
 (async () => {
   // 1. rules a design must pass
@@ -46,9 +46,10 @@ const clone = o => JSON.parse(JSON.stringify(o)), hosp = s => s.nodes.filter(n =
   const bel = g => g.belfast_west + g.belfast_north, belR = (realV.belfast_west + realV.belfast_north) / realT;
   ok(Math.abs(bel(withB) - belR) < 0.02, 'Belfast\'s two A&E sites take ' + (bel(withB) * 100).toFixed(1) + '% of NI\'s visits (real ' + (belR * 100).toFixed(1) + '%; ' + (bel(noB) * 100).toFixed(1) + '% with the effect off); the Mater ' + sh('belfast_north', withB) + ' (real ' + rs('belfast_north') + ')');
   const occ = {}; yr1.events.forEach(e => { if (e.t === 'ward') { const o = occ[e.at] || (occ[e.at] = [0, 0]); o[0] += e.g[0] + e.s[0]; o[1] += e.g[1] + e.s[1]; } });
+  const dpb = t => C.trustDelayPerBed(D, t); ok(D.n('delay_split_by_beds') === 1 && dpb('southern') > 0 && yr1.sim.byId.lurgan && yr1.sim.byId.lurgan.prof.wait > 0, 'each trust\'s delayed discharges are shared across all its sites by bed share (an assumption): the Southern Trust\'s ' + n(D.row('ni_delayed_discharge_bed_days_latest_12m_by_trust_southern')) + ' delayed bed days a year are ' + dpb('southern').toFixed(1) + ' a bed, Lurgan included; Belfast ' + dpb('belfast').toFixed(1) + ', South Eastern ' + dpb('south_eastern').toFixed(1));
   const fill = k => occ[k][0] / occ[k][1] * 100, realFill = k => { const p = C.realProfile(D, C.SITE_HOSPITALS[k]); return p.occ / p.avail * 100; }, four = ['antrim', 'portadown', 'newry', 'dundonald', 'derry_londonderry', 'enniskillen', 'coleraine', 'belfast_west'];
   const gap = four.reduce((a, k) => a + Math.abs(fill(k) - realFill(k)), 0) / four.length;
-  ok(gap < 6, 'per-hospital back-test, beds full in year 1 (model / real): ' + four.map(k => k + ' ' + fill(k).toFixed(1) + ' / ' + realFill(k).toFixed(1)).join(', ') + '; mean gap ' + gap.toFixed(1) + ' points. The Mater: ' + fill('belfast_north').toFixed(1) + ' against ' + realFill('belfast_north').toFixed(1) + ' of available beds (108% of its commissioned beds)');
+  ok(gap < 6, 'per-hospital back-test, beds full in year 1 (model / real): ' + four.map(k => k + ' ' + fill(k).toFixed(1) + ' / ' + realFill(k).toFixed(1)).join(', ') + '; mean gap ' + gap.toFixed(1) + ' points. The Mater, on the same measure: ' + fill('belfast_north').toFixed(1) + ' against ' + realFill('belfast_north').toFixed(1) + ' (the model sends it strokes, heart attacks and trauma, which the real Mater does not take)');
   // 2c. escalation beds: a hospital can run over 100%, up to the ceiling, at a price
   const wards = ev.filter(e => e.t === 'ward'), hotDays = wards.filter(e => e.hot > 0), top = wards.reduce((a, e) => Math.max(a, e.g[1] ? e.g[0] / e.g[1] : 0), 0), ceil = 1 + D.n('escalation_max_share');
   ok(hotDays.length > 0 && top > 1 && top <= ceil + 0.011, 'running hot: with a fifth fewer beds, hospitals ran over 100% on ' + hotDays.length.toLocaleString('en-GB') + ' hospital-days, never past ' + Math.round(ceil * 100) + '% (highest ' + (top * 100).toFixed(1) + '%)');

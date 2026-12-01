@@ -18,7 +18,7 @@ C.summarise = function (sim) {
     lives: { deaths_per_year: +(deaths / years).toFixed(1), urgent_deaths: tot(sim, 'urgent_deaths'), wait_deaths: tot(sim, 'deaths_wait'), unmet_care_deaths: tot(sim, 'deaths_unmet_care'), running_hot_deaths: tot(sim, 'deaths_running_hot'), by_stream: ['stroke', 'stemi', 'trauma', 'ohca', 'icu'].reduce((o, k) => { o[k] = tot(sim, 'deaths_' + k); return o; }, {}) },
     waits: { long_wait_share: tot(sim, 'ed_load') ? +(tot(sim, 'ed_long') / tot(sim, 'ed_load')).toFixed(4) : 1, visits: seen, long_waits: tot(sim, 'ed_long'), left_unseen: tot(sim, 'ed_left'), from_no_gp: tot(sim, 'ed_from_no_gp'), overflow_days: tot(sim, 'ed_overflow_days'), by_year: (st.ed_long || { byYear: [] }).byYear.map((v, y) => +(v / Math.max(1, st.ed_load.byYear[y])).toFixed(3)) },
     cost: { per_head_per_year: Math.round((capital + run) * 1e6 / popYears), build: Math.round(capital), running_per_year: Math.round(run / years), parts: Object.keys(st).filter(k => k.indexOf('cost_') === 0).reduce((o, k) => { o[k.slice(5)] = Math.round(st[k].total / years); return o; }, {}) },
-    fairness: { gap: overall ? +(by[worst] / overall).toFixed(3) : 1, worst_area: (D.map.lgd.find(l => l.id === worst) || {}).name, death_rate_by_area: by, overall_rate: +overall.toFixed(4) },
+    fairness: C.fairness(sim, { worst_area: (D.map.lgd.find(l => l.id === worst) || {}).name, urgent_death_rate_by_area: by, overall_urgent_rate: +overall.toFixed(4) }),
     response: { cat1_mean_min: +(tot(sim, 'amb_resp1_sum') / sim.days).toFixed(1), cat2_mean_min: +(tot(sim, 'amb_resp2_sum') / sim.days).toFixed(1), crew_hours_lost_per_year: Math.round(tot(sim, 'amb_lost_hours') / years), minutes_to_treatment: { stroke: m('stroke'), stemi: m('stemi'), trauma: m('trauma'), ohca: m('ohca') } },
     care: { delayed_beds: +(tot(sim, 'delayed_bed_days') / sim.days).toFixed(1), delayed_by_year: (st.delayed_bed_days || { byYear: [] }).byYear.map(v => Math.round(v / sim.daysPerYear)),
       without_care_home_place: Math.round(tot(sim, 'care_unmet_ch') / years), without_home_care: Math.round(tot(sim, 'care_unmet_hc') / years), extra_ae_visits_per_year: Math.round(tot(sim, 'ed_from_unmet_care') / years), extra_admissions_per_year: Math.round(tot(sim, 'adm_from_unmet_care') / years), extra_deaths_per_year: +(tot(sim, 'deaths_unmet_care') / years).toFixed(1), cost_per_year: Math.round(tot(sim, 'cost_social_care') / years) },
@@ -35,6 +35,29 @@ C.summarise = function (sim) {
     firsts: sim.firsts, totals
   };
 };
+// Fairness: how people in NI's most deprived areas fare against the NI average (NIMDM 2017), on two measures:
+//  - deaths the game counts per head (urgent cases, long waits for a bed, hospitals running hot, people without care);
+//  - the share of A&E patients waiting over 12 hours.
+// Deaths and waits recorded at a hospital are shared out to the areas its A&E patients come from. "Most deprived" weights each
+// zone by its share of SOAs in NI's most deprived 20%. gap = 1 means the most deprived fare like everyone else.
+C.fairness = function (sim, extra) {
+  const D = sim.D, st = sim.stats, Z = sim.zones, zs = k => (st[k] || { byZone: {} }).byZone, pop = Z.map(z => z.pop);
+  const eds = sim.nodes.filter(n => n.type === 'hospital' && n.ed.spaces > 0), from = {}; // A&E patients' zones, for each hospital
+  eds.forEach(h => { from[h.id] = Z.map((z, zi) => { const x = sim.shares('ed', zi).find(q => q.node === h); return x ? pop[zi] * x.w : 0; }); const t = from[h.id].reduce((a, b) => a + b, 0) || 1; from[h.id] = from[h.id].map(v => v / t); });
+  const byHosp = k => { const v = zs(k), out = Z.map(() => 0); eds.forEach(h => { const n = (v[h.zone] || 0) / eds.filter(x => x.zone === h.zone).length; from[h.id].forEach((f, zi) => { out[zi] += n * f; }); }); return out; };
+  const byPatient = k => Z.map((z, zi) => zs(k)[zi] || 0);
+  const add = (a, b) => a.map((v, i) => v + b[i]);
+  let deaths = ['deaths_stroke', 'deaths_stemi', 'deaths_trauma', 'deaths_ohca', 'deaths_unmet_care'].map(byPatient).reduce(add);
+  deaths = ['deaths_icu', 'deaths_wait', 'deaths_running_hot'].map(byHosp).reduce(add, deaths);
+  const ls = eds.map(h => { const l = zs('ed_long')[h.zone] || 0, n = zs('ed_load')[h.zone] || 0; return n ? l / n : 0; });
+  const longZ = Z.map((z, zi) => sim.shares('ed', zi).reduce((a, x) => a + x.w * (ls[eds.indexOf(x.node)] || 0), 0));
+  const wd = Z.map(z => z.dep * z.pop), W = wd.reduce((a, b) => a + b, 0), P = pop.reduce((a, b) => a + b, 0);
+  const rateDep = deaths.reduce((a, d, zi) => a + d * Z[zi].dep, 0) / W, rateNi = deaths.reduce((a, b) => a + b, 0) / P;
+  const longDep = longZ.reduce((a, l, zi) => a + l * wd[zi], 0) / W, longNi = longZ.reduce((a, l, zi) => a + l * pop[zi], 0) / P;
+  const gd = rateNi > 0 ? rateDep / rateNi : 1, gw = longNi > 0 ? longDep / longNi : 1, wD = D.n('fair_weight_deaths'), wW = D.n('fair_weight_waits');
+  return Object.assign({ gap: +((gd * wD + gw * wW) / (wD + wW)).toFixed(3), deaths_gap: +gd.toFixed(3), long_wait_gap: +gw.toFixed(3), deaths_per_100k_deprived: +(rateDep * 1e5 / sim.years).toFixed(1), deaths_per_100k_ni: +(rateNi * 1e5 / sim.years).toFixed(1),
+    long_wait_share_deprived: +longDep.toFixed(4), long_wait_share_ni: +longNi.toFixed(4) }, extra);
+};
 const GRADES = ['A', 'B', 'C', 'D', 'E'];
 // Each measure is graded on its ratio to NI today (lower is better): the cut-offs are bank rows.
 C.score = function (s, par, D) {
@@ -44,7 +67,7 @@ C.score = function (s, par, D) {
   const g = { lives: one('Lives', s.lives.deaths_per_year, par.lives.deaths_per_year, 'deaths a year among urgent cases, long waits, overfull wards and people without the care they need'),
     waits: one('Waiting times', s.waits.long_wait_share, par.waits.long_wait_share, 'share of A&E patients waiting over 12 hours'),
     cost: one('Cost', s.cost.per_head_per_year, par.cost.per_head_per_year, '£ per person per year, building included'),
-    fairness: one('Fairness', s.fairness.gap, par.fairness.gap, 'worst council area\'s death rate for urgent cases, against the NI average') };
+    fairness: one('Fairness', s.fairness.gap, par.fairness.gap, 'how NI\'s most deprived areas fare against the NI average: deaths per head and A&E long waits') };
   // Waiting times is three waits, each as a ratio to NI today: A&E patients over 12 hours, the planned-surgery waiting list
   // (its average size over the run), and days waited in A&E for a psychiatric bed. The weights are bank rows, tagged as assumptions.
   if (s.planned && par.planned && par.planned.list_mean > 0) { const rl = s.planned.list_mean / par.planned.list_mean, m0 = par.mental_health.days_waited_in_ae_per_year, m1 = s.mental_health.days_waited_in_ae_per_year;
@@ -68,7 +91,7 @@ C.printSummary = function (s, score) {
   console.log('lives     ', s.lives.deaths_per_year, 'deaths a year', JSON.stringify(s.lives.by_stream), 'long waits', s.lives.wait_deaths);
   console.log('waits     ', (s.waits.long_wait_share * 100).toFixed(1) + '% over 12 hours; by year', s.waits.by_year.map(v => Math.round(v * 100)).join(' '));
   console.log('cost      ', '£' + s.cost.per_head_per_year, 'per head a year; build £' + s.cost.build + 'm, running £' + s.cost.running_per_year + 'm a year', JSON.stringify(s.cost.parts));
-  console.log('fairness  ', 'gap', s.fairness.gap, 'worst:', s.fairness.worst_area);
+  console.log('fairness  ', 'gap', s.fairness.gap, '(deaths x' + s.fairness.deaths_gap + ', A&E long waits x' + s.fairness.long_wait_gap + ' in the most deprived areas against NI)');
   console.log('ambulances', 'Category 1', s.response.cat1_mean_min, 'min, Category 2', s.response.cat2_mean_min, 'min mean response;', s.response.crew_hours_lost_per_year, 'crew hours lost a year;', JSON.stringify(s.response.minutes_to_treatment));
   if (s.planned) console.log('planned   ', 'list', s.planned.list_start, '->', s.planned.list_end, 'by year', s.planned.list_by_year.join(' '), ';', s.planned.stays_per_year, 'stays and', s.planned.day_cases_per_year, 'day cases a year;', s.planned.cancelled_for_beds_per_year, 'cancelled for beds a year;', s.planned.weeks_to_clear_at_end, 'weeks to clear');
   if (s.care) console.log('social care', s.care.delayed_beds, 'beds a day held by patients waiting for care; by year', s.care.delayed_by_year.join(' '), '; going without: care home', s.care.without_care_home_place, 'home care', s.care.without_home_care, '; £' + s.care.cost_per_year + 'm a year');

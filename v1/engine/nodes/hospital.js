@@ -29,6 +29,12 @@ C.realProfile = function (D, ids) {
   let wait = 0; (ids || []).forEach(h => { wait += C.trustDelayPerInpatient(D, C.HOSPITAL_TRUST[h]) * r(h, 'acute_inpatients'); });
   return inpat ? { nonel, att, occ, inpat, avail, admit: att ? nonel / att : null, stay: occ * C.UNITS.daysPerYear / inpat, wait: wait / inpat, elective: (inpat - nonel) / inpat } : null;
 };
+// A trust's delayed bed days per general or planned-surgery bed in NI today (all its hospitals, with or without an A&E).
+// Days waiting for care per patient at a hospital = days per bed x the stay / 365 (a bed turns over 365 / stay times a year).
+C.trustDelayPerBed = function (D, trust) { if (!D._dpb) { D._dpb = {}; const beds = {}, site = {}; D.map.sites.forEach(x => { site[x.id] = x; });
+    (D.par.nodes || []).forEach(n => { if (n.type !== 'hospital') return; const t = site[n.site].trust, w = n.wards || {}; beds[t] = (beds[t] || 0) + (w.general | 0) + (w.surgical | 0); });
+    Object.keys(beds).forEach(t => { D._dpb[t] = D.row('ni_delayed_discharge_bed_days_latest_12m_by_trust_' + t) / beds[t]; }); }
+  return D._dpb[trust] || 0; };
 C.trustDelayPerInpatient = function (D, trust) { const hs = Object.keys(C.HOSPITAL_TRUST).filter(h => C.HOSPITAL_TRUST[h] === trust);
   return D.row('ni_delayed_discharge_bed_days_latest_12m_by_trust_' + trust) / hs.reduce((a, h) => a + D.row('v1_hosp_' + h + '_acute_inpatients'), 0); };
 // NI reference values: the same ratios over every real hospital in the bank.
@@ -47,7 +53,8 @@ C.hospitalProfiles = function (sim) {
   const w = {}; hs.forEach(h => { w[h.id] = 0; }); sim.zones.forEach((z, zi) => sim.shares('ed', zi).forEach(x => { w[x.node.id] += z.pop * x.w; }));
   const raw = {}; hs.forEach(h => { const own = C.realProfile(D, h.cfg.real) || {}, grp = C.realProfile(D, (h.cfg.real || []).concat(h.cfg.feeds || [])) || {};
     // stay = the medical stay (the real stay less the days spent waiting for care); wait = days waiting for care per patient
-    raw[h.id] = { admit: grp.admit || ni.admit, stay: grp.stay ? grp.stay - grp.wait : ni.stay - ni.wait, wait: grp.stay ? grp.wait : ni.wait }; });
+    const total = grp.stay || ni.stay, wait = D.n('delay_split_by_beds') ? C.trustDelayPerBed(D, h.trust) * total / C.UNITS.daysPerYear : (grp.stay ? grp.wait : ni.wait);
+    raw[h.id] = { admit: grp.admit || ni.admit, stay: total - wait, wait }; });
   const W = eds.reduce((a, h) => a + w[h.id], 0) || 1, mA = eds.reduce((a, h) => a + w[h.id] * raw[h.id].admit, 0) / W;
   hs.forEach(h => { out[h.id] = { admit: h.ed.spaces > 0 ? raw[h.id].admit / mA : 1 }; });
   // stays: weighted by beds, so the design's bed-days stay as the NI average stay says
@@ -107,7 +114,7 @@ C.registerNode('hospital', {
       node.in.admit += g.n - deaths; return; }
     // Mental health crisis: seen in A&E like any visit; some need a psychiatric bed (fewer where a crisis team covers the area).
     // If NI's mental health beds are full they wait here, each holding an A&E space.
-    if (g.s === 'mh_crisis') { const need = sim.rng.binomial(g.n, Math.min(1, D.n('mh_psych_admit_share') * (sim.mh ? sim.mh.ratioFor(g.z) : 1))), got = sim.mh ? sim.mh.request(need) : need;
+    if (g.s === 'mh_crisis') { const need = sim.rng.binomial(g.n, Math.min(1, D.n('mh_psych_admit_share') * (sim.mh ? sim.mh.ratioFor(g.z) : 1))), got = sim.mh ? sim.mh.request(need, g.z) : need;
       sim.tally('mh_crisis_visits', g.n, g.z); sim.tally('mh_psych_admissions', got, g.z); node.mhWait += need - got; node.in.minor += g.n; node.in.mh += g.n; return; }
     if (g.s === 'icu') node.icuGroups.push(g);
     if (g.extra) { node.extraMinor += g.extra; sim.tally('ed_from_no_gp', g.extra, g.z); }

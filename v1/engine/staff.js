@@ -55,7 +55,10 @@ C.registerNode('staff_pool', {
   calendar(node, sim) {
     const D = sim.D, P = node.plan, perDay = 1 / C.UNITS.daysPerYear;
     // Each year, what the running budget has left after staff, social care and theatres is the money for escalation beds.
-    if (!sim.warm && sim.doy === 0) { const R = C.runningPlan(sim.spec, D); sim.money = { left: R.left_for_escalation, start: R.left_for_escalation }; }
+    // Budget years run from 1 April, as NI's do; the run starts on 1 January, so the first three months get a quarter's share.
+    const fy = C.UNITS.financialYearStartDoy;
+    if (!sim.warm && (sim.day === 0 || sim.doy === fy)) { const R = C.runningPlan(sim.spec, D), part = sim.day === 0 ? fy / C.UNITS.daysPerYear : 1;
+      sim.money = { left: R.left_for_escalation * part, start: R.left_for_escalation * part }; if (sim.day > 0) sim.emit('budget', { year_from: '1 April', escalation_money_m: Math.round(R.left_for_escalation) }); }
     if (sim.day >= node.next) { node.next = sim.day < 0 ? 0 : sim.day + D.n('staff_review_days'); node.sup = {};
       C.GROUPS.forEach(g => { const s = node.sup[g] = C.staffSupply(P, D, g, sim.day); node.fill[g] = P.need[g] > 0 ? Math.min(1, s.have / P.need[g]) : 1; });
       // Hospitals: a shortage is not shared evenly. Sites with fewer working-age people in reach are harder to staff.

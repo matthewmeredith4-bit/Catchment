@@ -20,7 +20,11 @@ C.registerNode('population', {
     if (node.meanYear !== sim.year) { node.meanYear = sim.year; node.means = C.STREAMS.map((s, si) => sim.zones.map((z, zi) => this.mean(node, sim, si, zi, sim.year)));
       // over-65s: their A&E visits (sent home) by zone, and each zone's share of NI's over-65s (for the effects of unmet care, nodes/social_care.js)
       const mi = C.STREAMS.findIndex(s => s.id === 'minor'), OLD = [3, 4, 5]; node.oldMinor = sim.zones.map(z => OLD.reduce((a, b) => a + z.byYear[sim.year][b] * node.rates[mi][b], 0));
-      const old = sim.zones.map(z => OLD.reduce((a, b) => a + z.byYear[sim.year][b], 0)), tot = old.reduce((a, b) => a + b, 0); node.oldShare = old.map(v => v / tot); }
+      // Unmet care is commoner in deprived areas (bank v1_unmet_need_deprived_ratio, an assumption): the most deprived fifth x the ratio,
+      // the rest scaled so NI's total is unchanged. Each zone's people going without care = its over-65s x that factor.
+      const rr = sim.D.n('unmet_need_deprived_ratio'), rest = (1 - 0.2 * rr) / 0.8, fac = z => z.dep * rr + (1 - z.dep) * rest;
+      const old = sim.zones.map(z => OLD.reduce((a, b) => a + z.byYear[sim.year][b], 0) * fac(z)), tot = old.reduce((a, b) => a + b, 0); node.oldShare = old.map(v => v / tot);
+      node.oldMinor = node.oldMinor.map((v, zi) => v * fac(sim.zones[zi]) / (old.reduce((a, b) => a + b, 0) / sim.zones.reduce((a, z) => a + OLD.reduce((x, b) => x + z.byYear[sim.year][b], 0), 0))); }
     const care = sim.care ? sim.care.effects : null;
     const season = node.seasonMid + node.seasonAmp * Math.cos(2 * Math.PI * (sim.doy - node.peak) / sim.daysPerYear);
     C.STREAMS.forEach((s, si) => { const k = (s.seasonal ? season : 1) * (node.mult[s.id] || 1);

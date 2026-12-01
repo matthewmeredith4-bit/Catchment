@@ -71,7 +71,7 @@ C.registerNode('social_care', {
   },
   close(node, sim) { const perDay = 1 / C.UNITS.daysPerYear;
     sim.tally('cost_social_care', node.cost.total * perDay); sim.tally('care_unmet_ch', node.unmet.ch * perDay); sim.tally('care_unmet_hc', node.unmet.hc * perDay);
-    const dead = sim.rng.poisson(node.effects.deaths_day); if (dead) { sim.tally('deaths_unmet_care', dead); sim.emit('death', { why: 'needed care and went without', n: dead }); }
+    const dead = sim.rng.poisson(node.effects.deaths_day); if (dead) { const pop = sim.nodes.find(n => n.type === 'population'); (pop.oldShare || []).forEach((sh, z) => sim.tally('deaths_unmet_care', dead * sh, z)); sim.emit('death', { why: 'needed care and went without', n: dead }); }
     node.held = sim.nodes.reduce((a, h) => a + (h.type === 'hospital' ? h.delayed : 0), 0); sim.tally('delayed_bed_days', node.held);
   }
 });

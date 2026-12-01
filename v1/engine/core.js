@@ -9,6 +9,9 @@ C.travelMin = (D, d) => { const brk = D.n('travel_break_km'); return D.n('travel
 
 // Population of every zone in every simulated year, by age band. Zone sizes come from the map; the age mix and
 // its growth come from the bank's council-area rows (NISRA estimates and 2036 projections).
+// Share of a zone's people in NI's most deprived 20% (NIMDM 2017): the town's own row, or its council area's.
+C.zoneDeprivation = function (D, z) { const own = C.DEP_ZONES.indexOf(z.id) >= 0, l = D.map.lgd.find(x => x.id === z.lgd);
+  return D.row(own ? 'v1_dep_zone_' + z.id : 'v1_dep_lgd_' + l.slug); };
 C.buildZones = function (D, years) {
   const ni = D.bands('pop_bands'), niTot = ni.reduce((a, b) => a + b, 0), mapTot = D.map.zones.reduce((a, z) => a + z.pop, 0);
   const u65 = ni[0] + ni[1] + ni[2], mid = ni[3] + ni[4], span = D.n('pop_growth_span_years');
@@ -21,7 +24,7 @@ C.buildZones = function (D, years) {
       const T = pop * Math.pow(gT, y), P65 = pop * s65 * Math.pow(g65, y), P85 = pop * s85 * Math.pow(g85, y), U = T - P65, M = P65 - P85;
       byYear.push([U * ni[0] / u65, U * ni[1] / u65, U * ni[2] / u65, M * ni[3] / mid, M * ni[4] / mid, P85]);
     }
-    return { i, id: z.id, name: z.name, lgd: z.lgd, trust: z.trust, lon: z.lon, lat: z.lat, spread: z.spread_km, pop, byYear };
+    return { i, id: z.id, name: z.name, lgd: z.lgd, trust: z.trust, dep: C.zoneDeprivation(D, z), lon: z.lon, lat: z.lat, spread: z.spread_km, pop, byYear };
   });
 };
 
@@ -40,7 +43,7 @@ C.simulate = function (spec, D, opts) {
   // The first time something happens is worth a line of its own (the replay jumps to these).
   sim.first = (what, o) => { if (sim.warm || sim.firsts[what]) return; sim.firsts[what] = Object.assign({ d: sim.day }, o); sim.emit('first', Object.assign({ what }, o)); };
   // Running totals for the score: by year and by council area.
-  sim.tally = (key, n, zone) => { if (!n) return; const s = sim.stats[key] || (sim.stats[key] = { total: 0, byYear: new Array(years).fill(0), byLgd: {} });
+  sim.tally = (key, n, zone) => { if (!n) return; const s = sim.stats[key] || (sim.stats[key] = { total: 0, byYear: new Array(years).fill(0), byLgd: {}, byZone: {} }); if (zone !== undefined) s.byZone[zone] = (s.byZone[zone] || 0) + n;
     s.total += n; s.byYear[Math.min(sim.year, years - 1)] += n; if (zone !== undefined) { const l = sim.zones[zone].lgd; s.byLgd[l] = (s.byLgd[l] || 0) + n; } };
   sim.offer = (service, node) => { (sim.providers[service] = sim.providers[service] || []).push(node); sim._rank = {}; sim._share = {}; };
   // Providers of a service, nearest first, for one zone. Nodes that offer a service carry node.mins (minutes from each zone).

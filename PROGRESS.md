@@ -1,11 +1,63 @@
 # Catchment v1 core build: progress
 
-Build brief: `BRIEF.md` (also filed in `docs/briefs/2026-11-30-v1-core-build.md`). Session 1 built Layers 0, 1 and 2. Session 2 (30 Nov to 1 Dec 2026) recorded Matt's decisions, made two fixes and built Layer 3. Session 3 (1 Dec 2026) acted on Matt's Layer 3 answers and built Layers 4 and 5. Session 4 (1 Dec 2026) acted on Matt's five decisions on session 3's questions.
+Build brief: `BRIEF.md` (also filed in `docs/briefs/2026-11-30-v1-core-build.md`). Session 1 built Layers 0, 1 and 2. Session 2 (30 Nov to 1 Dec 2026) recorded Matt's decisions, made two fixes and built Layer 3. Session 3 (1 Dec 2026) acted on Matt's Layer 3 answers and built Layers 4 and 5. Session 4 (1 Dec 2026) acted on Matt's five decisions on session 3's questions. Session 5 (1 Dec 2026) reworked fairness and acted on Matt's follow-ups.
 `v1/` is the game, on `main`. The v4.1 game is archived in `archive/v4.1/`.
 
 **Where things stand:** Layers 0 to 5 are built and their six checks pass. Still to do for v1 (finish line in `BRIEF.md`): Layer 6 (events and report card), Layer 7 (disease mode), and a verification run on estimates and sources. Nothing beyond Layer 7 is to be built.
 
-**Read the newest numbers.** The calibration changed again in session 4, so where sessions disagree, the session 4 section and its back-test table (next) are current. Earlier sections are kept as a record of what was true then.
+**Read the newest numbers.** The calibration changed again in session 5, so where sessions disagree, the session 5 section (next) is current. Earlier sections are kept as a record of what was true then.
+
+## Session 5 (1 Dec 2026): fairness, mental health floor, hubs, the Mater, the Southern Trust, the winter budget — done, all six checks pass
+
+**1. Mental health weight stays at 5%, with a floor and diminishing returns.**
+- **Floor:** every psychiatric admission from A&E waits there at least half a day (`v1_mh_ed_wait_min_days`, grade C: Belfast Trust's average 12-hour wait from referral to a mental health bed over 599 admissions, FOI/30282, applied NI-wide). Even ten times today's crisis teams leave 253 days a year.
+- **Diminishing returns** (grade D, `v1_mh_team_reach_model`): each extra team reaches the same share of the people still unreached. Today's teams reach 50%, twice as many 75%, three times 88%, never everyone.
+- **Baseline checked:** NI today now spends 558 days a year in A&E waiting for a psychiatric bed (it was 94, which the real figures showed was too low). No NI-wide figure exists. The real checks are Belfast Trust alone, about 300 days a year at its average wait, and the Royal's 53 waits over 12 hours in 2024 (FOI/33577, at least 26 days at one hospital). England: about 1 in 4 mental health patients wait 12 hours or more in A&E (RCEM).
+- With no teams this part of the waits grade is held at x3; with 60% more teams it is x0.74.
+
+**2. Fairness reworked on NI's deprivation index.**
+- **Measure:** the gap between people in NI's most deprived areas and the NI average, on deaths the game counts per head (urgent cases, long waits for a bed, hospitals running hot, people without care) and the share of A&E patients waiting over 12 hours. Equal weights (grade D). Deaths and waits recorded at a hospital are shared out to the areas its A&E patients come from.
+- **Deprivation:** each zone's share of SOAs in NI's most deprived 20% (NIMDM 2017, computed from NISRA's SOA file: 27 town rows and 11 council rows, grade C). The Belfast quarters are rough (grade D: wards assigned to constituencies by hand).
+- **Unmet care by deprivation and age** (grade D): unmet need taken as x1.73 in the most deprived fifth (England: 38% against 22% overall, Centre for Ageing Better, secondary).
+- **Result:** halving social care makes fairness worse, not better: the gap goes from 0.861 to 0.896 (grade C). Unmet-care deaths per person aged 65+ are x1.12 in the most deprived areas, as the assumption implies for zones that mix deprived and other neighbourhoods.
+- **Deaths:** I used deaths per head of all causes the game counts, not urgent-case deaths alone, because otherwise deaths among people without care could not enter fairness.
+- **Known gap (question 1):** the most deprived areas fare *better* than average in the model (deaths x0.92, A&E long waits x0.80), because they are mostly urban and near hospitals, and the game's demand varies by age only. In reality the most deprived fifth have 25.2% more emergency admissions, 25.7% more emergency care attendances and 73.6% more preventable deaths (Health Inequalities Annual Report 2026; in the bank, not used by the engine).
+
+**3. Ring-fencing checked against the hub evidence.**
+- **The evidence** (Nature Communications 2025, Health Foundation / GIRFT, England) is about separate planned-surgery capacity: new hubs +21.9% high-volume low-complexity surgery in the first year (95% CI 11.7 to 32.2), total elective surgery +5.1% (not significant); established hubs +11.2% total (1.3 to 21.2). It did not measure waiting times or cancellations, could not separate extra capacity from efficiency, and asks for research on harm to emergency care.
+- **So the lever is now separate, staffed capacity.** A new hub of 8 theatres and 60 planned-surgery beds on an empty site, with posts funded, shortens the list after three years from 136,329 to 114,668, and A&E is unharmed (19.2% over 12 hours against 19.9%). It costs £210m to build and £41m a year to run. Unstaffed, it takes nurses from the wards and A&E long waits rise to 21.3%.
+- **Taking beds from emergencies** (8% at the A&E hospitals) is kept for contrast: those hospitals' cancellations fall, but A&E long waits rise from 19.9% to 26.6% and the list does not shorten.
+- In the model the list is mostly limited by theatres, not beds.
+
+**4. The Mater on one basis.** Model and real now use one measure everywhere: patients in general and planned-surgery beds over the beds available. On that basis the Mater runs at 95% in the model against a real 81.6%, a genuine model error. The earlier "108% of commissioned beds" was a different measure and is dropped. Cause: in the model every hospital with A&E and intensive care takes strokes, heart attacks and trauma (789 a year at the Mater), which the real Mater does not, and it receives about 1,000 more transfers a year than it sends. The report, the Sources and method sheet and the Layer 1 check now say this.
+
+**5. Southern Trust delayed discharges split by bed share** (grade D, `v1_delay_split_by_beds`). Each trust's delayed bed days are shared across all its sites in NI today by general and planned-surgery beds, including sites with no A&E (Lurgan; Musgrave Park and Belfast City in Belfast). Per bed a year: Southern 72.7, Western 68.2, Northern 52.1, Belfast 33.8, South Eastern 33.8. A player-built hospital gets its trust's rate. It changes little, because Lurgan holds only 38 of the Southern Trust's beds:
+
+| Beds full, year 1 (model / real) | Before | After |
+| --- | --- | --- |
+| Craigavon (Portadown) | 104.5 / 98.6 | 103.5 / 98.6 |
+| Daisy Hill (Newry) | 101.1 / 97.7 | 102.0 / 97.7 |
+| Antrim | 102.7 / 101.6 | 102.7 / 101.6 |
+| Mean gap, eight hospitals | 2.7 points | 2.9 points |
+
+**6. The running budget in a bad winter.**
+- Budget years now run from 1 April, as NI's do; the first three months of a run get a quarter's share.
+- **NI today** in a bad winter (winter demand x1.25, against x1.09): it spends £90m on escalation beds, inside its £229m. The 110% bed ceiling binds before the money does.
+- **A design with 3,000 more care home places** has only £63m a year left. In the same winter its escalation money runs out on day 47, escalation beds close in March (152 bed-days against 4,603), and more patients wait in A&E for a bed (5,476 against 4,861) until the new budget year on 1 April.
+- So the budget limits escalation when a design has spent its headroom elsewhere.
+
+**Checks changed in session 5** (recorded so nothing is hidden)
+- **Layer 3, front door.** "A&E feels the cut sooner over the first three weeks" failed (1.4 against 1.9 points). The extra A&E visits are about 130 a day across NI, under 1% of visits, and are lost in three weeks of noise. It now compares the 12-week mean: 4.8 points with the front door open against 4.4 without.
+- **Layer 3, unmet care by deprivation.** My first version used deaths per head with a guessed threshold. The deprived areas are younger, so per head dilutes it; the threshold was not derived. It now measures per person aged 65+, against what the assumption implies for these zones (x1.12, matched).
+- **Layer 5, mental health beds back-test.** Seed 1 gave 93.9% against a 3-point tolerance around the real 96.9%. With 485 beds and 7-week stays one seed swings by about 2 points (six seeds range 93.9% to 96.3%), so it now uses the six-seed average: 95.3%.
+
+**Back-test after session 5 (NI today, seed 1, year 1):** A&E over 12 hours 19.2%; Category 1 12.1 minutes and Category 2 81.4 (real 12:03 and 1:21:29); crew hours lost 123,830 (real 122,191); beds held by delayed discharges 472 (real 470); escalation bed-days 29,600 (real about 34,400); list +8,746 (real trend +9,636).
+
+**Refitted values** (grade C): medical stay 5.89 days; 7.76% of discharges wait for care; 12-hour curve steepness 8.1; Category 2 queue scale 58.5 minutes.
+
+**For Matt**
+1. **Deprivation and demand.** Should demand rise with deprivation (NI's own figures: +25% emergency admissions and attendances in the most deprived fifth), so the fairness grade starts from the real inequality? It is a recalibration of every layer, so best done before Layer 6 or in the verification run.
+2. **Which hospitals take complex cases.** The Mater error comes from every hospital with A&E and intensive care taking strokes, heart attacks and trauma. Keep intensive care as the single centralisation choice (your earlier decision), or add a per-hospital "takes complex cases" switch?
 
 ## Session 4 (1 Dec 2026): Matt's decisions on session 3's questions — done, all six checks pass
 

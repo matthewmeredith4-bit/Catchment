@@ -75,7 +75,7 @@ C.FIGMAP = {
   cost_home_care_hour: 'cost_home_care_hour', rate_care_home_resident: { bands: 'rate_care_home_trust_funded_resident' }, rate_home_care_client: { bands: 'rate_domiciliary_care_client' },
   delay_share_care_home: { id: 'bt_delayed_discharge_care_home_share', scale: 0.01 }, delay_share_home_care: { id: 'home_care_delay_share', scale: 0.01 },
   care_home_elasticity: 'curve_care_home_capacity_vs_delays_e_care_home_attributable', home_care_elasticity: 'home_care_delay_elasticity',
-  care_ratio_floor: 'v1_care_ratio_floor', care_delay_mean_days: 'v1_care_delay_mean_days', care_delay_share: 'v1_care_delay_share', delayed_bed_days_today: 'ni_delayed_discharge_bed_days_latest_12m_total',
+  care_ratio_floor: 'v1_care_ratio_floor', care_delay_mean_days: 'v1_care_delay_mean_days', care_delay_share: 'v1_care_delay_share', delay_split_by_beds: 'v1_delay_split_by_beds', delayed_bed_days_today: 'ni_delayed_discharge_bed_days_latest_12m_total',
   // planned surgery: theatres, the waiting list (R16, R30)
   theatre_cases_year: 'v1_theatre_cases_year', par_theatres: 'v1_par_theatres', par_surgical_beds: 'v1_par_surgical_beds', theatre_cases_ni: 'v1_theatre_cases_ni', theatre_cases_elective: 'v1_theatre_cases_elective', day_case_share: 'v1_day_case_share',
   rate_daycase: 'v1_daycase_theatre_per_1000', planned_surgical_share: 'v1_planned_surgical_share', emergency_surgery_share: 'v1_emergency_surgery_share', planned_demand_uplift: 'v1_planned_demand_uplift',
@@ -83,7 +83,7 @@ C.FIGMAP = {
   real_planned_stays: 'rate_elective_inpatient_admission_ni_total', real_list_growth: 'wl_ipdc_growth_2016_2022_per_year',
   // mental health and Pharmacy First (Layer 5)
   rate_mh_crisis: 'v1_mh_crisis_ed_per_1000', mh_crisis_ed_year: 'v1_mh_crisis_ed_year', mh_psych_admit_share: 'v1_mh_psych_admit_share', mh_beds: 'v1_mh_beds', mh_admissions_year: 'v1_mh_admissions_year', mh_los_days: 'v1_mh_los_days',
-  mh_crisis_team_admit_ratio: 'v1_mh_crisis_team_admit_ratio', mh_coverage_today: 'v1_mh_coverage_today', par_mh_teams: 'v1_par_mh_teams', mh_team_nurses: 'v1_mh_team_nurses', mh_wait_days: 'v1_mh_wait_days',
+  mh_crisis_team_admit_ratio: 'v1_mh_crisis_team_admit_ratio', mh_coverage_today: 'v1_mh_coverage_today', par_mh_teams: 'v1_par_mh_teams', mh_team_nurses: 'v1_mh_team_nurses', mh_wait_days: 'v1_mh_wait_days', mh_ed_wait_min_days: 'v1_mh_ed_wait_min_days', mh_rvh_over_12h: 'v1_mh_rvh_over_12h_2024', mh_team_reach_model: 'v1_mh_team_reach_model',
   mh_prevalence_vs_england: 'ni_mh_prevalence_vs_england_pct', mh_spend_per_head: 'ni_mh_spend_per_head_gbp',
   pharmacy_first_cost: 'v1_pharmacy_first_cost_gbp_m', pharmacy_first_consults: 'v1_pharmacy_first_consults_year', pharmacy_first_gp_share: 'v1_pharmacy_first_gp_share', pharmacy_gp_ceiling: 'v1_pharmacy_gp_ceiling',
   // escalation beds: running over 100% (outcome penalty, staff strain)
@@ -95,7 +95,8 @@ C.FIGMAP = {
   unmet_admission_rr_uk: 'v1_unmet_admission_rr_uk', unmet_admission_rr_us: 'v1_unmet_admission_rr_us', unmet_mortality_or_uk: 'v1_unmet_mortality_or_uk', unmet_mortality_or_us: 'v1_unmet_mortality_or_us',
   unmet_placement_or_uk: 'v1_unmet_placement_or_uk', unmet_placement_or_us: 'v1_unmet_placement_or_us',
   waits_weight_ae: 'v1_waits_weight_ae', waits_weight_list: 'v1_waits_weight_list', waits_weight_mh: 'v1_waits_weight_mh', waits_mh_ratio_cap: 'v1_waits_mh_ratio_cap', par_escalation_bed_days: 'v1_par_escalation_bed_days',
-  real_cat2_worst_month: 'v1_amb_cat2_worst_month_min', real_lost_hours: 'ni_nias_turnaround_hours_lost_2025_26', real_ed_12h_all: { id: 'ts_ed_over_12h_all_eds_pct_2025_26', scale: 0.01 }, real_ed_12h_type1: { id: 'ts_ed_over_12h_type1_pct_2025_26', scale: 0.01 },
+unmet_need_deprived_ratio: 'v1_unmet_need_deprived_ratio', ni_hi_emergency_admissions_deprived_gap_pct: 'ni_hi_emergency_admissions_deprived_gap_pct', ni_hi_preventable_deaths_deprived_gap_pct: 'ni_hi_preventable_deaths_deprived_gap_pct', fair_weight_deaths: 'v1_fair_weight_deaths', fair_weight_waits: 'v1_fair_weight_waits',
+    real_cat2_worst_month: 'v1_amb_cat2_worst_month_min', real_lost_hours: 'ni_nias_turnaround_hours_lost_2025_26', real_ed_12h_all: { id: 'ts_ed_over_12h_all_eds_pct_2025_26', scale: 0.01 }, real_ed_12h_type1: { id: 'ts_ed_over_12h_type1_pct_2025_26', scale: 0.01 },
   // NI today (used only to size v1/systems/ni_today.json)
   par_acute_beds: 'v1_par_acute_beds', par_icu_beds: 'v1_par_icu_beds', par_maternity_occupancy: 'v1_par_maternity_occupancy', par_ambulances: 'v1_par_ambulances_24_7'
 };
@@ -110,6 +111,10 @@ C.SITE_HOSPITALS = {
 C.HOSPITAL_ED = { rvh: ['royal_victoria', 'rbhsc'], mater: ['mater'], ulster: ['ulster'], antrim: ['antrim_area'], causeway: ['causeway'], craigavon: ['craigavon_area'],
   daisyhill: ['daisy_hill'], altnagelvin: ['altnagelvin_area'], swah: ['south_west_acute'], lvh: ['lagan_valley_type_3'], downe: ['downe_type_3'], omagh: ['omagh_uctc'] };
 C.STEP_DOWN = { ulster: ['lvh', 'downe'], swah: ['omagh'] };
+// Deprivation (NIMDM 2017): zones with a town row of their own (v1_dep_zone_{zone id}); every other zone uses its council area's
+// row (v1_dep_lgd_{council slug}). Value: share of the area's SOAs in NI's most deprived 20%.
+C.DEP_ZONES = ['derry', 'strabane', 'limavady', 'craigavon', 'newry', 'ballymena', 'coleraine', 'omagh_town', 'larne', 'enniskillen', 'dungannon', 'downpatrick', 'armagh', 'newtownards',
+  'carrickfergus', 'newtownabbey', 'banbridge', 'antrim', 'bangor', 'lisburn', 'cookstown', 'magherafelt', 'ballymoney', 'belfast_north', 'belfast_west', 'belfast_south', 'belfast_east'];
 // Each real hospital's trust: delayed discharge bed days are published by trust (ni_delayed_discharge_bed_days_latest_12m_by_trust_*).
 C.HOSPITAL_TRUST = { rvh: 'belfast', mater: 'belfast', bch: 'belfast', ulster: 'south_eastern', lvh: 'south_eastern', downe: 'south_eastern', antrim: 'northern', causeway: 'northern',
   craigavon: 'southern', daisyhill: 'southern', altnagelvin: 'western', swah: 'western', omagh: 'western' };
