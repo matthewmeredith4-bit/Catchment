@@ -28,7 +28,7 @@ C.FIGMAP = {
   los_general: 'v1_los_general_days', transfer_max_min: 'v1_transfer_max_min', los_icu: 'v1_icu_los_days', los_maternity: 'v1_maternity_los_days',
   rate_icu: 'v1_icu_admissions_per_1000', rate_births: 'v1_births_per_1000', rate_ohca: 'v1_ohca_per_1000', rate_ambulance: { bands: 'rate_ambulance_incident' },
   // A&E (R13, R14): long waits as beds fill, deaths from long waits, how many patients a space can see
-  p12_occ0: 'curve_ed_12h_share_vs_occupancy_occ0', p12_p0: 'curve_ed_12h_share_vs_occupancy_p0', p12_k: 'curve_ed_12h_share_vs_occupancy_k', p12_max: 'curve_ed_12h_share_vs_occupancy_p_max',
+  p12_occ0: 'curve_ed_12h_share_vs_occupancy_occ0', p12_p0: 'curve_ed_12h_share_vs_occupancy_p0', p12_k: 'v1_p12_k', p12_max: 'curve_ed_12h_share_vs_occupancy_p_max',
   wait_nnh: 'curve_deaths_from_long_ed_waits_nnh', ed_visits_per_space_plan: 'v1_ed_visits_per_space_plan', ed_visits_per_space_max: 'v1_ed_visits_per_space_max',
   // complex cases: time and volume (R02, R04, R05, R07, R08)
   stroke_mortality: 'v1_stroke_mortality_30d', stroke_max_min: 'curve_stroke_unit_volume_travel_max_min', stroke_late_death: 'stroke_miss_death',
@@ -76,6 +76,8 @@ C.FIGMAP = {
   delay_share_care_home: { id: 'bt_delayed_discharge_care_home_share', scale: 0.01 }, delay_share_home_care: { id: 'home_care_delay_share', scale: 0.01 },
   care_home_elasticity: 'curve_care_home_capacity_vs_delays_e_care_home_attributable', home_care_elasticity: 'home_care_delay_elasticity',
   care_ratio_floor: 'v1_care_ratio_floor', care_delay_mean_days: 'v1_care_delay_mean_days', care_delay_share: 'v1_care_delay_share', delayed_bed_days_today: 'ni_delayed_discharge_bed_days_latest_12m_total',
+  // escalation beds: running over 100% (outcome penalty, staff strain)
+  escalation_max_share: 'v1_escalation_max_share', hot_mortality_rise: 'v1_hot_mortality_rise', admitted_mortality_30d: 'v1_admitted_mortality_30d', burnout_or_per_patient: 'v1_burnout_or_per_patient',
   // what going without care does (estimates with ranges: see each row's notes)
   unmet_ae_rise: 'v1_unmet_ae_rise', unmet_ae_cut_ref: 'v1_unmet_ae_cut_ref', unmet_admission_rr: 'v1_unmet_admission_rr', unmet_base_admissions: 'v1_unmet_base_admissions',
   unmet_mortality_or: 'v1_unmet_mortality_or', unmet_base_mortality_care_home: 'v1_unmet_base_mortality_care_home', unmet_base_mortality_home_care: 'v1_unmet_base_mortality_home_care',

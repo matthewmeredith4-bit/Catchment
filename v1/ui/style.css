@@ -1,4 +1,4 @@
-:root { --paper: #F7F4EA; --ink: #22292E; --soft: #6B7378; --line: #C9C4B4; --land: #FCFAF0; --water: #CFE0E6; --built: #2F5D62; --free: #9AA3A0; --amber: #E0A030; --red: #C8432B; --panel: #FFFFFF; }
+:root { --paper: #F7F4EA; --ink: #22292E; --soft: #6B7378; --line: #C9C4B4; --land: #FCFAF0; --water: #CFE0E6; --built: #2F5D62; --free: #9AA3A0; --amber: #E0A030; --red: #C8432B; --panel: #FFFFFF; --hot: #6E1423; }
 * { box-sizing: border-box; }
 body { margin: 0; font-family: 'Barlow', 'Segoe UI', Roboto, sans-serif; color: var(--ink); background: var(--paper); font-variant-numeric: tabular-nums; }
 header { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; padding: 8px 14px; border-bottom: 1px solid var(--line); background: var(--panel); }
@@ -24,7 +24,8 @@ table { border-collapse: collapse; width: 100%; } td, th { text-align: left; pad
 #ticks { position: relative; height: 8px; } #ticks i { position: absolute; top: 0; width: 2px; height: 8px; background: var(--red); }
 .zone { fill: var(--line); opacity: .55; } .zone.sel { stroke: var(--ink); stroke-width: 2; opacity: .9; }
 .site { fill: var(--land); stroke: var(--free); stroke-width: 1.5; cursor: pointer; } .site.built { fill: var(--built); stroke: var(--ink); } .site.sel { stroke: var(--ink); stroke-width: 3.5; }
-.site.amber { fill: var(--amber); } .site.red { fill: var(--red); }
+.site.amber { fill: var(--amber); } .site.red { fill: var(--red); } .site.hot { fill: var(--hot); stroke: var(--red); stroke-width: 3; stroke-dasharray: 4 2; }
+.van { fill: var(--panel); stroke: var(--ink); stroke-width: 1; }
 .station { fill: var(--ink); pointer-events: none; } .gp { fill: none; stroke: var(--built); stroke-width: 1.5; pointer-events: none; }
 .queue { fill: var(--red); } .label { font-size: 11px; fill: var(--ink); pointer-events: none; }
 [hidden] { display: none !important; }

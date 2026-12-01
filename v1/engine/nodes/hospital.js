@@ -146,13 +146,17 @@ C.registerNode('hospital', {
   // Patients with no bed here are moved to the nearest hospital in range that has one. Only if none has room do they wait in A&E.
   transfer(node, sim) {
     const d = node.day;
+    // Escalation beds: a hospital with no free bed first opens extra spaces and runs over 100%, up to a ceiling.
+    // Better than leaving patients in A&E, but it is "running hot": outcomes are worse and staff are stretched (see close).
+    const room = Math.max(0, Math.floor(node.general.staffed * (1 + sim.D.n('escalation_max_share'))) - node.general.occ), up = Math.min(node.board, room);
+    if (up > 0) { node.general.occ += up; node.board -= up; }
     for (const h of node.near) { if (node.board <= 0) break; const n = C.bucketAdmit(h.general, node.board); if (!n) continue;
       node.board -= n; sim.emit('transfer', { from: node.id, to: h.id, n }); sim.tally('transfers', n, node.zone); }
     // Bed managers even things out: once this hospital is past the point where waits start to climb (rule R13),
     // patients are moved to hospitals in range that are emptier, until the two are level.
     const g = node.general;
     for (const h of node.near) { if (C.bucketFill(g) <= sim.D.n('p12_occ0')) break; const hg = h.general;
-      const n = Math.min(C.bucketFree(hg), g.occ - node.delayed, Math.floor((g.occ * hg.staffed - hg.occ * g.staffed) / (g.staffed + hg.staffed))); if (n <= 0) continue; // patients waiting for care stay put
+      const n = Math.min(Math.floor(hg.staffed * sim.D.n('p12_occ0')) - hg.occ, g.occ - node.delayed, Math.floor((g.occ * hg.staffed - hg.occ * g.staffed) / (g.staffed + hg.staffed))); if (n <= 0) continue; // patients waiting for care stay put
       g.occ -= n; hg.occ += n; sim.emit('transfer', { from: node.id, to: h.id, n }); sim.tally('transfers', n, node.zone); }
     d.newBoard = Math.max(0, node.board - d.boardStart);
     if (d.newBoard) { sim.emit('spill', { at: node.id, from: 'general', to: 'ed', n: d.newBoard }); sim.tally('spill_general', d.newBoard, node.zone); sim.first('beds_full', { at: node.id }); }
@@ -185,11 +189,20 @@ C.registerNode('hospital', {
         blocked_by_bed_waits: Math.min(d.boardStart, node.ed.spaces), general_fill: +C.bucketFill(node.general).toFixed(3), general_beds: Math.floor(g_staffed(node)), beds_waiting_for_care: node.delayed, from_no_gp: gp };
       sim.emit('overflow', o); sim.first('ae_overflow', o); sim.tally('ed_overflow_days', 1, node.zone);
     }
+    // Running hot: patients in escalation beds. Patients admitted today face a higher risk of death, rising to the published
+    // +9% at the ceiling (Madsen 2014, on the 30-day mortality of patients admitted from A&E), and the extra patients are
+    // nursed by agency cover at a premium (staff strain: each nurse carries more patients).
+    const G = node.general, hotBeds = Math.max(0, G.occ - Math.floor(G.staffed)), hot = G.staffed > 0 ? Math.min(1, hotBeds / (G.staffed * D.n('escalation_max_share'))) : 0;
+    d.hot = hotBeds; if (hotBeds > 0) { const dead = sim.rng.binomial(d.seenAdmit + d.seenIcu, D.n('admitted_mortality_30d') * D.n('hot_mortality_rise') * hot);
+      if (dead) { sim.tally('deaths_running_hot', dead, node.zone); sim.emit('death', { at: node.id, why: 'admitted to a hospital running over 100%', n: dead }); }
+      sim.tally('hot_bed_days', hotBeds, node.zone); sim.tally('hot_days', 1, node.zone); sim.first('running_hot', { at: node.id, escalation_beds: hotBeds, general_beds: Math.floor(G.staffed) }); }
     if (d.left) sim.emit('left', { at: node.id, n: d.left });
     // running cost (rule R10): A&E fixed cost plus a cost per visit, and a cost per staffed bed per day
-    const cost = (has ? D.n('cost_ed_fixed') * perDay + D.n('cost_ed_visit') * d.att : 0) + D.n('cost_general_bed_day') * (node.general.staffed + node.maternity.staffed) + D.n('cost_icu_bed_day') * node.icu.staffed;
+    // an escalation bed-day costs a normal bed-day plus the agency premium on its nursing
+    const hotCost = hotBeds * (D.n('cost_general_bed_day') + D.n('nurses_per_bed') * D.n('wage_nurses') * D.n('agency_premium_nurses') * perDay);
+    const cost = (has ? D.n('cost_ed_fixed') * perDay + D.n('cost_ed_visit') * d.att : 0) + D.n('cost_general_bed_day') * (node.general.staffed + node.maternity.staffed) + D.n('cost_icu_bed_day') * node.icu.staffed + hotCost;
     sim.tally('cost_hospitals', cost / 1e6, node.zone);
-    sim.emit('ward', { at: node.id, ed: [total, d.cap, node.board, over], g: [node.general.occ, Math.floor(node.general.staffed), node.delayed], i: [node.icu.occ, Math.floor(node.icu.staffed)], m: [node.maternity.occ, Math.floor(node.maternity.staffed)], long, lost: +node.lost.toFixed(3) });
+    sim.emit('ward', { at: node.id, ed: [total, d.cap, node.board, over], g: [node.general.occ, Math.floor(node.general.staffed), node.delayed], i: [node.icu.occ, Math.floor(node.icu.staffed)], m: [node.maternity.occ, Math.floor(node.maternity.staffed)], long, lost: +node.lost.toFixed(3), hot: d.hot, amb: node.amb ? [+node.amb.waiting.toFixed(1), Math.round(node.amb.handover_min)] : [0, 0] });
     node.in = { minor: 0, admit: 0, admitEd: 0, icu: 0, planned: 0, maternity: 0 }; node.extraMinor = 0;
   }
 });

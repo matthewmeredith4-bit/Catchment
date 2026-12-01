@@ -113,7 +113,7 @@ function indexLog(res) { const R = { days: res.summary.years * 365, ward: [], ov
   for (let d = 0; d < R.days; d++) { R.ward.push({}); R.over.push({}); }
   res.events.forEach(e => { if (e.t === 'ward') R.ward[e.d][e.at] = e; else if (e.t === 'overflow' && e.ward === 'ed') R.over[e.d][e.at] = e; else if (e.t === 'amb') R.amb[e.d] = e; else if (e.t === 'gp') R.gp[e.d] = e; else if (e.t === 'staff') R.staff.push(e); else if (e.t === 'first') R.firsts.push(e); else if (e.t === 'meta') R.meta = e; });
   return R; }
-const FIRST_TEXT = { ae_overflow: 'A&E first overflowed', beds_full: 'First patients left waiting in A&E for a bed', icu_full: 'Intensive care first full', crews_waiting: 'Ambulance crews first kept waiting outside a full A&E', care_short: 'First people assessed as needing care went without', gp_swamped: 'GP practices first could not see everyone', staff_short: 'First ward short of staff' };
+const FIRST_TEXT = { ae_overflow: 'A&E first overflowed', beds_full: 'First patients left waiting in A&E for a bed', icu_full: 'Intensive care first full', crews_waiting: 'Ambulance crews first kept waiting outside a full A&E', care_short: 'First people assessed as needing care went without', running_hot: 'First hospital ran hot (over 100%, on escalation beds)', gp_swamped: 'GP practices first could not see everyone', staff_short: 'First ward short of staff' };
 X.FIRST_TEXT = FIRST_TEXT;
 function play() {
   const spec = X.spec(), errs = C.validate(spec, D); if (errs.length) { X.say(errs.join(' ')); return; }
@@ -134,12 +134,15 @@ function showBanner(f) { const b = $('banner'); b.hidden = false; b.innerHTML = 
 const siteName = id => (E.map.sites.find(s => s.id === id) || { name: id }).name;
 function drawDay() { const L = state.run.log, d = state.day, slow = D.n('p12_occ0');
   $('scrub').value = d; const a = L.amb[d] || {}; let long = 0, load = 0;
-  let held = 0; Object.keys(state.hospitals).forEach(id => { const w = L.ward[d][id], e = siteEls[id]; if (!w) return; const fill = w.g[1] ? w.g[0] / w.g[1] : 0; long += w.long; load += w.ed[0]; held += w.g[2] || 0;
+  let held = 0, amb = 0, hot = 0; Object.keys(state.hospitals).forEach(id => { const w = L.ward[d][id], e = siteEls[id]; if (!w) return; const fill = w.g[1] ? w.g[0] / w.g[1] : 0; long += w.long; load += w.ed[0]; held += w.g[2] || 0;
     // wards glow amber as they fill, red when patients are waiting in A&E for a bed or A&E has overflowed
-    e.setAttribute('class', 'site built' + (w.ed[2] > 0 || w.ed[3] > 0 || fill >= 1 ? ' red' : fill >= slow ? ' amber' : '') + (state.sel === id ? ' sel' : ''));
+    // running hot (over 100%, on escalation beds) is its own state: dark with a broken outline
+    e.setAttribute('class', 'site built' + (w.hot > 0 ? ' hot' : w.ed[2] > 0 || w.ed[3] > 0 || fill >= 1 ? ' red' : fill >= slow ? ' amber' : '') + (state.sel === id ? ' sel' : '')); amb += (w.amb || [0])[0]; if (w.hot > 0) hot++;
     const st = E.map.sites.find(s => s.id === id), p = px(st.lon, st.lat), q = w.ed[3] + w.ed[2];
-    if (q > 0) el('rect', { x: p[0] + 12, y: p[1] - Math.min(60, q / 4), width: 5, height: Math.min(60, q / 4), class: 'queue' }, gOver); });
-  $('status').textContent = dateOf(d) + ' · ' + (load ? Math.round(long / load * 100) : 0) + '% of A&E patients waiting over 12 hours · ambulances: Category 1 ' + (a.resp1 || '–') + ' min, Category 2 ' + (a.resp2 || '–') + ' min · ' + fmt(a.lost_hours || 0) + ' crew hours lost outside A&E today · ' + fmt(held) + ' beds held by patients waiting for care' + ((L.gp[d] || {}).unmet ? ' · ' + fmt(L.gp[d].unmet) + ' people could not see a GP, ' + fmt(L.gp[d].to_ae) + ' went to A&E instead' : '');
+    if (q > 0) el('rect', { x: p[0] + 12, y: p[1] - Math.min(60, q / 4), width: 5, height: Math.min(60, q / 4), class: 'queue' }, gOver);
+    // ambulances held outside A&E: one small van per crew waiting, queued to the left of the hospital
+    const vans = Math.min(8, Math.round((w.amb || [0])[0])); for (let k = 0; k < vans; k++) el('rect', { x: p[0] - 16 - k * 8, y: p[1] + 4, width: 6, height: 4, rx: 1, class: 'van' }, gOver); });
+  $('status').textContent = dateOf(d) + ' · ' + (load ? Math.round(long / load * 100) : 0) + '% of A&E patients waiting over 12 hours · ambulances: Category 1 ' + (a.resp1 || '–') + ' min, Category 2 ' + (a.resp2 || '–') + ' min · ' + fmt(amb) + ' ambulances queuing outside A&E (' + fmt(a.lost_hours || 0) + ' crew hours lost today) · ' + (hot ? hot + ' hospital' + (hot > 1 ? 's' : '') + ' running hot (over 100%) · ' : '') + fmt(held) + ' beds held by patients waiting for care' + ((L.gp[d] || {}).unmet ? ' · ' + fmt(L.gp[d].unmet) + ' people could not see a GP, ' + fmt(L.gp[d].to_ae) + ' went to A&E instead' : '');
   $('btnPause').textContent = state.playing ? 'Pause' : 'Play';
 }
 function replayPanel(box) { const R = state.run, s = R.res.summary, sc = R.res.score, f = s.firsts.ae_overflow;
@@ -149,8 +152,8 @@ function replayPanel(box) { const R = state.run, s = R.res.summary, sc = R.res.s
   const w = R.log.ward[state.day][state.sel], o = R.log.over[state.day][state.sel]; if (!w) { box.innerHTML = '<p>Tap a hospital.</p>'; return; }
   box.innerHTML = '<h2>' + siteName(state.sel) + '</h2><p class="soft">' + dateOf(state.day) + '</p><table>'
     + '<tr><td>A&E</td><td>' + w.ed[0] + ' patients, room to see ' + w.ed[1] + (w.ed[3] ? '<br><b>' + w.ed[3] + ' more than it could see</b>' : '') + (w.ed[2] ? '<br>' + w.ed[2] + ' waiting in A&E for a bed' : '') + '</td></tr>'
-    + '<tr><td>General beds</td><td>' + w.g[0] + ' of ' + w.g[1] + ' full' + (w.g[2] ? '<br>' + w.g[2] + ' held by patients waiting for a care home place or home care' : '') + '</td></tr><tr><td>Intensive care</td><td>' + w.i[0] + ' of ' + w.i[1] + '</td></tr><tr><td>Maternity</td><td>' + w.m[0] + ' of ' + w.m[1] + '</td></tr>'
-    + '<tr><td>Over 12 hours</td><td>' + w.long + ' patients</td></tr><tr><td>Ambulance time lost here</td><td>' + Math.round(w.lost * 100) + '%</td></tr></table>' + (o ? '<p><b>Why A&E overflowed today.</b> ' + C.whyText(o) + '</p>' : '');
+    + '<tr><td>General beds</td><td>' + w.g[0] + ' of ' + w.g[1] + ' full' + (w.hot ? '<br><b id="hotLine">Running hot: ' + w.hot + ' patients in escalation beds (' + Math.round(w.g[0] / w.g[1] * 100) + '%).</b> Patients admitted today face a higher risk, and nurses each carry more patients, covered by agency staff at a premium' : '') + (w.g[2] ? '<br>' + w.g[2] + ' held by patients waiting for a care home place or home care' : '') + '</td></tr><tr><td>Intensive care</td><td>' + w.i[0] + ' of ' + w.i[1] + '</td></tr><tr><td>Maternity</td><td>' + w.m[0] + ' of ' + w.m[1] + '</td></tr>'
+    + '<tr><td>Over 12 hours</td><td>' + w.long + ' patients</td></tr><tr><td>Ambulances outside</td><td>' + (w.amb ? w.amb[0] + ' waiting on average today; a handover takes about ' + w.amb[1] + ' minutes' : '–') + '</td></tr></table>' + (o ? '<p><b>Why A&E overflowed today.</b> ' + C.whyText(o) + '</p>' : '');
   const b = document.createElement('button'); b.textContent = 'Show report'; b.onclick = () => { state.sel = null; state.report = true; draw(); }; box.appendChild(b);
 }
 $('btnPlay').onclick = () => { if (state.mode === 'plan') play(); else { state.mode = 'plan'; state.playing = false; state.report = false; $('banner').hidden = true; state.sel = null; draw(); } };

@@ -34,12 +34,20 @@ function run(spec, days) {
   ok(c.s.response.crew_hours_lost_per_year > par.s.response.crew_hours_lost_per_year, 'and ambulances queue outside: ' + n(c.s.response.crew_hours_lost_per_year) + ' crew hours lost a year (NI today ' + n(par.s.response.crew_hours_lost_per_year) + ')');
   // the order: the cut starts on day 1 (the weeks before run at today's levels), so the log shows the chain building.
   // Day-to-day A&E waits are noisy (two runs part ways after day 1), so compare weekly means over five paired seeds.
-  const S = 5, WEEKS = 12, dh = new Array(WEEKS).fill(0), dl = new Array(WEEKS).fill(0);
-  for (let seed = 1; seed <= S; seed++) { const p = Object.assign(clone(D.par), { seed }), q = Object.assign(clone(cut), { seed }), a = run(p, WEEKS * 7), b = run(q, WEEKS * 7);
-    for (let w = 0; w < WEEKS; w++) for (let d = w * 7; d < w * 7 + 7; d++) { dh[w] += (b.t[d].held - a.t[d].held) / 7 / S; dl[w] += (b.t[d].long / b.t[d].load - a.t[d].long / a.t[d].load) / 7 / S; } }
-  const wW = dh.findIndex(v => v >= 0.1 * y1), wA = dl.findIndex(v => v >= 0.02);
-  ok(wW >= 0 && wA >= 0 && wW < wA, 'in that order (weekly means of ' + S + ' paired runs): wards hold 10% more patients waiting for care from week ' + (wW + 1) + ', A&E long waits are 2 points higher from week ' + (wA + 1)
-    + ' [extra beds held by week: ' + dh.map(v => Math.round(v)).join(' ') + '; extra 12-hour waits, points: ' + dl.map(v => (v * 100).toFixed(1)).join(' ') + ']');
+  // Two routes lead from a social care cut to A&E. The back-door chain (patients cannot leave, wards fill, A&E backs up) is
+  // tested alone, with the front-door route switched off; then the front-door route (people without care come to A&E
+  // more, and are admitted more) is shown on top of it.
+  const S = 5, WEEKS = 12, weekly = () => { const dh = new Array(WEEKS).fill(0), dl = new Array(WEEKS).fill(0);
+    for (let seed = 1; seed <= S; seed++) { const p = Object.assign(clone(D.par), { seed }), q = Object.assign(clone(cut), { seed }), a = run(p, WEEKS * 7), b = run(q, WEEKS * 7);
+      for (let w = 0; w < WEEKS; w++) for (let d = w * 7; d < w * 7 + 7; d++) { dh[w] += (b.t[d].held - a.t[d].held) / 7 / S; dl[w] += (b.t[d].long / b.t[d].load - a.t[d].long / a.t[d].load) / 7 / S; } }
+    return { dh, dl }; };
+  const front = { v1_unmet_ae_rise: '0', v1_unmet_admission_rr: '1' }, kept = {}; Object.keys(front).forEach(id => { kept[id] = D.figures[id].value; D.figures[id].value = front[id]; });
+  const back = weekly(); Object.keys(kept).forEach(id => { D.figures[id].value = kept[id]; }); const both = weekly();
+  const wW = back.dh.findIndex(v => v >= 0.1 * y1), wA = back.dl.findIndex(v => v >= 0.02);
+  ok(wW >= 0 && wA >= 0 && wW < wA, 'the back-door chain alone, in that order (weekly means of ' + S + ' paired runs): wards hold 10% more patients waiting for care from week ' + (wW + 1) + ', A&E long waits are 2 points higher from week ' + (wA + 1)
+    + ' [extra beds held by week: ' + back.dh.map(v => Math.round(v)).join(' ') + '; extra 12-hour waits, points: ' + back.dl.map(v => (v * 100).toFixed(1)).join(' ') + ']');
+  const early = w => (w.dl[0] + w.dl[1] + w.dl[2]) / 3;
+  ok(early(both) > early(back), 'with the front door open too (people without care come to A&E more), A&E feels the cut sooner: ' + (early(both) * 100).toFixed(1) + ' points more long waits over the first three weeks, against ' + (early(back) * 100).toFixed(1) + ' from the back-door chain alone');
   ok(c.s.care.without_care_home_place > par.s.care.without_care_home_place && c.s.care.without_home_care > par.s.care.without_home_care, 'and people go without: ' + n(c.s.care.without_care_home_place) + ' needing a care home place and ' + n(c.s.care.without_home_care) + ' needing home care a year (NI today ' + n(par.s.care.without_care_home_place) + ' and ' + n(par.s.care.without_home_care) + ', as need grows with age)');
   // 3b. what going without care does: extra A&E visits and admissions flow back into A&E, extra deaths count in the lives grade,
   // and halving social care is no longer a net win on the four grades

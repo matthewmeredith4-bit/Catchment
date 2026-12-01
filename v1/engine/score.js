@@ -22,6 +22,7 @@ C.summarise = function (sim) {
     response: { cat1_mean_min: +(tot(sim, 'amb_resp1_sum') / sim.days).toFixed(1), cat2_mean_min: +(tot(sim, 'amb_resp2_sum') / sim.days).toFixed(1), crew_hours_lost_per_year: Math.round(tot(sim, 'amb_lost_hours') / years), minutes_to_treatment: { stroke: m('stroke'), stemi: m('stemi'), trauma: m('trauma'), ohca: m('ohca') } },
     care: { delayed_beds: +(tot(sim, 'delayed_bed_days') / sim.days).toFixed(1), delayed_by_year: (st.delayed_bed_days || { byYear: [] }).byYear.map(v => Math.round(v / sim.daysPerYear)),
       without_care_home_place: Math.round(tot(sim, 'care_unmet_ch') / years), without_home_care: Math.round(tot(sim, 'care_unmet_hc') / years), extra_ae_visits_per_year: Math.round(tot(sim, 'ed_from_unmet_care') / years), extra_admissions_per_year: Math.round(tot(sim, 'adm_from_unmet_care') / years), extra_deaths_per_year: +(tot(sim, 'deaths_unmet_care') / years).toFixed(1), cost_per_year: Math.round(tot(sim, 'cost_social_care') / years) },
+    hot: { bed_days_per_year: Math.round(tot(sim, 'hot_bed_days') / years), hospital_days_per_year: Math.round(tot(sim, 'hot_days') / years), deaths_per_year: +(tot(sim, 'deaths_running_hot') / years).toFixed(1) },
     gps: { seen_per_year: Math.round(tot(sim, 'gp_seen') / years), could_not_get_appointment_per_year: Math.round(tot(sim, 'gp_unmet') / years), went_to_ae_instead_per_year: Math.round(tot(sim, 'gp_to_ae') / years) },
     staff: (sim.nodes.find(n => n.type === 'staff_pool') || {}).fill,
     firsts: sim.firsts, totals
