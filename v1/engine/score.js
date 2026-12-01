@@ -7,7 +7,7 @@ C.summarise = function (sim) {
   const D = sim.D, st = sim.stats, years = sim.years, lgds = D.map.lgd.map(l => l.id);
   let popYears = 0; for (let y = 0; y < years; y++) sim.zones.forEach(z => { popYears += z.byYear[y].reduce((a, b) => a + b, 0); });
   const capital = C.capital(sim.spec, D).total, run = Object.keys(st).filter(k => k.indexOf('cost_') === 0).reduce((a, k) => a + st[k].total, 0);
-  const deaths = tot(sim, 'urgent_deaths') + tot(sim, 'deaths_wait'), seen = tot(sim, 'ed_seen');
+  const deaths = tot(sim, 'urgent_deaths') + tot(sim, 'deaths_wait') + tot(sim, 'deaths_unmet_care') + tot(sim, 'deaths_running_hot'), seen = tot(sim, 'ed_seen');
   const rate = l => { const c = (st.urgent_cases || { byLgd: {} }).byLgd[l] || 0, d = (st.urgent_deaths || { byLgd: {} }).byLgd[l] || 0; return c ? d / c : 0; };
   const overall = tot(sim, 'urgent_cases') ? tot(sim, 'urgent_deaths') / tot(sim, 'urgent_cases') : 0, by = {}; let worst = null;
   lgds.forEach(l => { by[l] = +rate(l).toFixed(4); if (!worst || by[l] > by[worst]) worst = l; });
@@ -15,13 +15,13 @@ C.summarise = function (sim) {
   const totals = {}; Object.keys(st).sort().forEach(k => { totals[k] = Math.round(st[k].total * 100) / 100; });
   return {
     system: sim.spec.name, seed: sim.spec.seed || 1, years,
-    lives: { deaths_per_year: +(deaths / years).toFixed(1), urgent_deaths: tot(sim, 'urgent_deaths'), wait_deaths: tot(sim, 'deaths_wait'), by_stream: ['stroke', 'stemi', 'trauma', 'ohca', 'icu'].reduce((o, k) => { o[k] = tot(sim, 'deaths_' + k); return o; }, {}) },
+    lives: { deaths_per_year: +(deaths / years).toFixed(1), urgent_deaths: tot(sim, 'urgent_deaths'), wait_deaths: tot(sim, 'deaths_wait'), unmet_care_deaths: tot(sim, 'deaths_unmet_care'), running_hot_deaths: tot(sim, 'deaths_running_hot'), by_stream: ['stroke', 'stemi', 'trauma', 'ohca', 'icu'].reduce((o, k) => { o[k] = tot(sim, 'deaths_' + k); return o; }, {}) },
     waits: { long_wait_share: tot(sim, 'ed_load') ? +(tot(sim, 'ed_long') / tot(sim, 'ed_load')).toFixed(4) : 1, visits: seen, long_waits: tot(sim, 'ed_long'), left_unseen: tot(sim, 'ed_left'), from_no_gp: tot(sim, 'ed_from_no_gp'), overflow_days: tot(sim, 'ed_overflow_days'), by_year: (st.ed_long || { byYear: [] }).byYear.map((v, y) => +(v / Math.max(1, st.ed_load.byYear[y])).toFixed(3)) },
     cost: { per_head_per_year: Math.round((capital + run) * 1e6 / popYears), build: Math.round(capital), running_per_year: Math.round(run / years), parts: Object.keys(st).filter(k => k.indexOf('cost_') === 0).reduce((o, k) => { o[k.slice(5)] = Math.round(st[k].total / years); return o; }, {}) },
     fairness: { gap: overall ? +(by[worst] / overall).toFixed(3) : 1, worst_area: (D.map.lgd.find(l => l.id === worst) || {}).name, death_rate_by_area: by, overall_rate: +overall.toFixed(4) },
     response: { cat1_mean_min: +(tot(sim, 'amb_resp1_sum') / sim.days).toFixed(1), cat2_mean_min: +(tot(sim, 'amb_resp2_sum') / sim.days).toFixed(1), crew_hours_lost_per_year: Math.round(tot(sim, 'amb_lost_hours') / years), minutes_to_treatment: { stroke: m('stroke'), stemi: m('stemi'), trauma: m('trauma'), ohca: m('ohca') } },
     care: { delayed_beds: +(tot(sim, 'delayed_bed_days') / sim.days).toFixed(1), delayed_by_year: (st.delayed_bed_days || { byYear: [] }).byYear.map(v => Math.round(v / sim.daysPerYear)),
-      without_care_home_place: Math.round(tot(sim, 'care_unmet_ch') / years), without_home_care: Math.round(tot(sim, 'care_unmet_hc') / years), cost_per_year: Math.round(tot(sim, 'cost_social_care') / years) },
+      without_care_home_place: Math.round(tot(sim, 'care_unmet_ch') / years), without_home_care: Math.round(tot(sim, 'care_unmet_hc') / years), extra_ae_visits_per_year: Math.round(tot(sim, 'ed_from_unmet_care') / years), extra_admissions_per_year: Math.round(tot(sim, 'adm_from_unmet_care') / years), extra_deaths_per_year: +(tot(sim, 'deaths_unmet_care') / years).toFixed(1), cost_per_year: Math.round(tot(sim, 'cost_social_care') / years) },
     gps: { seen_per_year: Math.round(tot(sim, 'gp_seen') / years), could_not_get_appointment_per_year: Math.round(tot(sim, 'gp_unmet') / years), went_to_ae_instead_per_year: Math.round(tot(sim, 'gp_to_ae') / years) },
     staff: (sim.nodes.find(n => n.type === 'staff_pool') || {}).fill,
     firsts: sim.firsts, totals
@@ -33,7 +33,7 @@ C.score = function (s, par, D) {
   const cuts = ['grade_a_ratio', 'grade_b_ratio', 'grade_c_ratio', 'grade_d_ratio'].map(k => D.n(k));
   const grade = r => { const i = cuts.findIndex(c => r <= c); return GRADES[i < 0 ? 4 : i]; };
   const one = (label, mine, theirs, unit) => { const r = theirs > 0 ? mine / theirs : (mine > 0 ? 9 : 1); return { label, you: mine, ni_today: theirs, unit, ratio: +r.toFixed(3), grade: grade(r) }; };
-  const g = { lives: one('Lives', s.lives.deaths_per_year, par.lives.deaths_per_year, 'deaths a year among urgent cases and long waits'),
+  const g = { lives: one('Lives', s.lives.deaths_per_year, par.lives.deaths_per_year, 'deaths a year among urgent cases, long waits, overfull wards and people without the care they need'),
     waits: one('Waiting times', s.waits.long_wait_share, par.waits.long_wait_share, 'share of A&E patients waiting over 12 hours'),
     cost: one('Cost', s.cost.per_head_per_year, par.cost.per_head_per_year, '£ per person per year, building included'),
     fairness: one('Fairness', s.fairness.gap, par.fairness.gap, 'worst council area\'s death rate for urgent cases, against the NI average') };

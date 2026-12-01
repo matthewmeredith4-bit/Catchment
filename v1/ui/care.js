@@ -23,5 +23,6 @@ X.panels.care = function (box) {
 };
 const before = X.reportExtra;
 X.reportExtra = R => { const c = R.res.summary.care; return (before ? before(R) : '') + '<p id="careReport">Social care: ' + fmt(c.delayed_by_year[0]) + ' beds a day held by patients waiting for care in year 1, ' + fmt(c.delayed_by_year[c.delayed_by_year.length - 1]) + ' in year 10. On average '
-  + fmt(c.without_care_home_place) + ' people a year needed a care home place and ' + fmt(c.without_home_care) + ' needed home care without getting it. Cost ' + money(c.cost_per_year) + ' a year.</p>'; };
+  + fmt(c.without_care_home_place) + ' people a year needed a care home place and ' + fmt(c.without_home_care) + ' needed home care without getting it. Cost ' + money(c.cost_per_year) + ' a year.</p>'
+  + '<p id="unmetReport"><b>Unmet care.</b> ' + fmt(c.without_care_home_place + c.without_home_care) + ' people a year went without the care they needed. The engine\'s estimate of what followed: about ' + fmt(c.extra_ae_visits_per_year) + ' extra A&E visits, ' + fmt(c.extra_admissions_per_year) + ' extra emergency admissions and ' + fmt(c.extra_deaths_per_year) + ' extra deaths a year (counted in the lives grade). <span class="soft">These are estimates with wide ranges: UK studies find little or no effect on admissions and deaths, a US study a large one, and the game uses the middle.</span></p>'; };
 })();

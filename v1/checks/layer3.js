@@ -41,6 +41,16 @@ function run(spec, days) {
   ok(wW >= 0 && wA >= 0 && wW < wA, 'in that order (weekly means of ' + S + ' paired runs): wards hold 10% more patients waiting for care from week ' + (wW + 1) + ', A&E long waits are 2 points higher from week ' + (wA + 1)
     + ' [extra beds held by week: ' + dh.map(v => Math.round(v)).join(' ') + '; extra 12-hour waits, points: ' + dl.map(v => (v * 100).toFixed(1)).join(' ') + ']');
   ok(c.s.care.without_care_home_place > par.s.care.without_care_home_place && c.s.care.without_home_care > par.s.care.without_home_care, 'and people go without: ' + n(c.s.care.without_care_home_place) + ' needing a care home place and ' + n(c.s.care.without_home_care) + ' needing home care a year (NI today ' + n(par.s.care.without_care_home_place) + ' and ' + n(par.s.care.without_home_care) + ', as need grows with age)');
+  // 3b. what going without care does: extra A&E visits and admissions flow back into A&E, extra deaths count in the lives grade,
+  // and halving social care is no longer a net win on the four grades
+  const pp = C.play(D.par, D, { keep: () => false }), pc = C.play(cut, D, { keep: () => false }), kc = pc.summary.care, kp = pp.summary.care;
+  ok(kc.extra_ae_visits_per_year > kp.extra_ae_visits_per_year * 2 && kc.extra_admissions_per_year > kp.extra_admissions_per_year * 2 && pc.summary.totals.arrivals_minor > pp.summary.totals.arrivals_minor, 'unmet care flows back into A&E: about ' + n(kc.extra_ae_visits_per_year) + ' extra A&E visits and ' + n(kc.extra_admissions_per_year) + ' extra emergency admissions a year (NI today ' + n(kp.extra_ae_visits_per_year) + ' and ' + n(kp.extra_admissions_per_year) + ')');
+  ok(kc.extra_deaths_per_year > kp.extra_deaths_per_year && pc.summary.lives.unmet_care_deaths > 0 && pc.score.grades.lives.ratio > 1, 'and costs lives, counted in the lives grade: about ' + n(kc.extra_deaths_per_year) + ' deaths a year among people without care (NI today ' + n(kp.extra_deaths_per_year) + '); lives grade ' + pc.score.grades.lives.grade);
+  ok(pc.score.points < pp.score.points && pc.score.grades.cost.ratio < 1, 'halving social care is not a net win: it saves money (cost ' + pc.score.grades.cost.grade + ') but grades lives ' + pc.score.grades.lives.grade + ', waits ' + pc.score.grades.waits.grade + ', fairness ' + pc.score.grades.fairness.grade + ': "' + pc.score.rank + '", ' + pc.score.points.toFixed(2) + ' grade points against ' + pp.score.points.toFixed(2) + ' for NI today');
+  // even at the cautious end of every range (no effect on admissions or deaths: the UK findings), the cut still loses
+  const keepV = {}; ['v1_unmet_admission_rr', 'v1_unmet_mortality_or', 'v1_unmet_placement_or'].forEach(id => { keepV[id] = D.figures[id].value; D.figures[id].value = '1'; });
+  const lp = C.play(D.par, D, { keep: () => false }), lc = C.play(cut, D, { keep: () => false }); Object.keys(keepV).forEach(id => { D.figures[id].value = keepV[id]; });
+  ok(lc.score.points <= lp.score.points, 'at the cautious end of the ranges (UK findings: no extra admissions or deaths, only extra A&E visits) the cut is still no better than NI today: ' + lc.score.points.toFixed(2) + ' grade points against ' + lp.score.points.toFixed(2) + ' (lives ' + lc.score.grades.lives.grade + ', waits ' + lc.score.grades.waits.grade + ', cost ' + lc.score.grades.cost.grade + ')');
   // 4. the other way: more social care frees beds, modestly
   const more = clone(D.par); more.social_care = { care_home_places: Math.round(today.care_home_places * 1.1), home_care_packages: Math.round(today.home_care_packages * 1.1) }; more.staff = { funded: C.staffPlan(D.par, D).funded };
   const m = run(more, 365 * 2), freed = par.s.care.delayed_beds - m.s.care.delayed_beds;
@@ -66,6 +76,7 @@ function run(spec, days) {
     const status = await page.textContent('#status'); ok(/\d+ beds held by patients waiting for care/.test(status), 'the replay shows the beds held: "' + status.split(' · ').find(x => /waiting for care/.test(x)) + '"');
     fs.mkdirSync(path.join(__dirname, '../out'), { recursive: true }); await page.screenshot({ path: path.join(__dirname, '../out/layer3-replay.png') });
     await page.selectOption('#speed', '600'); await page.waitForSelector('#careReport', { timeout: 180000 });
+    ok(/went without the care they needed/.test(await page.textContent('#unmetReport')), 'unmet care has its own line on the report card: "' + (await page.textContent('#unmetReport')).trim().slice(0, 230) + '"');
     ok(/beds a day held by patients waiting for care/.test(await page.textContent('#careReport')), 'the report: "' + (await page.textContent('#careReport')).trim() + '"');
     await page.screenshot({ path: path.join(__dirname, '../out/layer3-report.png') });
     await page.setViewportSize({ width: 390, height: 844 }); await page.screenshot({ path: path.join(__dirname, '../out/layer3-phone.png') });

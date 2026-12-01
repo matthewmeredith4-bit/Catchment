@@ -17,11 +17,17 @@ C.registerNode('population', {
   // Expected patients a day for a stream from a zone in a year (before the seasonal swing). Used by planners too.
   mean(node, sim, streamIdx, zone, year) { const b = sim.zones[zone].byYear[year], r = node.rates[streamIdx]; let m = 0; for (let i = 0; i < b.length; i++) m += b[i] * r[i]; return m; },
   demand(node, sim) {
-    if (node.meanYear !== sim.year) { node.meanYear = sim.year; node.means = C.STREAMS.map((s, si) => sim.zones.map((z, zi) => this.mean(node, sim, si, zi, sim.year))); }
+    if (node.meanYear !== sim.year) { node.meanYear = sim.year; node.means = C.STREAMS.map((s, si) => sim.zones.map((z, zi) => this.mean(node, sim, si, zi, sim.year)));
+      // over-65s: their A&E visits (sent home) by zone, and each zone's share of NI's over-65s (for the effects of unmet care, nodes/social_care.js)
+      const mi = C.STREAMS.findIndex(s => s.id === 'minor'), OLD = [3, 4, 5]; node.oldMinor = sim.zones.map(z => OLD.reduce((a, b) => a + z.byYear[sim.year][b] * node.rates[mi][b], 0));
+      const old = sim.zones.map(z => OLD.reduce((a, b) => a + z.byYear[sim.year][b], 0)), tot = old.reduce((a, b) => a + b, 0); node.oldShare = old.map(v => v / tot); }
+    const care = sim.care ? sim.care.effects : null;
     const season = node.seasonMid + node.seasonAmp * Math.cos(2 * Math.PI * (sim.doy - node.peak) / sim.daysPerYear);
     C.STREAMS.forEach((s, si) => { const k = (s.seasonal ? season : 1) * (node.mult[s.id] || 1);
       const gp = s.id === 'minor' ? sim.primary : null; // no GP appointment -> some come to A&E; spare GP capacity -> a few fewer do
-      for (let z = 0; z < sim.zones.length; z++) { const base = node.means[si][z] * k, mean = gp ? base * (1 - gp.cut[z]) + gp.extra[z] : base, n = sim.rng.poisson(mean); if (!n) continue;
+      for (let z = 0; z < sim.zones.length; z++) { const base = node.means[si][z] * k, unmet = !care ? 0 : s.id === 'minor' ? node.oldMinor[z] * care.ae_rise : s.id === 'admit' ? care.admissions_day * node.oldShare[z] : 0;
+        if (unmet) sim.tally(s.id === 'minor' ? 'ed_from_unmet_care' : 'adm_from_unmet_care', unmet, z);
+        const mean = (gp ? base * (1 - gp.cut[z]) + gp.extra[z] : base) + unmet, n = sim.rng.poisson(mean); if (!n) continue;
         const extra = gp && gp.extra[z] > 0 ? Math.round(n * gp.extra[z] / mean) : 0;
         sim.tally('arrivals_' + s.id, n, z);
         const svc = (sim.providers[s.entry] || []).length || !s.fallback ? s.entry : s.fallback;
