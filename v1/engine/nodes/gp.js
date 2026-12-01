@@ -16,7 +16,12 @@ C.registerNode('primary_care', {
     node.near = sim.zones.map((z, zi) => node.practices.filter(p => p.zone !== zi && p.mins[zi] <= reach).sort((a, b) => a.mins[zi] - b.mins[zi])); },
   staffing(node, sim) {
     if (node.off) return; // a test system can switch primary care off (settings.primary_care.off)
-    const D = sim.D, perDay = 1 / C.UNITS.daysPerYear, perGp = D.n('gp_consults_per_gp') * perDay, perPerson = D.n('gp_consults_per_person') * perDay, Z = sim.zones;
+    const D = sim.D, perDay = 1 / C.UNITS.daysPerYear, perGp = D.n('gp_consults_per_gp') * perDay, Z = sim.zones;
+    // Pharmacy First (one policy switch): pharmacies take some minor illness off GPs. NI has it today, so today's GP workload is
+    // already net of it; switched off, that work comes back to GPs. Small: NI's own usage, never more than the published ceiling.
+    const on = !!(sim.spec.policies || {}).pharmacy_first, niPop = Z.reduce((a, z) => a + z.pop, 0), shifted = Math.min(D.n('pharmacy_gp_ceiling'), D.n('pharmacy_first_consults') * D.n('pharmacy_first_gp_share') / (D.n('gp_consults_per_person') * niPop));
+    const perPerson = D.n('gp_consults_per_person') * perDay * (on ? 1 : 1 / (1 - shifted)); node.pharmacy = { on, shifted };
+    if (on) sim.tally('cost_pharmacy_first', D.n('pharmacy_first_cost') * perDay);
     node.practices.forEach(p => { p.spare = p.gps * p.fill * perGp; });
     const unmet = Z.map((z, zi) => { const need = z.byYear[sim.year].reduce((a, b) => a + b, 0) * perPerson, p = node.own[zi], took = p ? Math.min(need, p.spare) : 0; if (p) p.spare -= took; z._gpNeed = need; return need - took; });
     Z.forEach((z, zi) => { for (const p of node.near[zi]) { if (unmet[zi] <= 1e-9) break; const t = Math.min(unmet[zi], p.spare); p.spare -= t; unmet[zi] -= t; } });

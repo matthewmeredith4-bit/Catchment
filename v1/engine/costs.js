@@ -38,6 +38,7 @@ C.validate = function (spec, D) {
       if ((n.wards || {}).ed > 0) eds++; }
     else if (n.type === 'ambulance_station') { if (!zoneOf(D, n.zone)) errs.push('"' + n.zone + '" is not a zone on the map.'); else if (seen['a' + n.zone]) errs.push('There are two ambulance stations in ' + n.zone + '.'); seen['a' + n.zone] = 1; }
     else if (n.type === 'gp_practice') { if (!(n.gps >= 0)) errs.push('GP numbers must be zero or more.'); }
+    else if (n.type === 'mh_team') { if (!(n.teams >= 0)) errs.push('Crisis team numbers must be zero or more.'); else if (!zoneOf(D, n.zone)) errs.push('"' + n.zone + '" is not a zone on the map.'); }
     else if (!C.nodeTypes[n.type]) errs.push('Unknown part "' + n.type + '".'); });
   if (!eds) errs.push('The system needs at least one hospital with an A&E.');
   const cap = C.capital(spec, D).total, b = C.budget(D).build;

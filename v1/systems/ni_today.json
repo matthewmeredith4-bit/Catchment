@@ -1,5 +1,8 @@
 {
  "name": "Northern Ireland today",
+ "policies": {
+  "pharmacy_first": true
+ },
  "social_care": {
   "care_home_places": 12176,
   "home_care_packages": 23249
@@ -815,6 +818,361 @@
    "type": "gp_practice",
    "zone": "rural_ards_and_north_down",
    "gps": 8.332
+  },
+  {
+   "type": "mh_team",
+   "zone": "belfast_north",
+   "teams": 0.1926
+  },
+  {
+   "type": "mh_team",
+   "zone": "belfast_east",
+   "teams": 0.1926
+  },
+  {
+   "type": "mh_team",
+   "zone": "belfast_south",
+   "teams": 0.1926
+  },
+  {
+   "type": "mh_team",
+   "zone": "belfast_west",
+   "teams": 0.1947
+  },
+  {
+   "type": "mh_team",
+   "zone": "derry",
+   "teams": 0.2382
+  },
+  {
+   "type": "mh_team",
+   "zone": "craigavon",
+   "teams": 0.2085
+  },
+  {
+   "type": "mh_team",
+   "zone": "newtownabbey",
+   "teams": 0.1839
+  },
+  {
+   "type": "mh_team",
+   "zone": "bangor",
+   "teams": 0.1697
+  },
+  {
+   "type": "mh_team",
+   "zone": "lisburn",
+   "teams": 0.145
+  },
+  {
+   "type": "mh_team",
+   "zone": "castlereagh_lisburn_and_castlereagh_lgd_part",
+   "teams": 0.0994
+  },
+  {
+   "type": "mh_team",
+   "zone": "ballymena",
+   "teams": 0.0876
+  },
+  {
+   "type": "mh_team",
+   "zone": "newtownards",
+   "teams": 0.0964
+  },
+  {
+   "type": "mh_team",
+   "zone": "newry",
+   "teams": 0.1372
+  },
+  {
+   "type": "mh_team",
+   "zone": "carrickfergus",
+   "teams": 0.0795
+  },
+  {
+   "type": "mh_team",
+   "zone": "lisburn_belfast_lgd_part",
+   "teams": 0.0699
+  },
+  {
+   "type": "mh_team",
+   "zone": "antrim",
+   "teams": 0.0798
+  },
+  {
+   "type": "mh_team",
+   "zone": "castlereagh_belfast_lgd_part",
+   "teams": 0.0649
+  },
+  {
+   "type": "mh_team",
+   "zone": "coleraine",
+   "teams": 0.0826
+  },
+  {
+   "type": "mh_team",
+   "zone": "omagh_town",
+   "teams": 0.0855
+  },
+  {
+   "type": "mh_team",
+   "zone": "larne",
+   "teams": 0.0607
+  },
+  {
+   "type": "mh_team",
+   "zone": "banbridge",
+   "teams": 0.0829
+  },
+  {
+   "type": "mh_team",
+   "zone": "armagh",
+   "teams": 0.0893
+  },
+  {
+   "type": "mh_team",
+   "zone": "dungannon",
+   "teams": 0.0848
+  },
+  {
+   "type": "mh_team",
+   "zone": "enniskillen",
+   "teams": 0.0617
+  },
+  {
+   "type": "mh_team",
+   "zone": "strabane",
+   "teams": 0.0684
+  },
+  {
+   "type": "mh_team",
+   "zone": "cookstown",
+   "teams": 0.082
+  },
+  {
+   "type": "mh_team",
+   "zone": "limavady",
+   "teams": 0.0537
+  },
+  {
+   "type": "mh_team",
+   "zone": "downpatrick",
+   "teams": 0.0836
+  },
+  {
+   "type": "mh_team",
+   "zone": "ballymoney",
+   "teams": 0.0703
+  },
+  {
+   "type": "mh_team",
+   "zone": "ballyclare",
+   "teams": 0.0585
+  },
+  {
+   "type": "mh_team",
+   "zone": "holywood",
+   "teams": 0.0375
+  },
+  {
+   "type": "mh_team",
+   "zone": "magherafelt",
+   "teams": 0.0603
+  },
+  {
+   "type": "mh_team",
+   "zone": "comber",
+   "teams": 0.0343
+  },
+  {
+   "type": "mh_team",
+   "zone": "warrenpoint_burren",
+   "teams": 0.0505
+  },
+  {
+   "type": "mh_team",
+   "zone": "newcastle",
+   "teams": 0.0485
+  },
+  {
+   "type": "mh_team",
+   "zone": "portstewart",
+   "teams": 0.0298
+  },
+  {
+   "type": "mh_team",
+   "zone": "donaghadee",
+   "teams": 0.0377
+  },
+  {
+   "type": "mh_team",
+   "zone": "carryduff",
+   "teams": 0.0386
+  },
+  {
+   "type": "mh_team",
+   "zone": "kilkeel",
+   "teams": 0.0441
+  },
+  {
+   "type": "mh_team",
+   "zone": "dromore_armagh_city_banbridge_and_craigavon_lgd",
+   "teams": 0.0447
+  },
+  {
+   "type": "mh_team",
+   "zone": "coalisland",
+   "teams": 0.0377
+  },
+  {
+   "type": "mh_team",
+   "zone": "ballynahinch",
+   "teams": 0.0251
+  },
+  {
+   "type": "mh_team",
+   "zone": "portrush",
+   "teams": 0.0162
+  },
+  {
+   "type": "mh_team",
+   "zone": "lisburn_lisburn_and_castlereagh_lgd_part",
+   "teams": 0.0257
+  },
+  {
+   "type": "mh_team",
+   "zone": "greenisland",
+   "teams": 0.022
+  },
+  {
+   "type": "mh_team",
+   "zone": "ballycastle",
+   "teams": 0.0377
+  },
+  {
+   "type": "mh_team",
+   "zone": "crumlin",
+   "teams": 0.0428
+  },
+  {
+   "type": "mh_team",
+   "zone": "randalstown",
+   "teams": 0.0324
+  },
+  {
+   "type": "mh_team",
+   "zone": "moira",
+   "teams": 0.0419
+  },
+  {
+   "type": "mh_team",
+   "zone": "maghera_mid_ulster_lgd",
+   "teams": 0.0531
+  },
+  {
+   "type": "mh_team",
+   "zone": "hillsborough_and_culcavy",
+   "teams": 0.0406
+  },
+  {
+   "type": "mh_team",
+   "zone": "waringstown",
+   "teams": 0.0287
+  },
+  {
+   "type": "mh_team",
+   "zone": "culmore",
+   "teams": 0.0096
+  },
+  {
+   "type": "mh_team",
+   "zone": "saintfield",
+   "teams": 0.0272
+  },
+  {
+   "type": "mh_team",
+   "zone": "eglinton",
+   "teams": 0.0234
+  },
+  {
+   "type": "mh_team",
+   "zone": "tandragee",
+   "teams": 0.0558
+  },
+  {
+   "type": "mh_team",
+   "zone": "ahoghill",
+   "teams": 0.0372
+  },
+  {
+   "type": "mh_team",
+   "zone": "whitehead",
+   "teams": 0.0205
+  },
+  {
+   "type": "mh_team",
+   "zone": "dungiven",
+   "teams": 0.0454
+  },
+  {
+   "type": "mh_team",
+   "zone": "keady",
+   "teams": 0.0548
+  },
+  {
+   "type": "mh_team",
+   "zone": "ballygowan",
+   "teams": 0.0356
+  },
+  {
+   "type": "mh_team",
+   "zone": "broughshane",
+   "teams": 0.0417
+  },
+  {
+   "type": "mh_team",
+   "zone": "lisnaskea",
+   "teams": 0.0362
+  },
+  {
+   "type": "mh_team",
+   "zone": "rural_armagh_city_banbridge_and_craigavon",
+   "teams": 0.0093
+  },
+  {
+   "type": "mh_team",
+   "zone": "rural_causeway_coast_and_glens",
+   "teams": 0.0321
+  },
+  {
+   "type": "mh_team",
+   "zone": "rural_derry_city_and_strabane",
+   "teams": 0.0611
+  },
+  {
+   "type": "mh_team",
+   "zone": "rural_fermanagh_and_omagh",
+   "teams": 0.1235
+  },
+  {
+   "type": "mh_team",
+   "zone": "rural_mid_and_east_antrim",
+   "teams": 0.0112
+  },
+  {
+   "type": "mh_team",
+   "zone": "rural_mid_ulster",
+   "teams": 0.077
+  },
+  {
+   "type": "mh_team",
+   "zone": "rural_newry_mourne_and_down",
+   "teams": 0.0444
+  },
+  {
+   "type": "mh_team",
+   "zone": "rural_ards_and_north_down",
+   "teams": 0.0277
   }
  ]
 }

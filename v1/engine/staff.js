@@ -14,6 +14,7 @@ C.nodeNeed = function (n, D) {
     r.doctors = (B + I + M) * D.n('doctors_per_bed') + (S > 0 ? Math.max(D.n('ed_consultant_floor'), visits / D.n('ed_visits_per_consultant')) + D.n('ed_middle_floor') + D.n('ed_junior_floor') : 0); }
   else if (n.type === 'ambulance_station') r.paramedics = (n.vehicles || 0) * D.n('paramedics_per_ambulance');
   else if (n.type === 'gp_practice') r.gps = +n.gps || 0;
+  else if (n.type === 'mh_team') r.nurses = (+n.teams || 0) * D.n('mh_team_nurses');
   return r;
 };
 C.staffNeed = function (spec, D) { const t = zero(); (spec.nodes || []).forEach(n => { const r = C.nodeNeed(n, D); C.GROUPS.forEach(g => { t[g] += r[g]; }); }); return t; };
@@ -61,7 +62,7 @@ C.registerNode('staff_pool', {
         const local = D.n('staff_shortage_local_share'), even = short / P.need[g];
         node.hosp.forEach(x => { if (x.need[g] > 0) x.f = Math.min(x.f, Math.max(0, 1 - (1 - local) * even - local * short * (x.need[g] / x.pool) / w / x.need[g])); }); });
       node.hosp.forEach(x => { const h = x.h; h.ed.staffed = h.ed.spaces * x.f; h.general.staffed = h.general.beds * x.f; h.icu.staffed = h.icu.beds * x.f; h.maternity.staffed = h.maternity.beds * x.f; h.surgical.staffed = h.surgical.beds * x.f; h.staffFill = x.f; });
-      sim.nodes.forEach(n => { if (n.type === 'ambulance_station') n.crewed = n.vehicles * node.fill.paramedics; else if (n.type === 'gp_practice') n.fill = node.fill.gps; });
+      sim.nodes.forEach(n => { if (n.type === 'ambulance_station') n.crewed = n.vehicles * node.fill.paramedics; else if (n.type === 'gp_practice') n.fill = node.fill.gps; else if (n.type === 'mh_team') n.fill = node.fill.nurses; });
       const yearStart = sim.day >= 0 && sim.doy < D.n('staff_review_days');
       C.GROUPS.forEach(g => { const s = node.sup[g]; if (yearStart) sim.emit('staff', { group: g, need: Math.round(P.need[g]), funded: Math.round(P.funded[g]), existing: Math.round(s.existing), trained: s.trained, international: s.international, agency: Math.round(s.agency), have: Math.round(s.have), fill: +node.fill[g].toFixed(3) });
         if (node.fill[g] < 1 - 1e-9) sim.first('staff_short', { group: g, need: Math.round(P.need[g]), have: Math.round(s.have), existing: Math.round(s.existing), funded: Math.round(P.funded[g]) }); });

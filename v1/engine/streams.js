@@ -9,7 +9,9 @@
 (function (C) {
 'use strict';
 C.STREAMS = [
-  { id: 'minor', routine: true, label: 'A&E visit, sent home', rate: { plus: ['rate_ed'], minus: ['rate_emergency_adm'] }, entry: 'ed', choice: true },
+  { id: 'minor', routine: true, label: 'A&E visit, sent home', rate: { plus: ['rate_ed'], minus: ['rate_emergency_adm', 'rate_mh_crisis'] }, entry: 'ed', choice: true },
+  // people in a mental health crisis (self-harm or suicidal thoughts): real NI presentations, taken out of the stream above
+  { id: 'mh_crisis', label: 'Mental health crisis', rate: { plus: ['rate_mh_crisis'] }, entry: 'ed', choice: true },
   { id: 'admit', routine: true, label: 'Emergency admission', rate: { plus: ['rate_emergency_adm'], minus: ['rate_stroke', 'rate_stemi', 'rate_trauma', 'rate_icu'] }, seasonal: true, entry: 'ed', choice: true },
   { id: 'icu', label: 'Critically ill, needs intensive care', rate: { plus: ['rate_icu'] }, seasonal: true, entry: 'ed', choice: true },
   // complex cases go by ambulance to the nearest hospital with both A&E and intensive care; if there is none, to the nearest A&E

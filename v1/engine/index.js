@@ -1,5 +1,5 @@
 // Loads the engine files in order (Node). The browser page loads the same list as script tags.
 const C = require('./ns');
-C.FILES = ['ns.js', 'rng.js', 'figmap.js', 'bank.js', 'streams.js', 'bucket.js', 'core.js', 'costs.js', 'score.js', 'staff.js', 'nodes/population.js', 'nodes/bucket.js', 'nodes/hospital.js', 'nodes/ambulance.js', 'nodes/gp.js', 'nodes/social_care.js', 'nodes/waiting_list.js'];
+C.FILES = ['ns.js', 'rng.js', 'figmap.js', 'bank.js', 'streams.js', 'bucket.js', 'core.js', 'costs.js', 'score.js', 'staff.js', 'nodes/population.js', 'nodes/bucket.js', 'nodes/hospital.js', 'nodes/ambulance.js', 'nodes/gp.js', 'nodes/social_care.js', 'nodes/waiting_list.js', 'nodes/mental_health.js'];
 C.FILES.slice(1).forEach(f => require('./' + f));
 module.exports = C;

@@ -81,6 +81,11 @@ C.FIGMAP = {
   rate_daycase: 'v1_daycase_theatre_per_1000', planned_surgical_share: 'v1_planned_surgical_share', emergency_surgery_share: 'v1_emergency_surgery_share', planned_demand_uplift: 'v1_planned_demand_uplift',
   cost_theatre_year: 'v1_theatre_cost_year_gbp_m', cap_theatre: 'curve_capital_cost_per_bed_per_hub_theatre_gbp_m', hub_gain: 'curve_elective_hub_throughput_g_central', list_start: 'ni_wl_ipdc_latest_total',
   real_planned_stays: 'rate_elective_inpatient_admission_ni_total', real_list_growth: 'wl_ipdc_growth_2016_2022_per_year',
+  // mental health and Pharmacy First (Layer 5)
+  rate_mh_crisis: 'v1_mh_crisis_ed_per_1000', mh_crisis_ed_year: 'v1_mh_crisis_ed_year', mh_psych_admit_share: 'v1_mh_psych_admit_share', mh_beds: 'v1_mh_beds', mh_admissions_year: 'v1_mh_admissions_year', mh_los_days: 'v1_mh_los_days',
+  mh_crisis_team_admit_ratio: 'v1_mh_crisis_team_admit_ratio', mh_coverage_today: 'v1_mh_coverage_today', par_mh_teams: 'v1_par_mh_teams', mh_team_nurses: 'v1_mh_team_nurses', mh_wait_days: 'v1_mh_wait_days',
+  mh_prevalence_vs_england: 'ni_mh_prevalence_vs_england_pct', mh_spend_per_head: 'ni_mh_spend_per_head_gbp',
+  pharmacy_first_cost: 'v1_pharmacy_first_cost_gbp_m', pharmacy_first_consults: 'v1_pharmacy_first_consults_year', pharmacy_first_gp_share: 'v1_pharmacy_first_gp_share', pharmacy_gp_ceiling: 'v1_pharmacy_gp_ceiling',
   // escalation beds: running over 100% (outcome penalty, staff strain)
   escalation_max_share: 'v1_escalation_max_share', hot_mortality_rise: 'v1_hot_mortality_rise', admitted_mortality_30d: 'v1_admitted_mortality_30d', burnout_or_per_patient: 'v1_burnout_or_per_patient',
   // what going without care does (estimates with ranges: see each row's notes)

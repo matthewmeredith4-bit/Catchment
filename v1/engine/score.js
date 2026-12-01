@@ -22,6 +22,9 @@ C.summarise = function (sim) {
     response: { cat1_mean_min: +(tot(sim, 'amb_resp1_sum') / sim.days).toFixed(1), cat2_mean_min: +(tot(sim, 'amb_resp2_sum') / sim.days).toFixed(1), crew_hours_lost_per_year: Math.round(tot(sim, 'amb_lost_hours') / years), minutes_to_treatment: { stroke: m('stroke'), stemi: m('stemi'), trauma: m('trauma'), ohca: m('ohca') } },
     care: { delayed_beds: +(tot(sim, 'delayed_bed_days') / sim.days).toFixed(1), delayed_by_year: (st.delayed_bed_days || { byYear: [] }).byYear.map(v => Math.round(v / sim.daysPerYear)),
       without_care_home_place: Math.round(tot(sim, 'care_unmet_ch') / years), without_home_care: Math.round(tot(sim, 'care_unmet_hc') / years), extra_ae_visits_per_year: Math.round(tot(sim, 'ed_from_unmet_care') / years), extra_admissions_per_year: Math.round(tot(sim, 'adm_from_unmet_care') / years), extra_deaths_per_year: +(tot(sim, 'deaths_unmet_care') / years).toFixed(1), cost_per_year: Math.round(tot(sim, 'cost_social_care') / years) },
+    mental_health: { crisis_visits_per_year: Math.round(tot(sim, 'mh_crisis_visits') / years), psychiatric_admissions_from_ae_per_year: Math.round(tot(sim, 'mh_psych_admissions') / years), waiting_in_ae_on_average: +(tot(sim, 'mh_wait_days') / sim.days).toFixed(2),
+      days_waited_in_ae_per_year: Math.round(tot(sim, 'mh_wait_days') / years), moved_to_general_bed_per_year: Math.round(tot(sim, 'mh_to_general_bed') / years), bed_occupancy: sim.mh ? +(tot(sim, 'mh_bed_days') / sim.days / sim.mh.beds.beds).toFixed(3) : null, coverage: sim.mh ? +(sim.mh.cover || 0).toFixed(3) : null },
+    pharmacy_first: !!(sim.spec.policies || {}).pharmacy_first,
     planned: (function () { const w = sim.waitingList || { start: 0, ends: [], last: 0 }, done = tot(sim, 'planned_done') + tot(sim, 'daycase_done');
       return { list_start: Math.round(w.start), list_end: Math.round(w.last || 0), list_by_year: w.ends, list_mean: Math.round(tot(sim, 'list_days') / sim.days), stays_per_year: Math.round(tot(sim, 'planned_done') / years), day_cases_per_year: Math.round(tot(sim, 'daycase_done') / years),
         cancelled_for_beds_per_year: Math.round(tot(sim, 'planned_postponed') / years), emergency_operations_per_year: Math.round(tot(sim, 'emergency_ops') / years), weeks_to_clear_at_end: done ? +((w.last || 0) / (done / sim.days * C.UNITS.daysPerWeek)).toFixed(1) : null }; })(),
@@ -71,11 +74,12 @@ C.whyText = function (o) {
   const base = o.arrivals + ' patients arrived' + (o.waiting_from_yesterday ? ' and ' + o.waiting_from_yesterday + ' were still waiting from the day before' : '') + ', but it could see only ' + o.can_see + '. ';
   const parts = [];
   if (o.blocked_by_bed_waits) parts.push(o.blocked_by_bed_waits + ' of its ' + o.spaces + ' spaces were taken by patients waiting for a bed (its ' + o.general_beds + ' general beds were ' + Math.round(o.general_fill * 100) + '% full' + (o.beds_waiting_for_care ? ', ' + o.beds_waiting_for_care + ' of them held by patients well enough to leave but waiting for a care home place or home care' : '') + ').');
+  if (o.waiting_for_psychiatric_bed) parts.push(o.waiting_for_psychiatric_bed + ' people in a mental health crisis were waiting in A&E for a psychiatric bed: Northern Ireland\'s mental health beds were full.');
   if (o.staffed_spaces < o.spaces) parts.push('Only ' + o.staffed_spaces + ' of its ' + o.spaces + ' spaces had staff.');
   if (o.from_no_gp) parts.push('About ' + o.from_no_gp + ' of the arrivals came because they could not see a GP.');
   if (o.why === 'demand' || o.why === 'gp') parts.push('Even with every space free and staffed it could see only ' + o.could_see_if_clear + ' a day' + (o.why === 'demand' ? ': the department is too small for the people who rely on it.' : '.'));
   if (o.why === 'backlog') parts.push('It was still clearing a backlog from busier days.');
-  const head = { beds: 'No free beds. ', staff: 'Not enough staff. ', gp: 'Too few GPs. ', demand: 'Too small. ', backlog: 'Backlog. ' }[o.why];
+  const head = { mh: 'No psychiatric beds. ', beds: 'No free beds. ', staff: 'Not enough staff. ', gp: 'Too few GPs. ', demand: 'Too small. ', backlog: 'Backlog. ' }[o.why];
   return head + base + parts.join(' ');
 };
 })(typeof module !== 'undefined' ? require('./ns') : window.CatchmentV1);
