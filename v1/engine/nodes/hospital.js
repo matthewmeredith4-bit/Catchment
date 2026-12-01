@@ -66,6 +66,9 @@ C.registerNode('hospital', {
       ed: { spaces: w.ed | 0, staffed: w.ed | 0 }, general: C.makeBucket(w.general | 0, D.n('los_general')), icu: C.makeBucket(w.icu | 0, D.n('los_icu')), maternity: C.makeBucket(w.maternity | 0, D.n('los_maternity')),
       board: 0, delayed: 0, carry: 0, lost: 0, size: { ed: w.ed | 0, planned: (w.general | 0) * C.plannedWeight(D, cfg), maternity: w.maternity | 0 }, vol: {}, icuGroups: [], extraMinor: 0 };
     node.in = { minor: 0, admit: 0, admitEd: 0, icu: 0, planned: 0, maternity: 0 };
+    // Inside simplified Belfast, A&E arrivals are shared by pull: the real hospital's published attendances, or for a hospital
+    // the player builds, the visits its A&E is sized for (the same unit).
+    if (site.city) { node.pool = site.city; const p = C.realProfile(D, cfg.real); node.pull = { ed: p && p.att ? p.att : (w.ed | 0) * D.n('ed_visits_per_space_plan') }; }
     node.mins = sim.minsFrom(site.lon, site.lat, site.road_km);
     if (node.ed.spaces > 0) { sim.offer('ed', node); if (node.icu.beds > 0) sim.offer('complex', node); }
     if (node.general.beds > 0) sim.offer('planned', node);

@@ -56,6 +56,10 @@ C.simulate = function (spec, D, opts) {
   sim._share = {};
   sim.shares = (service, zone) => { const r = sim._share[service] || (sim._share[service] = []); if (r[zone]) return r[zone];
     const decay = D.n('choice_decay_min'); let list = (sim.providers[service] || []).map(n => ({ node: n, w: (n.size[service] || 0) * Math.exp(-n.mins[zone] / decay) })).filter(x => x.w > 0);
+    // Providers pooled in a city the map has simplified (node.pool) share whatever that city draws in proportion to their pull
+    // (node.pull[service]): where the patients really go, not which made-up quarter of the city is nearest.
+    const pools = {}; list.forEach(x => { if (x.node.pool && x.node.pull && x.node.pull[service] > 0) (pools[x.node.pool] = pools[x.node.pool] || []).push(x); });
+    Object.keys(pools).forEach(k => { const g = pools[k]; if (g.length < 2) return; const W = g.reduce((a, x) => a + x.w, 0), P = g.reduce((a, x) => a + x.node.pull[service], 0); g.forEach(x => { x.w = W * x.node.pull[service] / P; }); });
     let sum = list.reduce((a, x) => a + x.w, 0); list.forEach(x => { x.w /= sum; }); list.sort((a, b) => b.w - a.w);
     const kept = list.filter((x, i) => i === 0 || x.w >= D.n('choice_min_share')); sum = kept.reduce((a, x) => a + x.w, 0); kept.forEach(x => { x.w /= sum; });
     return (r[zone] = kept); };

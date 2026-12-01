@@ -79,3 +79,9 @@ Later ideas, not this build: Stormont collapse as an event or mini-game, staff l
 - Wards glow amber then red as they fill; queues pile up at the bottleneck. The replay slows or flashes at key moments.
 - Report card: four grades, an overall rank, then a "well done... however" line built from the best stat and worst failure in the log, using a bank of 30–40 playful templates.
 - Legacy line rates the system left behind at year 10.
+
+## Finish line (added 1 Dec 2026)
+
+v1 is done when Layers 0-7 pass their checks, a full 10-year run ends in a report card, and a verification run on estimates and sources is clean.
+
+Layer 8 (mini/daily mode and visual redesign), Stormont, staff leaving and specialist add-ons are v1.1. Do not build beyond Layer 7.

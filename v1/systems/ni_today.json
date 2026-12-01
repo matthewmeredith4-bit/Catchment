@@ -11,7 +11,7 @@
    "type": "hospital",
    "site": "belfast_west",
    "wards": {
-    "ed": 146,
+    "ed": 162,
     "general": 834,
     "icu": 24,
     "maternity": 34
@@ -25,7 +25,7 @@
    "type": "hospital",
    "site": "belfast_north",
    "wards": {
-    "ed": 70,
+    "ed": 51,
     "general": 158,
     "icu": 4,
     "maternity": 0
@@ -48,7 +48,7 @@
    "type": "hospital",
    "site": "dundonald",
    "wards": {
-    "ed": 102,
+    "ed": 105,
     "general": 482,
     "icu": 14,
     "maternity": 24
