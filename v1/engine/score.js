@@ -19,7 +19,7 @@ C.summarise = function (sim) {
     waits: { long_wait_share: tot(sim, 'ed_load') ? +(tot(sim, 'ed_long') / tot(sim, 'ed_load')).toFixed(4) : 1, visits: seen, long_waits: tot(sim, 'ed_long'), left_unseen: tot(sim, 'ed_left'), from_no_gp: tot(sim, 'ed_from_no_gp'), overflow_days: tot(sim, 'ed_overflow_days'), by_year: (st.ed_long || { byYear: [] }).byYear.map((v, y) => +(v / Math.max(1, st.ed_load.byYear[y])).toFixed(3)) },
     cost: { per_head_per_year: Math.round((capital + run) * 1e6 / popYears), build: Math.round(capital), running_per_year: Math.round(run / years), parts: Object.keys(st).filter(k => k.indexOf('cost_') === 0).reduce((o, k) => { o[k.slice(5)] = Math.round(st[k].total / years); return o; }, {}) },
     fairness: { gap: overall ? +(by[worst] / overall).toFixed(3) : 1, worst_area: (D.map.lgd.find(l => l.id === worst) || {}).name, death_rate_by_area: by, overall_rate: +overall.toFixed(4) },
-    response: { ambulance_mean_min: +(tot(sim, 'amb_resp_sum') / sim.days).toFixed(1), crew_hours_lost_per_year: Math.round(tot(sim, 'amb_lost_hours') / years), minutes_to_treatment: { stroke: m('stroke'), stemi: m('stemi'), trauma: m('trauma'), ohca: m('ohca') } },
+    response: { cat1_mean_min: +(tot(sim, 'amb_resp1_sum') / sim.days).toFixed(1), cat2_mean_min: +(tot(sim, 'amb_resp2_sum') / sim.days).toFixed(1), crew_hours_lost_per_year: Math.round(tot(sim, 'amb_lost_hours') / years), minutes_to_treatment: { stroke: m('stroke'), stemi: m('stemi'), trauma: m('trauma'), ohca: m('ohca') } },
     gps: { seen_per_year: Math.round(tot(sim, 'gp_seen') / years), could_not_get_appointment_per_year: Math.round(tot(sim, 'gp_unmet') / years), went_to_ae_instead_per_year: Math.round(tot(sim, 'gp_to_ae') / years) },
     staff: (sim.nodes.find(n => n.type === 'staff_pool') || {}).fill,
     firsts: sim.firsts, totals
@@ -51,7 +51,7 @@ C.printSummary = function (s, score) {
   console.log('waits     ', (s.waits.long_wait_share * 100).toFixed(1) + '% over 12 hours; by year', s.waits.by_year.map(v => Math.round(v * 100)).join(' '));
   console.log('cost      ', '£' + s.cost.per_head_per_year, 'per head a year; build £' + s.cost.build + 'm, running £' + s.cost.running_per_year + 'm a year', JSON.stringify(s.cost.parts));
   console.log('fairness  ', 'gap', s.fairness.gap, 'worst:', s.fairness.worst_area);
-  console.log('ambulances', s.response.ambulance_mean_min, 'min mean response;', s.response.crew_hours_lost_per_year, 'crew hours lost a year;', JSON.stringify(s.response.minutes_to_treatment));
+  console.log('ambulances', 'Category 1', s.response.cat1_mean_min, 'min, Category 2', s.response.cat2_mean_min, 'min mean response;', s.response.crew_hours_lost_per_year, 'crew hours lost a year;', JSON.stringify(s.response.minutes_to_treatment));
   console.log('A&E first overflowed:', f ? yr(f.d) + ' at ' + f.at + ' because: ' + C.whyText(f) : 'never');
   if (score) console.log('GRADES', Object.keys(score.grades).map(k => k + ' ' + score.grades[k].grade + ' (x' + score.grades[k].ratio + ')').join(', '), '->', score.rank);
 };

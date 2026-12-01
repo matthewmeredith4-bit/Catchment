@@ -138,7 +138,7 @@ function drawDay() { const L = state.run.log, d = state.day, slow = D.n('p12_occ
     e.setAttribute('class', 'site built' + (w.ed[2] > 0 || w.ed[3] > 0 || fill >= 1 ? ' red' : fill >= slow ? ' amber' : '') + (state.sel === id ? ' sel' : ''));
     const st = E.map.sites.find(s => s.id === id), p = px(st.lon, st.lat), q = w.ed[3] + w.ed[2];
     if (q > 0) el('rect', { x: p[0] + 12, y: p[1] - Math.min(60, q / 4), width: 5, height: Math.min(60, q / 4), class: 'queue' }, gOver); });
-  $('status').textContent = dateOf(d) + ' · ' + (load ? Math.round(long / load * 100) : 0) + '% of A&E patients waiting over 12 hours · ambulance response ' + (a.resp || '–') + ' minutes · ' + fmt(a.lost_hours || 0) + ' crew hours lost outside A&E today' + ((L.gp[d] || {}).unmet ? ' · ' + fmt(L.gp[d].unmet) + ' people could not see a GP, ' + fmt(L.gp[d].to_ae) + ' went to A&E instead' : '');
+  $('status').textContent = dateOf(d) + ' · ' + (load ? Math.round(long / load * 100) : 0) + '% of A&E patients waiting over 12 hours · ambulances: Category 1 ' + (a.resp1 || '–') + ' min, Category 2 ' + (a.resp2 || '–') + ' min · ' + fmt(a.lost_hours || 0) + ' crew hours lost outside A&E today' + ((L.gp[d] || {}).unmet ? ' · ' + fmt(L.gp[d].unmet) + ' people could not see a GP, ' + fmt(L.gp[d].to_ae) + ' went to A&E instead' : '');
   $('btnPause').textContent = state.playing ? 'Pause' : 'Play';
 }
 function replayPanel(box) { const R = state.run, s = R.res.summary, sc = R.res.score, f = s.firsts.ae_overflow;

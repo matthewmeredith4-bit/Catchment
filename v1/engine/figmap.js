@@ -1,6 +1,7 @@
 // Wiring from each engine key to its row in bank/figures.csv. Ids only, never values.
 //   'id'                       one bank row
 //   { id, scale }              one row, converted (per cent -> share is 0.01, pounds -> £m is 1e-6)
+//   { id, hms: true }          a time written h:mm:ss, read as minutes
 //   { bands: 'prefix' }        six rows, one per age band: prefix_0_15 ... prefix_85
 //   { lgd: 'pop_lgd_{}_x' }    eleven rows, one per council area ({} = the area's slug)
 // A new engine number = a new bank row + a line here.
@@ -40,6 +41,8 @@ C.FIGMAP = {
   ohca_s0: 'curve_ohca_response_time_s0', ohca_k_per_min: 'curve_ohca_response_time_k_per_min',
   // ambulances and handover (R20)
   amb_scene_min: 'v1_amb_scene_min', amb_conveyed_share: 'v1_amb_conveyed_share', handover_standard_min: 'v1_handover_standard_min',
+  amb_cat1_share: 'v1_amb_cat1_share', amb_cat2_share: 'v1_amb_cat2_share', amb_cat2_queue_min: 'v1_amb_cat2_queue_min', amb_rho_cap: 'v1_amb_rho_cap', amb_cat1_divert: 'v1_amb_cat1_divert',
+  real_cat1_mean: { id: 'ts_amb_cat1_mean_northern_ireland_2025_26', hms: true }, real_cat2_mean: { id: 'ts_amb_cat2_mean_northern_ireland_2025_26', hms: true },
   handover_intercept: 'flow_handover_capacity_intercept', handover_slope: 'flow_handover_capacity_slope',
   // running costs (R10)
   cost_ed_fixed: 'cost_ed_cost_function_fixed_gbp', cost_ed_visit: 'cost_ed_cost_function_variable_gbp_per_attendance', cost_general_bed_day: 'v1_cost_general_bed_day', cost_icu_bed_day: 'cost_icu_bed_day',
@@ -69,4 +72,15 @@ C.FIGMAP = {
   // NI today (used only to size v1/systems/ni_today.json)
   par_acute_beds: 'v1_par_acute_beds', par_icu_beds: 'v1_par_icu_beds', par_maternity_occupancy: 'v1_par_maternity_occupancy', par_ambulances: 'v1_par_ambulances_24_7'
 };
+// NI today's real hospitals (used by tools/make_par.js to give each hospital in systems/ni_today.json its `real` list).
+// Each real hospital's bank rows: v1_hosp_{id}_acute_beds_available / _acute_beds_occupied / _acute_inpatients /
+// _acute_non_elective, and HOSPITAL_ED: its A&E or urgent care attendances (suffixes of ni_ed_attendances_by_site_2025_26_*;
+// the children's A&E shares the Royal's site). STEP_DOWN: units with no A&E that admit medical patients from a hospital's catchment.
+C.SITE_HOSPITALS = {
+  belfast_west: ['rvh', 'bch'], belfast_north: ['mater'], dundonald: ['ulster'], lisburn: ['lvh'], downpatrick: ['downe'], antrim: ['antrim'],
+  coleraine: ['causeway'], portadown: ['craigavon'], newry: ['daisyhill'], derry_londonderry: ['altnagelvin'], enniskillen: ['swah'], omagh: ['omagh']
+};
+C.HOSPITAL_ED = { rvh: ['royal_victoria', 'rbhsc'], mater: ['mater'], ulster: ['ulster'], antrim: ['antrim_area'], causeway: ['causeway'], craigavon: ['craigavon_area'],
+  daisyhill: ['daisy_hill'], altnagelvin: ['altnagelvin_area'], swah: ['south_west_acute'], lvh: ['lagan_valley_type_3'], downe: ['downe_type_3'], omagh: ['omagh_uctc'] };
+C.STEP_DOWN = { ulster: ['lvh', 'downe'], swah: ['omagh'] };
 })(typeof module !== 'undefined' ? require('./ns') : window.CatchmentV1);

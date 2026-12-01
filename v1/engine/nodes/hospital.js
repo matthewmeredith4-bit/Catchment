@@ -19,15 +19,46 @@ C.complexRisk = function (D, stream, minutes, vol) {
   if (stream === 'trauma') return odds(D.n('trauma_mortality'), 1 - (1 - D.n('trauma_high_volume_or')) * (1 - shortfall(vol, 0, D.n('trauma_volume'))));
   return 0;
 };
+// What the bank says about a list of real hospitals: non-elective admissions per A&E (or urgent care) attendance, the
+// average stay (occupied bed-days / inpatients, a proxy: no per-hospital stay is published) and the elective share of inpatients.
+C.realProfile = function (D, ids) {
+  let nonel = 0, att = 0, occ = 0, inpat = 0; const r = (h, k) => D.row('v1_hosp_' + h + '_' + k);
+  (ids || []).forEach(h => { nonel += r(h, 'acute_non_elective'); occ += r(h, 'acute_beds_occupied'); inpat += r(h, 'acute_inpatients');
+    (C.HOSPITAL_ED[h] || []).forEach(e => { att += D.row('ni_ed_attendances_by_site_2025_26_' + e); }); });
+  return inpat ? { nonel, att, occ, inpat, admit: att ? nonel / att : null, stay: occ * C.UNITS.daysPerYear / inpat, elective: (inpat - nonel) / inpat } : null;
+};
+// NI reference values: the same ratios over every real hospital in the bank.
+C.niProfile = D => D._niProf || (D._niProf = C.realProfile(D, [].concat.apply([], Object.keys(C.SITE_HOSPITALS).map(s => C.SITE_HOSPITALS[s]))));
+// How much planned (elective) work a hospital attracts, against the NI average: its real hospitals' elective share of inpatients.
+// Omagh, Lagan Valley and Downe do almost none: their beds hold medical patients from the big hospitals' catchments.
+// A hospital the player builds has no real counterpart and gets the NI average.
+C.plannedWeight = (D, cfg) => { const p = C.realProfile(D, cfg.real); return p ? p.elective / C.niProfile(D).elective : 1; };
+// Each hospital's admission rate (A&E hospitals) and general-bed stay, from its real counterpart (NI average if none),
+// relative to the rest of the design. Normalised so the design as a whole admits as many patients, for as many bed-days,
+// as the NI rates say: only where they go changes. An A&E hospital's admission rate and stay count the step-down units it feeds
+// in both (their urgent care visits come to its A&E in the engine, and their admissions start there).
+C.hospitalProfiles = function (sim) {
+  if (sim._prof) return sim._prof; const D = sim.D, ni = C.niProfile(D), out = {};
+  const hs = sim.nodes.filter(n => n.type === 'hospital'), eds = hs.filter(h => h.ed.spaces > 0);
+  const w = {}; hs.forEach(h => { w[h.id] = 0; }); sim.zones.forEach((z, zi) => sim.shares('ed', zi).forEach(x => { w[x.node.id] += z.pop * x.w; }));
+  const raw = {}; hs.forEach(h => { const own = C.realProfile(D, h.cfg.real) || {}, grp = C.realProfile(D, (h.cfg.real || []).concat(h.cfg.feeds || [])) || {};
+    raw[h.id] = { admit: grp.admit || ni.admit, stay: grp.stay || ni.stay }; });
+  const W = eds.reduce((a, h) => a + w[h.id], 0) || 1, mA = eds.reduce((a, h) => a + w[h.id] * raw[h.id].admit, 0) / W;
+  hs.forEach(h => { out[h.id] = { admit: h.ed.spaces > 0 ? raw[h.id].admit / mA : 1 }; });
+  // stays: weighted by beds, so the design's bed-days stay as the NI average stay says
+  const B = hs.reduce((a, h) => a + h.general.beds, 0) || 1, mS = hs.reduce((a, h) => a + h.general.beds * raw[h.id].stay, 0) / B;
+  hs.forEach(h => { out[h.id].stay = raw[h.id].stay / mS; });
+  return (sim._prof = out);
+};
 C.icuRisk = (D, vol) => odds(D.n('icu_mortality'), 1 + (D.n('icu_low_volume_or') - 1) * shortfall(vol, D.n('icu_volume_low'), D.n('icu_volume_high')));
 
 C.registerNode('hospital', {
   create(cfg, sim) {
     const D = sim.D, site = sim.site(cfg.site), w = cfg.wards || {};
-    const node = { id: site.id, name: site.name, lon: site.lon, lat: site.lat, site, zone: sim.zoneIndex(site.zone), wards: w,
+    const node = { id: site.id, name: site.name, lon: site.lon, lat: site.lat, site, cfg, zone: sim.zoneIndex(site.zone), wards: w,
       ed: { spaces: w.ed | 0, staffed: w.ed | 0 }, general: C.makeBucket(w.general | 0, D.n('los_general')), icu: C.makeBucket(w.icu | 0, D.n('los_icu')), maternity: C.makeBucket(w.maternity | 0, D.n('los_maternity')),
-      board: 0, carry: 0, lost: 0, size: { ed: w.ed | 0, planned: w.general | 0, maternity: w.maternity | 0 }, vol: {}, icuGroups: [], extraMinor: 0 };
-    node.in = { minor: 0, admit: 0, icu: 0, planned: 0, maternity: 0 };
+      board: 0, carry: 0, lost: 0, size: { ed: w.ed | 0, planned: (w.general | 0) * C.plannedWeight(D, cfg), maternity: w.maternity | 0 }, vol: {}, icuGroups: [], extraMinor: 0 };
+    node.in = { minor: 0, admit: 0, admitEd: 0, icu: 0, planned: 0, maternity: 0 };
     node.mins = sim.minsFrom(site.lon, site.lat, site.road_km);
     if (node.ed.spaces > 0) { sim.offer('ed', node); if (node.icu.beds > 0) sim.offer('complex', node); }
     if (node.general.beds > 0) sim.offer('planned', node);
@@ -38,6 +69,9 @@ C.registerNode('hospital', {
   },
   // Expected yearly cases at this hospital, from who lives nearest (year 1). Outcomes for complex cases depend on it.
   ready(node, sim) {
+    // this hospital's own admission rate and stay (from the real hospital on its site), relative to the rest of the design
+    node.prof = C.hospitalProfiles(sim)[node.id];
+    node.general.los = sim.D.n('los_general') * node.prof.stay;
     // hospitals with general beds within transfer range, nearest first
     const reach = sim.D.n('transfer_max_min'), tm = h => C.travelMin(sim.D, C.km(node.lon, node.lat, h.lon, h.lat) + node.site.road_km + h.site.road_km);
     node.near = sim.nodes.filter(h => h.type === 'hospital' && h !== node && h.general.beds > 0 && tm(h) <= reach).sort((a, b) => tm(a) - tm(b));
@@ -52,19 +86,22 @@ C.registerNode('hospital', {
   receive(node, g, sim) {
     const D = sim.D, s = C.stream(g.s);
     if (s.complex) { // outcome depends on the whole journey: ambulance response, time on scene, the drive, and the unit's volume
-      const minutes = sim.response(g.z) + D.n('amb_scene_min') + g.min, deaths = sim.rng.binomial(g.n, C.complexRisk(D, g.s, minutes, node.vol[g.s] || 0));
+      const minutes = sim.response(g.z, s.cat) + D.n('amb_scene_min') + g.min, deaths = sim.rng.binomial(g.n, C.complexRisk(D, g.s, minutes, node.vol[g.s] || 0));
       sim.tally('cases_' + g.s, g.n, g.z); sim.tally('urgent_cases', g.n, g.z); sim.tally('minutes_' + g.s, minutes * g.n, g.z);
       if (deaths) { sim.tally('deaths_' + g.s, deaths, g.z); sim.tally('urgent_deaths', deaths, g.z); sim.emit('death', { at: node.id, z: sim.zones[g.z].id, s: g.s, n: deaths, min: Math.round(minutes) }); }
       node.in.admit += g.n - deaths; return; }
     if (g.s === 'icu') node.icuGroups.push(g);
     if (g.extra) { node.extraMinor += g.extra; sim.tally('ed_from_no_gp', g.extra, g.z); }
-    node.in[g.s] += g.n;
+    node.in[g.s] += g.n; if (g.s === 'admit') node.in.admitEd += g.n;
   },
   discharge(node, sim) { node.board -= sim.rng.binomial(node.board, 1 / node.general.los); // patients who spend their whole stay in A&E still go home
     C.bucketDischarge(node.general, sim.rng); C.bucketDischarge(node.icu, sim.rng); C.bucketDischarge(node.maternity, sim.rng); },
   // A&E: patients waiting for a bed block spaces; whoever cannot be seen today waits for tomorrow.
   emergency(node, sim) {
     const D = sim.D, i = node.in, perSpace = D.n('ed_visits_per_space_max') / C.UNITS.daysPerYear, d = node.day = { boardStart: node.board, carried: node.carry };
+    // this hospital admits more or fewer of its A&E patients than the NI average (its own rate, from the bank)
+    if (node.prof.admit !== 1 && i.admitEd) { const want = i.admitEd * node.prof.admit, t = Math.floor(want) + (sim.rng.next() < want % 1 ? 1 : 0), shift = Math.max(-i.admitEd, Math.min(i.minor, t - i.admitEd));
+      i.admit += shift; i.minor -= shift; }
     d.arrivals = i.minor + i.admit + i.icu; d.fullCap = Math.round(node.ed.spaces * perSpace); d.staffCap = Math.round(node.ed.staffed * perSpace);
     let cap = d.cap = Math.round(Math.max(0, node.ed.staffed - node.board) * perSpace);
     const take = n => { const t = Math.min(n, cap); cap -= t; return t; };
@@ -138,7 +175,7 @@ C.registerNode('hospital', {
     const cost = (has ? D.n('cost_ed_fixed') * perDay + D.n('cost_ed_visit') * d.att : 0) + D.n('cost_general_bed_day') * (node.general.staffed + node.maternity.staffed) + D.n('cost_icu_bed_day') * node.icu.staffed;
     sim.tally('cost_hospitals', cost / 1e6, node.zone);
     sim.emit('ward', { at: node.id, ed: [total, d.cap, node.board, over], g: [node.general.occ, Math.floor(node.general.staffed)], i: [node.icu.occ, Math.floor(node.icu.staffed)], m: [node.maternity.occ, Math.floor(node.maternity.staffed)], long, lost: +node.lost.toFixed(3) });
-    node.in = { minor: 0, admit: 0, icu: 0, planned: 0, maternity: 0 }; node.extraMinor = 0;
+    node.in = { minor: 0, admit: 0, admitEd: 0, icu: 0, planned: 0, maternity: 0 }; node.extraMinor = 0;
   }
 });
 const g_staffed = node => node.general.staffed;

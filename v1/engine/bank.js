@@ -15,21 +15,25 @@ C.parseCSV = function (text) {
   return out;
 };
 const num = v => parseFloat(String(v).replace(/,/g, ''));
+// '1:21:29' (h:mm:ss) -> minutes
+const hms = v => { const p = String(v).split(':').map(Number); return p.length === 3 && p.every(x => !isNaN(x)) ? p[0] * 60 + p[1] + p[2] / 60 : NaN; };
 // figures: {id: row} from figures.csv. Returns the data object the engine reads.
 C.loadData = function (figures, map, rules) {
   const missing = [], used = {};
-  const row = id => { used[id] = 1; const r = figures[id]; if (!r || isNaN(num(r.value))) { missing.push(id); return { value: 'NaN' }; } return r; };
+  const row = (id, conv) => { used[id] = 1; const r = figures[id]; if (!r || isNaN((conv || num)(r.value))) { missing.push(id); return { value: 'NaN' }; } return r; };
   const entry = key => { const m = C.FIGMAP[key]; if (!m) throw new Error('figmap has no key ' + key); return typeof m === 'string' ? { id: m } : m; };
   const D = { map, figures, rules: rules || {}, missing, used };
-  D.n = key => { const m = entry(key); return num(row(m.id).value) * (m.scale || 1); };
+  D.n = key => { const m = entry(key), conv = m.hms ? hms : num; return conv(row(m.id, conv).value) * (m.scale || 1); };
   D.bands = key => { const m = entry(key); return C.BANDS.map(b => num(row(m.bands + '_' + b).value) * (m.scale || 1)); };
   D.lgd = (key, slug) => { const m = entry(key); return num(row(m.lgd.replace('{}', slug)).value) * (m.scale || 1); };
   D.has = key => !!C.FIGMAP[key];
+  D.row = id => num(row(id).value); // a row read by id, for the per-hospital tables in figmap.js (C.SITE_HOSPITALS)
   // Where a number comes from, for "tap any number" in the interface and for the log header.
   D.source = key => { const m = entry(key), id = m.id || (m.bands ? m.bands + '_' + C.BANDS[0] : m.lgd.replace('{}', map.lgd[0].slug)), r = figures[id] || {};
     return { key, id, label: r.label, value: r.value, unit: r.unit, grade: r.grade, source: r.source_title, link: r.source_url, notes: r.notes }; };
   // Touch every key once so a missing bank row is reported at load, not half-way through a run.
   D.check = () => { Object.keys(C.FIGMAP).forEach(k => { const m = entry(k); if (m.id) D.n(k); else if (m.bands) D.bands(k); else map.lgd.forEach(l => D.lgd(k, l.slug)); });
+    if (C.realProfile) Object.keys(C.SITE_HOSPITALS).forEach(s => C.realProfile(D, C.SITE_HOSPITALS[s]));
     return missing.filter((x, i) => missing.indexOf(x) === i); };
   D.bankIds = () => { D.check(); return Object.keys(used); };
   return D;

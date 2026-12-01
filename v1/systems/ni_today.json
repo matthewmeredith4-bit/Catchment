@@ -8,20 +8,27 @@
    "site": "belfast_west",
    "wards": {
     "ed": 146,
-    "general": 858,
+    "general": 834,
     "icu": 24,
     "maternity": 34
-   }
+   },
+   "real": [
+    "rvh",
+    "bch"
+   ]
   },
   {
    "type": "hospital",
    "site": "belfast_north",
    "wards": {
     "ed": 70,
-    "general": 139,
+    "general": 158,
     "icu": 4,
     "maternity": 0
-   }
+   },
+   "real": [
+    "mater"
+   ]
   },
   {
    "type": "hospital",
@@ -38,30 +45,43 @@
    "site": "dundonald",
    "wards": {
     "ed": 102,
-    "general": 488,
+    "general": 482,
     "icu": 14,
     "maternity": 24
-   }
+   },
+   "real": [
+    "ulster"
+   ],
+   "feeds": [
+    "lvh",
+    "downe"
+   ]
   },
   {
    "type": "hospital",
    "site": "lisburn",
    "wards": {
     "ed": 0,
-    "general": 63,
+    "general": 62,
     "icu": 0,
     "maternity": 0
-   }
+   },
+   "real": [
+    "lvh"
+   ]
   },
   {
    "type": "hospital",
    "site": "downpatrick",
    "wards": {
     "ed": 0,
-    "general": 33,
+    "general": 43,
     "icu": 0,
     "maternity": 0
-   }
+   },
+   "real": [
+    "downe"
+   ]
   },
   {
    "type": "hospital",
@@ -78,47 +98,59 @@
    "site": "antrim",
    "wards": {
     "ed": 67,
-    "general": 395,
+    "general": 383,
     "icu": 11,
     "maternity": 20
-   }
+   },
+   "real": [
+    "antrim"
+   ]
   },
   {
    "type": "hospital",
    "site": "coleraine",
    "wards": {
     "ed": 49,
-    "general": 142,
+    "general": 165,
     "icu": 4,
     "maternity": 0
-   }
+   },
+   "real": [
+    "causeway"
+   ]
   },
   {
    "type": "hospital",
    "site": "portadown",
    "wards": {
     "ed": 95,
-    "general": 399,
+    "general": 419,
     "icu": 11,
     "maternity": 20
-   }
+   },
+   "real": [
+    "craigavon"
+   ]
   },
   {
    "type": "hospital",
    "site": "newry",
    "wards": {
     "ed": 62,
-    "general": 165,
+    "general": 143,
     "icu": 5,
     "maternity": 8
-   }
+   },
+   "real": [
+    "daisyhill"
+   ]
   },
   {
    "type": "hospital",
    "site": "lurgan",
    "wards": {
     "ed": 0,
-    "general": 39,
+    "general": 38,
     "icu": 0,
     "maternity": 0
    }
@@ -128,30 +160,42 @@
    "site": "derry_londonderry",
    "wards": {
     "ed": 66,
-    "general": 371,
+    "general": 381,
     "icu": 10,
     "maternity": 18
-   }
+   },
+   "real": [
+    "altnagelvin"
+   ]
   },
   {
    "type": "hospital",
    "site": "enniskillen",
    "wards": {
     "ed": 48,
-    "general": 175,
+    "general": 149,
     "icu": 5,
     "maternity": 9
-   }
+   },
+   "real": [
+    "swah"
+   ],
+   "feeds": [
+    "omagh"
+   ]
   },
   {
    "type": "hospital",
    "site": "omagh",
    "wards": {
     "ed": 0,
-    "general": 32,
+    "general": 42,
     "icu": 0,
     "maternity": 0
-   }
+   },
+   "real": [
+    "omagh"
+   ]
   },
   {
    "type": "ambulance_station",
