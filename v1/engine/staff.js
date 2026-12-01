@@ -9,7 +9,7 @@ const zero = () => ({ doctors: 0, nurses: 0, paramedics: 0, gps: 0 });
 // Posts one part of the system needs, from the bank's staffing ratios.
 C.nodeNeed = function (n, D) {
   const r = zero();
-  if (n.type === 'hospital') { const w = n.wards || {}, B = w.general | 0, I = w.icu | 0, M = w.maternity | 0, S = w.ed | 0, visits = S * D.n('ed_visits_per_space_plan');
+  if (n.type === 'hospital') { const w = n.wards || {}, B = (w.general | 0) + (w.surgical | 0), I = w.icu | 0, M = w.maternity | 0, S = w.ed | 0, visits = S * D.n('ed_visits_per_space_plan');
     r.nurses = B * D.n('nurses_per_bed') + I * D.n('nurses_per_icu_bed') + M * D.n('midwives_per_maternity_bed') + visits * D.n('ed_nurses_ref_wte') / D.n('ed_nurses_ref_visits');
     r.doctors = (B + I + M) * D.n('doctors_per_bed') + (S > 0 ? Math.max(D.n('ed_consultant_floor'), visits / D.n('ed_visits_per_consultant')) + D.n('ed_middle_floor') + D.n('ed_junior_floor') : 0); }
   else if (n.type === 'ambulance_station') r.paramedics = (n.vehicles || 0) * D.n('paramedics_per_ambulance');
@@ -60,7 +60,7 @@ C.registerNode('staff_pool', {
       ['doctors', 'nurses'].forEach(g => { const short = P.need[g] - Math.min(P.need[g], node.sup[g].have); if (short <= 0) return; const w = node.hosp.reduce((a, x) => a + x.need[g] / x.pool, 0);
         const local = D.n('staff_shortage_local_share'), even = short / P.need[g];
         node.hosp.forEach(x => { if (x.need[g] > 0) x.f = Math.min(x.f, Math.max(0, 1 - (1 - local) * even - local * short * (x.need[g] / x.pool) / w / x.need[g])); }); });
-      node.hosp.forEach(x => { const h = x.h; h.ed.staffed = h.ed.spaces * x.f; h.general.staffed = h.general.beds * x.f; h.icu.staffed = h.icu.beds * x.f; h.maternity.staffed = h.maternity.beds * x.f; h.staffFill = x.f; });
+      node.hosp.forEach(x => { const h = x.h; h.ed.staffed = h.ed.spaces * x.f; h.general.staffed = h.general.beds * x.f; h.icu.staffed = h.icu.beds * x.f; h.maternity.staffed = h.maternity.beds * x.f; h.surgical.staffed = h.surgical.beds * x.f; h.staffFill = x.f; });
       sim.nodes.forEach(n => { if (n.type === 'ambulance_station') n.crewed = n.vehicles * node.fill.paramedics; else if (n.type === 'gp_practice') n.fill = node.fill.gps; });
       const yearStart = sim.day >= 0 && sim.doy < D.n('staff_review_days');
       C.GROUPS.forEach(g => { const s = node.sup[g]; if (yearStart) sim.emit('staff', { group: g, need: Math.round(P.need[g]), funded: Math.round(P.funded[g]), existing: Math.round(s.existing), trained: s.trained, international: s.international, agency: Math.round(s.agency), have: Math.round(s.have), fill: +node.fill[g].toFixed(3) });

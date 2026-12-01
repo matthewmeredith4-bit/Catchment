@@ -12,9 +12,11 @@
    "site": "belfast_west",
    "wards": {
     "ed": 162,
-    "general": 834,
+    "general": 683,
     "icu": 24,
-    "maternity": 34
+    "maternity": 34,
+    "surgical": 151,
+    "theatres": 36
    },
    "real": [
     "rvh",
@@ -26,9 +28,11 @@
    "site": "belfast_north",
    "wards": {
     "ed": 51,
-    "general": 158,
+    "general": 142,
     "icu": 4,
-    "maternity": 0
+    "maternity": 0,
+    "surgical": 16,
+    "theatres": 4
    },
    "real": [
     "mater"
@@ -41,7 +45,9 @@
     "ed": 0,
     "general": 198,
     "icu": 0,
-    "maternity": 0
+    "maternity": 0,
+    "surgical": 0,
+    "theatres": 7
    }
   },
   {
@@ -49,9 +55,11 @@
    "site": "dundonald",
    "wards": {
     "ed": 105,
-    "general": 482,
+    "general": 404,
     "icu": 14,
-    "maternity": 24
+    "maternity": 24,
+    "surgical": 78,
+    "theatres": 19
    },
    "real": [
     "ulster"
@@ -68,7 +76,9 @@
     "ed": 0,
     "general": 62,
     "icu": 0,
-    "maternity": 0
+    "maternity": 0,
+    "surgical": 0,
+    "theatres": 1
    },
    "real": [
     "lvh"
@@ -81,7 +91,9 @@
     "ed": 0,
     "general": 43,
     "icu": 0,
-    "maternity": 0
+    "maternity": 0,
+    "surgical": 0,
+    "theatres": 1
    },
    "real": [
     "downe"
@@ -94,7 +106,9 @@
     "ed": 0,
     "general": 14,
     "icu": 0,
-    "maternity": 0
+    "maternity": 0,
+    "surgical": 0,
+    "theatres": 1
    }
   },
   {
@@ -102,9 +116,11 @@
    "site": "antrim",
    "wards": {
     "ed": 67,
-    "general": 383,
+    "general": 336,
     "icu": 11,
-    "maternity": 20
+    "maternity": 20,
+    "surgical": 47,
+    "theatres": 11
    },
    "real": [
     "antrim"
@@ -115,9 +131,11 @@
    "site": "coleraine",
    "wards": {
     "ed": 49,
-    "general": 165,
+    "general": 141,
     "icu": 4,
-    "maternity": 0
+    "maternity": 0,
+    "surgical": 24,
+    "theatres": 6
    },
    "real": [
     "causeway"
@@ -128,9 +146,11 @@
    "site": "portadown",
    "wards": {
     "ed": 95,
-    "general": 419,
+    "general": 353,
     "icu": 11,
-    "maternity": 20
+    "maternity": 20,
+    "surgical": 66,
+    "theatres": 16
    },
    "real": [
     "craigavon"
@@ -141,9 +161,11 @@
    "site": "newry",
    "wards": {
     "ed": 62,
-    "general": 143,
+    "general": 124,
     "icu": 5,
-    "maternity": 8
+    "maternity": 8,
+    "surgical": 19,
+    "theatres": 5
    },
    "real": [
     "daisyhill"
@@ -156,7 +178,9 @@
     "ed": 0,
     "general": 38,
     "icu": 0,
-    "maternity": 0
+    "maternity": 0,
+    "surgical": 0,
+    "theatres": 1
    }
   },
   {
@@ -164,9 +188,11 @@
    "site": "derry_londonderry",
    "wards": {
     "ed": 66,
-    "general": 381,
+    "general": 298,
     "icu": 10,
-    "maternity": 18
+    "maternity": 18,
+    "surgical": 83,
+    "theatres": 20
    },
    "real": [
     "altnagelvin"
@@ -177,9 +203,11 @@
    "site": "enniskillen",
    "wards": {
     "ed": 48,
-    "general": 149,
+    "general": 133,
     "icu": 5,
-    "maternity": 9
+    "maternity": 9,
+    "surgical": 16,
+    "theatres": 4
    },
    "real": [
     "swah"
@@ -195,7 +223,9 @@
     "ed": 0,
     "general": 42,
     "icu": 0,
-    "maternity": 0
+    "maternity": 0,
+    "surgical": 0,
+    "theatres": 1
    },
    "real": [
     "omagh"

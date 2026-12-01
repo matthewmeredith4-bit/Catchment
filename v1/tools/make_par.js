@@ -27,10 +27,19 @@ let ed = share(Math.round(visits / D.n('ed_visits_per_space_plan')), H.map(h => 
 for (let pass = 0; pass < 2; pass++) { const probe = { nodes: H.map((h, i) => ({ type: 'hospital', site: h.site, wards: { ed: ed[i], general: general[i], icu: icu[i], maternity: mat[i] } })) }, sim = C.simulate(probe, D, { days: 1, keep: () => false }).sim, got = {};
   sim.zones.forEach((z, zi) => sim.shares('ed', zi).forEach(x => { got[x.node.id] = (got[x.node.id] || 0) + z.pop * x.w; }));
   ed = share(Math.round(visits / D.n('ed_visits_per_space_plan')), H.map(h => got[h.site] || 0)); }
+// Theatres: NI's derived total (bank v1_par_theatres) shared by each hospital's real work: elective inpatients for planned
+// theatre cases and non-elective inpatients for emergency surgery (bank v1_hosp_* rows); sites with no rows at the NI average per bed.
+const prof = H.map(h => C.realProfile(D, C.SITE_HOSPITALS[h.site])), elAll = prof.reduce((a, p) => a + (p ? p.inpat - p.nonel : 0), 0), neAll = prof.reduce((a, p) => a + (p ? p.nonel : 0), 0);
+const elCases = D.n('theatre_cases_elective'), emCases = D.n('theatre_cases_ni') - elCases, bedsWith = H.reduce((a, h, i) => a + (prof[i] ? h.beds : 0), 0);
+const thW = H.map((h, i) => prof[i] ? (prof[i].inpat - prof[i].nonel) / elAll * elCases + prof[i].nonel / neAll * emCases : h.beds / bedsWith * (elCases + emCases));
+const theatres = share(D.n('par_theatres'), thW);
+// Ring-fenced planned-surgery beds: part of each A&E hospital's existing beds (not extra ones), shared like its theatres.
+// The NI total is fitted (bank v1_par_surgical_beds); hospitals with no A&E need none, since no emergency can take their beds.
+const surgical = share(D.n('par_surgical_beds'), H.map((h, i) => ed[i] > 0 ? thW[i] : 0)).map((v, i) => Math.min(v, general[i]));
 // real: the real hospitals each one stands for (their admission rate, stay and planned work come from the bank);
 // feeds: step-down units with no A&E whose medical admissions start at this hospital's A&E
 const nodes = H.map((h, i) => { const real = C.SITE_HOSPITALS[h.site], feeds = real ? [].concat.apply([], real.map(r => C.STEP_DOWN[r] || [])) : [];
-  return Object.assign({ type: 'hospital', site: h.site, wards: { ed: ed[i], general: general[i], icu: icu[i], maternity: mat[i] } }, real ? { real } : {}, feeds.length ? { feeds } : {}); });
+  return Object.assign({ type: 'hospital', site: h.site, wards: { ed: ed[i], general: general[i] - surgical[i], icu: icu[i], maternity: mat[i], surgical: surgical[i], theatres: theatres[i] } }, real ? { real } : {}, feeds.length ? { feeds } : {}); });
 // ambulances: one divisor-method share-out of the crewed fleet across zones by population; zones that get none have no station
 const Z = D.map.zones, veh = Z.map(() => 0); for (let k = 0; k < D.n('par_ambulances'); k++) { let b = 0, bv = -1; Z.forEach((z, i) => { const v = z.pop / (2 * veh[i] + 1); if (v > bv) { bv = v; b = i; } }); veh[b]++; }
 Z.forEach((z, i) => { if (veh[i]) nodes.push({ type: 'ambulance_station', zone: z.id, vehicles: veh[i] }); });

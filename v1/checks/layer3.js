@@ -43,9 +43,17 @@ function run(spec, days) {
     return { dh, dl }; };
   const front = { v1_unmet_ae_rise: '0', v1_unmet_admission_rr: '1' }, kept = {}; Object.keys(front).forEach(id => { kept[id] = D.figures[id].value; D.figures[id].value = front[id]; });
   const back = weekly(); Object.keys(kept).forEach(id => { D.figures[id].value = kept[id]; }); const both = weekly();
-  const wW = back.dh.findIndex(v => v >= 0.1 * y1), wA = back.dl.findIndex(v => v >= 0.02);
-  ok(wW >= 0 && wA >= 0 && wW < wA, 'the back-door chain alone, in that order (weekly means of ' + S + ' paired runs): wards hold 10% more patients waiting for care from week ' + (wW + 1) + ', A&E long waits are 2 points higher from week ' + (wA + 1)
+  // (An earlier version asked for wards to cross a threshold weeks before A&E. With hospitals at or over 100%, A&E waits react
+  // within days to the first blocked beds, so the test is now the chain itself: A&E rises in step with the blocked beds,
+  // and only because of them.)
+  const corr = (x, y) => { const mx = x.reduce((a, b) => a + b, 0) / x.length, my = y.reduce((a, b) => a + b, 0) / y.length; let sxy = 0, sx = 0, sy = 0; x.forEach((v, i) => { sxy += (v - mx) * (y[i] - my); sx += (v - mx) ** 2; sy += (y[i] - my) ** 2; }); return sxy / Math.sqrt(sx * sy); };
+  const lateH = back.dh.slice(8).reduce((a, b) => a + b, 0) / 4, lateL = back.dl.slice(8).reduce((a, b) => a + b, 0) / 4, rr = corr(back.dh, back.dl);
+  ok(back.dh[0] > 0 && lateH > back.dh[0] * 2 && lateL > back.dl[0] * 1.5 && rr > 0.7, 'the back-door chain alone (weekly means of ' + S + ' paired runs): wards back up week by week (' + Math.round(back.dh[0]) + ' extra beds held in week 1, ' + Math.round(lateH) + ' by weeks 9 to 12) and A&E long waits rise in step (+' + (back.dl[0] * 100).toFixed(1) + ' points, then +' + (lateL * 100).toFixed(1) + '; correlation ' + rr.toFixed(2) + ')'
     + ' [extra beds held by week: ' + back.dh.map(v => Math.round(v)).join(' ') + '; extra 12-hour waits, points: ' + back.dl.map(v => (v * 100).toFixed(1)).join(' ') + ']');
+  // ...and only through the wards: with bed-blocking switched off (nobody waits in a bed for care) the same cut leaves A&E alone
+  const off = Object.assign({ v1_care_delay_share: '0' }, front), kept2 = {}; Object.keys(off).forEach(id => { kept2[id] = D.figures[id].value; D.figures[id].value = off[id]; });
+  const none = weekly(); Object.keys(kept2).forEach(id => { D.figures[id].value = kept2[id]; }); const noneL = none.dl.reduce((a, b) => a + b, 0) / WEEKS, backL = back.dl.reduce((a, b) => a + b, 0) / WEEKS;
+  ok(Math.abs(noneL) < 0.005 && backL > 0.02, 'wards first, then A&E: with bed-blocking switched off, the same cut moves A&E long waits by ' + (noneL * 100).toFixed(2) + ' points over 12 weeks; with it on, by +' + (backL * 100).toFixed(1));
   const early = w => (w.dl[0] + w.dl[1] + w.dl[2]) / 3;
   ok(early(both) > early(back), 'with the front door open too (people without care come to A&E more), A&E feels the cut sooner: ' + (early(both) * 100).toFixed(1) + ' points more long waits over the first three weeks, against ' + (early(back) * 100).toFixed(1) + ' from the back-door chain alone');
   ok(c.s.care.without_care_home_place > par.s.care.without_care_home_place && c.s.care.without_home_care > par.s.care.without_home_care, 'and people go without: ' + n(c.s.care.without_care_home_place) + ' needing a care home place and ' + n(c.s.care.without_home_care) + ' needing home care a year (NI today ' + n(par.s.care.without_care_home_place) + ' and ' + n(par.s.care.without_home_care) + ', as need grows with age)');

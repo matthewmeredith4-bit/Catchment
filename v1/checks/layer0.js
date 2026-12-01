@@ -14,7 +14,8 @@ ok(a.hash === b.hash, 'same seed, same run (log hash ' + a.hash.slice(0, 10) + '
 ok(a.hash !== c.hash, 'different seed, different run');
 ok(D.check().length === 0, 'every engine number came from bank/figures.csv (' + D.bankIds().length + ' rows read)');
 const arr = a.res.sim.stats, yr = k => Math.round(arr[k].byYear[0]);
-const real = { minor: 846177 - 151673, admit: 151673 - 2812 - 883 - 500, planned: 39202 };
+// planned work joining the waiting list is today's activity plus the uplift that makes the real list grow (Layer 4, rule R30)
+const real = { minor: 846177 - 151673, admit: 151673 - 2812 - 883 - 500, planned: Math.round(39202 * D.n('planned_demand_uplift')) };
 Object.keys(real).forEach(k => ok(Math.abs(yr('arrivals_' + k) / real[k] - 1) < 0.03, 'year 1 ' + k + ' arrivals ' + yr('arrivals_' + k).toLocaleString('en-GB') + ' within 3% of the bank total ' + real[k].toLocaleString('en-GB')));
 ok(arr.arrivals_admit.byYear[9] > arr.arrivals_admit.byYear[0] * 1.05, 'demand grows as the population ages (admissions year 10 / year 1 = ' + (arr.arrivals_admit.byYear[9] / arr.arrivals_admit.byYear[0]).toFixed(2) + ')');
 ok(!!a.res.sim.firsts.overflow, 'the log records overflow (first on day ' + (a.res.sim.firsts.overflow || {}).d + ' at ' + (a.res.sim.firsts.overflow || {}).at + ')');

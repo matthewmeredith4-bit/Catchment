@@ -18,7 +18,9 @@ C.STREAMS = [
   { id: 'trauma', cat: 1, label: 'Major trauma', rate: { plus: ['rate_trauma'] }, entry: 'complex', fallback: 'ed', complex: true },
   { id: 'ohca', cat: 1, label: 'Cardiac arrest outside hospital', rate: { plus: ['rate_ohca'] }, entry: 'ohca' },
   { id: 'maternity', routine: true, label: 'Birth', rate: { plus: ['rate_births'] }, entry: 'maternity', choice: true },
-  { id: 'planned', routine: true, label: 'Planned inpatient stay', rate: { plus: ['rate_planned_inpatient'] }, entry: 'planned', choice: true }
+  // planned work joins a hospital's waiting list (Layer 4); uplift: more joins the list than NI treats today (rule R30)
+  { id: 'planned', routine: true, label: 'Planned inpatient stay', rate: { plus: ['rate_planned_inpatient'] }, entry: 'planned', choice: true, uplift: 'planned_demand_uplift' },
+  { id: 'daycase', routine: true, label: 'Day-case operation', rate: { plus: ['rate_daycase'] }, entry: 'daycase', choice: true, uplift: 'planned_demand_uplift' }
 ];
 C.stream = id => C.STREAMS.find(s => s.id === id);
 })(typeof module !== 'undefined' ? require('./ns') : window.CatchmentV1);

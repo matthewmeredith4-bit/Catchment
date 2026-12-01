@@ -3,7 +3,7 @@
 // and block A&E spaces). All numbers come from the bank.
 (function (C) {
 'use strict';
-const WARDS = ['ed', 'general', 'icu', 'maternity'];
+const WARDS = ['ed', 'general', 'icu', 'maternity', 'surgical', 'theatres']; // surgical: ring-fenced planned-surgery beds; theatres: operating theatres
 C.WARDS = WARDS;
 // Rule R13: share of A&E patients waiting over 12 hours as the general beds fill.
 C.longWaitShare = (D, fill) => Math.min(D.n('p12_max'), D.n('p12_p0') + D.n('p12_k') * Math.pow(Math.max(0, fill - D.n('p12_occ0')), 2));
@@ -63,15 +63,16 @@ C.registerNode('hospital', {
   create(cfg, sim) {
     const D = sim.D, site = sim.site(cfg.site), w = cfg.wards || {};
     const node = { id: site.id, name: site.name, lon: site.lon, lat: site.lat, site, cfg, zone: sim.zoneIndex(site.zone), wards: w,
-      ed: { spaces: w.ed | 0, staffed: w.ed | 0 }, general: C.makeBucket(w.general | 0, D.n('los_general')), icu: C.makeBucket(w.icu | 0, D.n('los_icu')), maternity: C.makeBucket(w.maternity | 0, D.n('los_maternity')),
-      board: 0, delayed: 0, carry: 0, lost: 0, size: { ed: w.ed | 0, planned: (w.general | 0) * C.plannedWeight(D, cfg), maternity: w.maternity | 0 }, vol: {}, icuGroups: [], extraMinor: 0 };
-    node.in = { minor: 0, admit: 0, admitEd: 0, icu: 0, planned: 0, maternity: 0 };
+      ed: { spaces: w.ed | 0, staffed: w.ed | 0 }, general: C.makeBucket(w.general | 0, D.n('los_general')), icu: C.makeBucket(w.icu | 0, D.n('los_icu')), maternity: C.makeBucket(w.maternity | 0, D.n('los_maternity')), surgical: C.makeBucket(w.surgical | 0, D.n('los_general')), theatres: w.theatres | 0, list: { stay: 0, day: 0 },
+      board: 0, delayed: 0, carry: 0, lost: 0, size: { ed: w.ed | 0, planned: w.theatres | 0, daycase: w.theatres | 0, maternity: w.maternity | 0 }, vol: {}, icuGroups: [], extraMinor: 0 };
+    node.in = { minor: 0, admit: 0, admitEd: 0, icu: 0, planned: 0, daycase: 0, maternity: 0 };
     // Inside simplified Belfast, A&E arrivals are shared by pull: the real hospital's published attendances, or for a hospital
     // the player builds, the visits its A&E is sized for (the same unit).
     if (site.city) { node.pool = site.city; const p = C.realProfile(D, cfg.real); node.pull = { ed: p && p.att ? p.att : (w.ed | 0) * D.n('ed_visits_per_space_plan') }; }
     node.mins = sim.minsFrom(site.lon, site.lat, site.road_km);
     if (node.ed.spaces > 0) { sim.offer('ed', node); if (node.icu.beds > 0) sim.offer('complex', node); }
-    if (node.general.beds > 0) sim.offer('planned', node);
+    // planned work is booked through hospitals with theatres: stays need a bed too (ring-fenced surgical beds, or a general bed if one is free)
+    if (node.theatres > 0) { sim.offer('daycase', node); if (node.general.beds + node.surgical.beds > 0) sim.offer('planned', node); }
     if (node.maternity.beds > 0) sim.offer('maternity', node);
     node.describe = () => C.describeHospital(w);
     node.receive = (g, sm) => this.receive(node, g, sm);
@@ -82,6 +83,10 @@ C.registerNode('hospital', {
     // this hospital's own admission rate and stay (from the real hospital on its site), relative to the rest of the design
     node.prof = C.hospitalProfiles(sim)[node.id];
     node.general.los = sim.D.n('los_general') * node.prof.stay;
+    node.surgical.los = node.general.los;
+    // the waiting list starts at NI's real list, shared between hospitals by theatres, and split between stays and day cases as demand is
+    const allT = sim.nodes.reduce((a, h) => a + (h.type === 'hospital' ? h.theatres : 0), 0), D0 = sim.D, days0 = D0.n('theatre_cases_elective') * D0.n('day_case_share'), stayShare = D0.n('real_planned_stays') / (D0.n('real_planned_stays') + days0);
+    if (allT > 0 && node.theatres > 0) { const mine = D0.n('list_start') * node.theatres / allT; node.list.stay = Math.round(mine * stayShare); node.list.day = Math.round(mine * (1 - stayShare)); }
     // hospitals with general beds within transfer range, nearest first
     const reach = sim.D.n('transfer_max_min'), tm = h => C.travelMin(sim.D, C.km(node.lon, node.lat, h.lon, h.lat) + node.site.road_km + h.site.road_km);
     node.near = sim.nodes.filter(h => h.type === 'hospital' && h !== node && h.general.beds > 0 && tm(h) <= reach).sort((a, b) => tm(a) - tm(b));
@@ -110,7 +115,7 @@ C.registerNode('hospital', {
     // They leave at a rate set by how short social care is (sim.care.mult, rules R15 and R24).
     const wait = D.n('care_delay_mean_days') * (sim.care ? sim.care.mult : 1), went = rng.binomial(node.delayed, 1 / wait); node.delayed -= went; g.occ -= went;
     const done = rng.binomial(g.occ - node.delayed, 1 / g.los), stuck = rng.binomial(done, Math.min(1, D.n('care_delay_share') * node.prof.wait)); g.occ -= done - stuck; node.delayed += stuck;
-    C.bucketDischarge(node.icu, rng); C.bucketDischarge(node.maternity, rng); },
+    C.bucketDischarge(node.icu, rng); C.bucketDischarge(node.maternity, rng); C.bucketDischarge(node.surgical, rng); },
   // A&E: patients waiting for a bed block spaces; whoever cannot be seen today waits for tomorrow.
   emergency(node, sim) {
     const D = sim.D, i = node.in, perSpace = D.n('ed_visits_per_space_max') / C.UNITS.daysPerYear, d = node.day = { boardStart: node.board, carried: node.carry };
@@ -161,11 +166,22 @@ C.registerNode('hospital', {
     d.newBoard = Math.max(0, node.board - d.boardStart);
     if (d.newBoard) { sim.emit('spill', { at: node.id, from: 'general', to: 'ed', n: d.newBoard }); sim.tally('spill_general', d.newBoard, node.zone); sim.first('beds_full', { at: node.id }); }
   },
-  // Planned stays go ahead only if a bed is still free after the emergencies.
+  // Planned surgery (Layer 4). New planned work joins this hospital's waiting list. Each day the theatres do what they can:
+  // emergency surgery first, then planned stays (each needs a bed: a ring-fenced surgical bed, or a general bed still free
+  // after the emergencies), then day cases. When emergencies have taken the beds, planned stays are cancelled and the list grows.
+  // A hospital with theatres and no A&E is a planned-surgery hub: its lists are not disrupted and it does more (rule R16).
   elective(node, sim) {
-    const tookP = C.bucketAdmit(node.general, node.in.planned), postponed = node.in.planned - tookP;
-    if (postponed) { sim.tally('planned_postponed', postponed, node.zone); sim.emit('postponed', { at: node.id, n: postponed }); }
-    sim.tally('planned_done', tookP, node.zone);
+    const D = sim.D, L = node.list, d = node.day, sh = D.n('planned_surgical_share'); L.stay += node.in.planned; L.day += node.in.daycase; d.ops = [0, 0, 0];
+    if (node.theatres <= 0) return;
+    const R = D.rules.R16 || {}, gain = node.ed.spaces > 0 ? 1 : Math.max(parseFloat(R.min_effect) || 1, Math.min(parseFloat(R.max_effect) || 2, 1 + D.n('hub_gain')));
+    const want = node.theatres * D.n('theatre_cases_year') * gain / C.UNITS.daysPerYear, cap = Math.floor(want) + (sim.rng.next() < want % 1 ? 1 : 0);
+    const emerg = Math.min(cap, sim.rng.binomial((d.seenAdmit || 0) + (d.seenIcu || 0), D.n('emergency_surgery_share'))); let slots = cap - emerg;
+    // today's list of planned stays: the theatre time left for overnight cases (the rest is for day cases), over the share of stays that need theatre
+    const booked = Math.min(L.stay, Math.round(slots * (1 - D.n('day_case_share')) / sh)), beds = C.bucketFree(node.surgical) + C.bucketFree(node.general), go = Math.min(booked, beds), cancelled = booked - go;
+    const inSurg = C.bucketAdmit(node.surgical, go); C.bucketAdmit(node.general, go - inSurg); L.stay -= go; slots = Math.max(0, slots - Math.round(booked * sh)); // a slot cancelled on the day is lost
+    const day = Math.min(L.day, slots); L.day -= day; d.ops = [go, day, cancelled];
+    if (cancelled) { sim.tally('planned_postponed', cancelled, node.zone); sim.emit('postponed', { at: node.id, n: cancelled, why: 'no bed: emergencies have taken them' }); sim.first('ops_cancelled', { at: node.id, n: cancelled, general_fill: +C.bucketFill(node.general).toFixed(3) }); }
+    sim.tally('planned_done', go, node.zone); sim.tally('daycase_done', day, node.zone); sim.tally('emergency_ops', emerg, node.zone);
   },
   close(node, sim) {
     const D = sim.D, i = node.in, d = node.day, perDay = 1 / C.UNITS.daysPerYear, has = node.ed.spaces > 0;
@@ -200,17 +216,17 @@ C.registerNode('hospital', {
     // running cost (rule R10): A&E fixed cost plus a cost per visit, and a cost per staffed bed per day
     // an escalation bed-day costs a normal bed-day plus the agency premium on its nursing
     const hotCost = hotBeds * (D.n('cost_general_bed_day') + D.n('nurses_per_bed') * D.n('wage_nurses') * D.n('agency_premium_nurses') * perDay);
-    const cost = (has ? D.n('cost_ed_fixed') * perDay + D.n('cost_ed_visit') * d.att : 0) + D.n('cost_general_bed_day') * (node.general.staffed + node.maternity.staffed) + D.n('cost_icu_bed_day') * node.icu.staffed + hotCost;
+    const cost = (has ? D.n('cost_ed_fixed') * perDay + D.n('cost_ed_visit') * d.att : 0) + D.n('cost_general_bed_day') * (node.general.staffed + node.maternity.staffed + node.surgical.staffed) + D.n('cost_icu_bed_day') * node.icu.staffed + hotCost + node.theatres * D.n('cost_theatre_year') * 1e6 * perDay;
     sim.tally('cost_hospitals', cost / 1e6, node.zone);
-    sim.emit('ward', { at: node.id, ed: [total, d.cap, node.board, over], g: [node.general.occ, Math.floor(node.general.staffed), node.delayed], i: [node.icu.occ, Math.floor(node.icu.staffed)], m: [node.maternity.occ, Math.floor(node.maternity.staffed)], long, lost: +node.lost.toFixed(3), hot: d.hot, amb: node.amb ? [+node.amb.waiting.toFixed(1), Math.round(node.amb.handover_min)] : [0, 0] });
-    node.in = { minor: 0, admit: 0, admitEd: 0, icu: 0, planned: 0, maternity: 0 }; node.extraMinor = 0;
+    sim.emit('ward', { at: node.id, ed: [total, d.cap, node.board, over], g: [node.general.occ, Math.floor(node.general.staffed), node.delayed], i: [node.icu.occ, Math.floor(node.icu.staffed)], m: [node.maternity.occ, Math.floor(node.maternity.staffed)], long, lost: +node.lost.toFixed(3), hot: d.hot, s: [node.surgical.occ, Math.floor(node.surgical.staffed)], list: [node.list.stay, node.list.day], ops: d.ops || [0, 0, 0], amb: node.amb ? [+node.amb.waiting.toFixed(1), Math.round(node.amb.handover_min)] : [0, 0] });
+    node.in = { minor: 0, admit: 0, admitEd: 0, icu: 0, planned: 0, daycase: 0, maternity: 0 }; node.extraMinor = 0;
   }
 });
 const g_staffed = node => node.general.staffed;
 // What a hospital includes, in words, so it is obvious to the player.
 C.describeHospital = function (w) {
-  const parts = []; if (w.ed) parts.push('A&E (' + w.ed + ' spaces)'); if (w.general) parts.push(w.general + ' general beds'); if (w.icu) parts.push(w.icu + ' intensive care beds'); if (w.maternity) parts.push(w.maternity + ' maternity beds');
-  const kind = w.ed && w.icu ? 'Major emergency hospital' : w.ed ? 'Local hospital with A&E' : w.general || w.icu || w.maternity ? 'Hospital without A&E' : 'Empty site';
+  const parts = []; if (w.ed) parts.push('A&E (' + w.ed + ' spaces)'); if (w.general) parts.push(w.general + ' general beds'); if (w.icu) parts.push(w.icu + ' intensive care beds'); if (w.maternity) parts.push(w.maternity + ' maternity beds'); if (w.theatres) parts.push(w.theatres + ' operating theatres'); if (w.surgical) parts.push(w.surgical + ' planned-surgery beds (kept free of emergencies)');
+  const kind = w.ed && w.icu ? 'Major emergency hospital' : w.ed ? 'Local hospital with A&E' : w.theatres ? 'Planned-surgery hub (no A&E)' : w.general || w.icu || w.maternity ? 'Hospital without A&E' : 'Empty site';
   return { kind, parts, takes_complex: !!(w.ed && w.icu) };
 };
 })(typeof module !== 'undefined' ? require('../ns') : window.CatchmentV1);

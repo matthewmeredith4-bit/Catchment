@@ -20,7 +20,7 @@ C.capital = function (spec, D) {
   const items = []; let total = 0;
   (spec.nodes || []).forEach(n => { let c = 0, label = '';
     if (n.type === 'hospital') { const w = n.wards || {}, site = D.map.sites.find(s => s.id === n.site); if (!site) return;
-      c = ((w.ed | 0) * D.n('cap_ed_space') + ((w.general | 0) + (w.maternity | 0)) * D.n('cap_bed') + (w.icu | 0) * D.n('cap_icu_bed')) * C.landTag(D, site).mult; label = site.name + ' hospital'; }
+      c = ((w.ed | 0) * D.n('cap_ed_space') + ((w.general | 0) + (w.maternity | 0) + (w.surgical | 0)) * D.n('cap_bed') + (w.icu | 0) * D.n('cap_icu_bed') + (w.theatres | 0) * D.n('cap_theatre')) * C.landTag(D, site).mult; label = site.name + ' hospital'; }
     else if (n.type === 'ambulance_station') { c = D.n('cap_ambulance_station') + (n.vehicles | 0) * D.n('cap_ambulance'); label = n.zone + ' ambulance station'; }
     else return; // GP practices have no building cost in this version
     items.push({ label, cost: c }); total += c; });

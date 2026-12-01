@@ -22,6 +22,9 @@ C.summarise = function (sim) {
     response: { cat1_mean_min: +(tot(sim, 'amb_resp1_sum') / sim.days).toFixed(1), cat2_mean_min: +(tot(sim, 'amb_resp2_sum') / sim.days).toFixed(1), crew_hours_lost_per_year: Math.round(tot(sim, 'amb_lost_hours') / years), minutes_to_treatment: { stroke: m('stroke'), stemi: m('stemi'), trauma: m('trauma'), ohca: m('ohca') } },
     care: { delayed_beds: +(tot(sim, 'delayed_bed_days') / sim.days).toFixed(1), delayed_by_year: (st.delayed_bed_days || { byYear: [] }).byYear.map(v => Math.round(v / sim.daysPerYear)),
       without_care_home_place: Math.round(tot(sim, 'care_unmet_ch') / years), without_home_care: Math.round(tot(sim, 'care_unmet_hc') / years), extra_ae_visits_per_year: Math.round(tot(sim, 'ed_from_unmet_care') / years), extra_admissions_per_year: Math.round(tot(sim, 'adm_from_unmet_care') / years), extra_deaths_per_year: +(tot(sim, 'deaths_unmet_care') / years).toFixed(1), cost_per_year: Math.round(tot(sim, 'cost_social_care') / years) },
+    planned: (function () { const w = sim.waitingList || { start: 0, ends: [], last: 0 }, done = tot(sim, 'planned_done') + tot(sim, 'daycase_done');
+      return { list_start: Math.round(w.start), list_end: Math.round(w.last || 0), list_by_year: w.ends, list_mean: Math.round(tot(sim, 'list_days') / sim.days), stays_per_year: Math.round(tot(sim, 'planned_done') / years), day_cases_per_year: Math.round(tot(sim, 'daycase_done') / years),
+        cancelled_for_beds_per_year: Math.round(tot(sim, 'planned_postponed') / years), emergency_operations_per_year: Math.round(tot(sim, 'emergency_ops') / years), weeks_to_clear_at_end: done ? +((w.last || 0) / (done / sim.days * C.UNITS.daysPerWeek)).toFixed(1) : null }; })(),
     hot: { bed_days_per_year: Math.round(tot(sim, 'hot_bed_days') / years), hospital_days_per_year: Math.round(tot(sim, 'hot_days') / years), deaths_per_year: +(tot(sim, 'deaths_running_hot') / years).toFixed(1) },
     gps: { seen_per_year: Math.round(tot(sim, 'gp_seen') / years), could_not_get_appointment_per_year: Math.round(tot(sim, 'gp_unmet') / years), went_to_ae_instead_per_year: Math.round(tot(sim, 'gp_to_ae') / years) },
     staff: (sim.nodes.find(n => n.type === 'staff_pool') || {}).fill,
@@ -38,6 +41,9 @@ C.score = function (s, par, D) {
     waits: one('Waiting times', s.waits.long_wait_share, par.waits.long_wait_share, 'share of A&E patients waiting over 12 hours'),
     cost: one('Cost', s.cost.per_head_per_year, par.cost.per_head_per_year, '£ per person per year, building included'),
     fairness: one('Fairness', s.fairness.gap, par.fairness.gap, 'worst council area\'s death rate for urgent cases, against the NI average') };
+  // Waiting times is two waits, weighed equally: A&E patients over 12 hours, and the planned-surgery waiting list (its average size over the run).
+  if (s.planned && par.planned && par.planned.list_mean > 0) { const rl = s.planned.list_mean / par.planned.list_mean, r = (g.waits.ratio + rl) / 2;
+    g.waits.parts = { ae_over_12_hours: g.waits.ratio, planned_list: +rl.toFixed(3) }; g.waits.ratio = +r.toFixed(3); g.waits.grade = grade(r); g.waits.unit = 'share of A&E patients waiting over 12 hours; the grade also counts the planned-surgery waiting list'; }
   const pts = Object.keys(g).reduce((a, k) => a + (4 - GRADES.indexOf(g[k].grade)) * D.n('weight_' + k), 0); // weighted grade points, 4 = all A
   const rank = pts >= 3.5 ? 'Outstanding' : pts >= 2.75 ? 'Better than today' : pts >= 2 ? 'About as good as today' : pts >= 1 ? 'Worse than today' : 'In serious trouble';
   return { grades: g, points: pts, rank };
@@ -55,6 +61,7 @@ C.printSummary = function (s, score) {
   console.log('cost      ', '£' + s.cost.per_head_per_year, 'per head a year; build £' + s.cost.build + 'm, running £' + s.cost.running_per_year + 'm a year', JSON.stringify(s.cost.parts));
   console.log('fairness  ', 'gap', s.fairness.gap, 'worst:', s.fairness.worst_area);
   console.log('ambulances', 'Category 1', s.response.cat1_mean_min, 'min, Category 2', s.response.cat2_mean_min, 'min mean response;', s.response.crew_hours_lost_per_year, 'crew hours lost a year;', JSON.stringify(s.response.minutes_to_treatment));
+  if (s.planned) console.log('planned   ', 'list', s.planned.list_start, '->', s.planned.list_end, 'by year', s.planned.list_by_year.join(' '), ';', s.planned.stays_per_year, 'stays and', s.planned.day_cases_per_year, 'day cases a year;', s.planned.cancelled_for_beds_per_year, 'cancelled for beds a year;', s.planned.weeks_to_clear_at_end, 'weeks to clear');
   if (s.care) console.log('social care', s.care.delayed_beds, 'beds a day held by patients waiting for care; by year', s.care.delayed_by_year.join(' '), '; going without: care home', s.care.without_care_home_place, 'home care', s.care.without_home_care, '; £' + s.care.cost_per_year + 'm a year');
   console.log('A&E first overflowed:', f ? yr(f.d) + ' at ' + f.at + ' because: ' + C.whyText(f) : 'never');
   if (score) console.log('GRADES', Object.keys(score.grades).map(k => k + ' ' + score.grades[k].grade + ' (x' + score.grades[k].ratio + ')').join(', '), '->', score.rank);

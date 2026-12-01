@@ -12,7 +12,7 @@ C.registerNode('population', {
       (s.rate.plus || []).forEach(k => read(k).forEach((v, b) => { r[b] += v; })); (s.rate.minus || []).forEach(k => read(k).forEach((v, b) => { r[b] -= v; }));
       return r.map(v => Math.max(0, v) / C.UNITS.perThousand / perYear); });
     const w = D.n('season_winter'), su = D.n('season_summer');
-    return { week: C.UNITS.daysPerWeek, wk: {}, rates, seasonMid: (w + su) / 2, seasonAmp: (w - su) / 2, peak: D.n('season_peak_day'), means: null, meanYear: -1, mult: {} };
+    return { week: C.UNITS.daysPerWeek, wk: {}, rates, seasonMid: (w + su) / 2, seasonAmp: (w - su) / 2, peak: D.n('season_peak_day'), means: null, meanYear: -1, mult: C.STREAMS.reduce((o, s) => { if (s.uplift) o[s.id] = D.n(s.uplift); return o; }, {}) };
   },
   // Expected patients a day for a stream from a zone in a year (before the seasonal swing). Used by planners too.
   mean(node, sim, streamIdx, zone, year) { const b = sim.zones[zone].byYear[year], r = node.rates[streamIdx]; let m = 0; for (let i = 0; i < b.length; i++) m += b[i] * r[i]; return m; },

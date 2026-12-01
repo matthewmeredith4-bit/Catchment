@@ -1,0 +1,65 @@
+// Layer 4 check: planned surgery. The waiting list grows when emergencies take the beds.
+// Engine checks first (headless), then the page in a headless browser.
+'use strict';
+const fs = require('fs'), path = require('path'), C = require('../engine'), D = C.loadDataFromDisk();
+let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS  ' : 'FAIL  ') + m); if (!c) fails++; };
+const clone = o => JSON.parse(JSON.stringify(o)), n = v => Math.round(v).toLocaleString('en-GB'), pct = v => (v * 100).toFixed(1) + '%', hosp = s => s.nodes.filter(x => x.type === 'hospital');
+const YEARS = 3, year = (spec, days) => C.simulate(spec, D, { days: days || 365 * YEARS, keep: e => e.t === 'list' || e.t === 'ward' });
+const sum = (ev, f) => ev.reduce((a, e) => a + f(e), 0);
+(async () => {
+  // 1. NI today: the list starts at the real one and, left alone, grows about as the real one did
+  const par = year(D.par), P = par.summary.planned, lists = par.events.filter(e => e.t === 'list'), y1end = lists[364].n, real = D.n('list_start'), growth = D.n('real_list_growth');
+  ok(Math.abs(P.list_start / real - 1) < 0.03, 'the waiting list starts at NI\'s real one: ' + n(P.list_start) + ' (real ' + n(real) + ', June 2026)');
+  ok(y1end - P.list_start > growth * 0.5 && y1end - P.list_start < growth * 1.5, 'back-test: left alone it grows by ' + n(y1end - P.list_start) + ' in year 1 (real do-nothing trend ' + n(growth) + ' a year, 2016 to 2022, rule R30)');
+  const y1 = lists.slice(0, 365), stays = sum(y1, e => e.stays_done), days = sum(y1, e => e.day_cases_done), canc = sum(y1, e => e.cancelled_for_beds), realAct = D.n('real_planned_stays') + D.n('theatre_cases_elective') * D.n('day_case_share');
+  ok(Math.abs((stays + days) / realAct - 1) < 0.1, 'back-test: ' + n(stays) + ' planned stays and ' + n(days) + ' day-case operations done in year 1 (real ' + n(D.n('real_planned_stays')) + ' and ' + n(D.n('theatre_cases_elective') * D.n('day_case_share')) + ')');
+  ok(canc > 0 && canc / (stays + canc) < 0.2, pct(canc / (stays + canc)) + ' of booked planned stays were cancelled for lack of a bed (' + n(canc) + '; Southern Trust cancelled 9.4% of operations for all causes in 2024)');
+  // 2. emergencies take the beds: winter, and a system with fewer general beds
+  const win = sum(y1.filter(e => e.d < 90), e => e.cancelled_for_beds), sumr = sum(y1.filter(e => e.d >= 152 && e.d < 242), e => e.cancelled_for_beds);
+  ok(win > sumr * 1.5, 'cancellations follow the emergencies: ' + n(win) + ' in January to March, ' + n(sumr) + ' in June to August');
+  const tight = clone(D.par); tight.name = 'NI today with a tenth fewer general beds'; hosp(tight).forEach(h => { h.wards.general = Math.round(h.wards.general * 0.9); });
+  const t = year(tight), T = t.summary.planned;
+  ok(T.cancelled_for_beds_per_year > P.cancelled_for_beds_per_year * 1.5 && T.list_end > P.list_end + 2000, 'with a tenth fewer general beds, emergencies take more of them: ' + n(T.cancelled_for_beds_per_year * 10 / YEARS) + ' planned stays cancelled a year (NI today ' + n(P.cancelled_for_beds_per_year * 10 / YEARS) + '), and after ' + YEARS + ' years the list is ' + n(T.list_end) + ' against ' + n(P.list_end));
+  ok(t.summary.firsts.ops_cancelled && /emergencies/.test(C.simulate(tight, D, { days: 30, keep: e => e.t === 'postponed' }).events[0].why), 'the log says why: planned stays "' + C.simulate(tight, D, { days: 30, keep: e => e.t === 'postponed' }).events[0].why + '"');
+  // 3. ring-fencing competes with A&E: moving general beds to planned surgery protects the list and squeezes emergencies
+  const ring = clone(D.par); ring.name = 'NI today with more beds ring-fenced'; hosp(ring).forEach(h => { if (h.wards.ed > 0) { const m = Math.round(h.wards.general * 0.08); h.wards.general -= m; h.wards.surgical += m; } });
+  const r = year(ring), Rr = r.summary.planned;
+  const eds0 = hosp(D.par).filter(h => h.wards.ed > 0).map(h => h.site), cancAt = (run, ids, yes) => sum(run.events.filter(e => e.t === 'ward' && ids.includes(e.at) === yes), e => e.ops[2]) / YEARS;
+  ok(cancAt(r, eds0, true) < cancAt(par, eds0, true) * 0.8 && Rr.list_end < P.list_end, 'ring-fencing 8% of general beds for planned surgery at the A&E hospitals: their cancellations fall from ' + n(cancAt(par, eds0, true)) + ' to ' + n(cancAt(r, eds0, true)) + ' a year, and the list ends at ' + n(Rr.list_end) + ' (NI today ' + n(P.list_end) + ')');
+  ok(cancAt(r, eds0, false) > cancAt(par, eds0, false), 'the squeezed emergencies spill into unprotected beds elsewhere: cancellations at hospitals with no A&E rise from ' + n(cancAt(par, eds0, false)) + ' to ' + n(cancAt(r, eds0, false)) + ' a year (their beds are not ring-fenced)');
+  ok(r.summary.waits.long_wait_share > par.summary.waits.long_wait_share, 'but it competes with A&E: ' + pct(r.summary.waits.long_wait_share) + ' of A&E patients wait over 12 hours (NI today ' + pct(par.summary.waits.long_wait_share) + ')');
+  // 4. theatres: more of them clears day cases; a hub does more per theatre; none at all and nothing is done
+  const more = clone(D.par); hosp(more).forEach(h => { h.wards.theatres = Math.round(h.wards.theatres * 1.15); });
+  ok(C.validate(more, D).length === 0, '15% more theatres fits the build budget (£' + n(C.capital(more, D).total) + 'm of £' + n(C.budget(D).build) + 'm; a theatre costs £' + D.n('cap_theatre') + 'm to build and £' + D.n('cost_theatre_year') + 'm a year to run)');
+  const m = year(more), M = m.summary.planned; ok(M.day_cases_per_year > P.day_cases_per_year * 1.05 && M.list_end < P.list_end, 'and gets more done: ' + n(M.day_cases_per_year * 10 / YEARS) + ' day cases a year (NI today ' + n(P.day_cases_per_year * 10 / YEARS) + '); list ' + n(M.list_end) + ' against ' + n(P.list_end));
+  const R16 = D.rules.R16, gain = 1 + D.n('hub_gain'); ok(gain >= +R16.min_effect && gain <= +R16.max_effect, 'a planned-surgery hub (theatres, no A&E) does ' + Math.round((gain - 1) * 100) + '% more per theatre (rule R16 allows ' + Math.round((R16.min_effect - 1) * 100) + '% to ' + Math.round((R16.max_effect - 1) * 100) + '%)');
+  const hubs = hosp(D.par).filter(h => !h.wards.ed && h.wards.theatres > 0).map(h => h.site), perTheatre = id => { const w = par.events.filter(e => e.t === 'ward' && e.at === id), th = hosp(D.par).find(h => h.site === id).wards.theatres; return sum(w, e => e.ops[0] * D.n('planned_surgical_share') + e.ops[1]) / th / YEARS; };
+  const eds = hosp(D.par).filter(h => h.wards.ed > 0 && h.wards.theatres > 0).map(h => h.site), best = arr => Math.max.apply(null, arr.map(perTheatre));
+  ok(hubs.length > 0 && best(hubs) > best(eds), 'in the log: the busiest hub does ' + n(best(hubs)) + ' planned theatre cases per theatre a year, the busiest A&E hospital ' + n(best(eds)) + ' (emergency surgery comes first there)');
+  const none = clone(D.par); hosp(none).forEach(h => { h.wards.theatres = 0; }); const z = year(none, 365).summary.planned;
+  ok(z.stays_per_year === 0 && z.list_end > z.list_start + 80000, 'with no theatres nothing is done and everyone waits: the list goes from ' + n(z.list_start) + ' to ' + n(z.list_end) + ' in a year');
+  // 5. the waits grade counts the list
+  const g = C.play(tight, D, { keep: () => false }).score.grades.waits;
+  ok(g.parts && g.parts.planned_list > 1 && g.parts.ae_over_12_hours > 1, 'the waiting times grade counts both waits: with fewer beds, A&E long waits are x' + g.parts.ae_over_12_hours + ' and the planned list x' + g.parts.planned_list + ' of NI today (grade ' + g.grade + ')');
+  // 6. the page
+  let pw = null; try { pw = require('playwright'); } catch (e) { console.log('SKIP  browser checks (Playwright not installed)'); }
+  if (pw) {
+    const browser = await pw.chromium.launch(), page = await browser.newPage({ viewport: { width: 1280, height: 800 } }), errors = [];
+    page.on('pageerror', e => errors.push(String(e))); page.on('console', msg => { if (msg.type() === 'error' && !/fonts|ERR_/.test(msg.text())) errors.push(msg.text()); });
+    await page.goto('file://' + path.join(__dirname, '../index.html')); await page.click('#btnToday');
+    await page.locator('rect[data-site="antrim"]').dispatchEvent('pointerdown'); const inc = await page.textContent('#includes');
+    ok(/operating theatres/.test(inc) && /planned-surgery beds/.test(inc), 'a hospital shows its theatres and planned-surgery beds: "' + inc.trim().slice(0, 190) + '"');
+    const before = await page.textContent('#budget'); const rows = await page.$$('#panel .row'); await (await rows[4].$$('button'))[1].click(); const after = await page.textContent('#budget');
+    ok(before !== after, 'adding a theatre costs build budget: "' + before + '" -> "' + after + '"');
+    await page.evaluate(spec => window.CatchmentV1UI.load(spec), tight); await page.click('#btnPlay'); await page.waitForSelector('#banner:not([hidden])', { timeout: 120000 }); await page.click('#bannerOk');
+    await page.waitForFunction(() => window.catchmentState.day > 20, null, { timeout: 60000 });
+    const status = await page.textContent('#status'); ok(/on the planned-surgery waiting list/.test(status), 'the replay shows the list: "' + status.split(' · ').find(x => /waiting list/.test(x)) + '"');
+    await page.click('#btnPause'); await page.locator('rect[data-site="antrim"]').dispatchEvent('pointerdown'); ok(/waiting here/.test(await page.textContent('#plannedLine')), 'a hospital\'s day shows its planned surgery: "' + (await page.textContent('#plannedLine')).trim() + '"');
+    fs.mkdirSync(path.join(__dirname, '../out'), { recursive: true }); await page.screenshot({ path: path.join(__dirname, '../out/layer4-replay.png') });
+    await page.click('#btnPause'); await page.selectOption('#speed', '600'); await page.waitForSelector('#plannedReport', { timeout: 180000 });
+    ok(/the waiting list went from/.test(await page.textContent('#plannedReport')), 'the report: "' + (await page.textContent('#plannedReport')).trim() + '"');
+    await page.screenshot({ path: path.join(__dirname, '../out/layer4-report.png') });
+    ok(errors.length === 0, 'no errors in the browser console' + (errors.length ? ': ' + errors.join(' | ') : '')); await browser.close();
+  }
+  console.log(fails ? '\nLayer 4 check FAILED' : '\nLayer 4 check passed'); process.exit(fails ? 1 : 0);
+})();

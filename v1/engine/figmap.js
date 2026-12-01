@@ -76,6 +76,11 @@ C.FIGMAP = {
   delay_share_care_home: { id: 'bt_delayed_discharge_care_home_share', scale: 0.01 }, delay_share_home_care: { id: 'home_care_delay_share', scale: 0.01 },
   care_home_elasticity: 'curve_care_home_capacity_vs_delays_e_care_home_attributable', home_care_elasticity: 'home_care_delay_elasticity',
   care_ratio_floor: 'v1_care_ratio_floor', care_delay_mean_days: 'v1_care_delay_mean_days', care_delay_share: 'v1_care_delay_share', delayed_bed_days_today: 'ni_delayed_discharge_bed_days_latest_12m_total',
+  // planned surgery: theatres, the waiting list (R16, R30)
+  theatre_cases_year: 'v1_theatre_cases_year', par_theatres: 'v1_par_theatres', par_surgical_beds: 'v1_par_surgical_beds', theatre_cases_ni: 'v1_theatre_cases_ni', theatre_cases_elective: 'v1_theatre_cases_elective', day_case_share: 'v1_day_case_share',
+  rate_daycase: 'v1_daycase_theatre_per_1000', planned_surgical_share: 'v1_planned_surgical_share', emergency_surgery_share: 'v1_emergency_surgery_share', planned_demand_uplift: 'v1_planned_demand_uplift',
+  cost_theatre_year: 'v1_theatre_cost_year_gbp_m', cap_theatre: 'curve_capital_cost_per_bed_per_hub_theatre_gbp_m', hub_gain: 'curve_elective_hub_throughput_g_central', list_start: 'ni_wl_ipdc_latest_total',
+  real_planned_stays: 'rate_elective_inpatient_admission_ni_total', real_list_growth: 'wl_ipdc_growth_2016_2022_per_year',
   // escalation beds: running over 100% (outcome penalty, staff strain)
   escalation_max_share: 'v1_escalation_max_share', hot_mortality_rise: 'v1_hot_mortality_rise', admitted_mortality_30d: 'v1_admitted_mortality_30d', burnout_or_per_patient: 'v1_burnout_or_per_patient',
   // what going without care does (estimates with ranges: see each row's notes)
