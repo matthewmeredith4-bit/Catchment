@@ -35,8 +35,11 @@ C.registerNode('mental_health', {
     const want = sim.rng.poisson(node.other * (node.niRatio || 1)), got = C.bucketAdmit(node.beds, want); node.today = { from_ae: moved, other: got, no_bed: want - got };
     if (want - got) sim.tally('mh_no_bed_community', want - got); },
   // The floor: every psychiatric admission from A&E waits there at least v1_mh_ed_wait_min_days (assessment, finding the bed,
-  // transport), however many beds or teams there are. Counted when the bed is found; waits for a full ward come on top.
-  admitted(node, sim, n, zone) { if (n > 0) sim.tally('mh_wait_days', n * sim.D.n('mh_ed_wait_min_days'), zone); },
+  // transport), however many beds or teams there are. Counted when the bed is found; waits for a full ward (mhWait) come on top.
+  // On top of the floor, the wait grows as the beds fill (a queueing shape, rho / (1 - rho), the scale fitted so NI today averages
+  // Belfast Trust's 12 hours per admission).
+  admitted(node, sim, n, zone) { if (n <= 0) return; const D = sim.D, rho = Math.min(0.99, node.beds.occ / Math.max(1, node.beds.beds));
+    sim.tally('mh_wait_days', n * (D.n('mh_ed_wait_min_days') + D.n('mh_wait_scale_days') * rho / (1 - rho)), zone); sim.tally('mh_ed_admissions', n, zone); },
   close(node, sim) { const waiting = node.hosp.reduce((a, h) => a + (h.mhWait || 0), 0); sim.tally('mh_wait_days', waiting); sim.tally('mh_queue_days', waiting); sim.tally('mh_bed_days', node.beds.occ);
     sim.emit('mh', { beds: [node.beds.occ, node.beds.beds], waiting_in_ae: waiting, coverage: +(node.cover || 0).toFixed(3) });
     if (waiting > 0) sim.first('mh_waiting', { waiting_in_ae: waiting, beds_full: node.beds.occ >= node.beds.beds }); }

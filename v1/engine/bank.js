@@ -35,6 +35,7 @@ C.loadData = function (figures, map, rules) {
   D.check = () => { Object.keys(C.FIGMAP).forEach(k => { const m = entry(k); if (m.id) D.n(k); else if (m.bands) D.bands(k); else map.lgd.forEach(l => D.lgd(k, l.slug)); });
     if (C.realProfile) Object.keys(C.SITE_HOSPITALS).forEach(s => C.realProfile(D, C.SITE_HOSPITALS[s]));
     if (C.zoneDeprivation) map.zones.forEach(z => C.zoneDeprivation(D, z));
+    if (C.takesComplex) Object.keys(C.HOSPITAL_TRUST).forEach(h => C.takesComplex(D, { real: [h] }, { ed: 1, icu: 1 }));
     return missing.filter((x, i) => missing.indexOf(x) === i); };
   D.bankIds = () => { D.check(); return Object.keys(used); };
   return D;

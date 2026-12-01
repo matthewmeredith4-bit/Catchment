@@ -15,7 +15,14 @@ C.registerNode('population', {
     return { week: C.UNITS.daysPerWeek, wk: {}, rates, seasonMid: (w + su) / 2, seasonAmp: (w - su) / 2, peak: D.n('season_peak_day'), means: null, meanYear: -1, mult: C.STREAMS.reduce((o, s) => { if (s.uplift) o[s.id] = D.n(s.uplift); return o; }, {}) };
   },
   // Expected patients a day for a stream from a zone in a year (before the seasonal swing). Used by planners too.
-  mean(node, sim, streamIdx, zone, year) { const b = sim.zones[zone].byYear[year], r = node.rates[streamIdx]; let m = 0; for (let i = 0; i < b.length; i++) m += b[i] * r[i]; return m; },
+  mean(node, sim, streamIdx, zone, year) { const b = sim.zones[zone].byYear[year], r = node.rates[streamIdx]; let m = 0; for (let i = 0; i < b.length; i++) m += b[i] * r[i]; return m * this.depFactor(node, sim, streamIdx, zone); },
+  // Emergency demand rises with deprivation: in each zone, its share of people in NI's most deprived fifth use emergency care at
+  // (1 + gap) x the NI average (bank ni_hi_*_deprived_gap_pct), the rest at a rate that keeps NI's total unchanged (weighted by each
+  // zone's expected demand in year 1). Planned work and births are not changed.
+  depFactor(node, sim, si, zone) { const s = C.STREAMS[si]; if (!s.dep) return 1; const F = node.depFac || (node.depFac = {});
+    if (!F[si]) { const g = sim.D.n(s.dep) / 100, r = node.rates[si], base = sim.zones.map(z => z.byYear[0].reduce((a, p, k) => a + p * r[k], 0)), tot = base.reduce((a, b) => a + b, 0), dep = base.reduce((a, v, zi) => a + v * sim.zones[zi].dep, 0);
+      const rest = (tot - (1 + g) * dep) / (tot - dep); F[si] = sim.zones.map(z => z.dep * (1 + g) + (1 - z.dep) * rest); }
+    return F[si][zone]; },
   demand(node, sim) {
     if (node.meanYear !== sim.year) { node.meanYear = sim.year; node.means = C.STREAMS.map((s, si) => sim.zones.map((z, zi) => this.mean(node, sim, si, zi, sim.year)));
       // over-65s: their A&E visits (sent home) by zone, and each zone's share of NI's over-65s (for the effects of unmet care, nodes/social_care.js)

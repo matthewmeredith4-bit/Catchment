@@ -64,6 +64,9 @@ C.hospitalProfiles = function (sim) {
   const mW = hs.reduce((a, h) => a + h.general.beds * raw[h.id].wait, 0) / B; hs.forEach(h => { out[h.id].wait = mW > 0 ? raw[h.id].wait / mW : 1; });
   return (sim._prof = out);
 };
+C.COMPLEX_SERVICE = { stroke: 'stroke_unit', stemi: 'heart_centre', trauma: 'trauma_centre' };
+C.takesComplex = function (D, cfg, w) { const ok = (w.ed | 0) > 0 && (w.icu | 0) > 0, out = {};
+  Object.keys(C.COMPLEX_SERVICE).forEach(k => { out[k] = ok && (!cfg.real || cfg.real.some(h => D.row('v1_hosp_' + h + '_takes_' + k) > 0)); }); return out; };
 C.icuRisk = (D, vol) => odds(D.n('icu_mortality'), 1 + (D.n('icu_low_volume_or') - 1) * shortfall(vol, D.n('icu_volume_low'), D.n('icu_volume_high')));
 
 C.registerNode('hospital', {
@@ -77,7 +80,10 @@ C.registerNode('hospital', {
     // the player builds, the visits its A&E is sized for (the same unit).
     if (site.city) { node.pool = site.city; const p = C.realProfile(D, cfg.real); node.pull = { ed: p && p.att ? p.att : (w.ed | 0) * D.n('ed_visits_per_space_plan') }; }
     node.mins = sim.minsFrom(site.lon, site.lat, site.road_km);
-    if (node.ed.spaces > 0) { sim.offer('ed', node); if (node.icu.beds > 0) sim.offer('complex', node); }
+    // Complex cases: a hospital needs A&E and intensive care. A hospital the player builds then takes strokes, heart attacks and
+    // major trauma; one of today's real hospitals takes only what it really does (bank v1_hosp_{id}_takes_*): intensive care stays
+    // the player's centralisation choice, today's roles are data.
+    node.takes = C.takesComplex(D, cfg, w); if (node.ed.spaces > 0) { sim.offer('ed', node); Object.keys(C.COMPLEX_SERVICE).forEach(k => { if (node.takes[k]) sim.offer(C.COMPLEX_SERVICE[k], node); }); }
     // planned work is booked through hospitals with theatres: stays need a bed too (ring-fenced surgical beds, or a general bed if one is free)
     if (node.theatres > 0) { sim.offer('daycase', node); if (node.general.beds + node.surgical.beds > 0) sim.offer('planned', node); }
     if (node.maternity.beds > 0) sim.offer('maternity', node);
@@ -99,7 +105,7 @@ C.registerNode('hospital', {
     node.near = sim.nodes.filter(h => h.type === 'hospital' && h !== node && h.general.beds > 0 && tm(h) <= reach).sort((a, b) => tm(a) - tm(b));
     const pop = sim.nodes.find(n => n.type === 'population'), perYear = C.UNITS.daysPerYear;
     C.STREAMS.forEach((s, si) => { if (!s.complex && s.id !== 'icu') return; let v = 0;
-      const svc = s.complex && (sim.providers.complex || []).length ? 'complex' : 'ed';
+      const svc = s.complex && (sim.providers[s.entry] || []).length ? s.entry : 'ed';
       sim.zones.forEach((z, zi) => { const m = pop.def.mean(pop, sim, si, zi, 0) * perYear;
         if (s.complex) { if (sim.ranked(svc, zi)[0] === node) v += m; } else sim.shares('ed', zi).forEach(x => { if (x.node === node) v += m * x.w; }); });
       node.vol[s.id] = Math.round(v); });
@@ -245,6 +251,6 @@ const g_staffed = node => node.general.staffed;
 C.describeHospital = function (w) {
   const parts = []; if (w.ed) parts.push('A&E (' + w.ed + ' spaces)'); if (w.general) parts.push(w.general + ' general beds'); if (w.icu) parts.push(w.icu + ' intensive care beds'); if (w.maternity) parts.push(w.maternity + ' maternity beds'); if (w.theatres) parts.push(w.theatres + ' operating theatres'); if (w.surgical) parts.push(w.surgical + ' planned-surgery beds (kept free of emergencies)');
   const kind = w.ed && w.icu ? 'Major emergency hospital' : w.ed ? 'Local hospital with A&E' : w.theatres ? 'Planned-surgery hub (no A&E)' : w.general || w.icu || w.maternity ? 'Hospital without A&E' : 'Empty site';
-  return { kind, parts, takes_complex: !!(w.ed && w.icu) };
+  return { kind, parts, takes_complex: !!(w.ed && w.icu) }; // (today's real hospitals may take fewer: C.takesComplex)
 };
 })(typeof module !== 'undefined' ? require('../ns') : window.CatchmentV1);

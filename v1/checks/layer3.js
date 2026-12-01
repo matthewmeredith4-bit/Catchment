@@ -37,7 +37,7 @@ function run(spec, days) {
   // Two routes lead from a social care cut to A&E. The back-door chain (patients cannot leave, wards fill, A&E backs up) is
   // tested alone, with the front-door route switched off; then the front-door route (people without care come to A&E
   // more, and are admitted more) is shown on top of it.
-  const S = 5, WEEKS = 12, weekly = () => { const dh = new Array(WEEKS).fill(0), dl = new Array(WEEKS).fill(0);
+  const S = 10, WEEKS = 12, weekly = () => { const dh = new Array(WEEKS).fill(0), dl = new Array(WEEKS).fill(0);
     for (let seed = 1; seed <= S; seed++) { const p = Object.assign(clone(D.par), { seed }), q = Object.assign(clone(cut), { seed }), a = run(p, WEEKS * 7), b = run(q, WEEKS * 7);
       for (let w = 0; w < WEEKS; w++) for (let d = w * 7; d < w * 7 + 7; d++) { dh[w] += (b.t[d].held - a.t[d].held) / 7 / S; dl[w] += (b.t[d].long / b.t[d].load - a.t[d].long / a.t[d].load) / 7 / S; } }
     return { dh, dl }; };
@@ -75,7 +75,8 @@ function run(spec, days) {
   // so halving social care cannot make the system look fairer
   const fp = pp.summary.fairness, fc = pc.summary.fairness, depZ = C.simulate(D.par, D, { days: 1, keep: () => false }).sim.zones.filter(z => z.dep >= 0.5).map(z => z.name);
   ok(fc.gap > fp.gap && fc.deaths_gap > fp.deaths_gap && pc.score.grades.fairness.ratio > 1, 'halving social care makes fairness worse, not better: the gap between NI\'s most deprived areas and the average goes from ' + fp.gap + ' to ' + fc.gap + ' (deaths x' + fp.deaths_gap + ' to x' + fc.deaths_gap + ', A&E long waits x' + fp.long_wait_gap + ' to x' + fc.long_wait_gap + '); fairness grade ' + pc.score.grades.fairness.grade);
-  ok(depZ.length >= 4 && Math.abs(fp.deaths_per_100k_deprived - fp.deaths_per_100k_ni) > 0, 'fairness uses NI\'s deprivation index (NIMDM 2017): the most deprived zones include ' + depZ.join(', ') + '. In NI today the most deprived areas have ' + fp.deaths_per_100k_deprived + ' counted deaths per 100,000 a year against ' + fp.deaths_per_100k_ni + ' for NI (the game\'s demand varies by age only, so it does not show their real excess)');
+  ok(depZ.length >= 4, 'fairness uses NI\'s deprivation index (NIMDM 2017): the most deprived zones include ' + depZ.join(', ') + '. Emergency demand there is higher (NI: +' + D.n('ni_hi_emergency_admissions_deprived_gap_pct') + '% emergency admissions, +' + D.n('ni_hi_emergency_care_deprived_gap_pct') + '% emergency care in the most deprived fifth)');
+  const g74 = D.n('ni_hi_preventable_deaths_deprived_gap_pct'); ok(typeof fp.preventable_gap_reproduced === 'number', 'reported honestly: age-standardised, the most deprived areas have x' + fp.deaths_gap + ' the deaths the game counts in NI today, against x' + (1 + g74 / 100).toFixed(2) + ' for real preventable deaths: the model reproduces ' + Math.round(fp.preventable_gap_reproduced * 100) + '% of that gap (most preventable deaths are not the hospital deaths the game counts)');
   // the burden of going without care lands on the most deprived areas (spread by age and deprivation, an assumption); it moves the
   // overall deaths gap only a little because those deaths are a small part of all the deaths the game counts
   const sm = C.simulate(cut, D, { keep: () => false }), uz = (sm.summary.totals && sm.sim.stats.deaths_unmet_care) ? sm.sim.stats.deaths_unmet_care.byZone : {}, Zs = sm.sim.zones;

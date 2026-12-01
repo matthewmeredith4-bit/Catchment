@@ -1,0 +1,15 @@
+{
+ "note": "Calibration frozen 1 Dec 2026 for v1 (Matt). Each value was fitted to NI today in the engine; v1/checks/layer0.js fails if the bank no longer matches. Change only with a new calibration pass, logged in bank/changelog.csv.",
+ "frozen": {
+  "v1_choice_decay_min": "4",
+  "v1_los_general_days": "5.93",
+  "v1_amb_cat2_queue_min": "56.6",
+  "v1_amb_cat1_divert": "0.51",
+  "v1_care_delay_share": "0.0764",
+  "v1_p12_k": "8.5",
+  "v1_planned_demand_uplift": "1.053",
+  "v1_par_surgical_beds": "500",
+  "v1_choice_own_trust_boost": "10",
+  "v1_mh_wait_scale_days": "0.0068"
+ }
+}

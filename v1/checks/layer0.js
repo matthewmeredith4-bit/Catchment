@@ -19,6 +19,9 @@ const real = { minor: 846177 - 151673, admit: 151673 - 2812 - 883 - 500, planned
 Object.keys(real).forEach(k => ok(Math.abs(yr('arrivals_' + k) / real[k] - 1) < 0.03, 'year 1 ' + k + ' arrivals ' + yr('arrivals_' + k).toLocaleString('en-GB') + ' within 3% of the bank total ' + real[k].toLocaleString('en-GB')));
 ok(arr.arrivals_admit.byYear[9] > arr.arrivals_admit.byYear[0] * 1.05, 'demand grows as the population ages (admissions year 10 / year 1 = ' + (arr.arrivals_admit.byYear[9] / arr.arrivals_admit.byYear[0]).toFixed(2) + ')');
 ok(!!a.res.sim.firsts.overflow, 'the log records overflow (first on day ' + (a.res.sim.firsts.overflow || {}).d + ' at ' + (a.res.sim.firsts.overflow || {}).at + ')');
+// the calibration is frozen for v1 (v1/calibration.json): the fitted bank values must not drift
+const cal = JSON.parse(require('fs').readFileSync(require('path').join(__dirname, '../calibration.json'), 'utf8')).frozen, drift = Object.keys(cal).filter(id => (D.figures[id] || {}).value !== cal[id]);
+ok(drift.length === 0, 'the calibration is frozen: ' + Object.keys(cal).length + ' fitted values match v1/calibration.json' + (drift.length ? ' (changed: ' + drift.join(', ') + ')' : ''));
 console.log('\nA few lines of the log:\n' + a.lines.map(l => '  ' + (l.length > 230 ? l.slice(0, 230) + ' ...' : l)).join('\n'));
 console.log(fails ? '\nLayer 0 check FAILED' : '\nLayer 0 check passed');
 process.exit(fails ? 1 : 0);

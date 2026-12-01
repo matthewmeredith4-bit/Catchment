@@ -36,7 +36,7 @@ C.summarise = function (sim) {
   };
 };
 // Fairness: how people in NI's most deprived areas fare against the NI average (NIMDM 2017), on two measures:
-//  - deaths the game counts per head (urgent cases, long waits for a bed, hospitals running hot, people without care);
+//  - deaths the game counts (urgent cases, long waits for a bed, hospitals running hot, people without care), age-standardised;
 //  - the share of A&E patients waiting over 12 hours.
 // Deaths and waits recorded at a hospital are shared out to the areas its A&E patients come from. "Most deprived" weights each
 // zone by its share of SOAs in NI's most deprived 20%. gap = 1 means the most deprived fare like everyone else.
@@ -52,10 +52,14 @@ C.fairness = function (sim, extra) {
   const ls = eds.map(h => { const l = zs('ed_long')[h.zone] || 0, n = zs('ed_load')[h.zone] || 0; return n ? l / n : 0; });
   const longZ = Z.map((z, zi) => sim.shares('ed', zi).reduce((a, x) => a + x.w * (ls[eds.indexOf(x.node)] || 0), 0));
   const wd = Z.map(z => z.dep * z.pop), W = wd.reduce((a, b) => a + b, 0), P = pop.reduce((a, b) => a + b, 0);
-  const rateDep = deaths.reduce((a, d, zi) => a + d * Z[zi].dep, 0) / W, rateNi = deaths.reduce((a, b) => a + b, 0) / P;
+  // Deaths are compared age-standardised, as NI's published inequality figures are: each zone's expected deaths are NI's deaths shared
+  // by its age-based emergency demand (people's ages only, no deprivation), so a younger area is not made to look healthier.
+  const popN = sim.nodes.find(n => n.type === 'population'), ai = C.STREAMS.findIndex(x => x.id === 'admit'), exp = Z.map(z => z.byYear[0].reduce((a, v, k) => a + v * popN.rates[ai][k], 0)), E = exp.reduce((a, b) => a + b, 0), Dt = deaths.reduce((a, b) => a + b, 0);
+  const smrDep = Dt > 0 ? deaths.reduce((a, d, zi) => a + d * Z[zi].dep, 0) / Z.reduce((a, z, zi) => a + exp[zi] / E * Dt * z.dep, 0) : 1;
+  const rateDep = deaths.reduce((a, d, zi) => a + d * Z[zi].dep, 0) / W, rateNi = Dt / P;
   const longDep = longZ.reduce((a, l, zi) => a + l * wd[zi], 0) / W, longNi = longZ.reduce((a, l, zi) => a + l * pop[zi], 0) / P;
-  const gd = rateNi > 0 ? rateDep / rateNi : 1, gw = longNi > 0 ? longDep / longNi : 1, wD = D.n('fair_weight_deaths'), wW = D.n('fair_weight_waits');
-  return Object.assign({ gap: +((gd * wD + gw * wW) / (wD + wW)).toFixed(3), deaths_gap: +gd.toFixed(3), long_wait_gap: +gw.toFixed(3), deaths_per_100k_deprived: +(rateDep * 1e5 / sim.years).toFixed(1), deaths_per_100k_ni: +(rateNi * 1e5 / sim.years).toFixed(1),
+  const gd = smrDep, gw = longNi > 0 ? longDep / longNi : 1, wD = D.n('fair_weight_deaths'), wW = D.n('fair_weight_waits');
+  return Object.assign({ gap: +((gd * wD + gw * wW) / (wD + wW)).toFixed(3), deaths_gap: +gd.toFixed(3), preventable_gap_reproduced: +((gd - 1) / (D.n('ni_hi_preventable_deaths_deprived_gap_pct') / 100)).toFixed(3), long_wait_gap: +gw.toFixed(3), deaths_per_100k_deprived: +(rateDep * 1e5 / sim.years).toFixed(1), deaths_per_100k_ni: +(rateNi * 1e5 / sim.years).toFixed(1),
     long_wait_share_deprived: +longDep.toFixed(4), long_wait_share_ni: +longNi.toFixed(4) }, extra);
 };
 const GRADES = ['A', 'B', 'C', 'D', 'E'];
