@@ -1,7 +1,45 @@
 # Catchment v1 core build: progress
 
-Build brief: `BRIEF.md` (also filed in `docs/briefs/2026-11-30-v1-core-build.md`). This session builds Layers 0, 1 and 2.
-The v4.1 game (`src/`, `index.html`) is untouched; the new core lives in `v1/`.
+Build brief: `BRIEF.md` (also filed in `docs/briefs/2026-11-30-v1-core-build.md`). Session 1 built Layers 0, 1 and 2. Session 2 (30 Nov to 1 Dec 2026) recorded Matt's decisions, made two fixes and built Layer 3.
+`v1/` is the game. The v4.1 game is archived in `archive/v4.1/`.
+
+## Session 2: Matt's decisions, done
+1. **v1 is the game.** `src/` and the old `index.html` moved to `archive/v4.1/` (its build still works: `node archive/v4.1/src/build.js`). The root `index.html` redirects to `v1/index.html`. `v1/` has its own copy of the map geometry (`v1/geo.json`). `CLAUDE.md`, `README.md` and `docs/HOSTING.md` updated.
+2. Intensive care stays the centralisation decision. 3. Grade cut-offs and weights unchanged. 5. Estimates left for a verification run. 6. Belfast stays simplified.
+4. **Two budgets kept; the yearly wage budget is now the yearly running budget.** It pays for staff and, from Layer 3, social care: (existing staff pay + today's social care) x 1.05 = £2,960m a year. NI today uses £2,819m.
+7. **Routine patient groups are logged weekly.** A&E visits, emergency admissions, births and planned stays: one line a week per zone, stream and destination (dated on the week's last day, with `days`). Urgent streams stay daily. A 10-year log is now 578,000 lines and 53 MB (was 1.5 million and 135 MB).
+
+## Session 2: fixes, done (checks 0 to 2 still pass)
+
+**Ambulance Categories 1 and 2, fitted to NIAS.** Cardiac arrest and major trauma are Category 1; stroke and heart attack Category 2. Category 1 gets the nearest free crew, and half the crews on lesser calls can be diverted to it. Category 2 waits for a crew not on a Category 1 or 2 job, plus a queue that grows with the whole fleet's utilisation (scale x rho / (1 - rho)). Category 2 means stay inside rule R21's 18 to 90 minutes. Shares from a NIAS FOI (calendar 2024: Category 1 9.9%, Category 2 56.9%). On-scene time is now the NI stroke-call mean, 37 minutes (it was a 30-minute guess).
+- Fitted (grade C): `v1_amb_cat1_divert` 0.5 and `v1_amb_cat2_queue_min` 58.8. Year 1 of NI today gives Category 1 12.0 min (real 12:03, 2025/26) and Category 2 81.2 min (real 1:21:29).
+- Cardiac arrest survival is now 6.0% (real 5.5% to 7%; it was about 4%).
+- Because the real Category 2 wait is long, almost every stroke in NI today now reaches hospital after the 60-minute mark. The bank's penalty for that is small (1.1 points), so stroke deaths stay near 13.8% of cases.
+
+**Each hospital its own admission rate and stay.** NI today's hospitals now carry the real hospitals they stand for (`real` in `systems/ni_today.json`). From DoH's inpatient tables (2025/26; the Western Trust 2024/25 because its 2025/26 year is incomplete), each gets:
+- **Admissions:** non-elective admissions per A&E attendance.
+- **Medical stay:** occupied bed-days over inpatients, less its trust's delayed days per inpatient.
+- **Planned work:** its share of elective work.
+- **Delays:** its trust's delayed discharges (Layer 3).
+- **Step-down units:** an A&E hospital counts the units with no A&E that admit its catchment's medical patients: Omagh for Enniskillen; Lagan Valley and Downe for the Ulster.
+
+General beds follow the published available acute beds. Everything is normalised so a design admits as many patients, for as many bed-days, as NI's rates say; only where they go changes. A hospital the player builds gets the NI average, and a loaded NI-today hospital keeps its profile if moved.
+
+| Hospital (general beds, year 1) | Model | Real (DoH 2025/26 or 2024/25) |
+| --- | --- | --- |
+| Coleraine (Causeway) | 91.5% | 90.3% |
+| Enniskillen (South West Acute) | 91.4% | 89.2% |
+| Omagh | 89.0% | 89.1% |
+| Derry (Altnagelvin) | 87.9% | 87.6% |
+| Belfast West (Royal + City) | 98.3% | 98.4% |
+| Portadown (Craigavon) | 98.8% | 98.6% |
+| Newry (Daisy Hill) | 99.2% | 97.7% |
+| Belfast North (Mater) | 97.2% | 81.6% |
+| Dundonald (Ulster) | 96.5% | 108.0% (escalation beds) |
+| Antrim | 97.0% | 101.6% (escalation beds) |
+
+The Mater is the outlier. Belfast is four equal quarters, so the Mater's A&E gets about twice its real attendances; this is the Belfast simplification Matt chose to keep. The model has no escalation beds, so it cannot go past 100%.
+
 
 ## Layer 0: Foundation — done, check passed
 
@@ -68,9 +106,9 @@ Long waits then rise to about 33% by year 10 with no action, because the populat
 - Belfast has three allowed sites, not four: the Royal and City hospital sites are 1 km apart and share "Belfast West".
 
 **Known weaknesses**
-- Enniskillen and Coleraine run full in NI today, more than in reality, because the model gives every A&E the same admission rate and stay.
-- The engine treats all four urgent streams as top priority for ambulances; in reality stroke and heart attack are Category 2.
-- The log is big (about 1.5 million lines, 135 MB for 10 years) because every patient group is logged. The page keeps everything except routine patient groups.
+- ~~Enniskillen and Coleraine run full in NI today, more than in reality, because the model gives every A&E the same admission rate and stay.~~ Fixed in session 2.
+- ~~The engine treats all four urgent streams as top priority for ambulances; in reality stroke and heart attack are Category 2.~~ Fixed in session 2.
+- ~~The log is big (about 1.5 million lines, 135 MB for 10 years).~~ Routine groups are now weekly: 53 MB.
 
 ## Layer 2: Staff and GPs — done, check passed
 
@@ -102,19 +140,74 @@ Long waits then rise to about 33% by year 10 with no action, because the populat
 - The share of people without a GP appointment who go to A&E (7.6%) is an England survey figure seen through search results only.
 - Doctors per bed (1.35) counts every HSC doctor against acute beds, so it overstates ward doctors.
 
+## Layer 3: Social care — done, check passed
+
+**Built**
+- `engine/nodes/social_care.js`: care home places and home care packages, NI-wide, paid from the running budget. The default is NI today: 12,176 trust-funded care home places and 23,249 home care clients. A place costs about £55,000 a year (weighted nursing and residential weekly prices). A package costs about £14,000 (12.7 hours a week at £21.35 an hour). Today's social care costs £1,001m a year.
+- **Delayed discharge.** Each day, some patients leaving a general bed are well enough to go but need a care package; they keep their bed (`delayed` in each hospital) until they leave. Bed managers do not move them. How long they wait depends on social care supply against need: wait x (0.40 x care-home ratio^-0.85 + 0.29 x home-care ratio^-0.4 + 0.31). These are rules R15 and R24 (Gaughan et al. 2015, and an assumption at about half that size for home care). The elasticities are held inside each rule's published bounds for a 10% change.
+- **Need and the floor.** Need grows as the population ages (the bank's age-band rates for trust-funded care home residents and home care clients). Below a quarter of today's supply relative to need, the effect stops growing.
+- **Timing.** The weeks before day 1 run at today's social care, so a cut or a boost shows in the log as it happens.
+- **Calibration.** The medical stay is refitted (5.97 days) so that NI today runs at the published 95.7% acute occupancy with 461 beds a day held (real 470). Each hospital's delays scale with its trust's delayed bed days per inpatient (the Western and Southern Trusts are highest).
+- **Log and page.** `ward` carries the beds held, `overflow` says how many of the full beds were held by patients waiting for care, `care` (yearly) logs supply, need and the wait multiplier, and `care_short` is the first year need outruns supply. The page has a Social care tab, a running-budget line, beds held in the replay status, and a social care line in the report.
+
+**Check** (`node v1/checks/layer3.js`): passed, 18 of 18. NI today with half the care home places and half the home care packages:
+- It fits the running budget and saves £501m a year.
+- **Wards back up:** 645 beds a day held (464 in NI today) and general beds 98.3% full (96.2%).
+- **Then A&E:** 25.1% wait over 12 hours (19.6%), with A&E overflowing on 544 hospital-days (425), and crews lose 31,264 hours a year outside A&E (26,336). (This check runs two years.)
+- **In that order:** averaged over 5 paired seeds, wards hold 10% more patients waiting for care from week 2, and A&E long waits are 2 points higher from week 3.
+- **People go without:** on average 1,244 people a year needing a care home place and 2,377 needing home care (NI today 26 and 52).
+- **The other direction:** 10% more of both frees 14 beds a day, in line with the evidence (about 15 from care homes).
+- **Bounds:** 10% more care home places cuts care-home delays 7.8% (R15 allows 6% to 9%); home care 3.7% (R24 allows 0% to 4%).
+- **The page:** it shows the running budget falling, says patients "would wait 41% longer than today", shows beds held in the replay and reports them. No console errors.
+- **Earlier attempt:** my first version compared single runs day by day and failed (A&E crossed on day 7, wards on day 9). Seed-to-seed noise in daily A&E waits (±1 to 4 points) was as large as the early signal, so I changed the measurement to weekly means of paired runs. The model was not changed.
+
+Halving social care in the full game grades lives C, waits D, cost B: "Worse than today". So the cut saves money but costs waits.
+
+**Back-test (NI today, no player action, seed 1), after session 2**
+
+| Measure | Model | Real |
+| --- | --- | --- |
+| A&E patients over 12 hours, year 1 | 19% | 17.3% at all A&Es, 21.6% at Type 1 (2025/26) |
+| Category 1 mean response, year 1 | 12.0 min | 12:03 (2025/26) |
+| Category 2 mean response, year 1 | 81.2 min | 1:21:29 (2025/26) |
+| Crew hours lost to handover, year 1 | 130,000 | 122,000 (2025/26) |
+| Cardiac arrest survival | 6.0% | 5.5% to 7% (NIAS) |
+| Beds held by delayed discharges, year 1 | 461 | 470 (latest 12 months) |
+| Acute occupancy (general and intensive care), year 1 | 95.4% | 95.7% (2025/26, four trusts) |
+
+With no action, long waits rise from 19% to 28% by year 10 (the population ages and nothing is added), and beds held by delayed discharges rise from 461 to 514.
+
+**Assumptions** (bank rows, grade D unless stated)
+- A delayed discharge lasts 14 days on average at today's social care (`v1_care_delay_mean_days`). It sets only how fast a backlog builds; the size comes from the 470 beds. Not published (NIAO: DoH discharge data "not deemed sufficiently robust").
+- Below a quarter of today's supply relative to need, delays stop growing (`v1_care_ratio_floor`). The evidence does not reach that far, so extreme cuts are understated rather than invented.
+- 6.5% of general discharges wait for care (`v1_care_delay_share`, grade C, fitted), planned stays included, scaled per hospital by its trust's delays.
+- Social care is NI-wide, not by area, and needs no staff from the staff pool (social care workers are not one of the four groups).
+- Major trauma is Category 1 (no NI statement found; under England's programme it is Category 1 or 2 by triage code).
+- The two ambulance parameters and the medical stay are one-year fits to NI today (grade C).
+
+**Data gaps hit**
+- No per-hospital length of stay is published. The stay is a proxy: occupied bed-days over inpatients, which includes delayed days, hence the trust adjustment.
+- No published count of admissions from A&E by site; non-elective inpatients are used. Encompass data are "official statistics in development": transfers within a trust count once under the first hospital (likely inflates the Royal and Antrim).
+- No 2025/26 split of ambulance incidents by category (calendar 2024 FOI used); no published job-cycle or on-scene time for all calls.
+- No published mean length of a delayed discharge, and delayed bed days come from a newspaper report of DoH figures, not an official series.
+
+**Known weaknesses**
+- Category 2 means sit close to rule R21's 90-minute ceiling (real 2025/26: 81.5). In stressed designs they hit 90 and stop getting worse. R21's ceiling was written when the real mean was 48 minutes.
+- A&E first overflows at the Mater on day 0 in NI today ("too small"), because the Belfast simplification sends it twice its real attendances.
+- Cutting social care saves far more money than it costs in hospital beds, because the evidence says care's effect on hospital delays is modest. The real cost of a cut falls on the people who go without care, and that is reported but not graded (see question 3 below).
+
 ## Things for Matt to decide
-1. **Where the new core lives.** I built it in `v1/` beside the v4.1 game and left `src/` and `index.html` alone. `CLAUDE.md` still describes v4.1 as the game; say when `v1/` should take over.
-2. **Complex cases bypass hospitals without intensive care.** This makes "where to put intensive care" the centralisation decision. The alternative is separate stroke, heart and trauma units, as in v4.
-3. **Grade cut-offs and rank weights** are design rows in the bank (`v1_grade_*`, `v1_weight_*`). A system only has to beat NI today by 15% on a measure for an A.
-4. **Two budgets, not one.** A one-off build budget and a yearly wage budget. The brief says "one health and social care budget"; merging them is a design call for when social care arrives in Layer 3.
-5. **Estimates to check or replace** (all in the bank, grade D): critical care admissions, stroke mortality, on-scene time, maternity stay, training cost, land multipliers. Seven Layer 1 rows and three Layer 2 rows cite sources I could not open today; their notes say "verify".
-6. **Belfast** is four equal quarters on the map, and the Royal and City sites share one allowed site. Say if you want real Belfast geography.
-7. **The log is 135 MB for a 10-year run** because every patient group is a line. If that is a nuisance, routine groups could be logged weekly.
+Session 1's seven items were answered on 30 Nov 2026 (see the top of this file). New:
+1. **Rule R21's 90-minute ceiling on Category 2 means.** NI's real mean was 81.5 minutes in 2025/26, so stressed designs pin at 90. Raise the ceiling (it needs a source or a new fit), or keep it as a cautious cap?
+2. **Social care by area.** It is NI-wide now. By council area or trust would make where to put care homes a decision too (the bank has delayed bed days by trust).
+3. **People who go without care.** The report counts them, but no grade does, so on the four grades a deep social care cut costs waits but saves a lot of money. Should unmet care count somewhere, for example in the waits grade, or as a fifth measure? That would mean touching the grades, which you asked to leave alone for now.
+4. **Social care staff.** Should care homes and home care need staff from the staff pool (a fifth group), as the brief's "Real limit: cost; staff" suggests?
+5. **Escalation beds.** Real hospitals run past 100% (the Ulster 108%) by opening extra spaces. The model cannot. Add escalation beds with their extra cost and risk, or leave them out?
 
 ## How to run
 ```
 node v1/build.js                 # rebuild v1/index.html (open it in a browser to play)
 node v1/run.js v1/systems/ni_today.json
-node v1/checks/layer0.js && node v1/checks/layer1.js && node v1/checks/layer2.js
+node v1/checks/layer0.js && node v1/checks/layer1.js && node v1/checks/layer2.js && node v1/checks/layer3.js
 python3 scripts/check_bank.py
 ```

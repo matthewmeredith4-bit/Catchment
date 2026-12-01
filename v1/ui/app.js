@@ -8,7 +8,7 @@ const el = (tag, attrs, parent) => { const e = document.createElementNS(NS, tag)
 const fmt = n => Math.round(n).toLocaleString('en-GB'), money = m => '£' + fmt(m) + 'm';
 const STEP = { ed: 5, general: 25, icu: 2, maternity: 4 }, WARD = { ed: 'A&E spaces', general: 'General beds', icu: 'Intensive care beds', maternity: 'Maternity beds' };
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-const state = { hospitals: {}, stations: {}, tab: 'hospitals', sel: null, moving: false, seed: 1, mode: 'plan', run: null, day: 0, playing: false, speed: 30 };
+const state = { hospitals: {}, stations: {}, real: {}, tab: 'hospitals', sel: null, moving: false, seed: 1, mode: 'plan', run: null, day: 0, playing: false, speed: 30 };
 window.catchmentState = state; // for the checks
 const X = window.CatchmentV1UI = { state, tabs: [['hospitals', 'Hospitals'], ['ambulances', 'Ambulances']], panels: {}, specExtra: [], loadExtra: [], headerExtra: [] };
 
@@ -32,12 +32,13 @@ E.map.sites.forEach(s => { const p = px(s.lon, s.lat); const r = siteEls[s.id] =
 // ---- the design, as a system file the engine can run
 X.spec = function () {
   const nodes = [];
-  Object.keys(state.hospitals).forEach(site => nodes.push({ type: 'hospital', site, wards: Object.assign({}, state.hospitals[site]) }));
+  // a hospital loaded from NI today keeps the real hospital it stands for (its admission rate, stay and planned work), even if moved
+  Object.keys(state.hospitals).forEach(site => nodes.push(Object.assign({ type: 'hospital', site, wards: Object.assign({}, state.hospitals[site]) }, state.real[site] || {})));
   Object.keys(state.stations).forEach(zone => { if (state.stations[zone] > 0) nodes.push({ type: 'ambulance_station', zone, vehicles: state.stations[zone] }); });
   const spec = { name: 'My system', seed: state.seed, nodes }; X.specExtra.forEach(f => f(spec)); return spec;
 };
-X.load = function (spec) { state.hospitals = {}; state.stations = {};
-  spec.nodes.forEach(n => { if (n.type === 'hospital') state.hospitals[n.site] = Object.assign({ ed: 0, general: 0, icu: 0, maternity: 0 }, n.wards); if (n.type === 'ambulance_station') state.stations[n.zone] = n.vehicles; });
+X.load = function (spec) { state.hospitals = {}; state.stations = {}; state.real = {};
+  spec.nodes.forEach(n => { if (n.type === 'hospital') { state.hospitals[n.site] = Object.assign({ ed: 0, general: 0, icu: 0, maternity: 0 }, n.wards); if (n.real) state.real[n.site] = { real: n.real, feeds: n.feeds }; } if (n.type === 'ambulance_station') state.stations[n.zone] = n.vehicles; });
   X.loadExtra.forEach(f => f(spec)); state.sel = null; draw(); };
 const budget = C.budget(D).build, spent = () => C.capital(X.spec(), D).total;
 // Spending can never pass the budget: a change that would is refused and the reason shown.
@@ -51,7 +52,7 @@ function siteDown(id, ev) {
   if (state.moving && state.sel && state.hospitals[state.sel] && !state.hospitals[id]) { moveHospital(state.sel, id); return; }
   state.tab = 'hospitals'; state.sel = id; state.moving = false; if (state.hospitals[id]) drag = { from: id, moved: false }; draw();
 }
-function moveHospital(from, to) { const w = state.hospitals[from]; X.tryChange(() => { delete state.hospitals[from]; state.hospitals[to] = w; state.sel = to; state.moving = false; }, () => { delete state.hospitals[to]; state.hospitals[from] = w; state.sel = from; }); }
+function moveHospital(from, to) { const w = state.hospitals[from], r = state.real[from]; X.tryChange(() => { delete state.hospitals[from]; delete state.real[from]; state.hospitals[to] = w; if (r) state.real[to] = r; state.sel = to; state.moving = false; }, () => { delete state.hospitals[to]; delete state.real[to]; state.hospitals[from] = w; if (r) state.real[from] = r; state.sel = from; }); }
 svg.addEventListener('pointermove', ev => { if (!drag) return; drag.moved = true; const pt = svgPoint(ev); let g = $('ghost'); if (!g) g = el('rect', { id: 'ghost', width: 16, height: 16, fill: 'var(--built)', opacity: .5, 'pointer-events': 'none' }, gOver); g.setAttribute('x', pt.x - 8); g.setAttribute('y', pt.y - 8); });
 window.addEventListener('pointerup', ev => { if (!drag) return; const d = drag; drag = null; const g = $('ghost'); if (g) g.remove(); if (!d.moved) return;
   const pt = svgPoint(ev); let best = null, bd = 30; E.map.sites.forEach(s => { const p = px(s.lon, s.lat), dd = Math.hypot(p[0] - pt.x, p[1] - pt.y); if (dd < bd) { bd = dd; best = s.id; } });
@@ -75,7 +76,7 @@ X.panels.hospitals = function (box) {
   const cost = C.capital({ nodes: [{ type: 'hospital', site: id, wards: w }] }, D).total, v = volumes[id];
   const info = document.createElement('p'); info.innerHTML = 'Cost to build: <b>' + money(cost) + '</b>' + (v ? '<br>Expected cases a year: stroke ' + fmt(v.stroke) + ' (safe volume ' + D.n('stroke_min_volume') + '), heart attack ' + fmt(v.stemi) + ' (' + D.n('stemi_min_volume') + '), major trauma ' + fmt(v.trauma) + ' (' + D.n('trauma_volume') + '), intensive care ' + fmt(v.icu) + ' (' + D.n('icu_volume_high') + ')' : ''); box.appendChild(info);
   const mv = document.createElement('button'); mv.textContent = state.moving ? 'Now tap an empty site…' : 'Move to another site'; mv.className = state.moving ? 'on' : ''; mv.onclick = () => { state.moving = !state.moving; draw(); }; box.appendChild(mv);
-  const rm = document.createElement('button'); rm.textContent = 'Remove (full refund)'; rm.style.marginLeft = '6px'; rm.onclick = () => { delete state.hospitals[id]; draw(); }; box.appendChild(rm);
+  const rm = document.createElement('button'); rm.textContent = 'Remove (full refund)'; rm.style.marginLeft = '6px'; rm.onclick = () => { delete state.hospitals[id]; delete state.real[id]; draw(); }; box.appendChild(rm);
 };
 X.panels.ambulances = function (box) {
   const z = E.map.zones.find(q => q.id === state.sel), total = Object.values(state.stations).reduce((a, b) => a + b, 0);
@@ -112,7 +113,7 @@ function indexLog(res) { const R = { days: res.summary.years * 365, ward: [], ov
   for (let d = 0; d < R.days; d++) { R.ward.push({}); R.over.push({}); }
   res.events.forEach(e => { if (e.t === 'ward') R.ward[e.d][e.at] = e; else if (e.t === 'overflow' && e.ward === 'ed') R.over[e.d][e.at] = e; else if (e.t === 'amb') R.amb[e.d] = e; else if (e.t === 'gp') R.gp[e.d] = e; else if (e.t === 'staff') R.staff.push(e); else if (e.t === 'first') R.firsts.push(e); else if (e.t === 'meta') R.meta = e; });
   return R; }
-const FIRST_TEXT = { ae_overflow: 'A&E first overflowed', beds_full: 'First patients left waiting in A&E for a bed', icu_full: 'Intensive care first full', crews_waiting: 'Ambulance crews first kept waiting outside a full A&E', gp_swamped: 'GP practices first could not see everyone', staff_short: 'First ward short of staff' };
+const FIRST_TEXT = { ae_overflow: 'A&E first overflowed', beds_full: 'First patients left waiting in A&E for a bed', icu_full: 'Intensive care first full', crews_waiting: 'Ambulance crews first kept waiting outside a full A&E', care_short: 'First people assessed as needing care went without', gp_swamped: 'GP practices first could not see everyone', staff_short: 'First ward short of staff' };
 X.FIRST_TEXT = FIRST_TEXT;
 function play() {
   const spec = X.spec(), errs = C.validate(spec, D); if (errs.length) { X.say(errs.join(' ')); return; }
@@ -133,12 +134,12 @@ function showBanner(f) { const b = $('banner'); b.hidden = false; b.innerHTML = 
 const siteName = id => (E.map.sites.find(s => s.id === id) || { name: id }).name;
 function drawDay() { const L = state.run.log, d = state.day, slow = D.n('p12_occ0');
   $('scrub').value = d; const a = L.amb[d] || {}; let long = 0, load = 0;
-  Object.keys(state.hospitals).forEach(id => { const w = L.ward[d][id], e = siteEls[id]; if (!w) return; const fill = w.g[1] ? w.g[0] / w.g[1] : 0; long += w.long; load += w.ed[0];
+  let held = 0; Object.keys(state.hospitals).forEach(id => { const w = L.ward[d][id], e = siteEls[id]; if (!w) return; const fill = w.g[1] ? w.g[0] / w.g[1] : 0; long += w.long; load += w.ed[0]; held += w.g[2] || 0;
     // wards glow amber as they fill, red when patients are waiting in A&E for a bed or A&E has overflowed
     e.setAttribute('class', 'site built' + (w.ed[2] > 0 || w.ed[3] > 0 || fill >= 1 ? ' red' : fill >= slow ? ' amber' : '') + (state.sel === id ? ' sel' : ''));
     const st = E.map.sites.find(s => s.id === id), p = px(st.lon, st.lat), q = w.ed[3] + w.ed[2];
     if (q > 0) el('rect', { x: p[0] + 12, y: p[1] - Math.min(60, q / 4), width: 5, height: Math.min(60, q / 4), class: 'queue' }, gOver); });
-  $('status').textContent = dateOf(d) + ' · ' + (load ? Math.round(long / load * 100) : 0) + '% of A&E patients waiting over 12 hours · ambulances: Category 1 ' + (a.resp1 || '–') + ' min, Category 2 ' + (a.resp2 || '–') + ' min · ' + fmt(a.lost_hours || 0) + ' crew hours lost outside A&E today' + ((L.gp[d] || {}).unmet ? ' · ' + fmt(L.gp[d].unmet) + ' people could not see a GP, ' + fmt(L.gp[d].to_ae) + ' went to A&E instead' : '');
+  $('status').textContent = dateOf(d) + ' · ' + (load ? Math.round(long / load * 100) : 0) + '% of A&E patients waiting over 12 hours · ambulances: Category 1 ' + (a.resp1 || '–') + ' min, Category 2 ' + (a.resp2 || '–') + ' min · ' + fmt(a.lost_hours || 0) + ' crew hours lost outside A&E today · ' + fmt(held) + ' beds held by patients waiting for care' + ((L.gp[d] || {}).unmet ? ' · ' + fmt(L.gp[d].unmet) + ' people could not see a GP, ' + fmt(L.gp[d].to_ae) + ' went to A&E instead' : '');
   $('btnPause').textContent = state.playing ? 'Pause' : 'Play';
 }
 function replayPanel(box) { const R = state.run, s = R.res.summary, sc = R.res.score, f = s.firsts.ae_overflow;
@@ -148,7 +149,7 @@ function replayPanel(box) { const R = state.run, s = R.res.summary, sc = R.res.s
   const w = R.log.ward[state.day][state.sel], o = R.log.over[state.day][state.sel]; if (!w) { box.innerHTML = '<p>Tap a hospital.</p>'; return; }
   box.innerHTML = '<h2>' + siteName(state.sel) + '</h2><p class="soft">' + dateOf(state.day) + '</p><table>'
     + '<tr><td>A&E</td><td>' + w.ed[0] + ' patients, room to see ' + w.ed[1] + (w.ed[3] ? '<br><b>' + w.ed[3] + ' more than it could see</b>' : '') + (w.ed[2] ? '<br>' + w.ed[2] + ' waiting in A&E for a bed' : '') + '</td></tr>'
-    + '<tr><td>General beds</td><td>' + w.g[0] + ' of ' + w.g[1] + ' full</td></tr><tr><td>Intensive care</td><td>' + w.i[0] + ' of ' + w.i[1] + '</td></tr><tr><td>Maternity</td><td>' + w.m[0] + ' of ' + w.m[1] + '</td></tr>'
+    + '<tr><td>General beds</td><td>' + w.g[0] + ' of ' + w.g[1] + ' full' + (w.g[2] ? '<br>' + w.g[2] + ' held by patients waiting for a care home place or home care' : '') + '</td></tr><tr><td>Intensive care</td><td>' + w.i[0] + ' of ' + w.i[1] + '</td></tr><tr><td>Maternity</td><td>' + w.m[0] + ' of ' + w.m[1] + '</td></tr>'
     + '<tr><td>Over 12 hours</td><td>' + w.long + ' patients</td></tr><tr><td>Ambulance time lost here</td><td>' + Math.round(w.lost * 100) + '%</td></tr></table>' + (o ? '<p><b>Why A&E overflowed today.</b> ' + C.whyText(o) + '</p>' : '');
   const b = document.createElement('button'); b.textContent = 'Show report'; b.onclick = () => { state.sel = null; state.report = true; draw(); }; box.appendChild(b);
 }

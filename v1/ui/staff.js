@@ -9,8 +9,8 @@ X.specExtra.push(spec => { Object.keys(state.gps).forEach(zone => { if (state.gp
 X.loadExtra.push(spec => { state.gps = {}; spec.nodes.forEach(n => { if (n.type === 'gp_practice') state.gps[n.zone] = n.gps; });
   const s = spec.staff || {}; state.staff = { funded: s.funded || null, agency: !!s.agency, international: Object.assign({}, s.international), training: Object.assign({}, s.training) }; });
 const plan = () => C.staffPlan(X.spec(), D);
-X.overBudget = () => { const P = plan(); return P.cost > P.budget + 1e-6 ? 'That would take staff costs to ' + money(P.cost) + ' a year, over the wage budget of ' + money(P.budget) + '.' : false; };
-X.headerExtra.push(() => { const P = plan(); $('wages').textContent = 'Wage budget: ' + money(P.cost) + ' of ' + money(P.budget) + ' a year'; });
+X.overBudget = () => { const R = C.runningPlan(X.spec(), D); return R.cost > R.budget + 1e-6 ? 'That would take staff and social care to ' + money(R.cost) + ' a year, over the running budget of ' + money(R.budget) + '.' : false; };
+X.headerExtra.push(() => { const R = C.runningPlan(X.spec(), D); $('wages').textContent = 'Running budget: ' + money(R.cost) + ' of ' + money(R.budget) + ' a year'; $('wages').className = R.cost > R.budget ? 'over' : ''; });
 X.drawExtra = (g, px, el) => { if (state.mode !== 'plan' || state.tab !== 'gps') return; Object.keys(state.gps).forEach(z => { if (!state.gps[z]) return; const q = E.map.zones.find(k => k.id === z), p = px(q.lon, q.lat); el('circle', { cx: p[0], cy: p[1], r: 2 + Math.sqrt(state.gps[z]) * 1.6, class: 'gp' }, g); }); };
 const totalGps = () => Object.values(state.gps).reduce((a, b) => a + b, 0);
 // Short sentence on whether each staff group can be found, for the Staff tab and the GP tab.
@@ -27,7 +27,7 @@ X.panels.gps = function (box) {
 function spread(total) { const old = Object.assign({}, state.gps), pop = E.map.zones.reduce((a, z) => a + z.pop, 0); X.tryChange(() => { state.gps = {}; E.map.zones.forEach(z => { state.gps[z.id] = +(total * z.pop / pop).toFixed(3); }); }, () => { state.gps = old; }); }
 X.panels.staff = function (box) {
   const P = plan(), S = state.staff, num = (v, on) => { const i = document.createElement('input'); i.type = 'number'; i.min = 0; i.value = Math.round(v); i.onchange = () => on(Math.max(0, Math.round(+i.value || 0))); return i; };
-  box.innerHTML = '<h2>Staff</h2><p>Staff costs: <b>' + money(P.cost) + '</b> of the ' + money(P.budget) + ' a year wage budget. Only the staff Northern Ireland has today exist at normal pay.</p>';
+  const R = C.runningPlan(X.spec(), D); box.innerHTML = '<h2>Staff</h2><p>Staff costs: <b>' + money(P.cost) + '</b> a year. With social care (' + money(R.care) + ') that is ' + money(R.cost) + ' of the ' + money(R.budget) + ' running budget. Only the staff Northern Ireland has today exist at normal pay.</p>';
   const t = document.createElement('table'); t.innerHTML = '<tr><th></th><th>Needed</th><th>Exist</th><th>Funded</th><th>From abroad, a year</th><th>Extra training places, a year</th></tr>'; box.appendChild(t);
   C.GROUPS.forEach(g => { const tr = document.createElement('tr'); tr.innerHTML = '<td>' + C.GROUP_LABEL[g] + '</td><td>' + fmt(P.need[g]) + '</td><td>' + fmt(P.existing[g]) + '</td><td></td><td></td><td></td>';
     const set = (obj, key, v) => { const old = obj[key]; X.tryChange(() => { obj[key] = v; }, () => { obj[key] = old; }); };

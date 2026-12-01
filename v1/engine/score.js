@@ -20,6 +20,8 @@ C.summarise = function (sim) {
     cost: { per_head_per_year: Math.round((capital + run) * 1e6 / popYears), build: Math.round(capital), running_per_year: Math.round(run / years), parts: Object.keys(st).filter(k => k.indexOf('cost_') === 0).reduce((o, k) => { o[k.slice(5)] = Math.round(st[k].total / years); return o; }, {}) },
     fairness: { gap: overall ? +(by[worst] / overall).toFixed(3) : 1, worst_area: (D.map.lgd.find(l => l.id === worst) || {}).name, death_rate_by_area: by, overall_rate: +overall.toFixed(4) },
     response: { cat1_mean_min: +(tot(sim, 'amb_resp1_sum') / sim.days).toFixed(1), cat2_mean_min: +(tot(sim, 'amb_resp2_sum') / sim.days).toFixed(1), crew_hours_lost_per_year: Math.round(tot(sim, 'amb_lost_hours') / years), minutes_to_treatment: { stroke: m('stroke'), stemi: m('stemi'), trauma: m('trauma'), ohca: m('ohca') } },
+    care: { delayed_beds: +(tot(sim, 'delayed_bed_days') / sim.days).toFixed(1), delayed_by_year: (st.delayed_bed_days || { byYear: [] }).byYear.map(v => Math.round(v / sim.daysPerYear)),
+      without_care_home_place: Math.round(tot(sim, 'care_unmet_ch') / years), without_home_care: Math.round(tot(sim, 'care_unmet_hc') / years), cost_per_year: Math.round(tot(sim, 'cost_social_care') / years) },
     gps: { seen_per_year: Math.round(tot(sim, 'gp_seen') / years), could_not_get_appointment_per_year: Math.round(tot(sim, 'gp_unmet') / years), went_to_ae_instead_per_year: Math.round(tot(sim, 'gp_to_ae') / years) },
     staff: (sim.nodes.find(n => n.type === 'staff_pool') || {}).fill,
     firsts: sim.firsts, totals
@@ -52,6 +54,7 @@ C.printSummary = function (s, score) {
   console.log('cost      ', '£' + s.cost.per_head_per_year, 'per head a year; build £' + s.cost.build + 'm, running £' + s.cost.running_per_year + 'm a year', JSON.stringify(s.cost.parts));
   console.log('fairness  ', 'gap', s.fairness.gap, 'worst:', s.fairness.worst_area);
   console.log('ambulances', 'Category 1', s.response.cat1_mean_min, 'min, Category 2', s.response.cat2_mean_min, 'min mean response;', s.response.crew_hours_lost_per_year, 'crew hours lost a year;', JSON.stringify(s.response.minutes_to_treatment));
+  if (s.care) console.log('social care', s.care.delayed_beds, 'beds a day held by patients waiting for care; by year', s.care.delayed_by_year.join(' '), '; going without: care home', s.care.without_care_home_place, 'home care', s.care.without_home_care, '; £' + s.care.cost_per_year + 'm a year');
   console.log('A&E first overflowed:', f ? yr(f.d) + ' at ' + f.at + ' because: ' + C.whyText(f) : 'never');
   if (score) console.log('GRADES', Object.keys(score.grades).map(k => k + ' ' + score.grades[k].grade + ' (x' + score.grades[k].ratio + ')').join(', '), '->', score.rank);
 };
@@ -59,7 +62,7 @@ C.printSummary = function (s, score) {
 C.whyText = function (o) {
   const base = o.arrivals + ' patients arrived' + (o.waiting_from_yesterday ? ' and ' + o.waiting_from_yesterday + ' were still waiting from the day before' : '') + ', but it could see only ' + o.can_see + '. ';
   const parts = [];
-  if (o.blocked_by_bed_waits) parts.push(o.blocked_by_bed_waits + ' of its ' + o.spaces + ' spaces were taken by patients waiting for a bed (its ' + o.general_beds + ' general beds were ' + Math.round(o.general_fill * 100) + '% full).');
+  if (o.blocked_by_bed_waits) parts.push(o.blocked_by_bed_waits + ' of its ' + o.spaces + ' spaces were taken by patients waiting for a bed (its ' + o.general_beds + ' general beds were ' + Math.round(o.general_fill * 100) + '% full' + (o.beds_waiting_for_care ? ', ' + o.beds_waiting_for_care + ' of them held by patients well enough to leave but waiting for a care home place or home care' : '') + ').');
   if (o.staffed_spaces < o.spaces) parts.push('Only ' + o.staffed_spaces + ' of its ' + o.spaces + ' spaces had staff.');
   if (o.from_no_gp) parts.push('About ' + o.from_no_gp + ' of the arrivals came because they could not see a GP.');
   if (o.why === 'demand' || o.why === 'gp') parts.push('Even with every space free and staffed it could see only ' + o.could_see_if_clear + ' a day' + (o.why === 'demand' ? ': the department is too small for the people who rely on it.' : '.'));

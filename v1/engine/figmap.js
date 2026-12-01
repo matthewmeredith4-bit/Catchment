@@ -69,6 +69,13 @@ C.FIGMAP = {
   // GPs (R17)
   gp_consults_per_person: 'v1_gp_consults_per_person', gp_consults_per_gp: 'v1_gp_consults_per_gp_year', gp_unmet_to_ae_share: 'v1_gp_unmet_to_ae_share', gp_reach_min: 'gp_reach',
   gp_effect_per_capacity: { id: 'gp_preferred_gp_pct_effect', scale: -1 }, gp_effect_cap: { id: 'gp_access_effect_cap_pct', scale: -0.01 }, par_gps: 'v1_par_gps',
+  // social care and delayed discharge (R15, R24, R32)
+  care_home_places_today: 'dem_care_packages_2024_total', care_home_nursing_today: 'dem_care_packages_2024_nursing', home_care_packages_today: 'dem_domiciliary_care_2023_clients',
+  home_care_hours_per_client: 'dem_domiciliary_care_2023_hours_per_client', cost_care_home_week_nursing: 'cost_care_home_week_nursing', cost_care_home_week_residential: 'cost_care_home_week_residential',
+  cost_home_care_hour: 'cost_home_care_hour', rate_care_home_resident: { bands: 'rate_care_home_trust_funded_resident' }, rate_home_care_client: { bands: 'rate_domiciliary_care_client' },
+  delay_share_care_home: { id: 'bt_delayed_discharge_care_home_share', scale: 0.01 }, delay_share_home_care: { id: 'home_care_delay_share', scale: 0.01 },
+  care_home_elasticity: 'curve_care_home_capacity_vs_delays_e_care_home_attributable', home_care_elasticity: 'home_care_delay_elasticity',
+  care_ratio_floor: 'v1_care_ratio_floor', care_delay_mean_days: 'v1_care_delay_mean_days', care_delay_share: 'v1_care_delay_share', delayed_bed_days_today: 'ni_delayed_discharge_bed_days_latest_12m_total',
   // NI today (used only to size v1/systems/ni_today.json)
   par_acute_beds: 'v1_par_acute_beds', par_icu_beds: 'v1_par_icu_beds', par_maternity_occupancy: 'v1_par_maternity_occupancy', par_ambulances: 'v1_par_ambulances_24_7'
 };
@@ -83,4 +90,7 @@ C.SITE_HOSPITALS = {
 C.HOSPITAL_ED = { rvh: ['royal_victoria', 'rbhsc'], mater: ['mater'], ulster: ['ulster'], antrim: ['antrim_area'], causeway: ['causeway'], craigavon: ['craigavon_area'],
   daisyhill: ['daisy_hill'], altnagelvin: ['altnagelvin_area'], swah: ['south_west_acute'], lvh: ['lagan_valley_type_3'], downe: ['downe_type_3'], omagh: ['omagh_uctc'] };
 C.STEP_DOWN = { ulster: ['lvh', 'downe'], swah: ['omagh'] };
+// Each real hospital's trust: delayed discharge bed days are published by trust (ni_delayed_discharge_bed_days_latest_12m_by_trust_*).
+C.HOSPITAL_TRUST = { rvh: 'belfast', mater: 'belfast', bch: 'belfast', ulster: 'south_eastern', lvh: 'south_eastern', downe: 'south_eastern', antrim: 'northern', causeway: 'northern',
+  craigavon: 'southern', daisyhill: 'southern', altnagelvin: 'western', swah: 'western', omagh: 'western' };
 })(typeof module !== 'undefined' ? require('./ns') : window.CatchmentV1);

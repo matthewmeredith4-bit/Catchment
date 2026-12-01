@@ -20,7 +20,6 @@ C.staffNeed = function (spec, D) { const t = zero(); (spec.nodes || []).forEach(
 // Staff who exist in NI today = what today's network needs (its available beds are, by definition, staffed).
 C.staffExisting = D => D._existing || (D._existing = C.staffNeed(D.par, D));
 C.wage = (D, g) => D.n('wage_' + g) / 1e6; // £m per whole-time post per year
-C.wageBudget = D => { const e = C.staffExisting(D); return Math.round(C.GROUPS.reduce((a, g) => a + e[g] * C.wage(D, g), 0) * D.n('budget_headroom')); };
 // The player's staffing plan, filled in with defaults: fund the posts the design needs up to the staff who exist, no agency, no extras.
 C.staffPlan = function (spec, D) {
   const s = spec.staff || {}, need = C.staffNeed(spec, D), existing = C.staffExisting(D), P = { need, existing, funded: {}, intl: {}, train: {}, agency: !!s.agency, lines: [], cost: 0 };
@@ -28,7 +27,7 @@ C.staffPlan = function (spec, D) {
     const pay = P.funded[g] * C.wage(D, g), gap = Math.max(0, P.funded[g] - existing[g]), ag = P.agency ? Math.min(gap, D.n('agency_cap') * P.funded[g]) * C.wage(D, g) * D.n('agency_premium_' + g) : 0;
     const extra = P.intl[g] * D.n('intl_cost') / 1e6 + P.train[g] * D.n('train_cost_place_year') / 1e6;
     P.lines.push({ g, pay, agency: ag, extra }); P.cost += pay + ag + extra; });
-  P.budget = C.wageBudget(D); return P;
+  P.budget = C.runningBudget(D); return P; // the yearly running budget, shared with social care (nodes/social_care.js)
 };
 // Staff a group has on a given day: existing, plus trained cohorts, plus international arrivals, plus agency, up to the posts funded.
 C.staffSupply = function (P, D, g, day) {
@@ -43,7 +42,8 @@ C.validateExtra = function (spec, D, errs) {
   C.GROUPS.forEach(g => { if (!(P.funded[g] >= 0)) errs.push('Funded ' + g + ' must be zero or more.');
     if (P.intl[g] > D.n('intl_max_' + g)) errs.push('At most ' + D.n('intl_max_' + g) + ' ' + g + ' a year can be recruited from abroad.');
     if (P.train[g] > D.n('train_max_' + g)) errs.push('At most ' + D.n('train_max_' + g) + ' extra training places a year for ' + g + ' (double today\'s intake).'); });
-  if (P.cost > P.budget + 1e-6) errs.push('The staffing plan costs £' + Math.round(P.cost) + 'm a year but the wage budget is £' + P.budget + 'm.');
+  const R = C.runningPlan(spec, D); if (R.cost > R.budget + 1e-6) errs.push('Staff (£' + Math.round(R.staff) + 'm) and social care (£' + Math.round(R.care) + 'm) cost £' + Math.round(R.cost) + 'm a year but the running budget is £' + R.budget + 'm.');
+  const K = C.carePlan(spec, D); if (!(K.care_home_places >= 0) || !(K.home_care_packages >= 0)) errs.push('Care home places and home care packages must be zero or more.');
 };
 
 C.registerNode('staff_pool', {

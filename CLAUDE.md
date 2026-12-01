@@ -52,6 +52,7 @@ The wider redesign (Survival, Design, Outbreak, Daily modes) lives in the Claude
 
 - [x] v4.1 bug fixes (27 Nov 2026), from the review's section K: K1–K13 and K15, see NOTES.md. K14 (pandemic event) waits for Matt.
 - [x] v1 core Layers 0–2 (30 Nov 2026), see PROGRESS.md. v1 became the game and v4.1 moved to `archive/v4.1/` (30 Nov 2026).
+- [x] v1 session 2 (1 Dec 2026), see PROGRESS.md: running budget (staff + social care); routine patient groups logged weekly; ambulance Categories 1 and 2 fitted to NIAS; each hospital its own admission rate, stay and delays; Layer 3 social care.
 
 ## Current fix list
 - [ ] **Five rough prototypes of the core** (Matt asked, 29 Nov 2026): brief in `docs/briefs/2026-11-30-four-prototypes.md`. Built on the `prototypes` branch by five scheduled runs; throwaway tests, not the game. Don't touch the main game for this.

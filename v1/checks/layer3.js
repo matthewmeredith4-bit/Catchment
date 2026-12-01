@@ -1,0 +1,75 @@
+// Layer 3 check: social care. Cutting social care backs up wards, then A&E.
+// Engine checks first (headless), then the same thing through the page in a headless browser.
+'use strict';
+const fs = require('fs'), path = require('path'), C = require('../engine'), D = C.loadDataFromDisk();
+let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS  ' : 'FAIL  ') + m); if (!c) fails++; };
+const clone = o => JSON.parse(JSON.stringify(o)), n = v => Math.round(v).toLocaleString('en-GB'), pct = v => (v * 100).toFixed(1) + '%';
+// NI-wide daily series from the log: beds held by patients waiting for care, general-bed fill, patients waiting in A&E for a bed, 12-hour waits
+function run(spec, days) {
+  const t = []; const res = C.simulate(spec, D, { days, keep: e => { if (e.t === 'ward') { const x = t[e.d] || (t[e.d] = { held: 0, occ: 0, beds: 0, board: 0, long: 0, load: 0, over: 0 });
+    x.held += e.g[2]; x.occ += e.g[0]; x.beds += e.g[1]; x.board += e.ed[2]; x.long += e.long; x.load += e.ed[0]; x.over += e.ed[3]; } return false; } });
+  return { t, s: res.summary };
+}
+(async () => {
+  const today = C.careToday(D), R0 = C.runningPlan(D.par, D);
+  // 1. the running budget and NI today
+  ok(C.validate(D.par, D).length === 0 && R0.cost <= R0.budget, 'one running budget pays for staff and social care: NI today uses ' + n(R0.cost) + 'm of £' + n(R0.budget) + 'm a year (staff £' + n(R0.staff) + 'm, social care £' + n(R0.care) + 'm)');
+  const big = clone(D.par); big.social_care = { care_home_places: today.care_home_places * 2, home_care_packages: today.home_care_packages * 2 };
+  ok(C.validate(big, D).some(e => /running budget/.test(e)), 'doubling social care is refused: "' + C.validate(big, D).find(e => /running budget/.test(e)) + '"');
+  const par = run(D.par, 365 * 2), y1 = par.s.care.delayed_by_year[0], lo = +D.figures.bt_delayed_discharge_bed_days_tol_low.value / 365, hi = +D.figures.bt_delayed_discharge_bed_days_tol_high.value / 365;
+  ok(y1 >= lo && y1 <= hi, 'back-test: NI today holds ' + n(y1) + ' beds a day with patients waiting for care in year 1 (real 470; acceptable ' + n(lo) + ' to ' + n(hi) + ')');
+  // 2. the evidence: more care shortens delays only modestly, inside rules R15 and R24
+  const e15 = (C.careMultiplier(D, 1.1, 1) - 1) / D.n('delay_share_care_home') * 100, e24 = (C.careMultiplier(D, 1, 1.1) - 1) / D.n('delay_share_home_care') * 100, R15 = D.rules.R15, R24 = D.rules.R24;
+  ok(e15 >= +R15.min_effect && e15 <= +R15.max_effect && e24 >= +R24.min_effect && e24 <= +R24.max_effect, '10% more care home places cuts care-home delays by ' + (-e15).toFixed(1) + '% (rule R15: ' + -R15.max_effect + ' to ' + -R15.min_effect + '%); 10% more home care cuts home-care delays by ' + (-e24).toFixed(1) + '% (R24: 0 to ' + -R24.min_effect + '%)');
+  // 3. the cut: half the care home places and half the home care packages, everything else as NI today
+  const cut = clone(D.par); cut.name = 'NI today with social care halved'; cut.social_care = { care_home_places: Math.round(today.care_home_places / 2), home_care_packages: Math.round(today.home_care_packages / 2) };
+  ok(C.validate(cut, D).length === 0, 'halving social care fits the running budget and saves £' + n(R0.care - C.runningPlan(cut, D).care) + 'm a year');
+  const c = run(cut, 365 * 2);
+  const heldUp = c.s.care.delayed_beds - par.s.care.delayed_beds;
+  ok(heldUp > 100, 'wards back up: ' + n(c.s.care.delayed_beds) + ' beds a day held by patients waiting for care, against ' + n(par.s.care.delayed_beds) + ' in NI today (+' + n(heldUp) + ')');
+  const fill = r => r.t.reduce((a, x) => a + x.occ, 0) / r.t.reduce((a, x) => a + x.beds, 0);
+  ok(fill(c) > fill(par), 'general beds are fuller: ' + pct(fill(c)) + ' against ' + pct(fill(par)));
+  const long = r => r.t.reduce((a, x) => a + x.long, 0) / r.t.reduce((a, x) => a + x.load, 0);
+  ok(long(c) > long(par) + 0.01 && c.s.waits.overflow_days > par.s.waits.overflow_days, 'then A&E: ' + pct(long(c)) + ' of A&E patients wait over 12 hours (NI today ' + pct(long(par)) + '), and A&E overflows on ' + n(c.s.waits.overflow_days) + ' hospital-days (NI today ' + n(par.s.waits.overflow_days) + ')');
+  ok(c.s.response.crew_hours_lost_per_year > par.s.response.crew_hours_lost_per_year, 'and ambulances queue outside: ' + n(c.s.response.crew_hours_lost_per_year) + ' crew hours lost a year (NI today ' + n(par.s.response.crew_hours_lost_per_year) + ')');
+  // the order: the cut starts on day 1 (the weeks before run at today's levels), so the log shows the chain building.
+  // Day-to-day A&E waits are noisy (two runs part ways after day 1), so compare weekly means over five paired seeds.
+  const S = 5, WEEKS = 12, dh = new Array(WEEKS).fill(0), dl = new Array(WEEKS).fill(0);
+  for (let seed = 1; seed <= S; seed++) { const p = Object.assign(clone(D.par), { seed }), q = Object.assign(clone(cut), { seed }), a = run(p, WEEKS * 7), b = run(q, WEEKS * 7);
+    for (let w = 0; w < WEEKS; w++) for (let d = w * 7; d < w * 7 + 7; d++) { dh[w] += (b.t[d].held - a.t[d].held) / 7 / S; dl[w] += (b.t[d].long / b.t[d].load - a.t[d].long / a.t[d].load) / 7 / S; } }
+  const wW = dh.findIndex(v => v >= 0.1 * y1), wA = dl.findIndex(v => v >= 0.02);
+  ok(wW >= 0 && wA >= 0 && wW < wA, 'in that order (weekly means of ' + S + ' paired runs): wards hold 10% more patients waiting for care from week ' + (wW + 1) + ', A&E long waits are 2 points higher from week ' + (wA + 1)
+    + ' [extra beds held by week: ' + dh.map(v => Math.round(v)).join(' ') + '; extra 12-hour waits, points: ' + dl.map(v => (v * 100).toFixed(1)).join(' ') + ']');
+  ok(c.s.care.without_care_home_place > par.s.care.without_care_home_place && c.s.care.without_home_care > par.s.care.without_home_care, 'and people go without: ' + n(c.s.care.without_care_home_place) + ' needing a care home place and ' + n(c.s.care.without_home_care) + ' needing home care a year (NI today ' + n(par.s.care.without_care_home_place) + ' and ' + n(par.s.care.without_home_care) + ', as need grows with age)');
+  // 4. the other way: more social care frees beds, modestly
+  const more = clone(D.par); more.social_care = { care_home_places: Math.round(today.care_home_places * 1.1), home_care_packages: Math.round(today.home_care_packages * 1.1) }; more.staff = { funded: C.staffPlan(D.par, D).funded };
+  const m = run(more, 365 * 2), freed = par.s.care.delayed_beds - m.s.care.delayed_beds;
+  ok(freed > 0 && freed < 80, '10% more of both frees ' + n(freed) + ' beds a day (the evidence: about 15 from care homes, a little from home care)');
+  // 5. the replay explains it
+  const ev = C.simulate(cut, D, { days: 365, keep: e => e.t === 'overflow' && e.ward === 'ed' && e.why === 'beds' && e.beds_waiting_for_care > 0 }).events.find(e => e.t === 'overflow');
+  ok(!!ev && /waiting for a care home place or home care/.test(C.whyText(ev)), 'the log says why: "' + (ev ? C.whyText(ev) : '') + '"');
+  // 6. the page
+  let pw = null; try { pw = require('playwright'); } catch (e) { console.log('SKIP  browser checks (Playwright not installed)'); }
+  if (pw) {
+    const browser = await pw.chromium.launch(), page = await browser.newPage({ viewport: { width: 1280, height: 800 } }), errors = [];
+    page.on('pageerror', e => errors.push(String(e))); page.on('console', msg => { if (msg.type() === 'error' && !/fonts|ERR_/.test(msg.text())) errors.push(msg.text()); });
+    await page.goto('file://' + path.join(__dirname, '../index.html')); await page.click('#btnToday');
+    const before = await page.textContent('#wages');
+    await page.click('.tabs >> text=Social care');
+    const inputs = await page.$$('#panel .row input'); await inputs[0].fill(String(cut.social_care.care_home_places)); await inputs[0].press('Tab');
+    const again = await page.$$('#panel .row input'); await again[1].fill(String(cut.social_care.home_care_packages)); await again[1].press('Tab');
+    const after = await page.textContent('#wages'), eff = await page.textContent('#careEffect');
+    ok(/Running budget/.test(before) && before !== after, 'the page shows the running budget, which falls when social care is cut: "' + before + '" -> "' + after + '"');
+    ok(/would wait \d+% longer/.test(eff), 'the Social care tab says what the cut does: "' + eff.slice(eff.indexOf('At these')).trim() + '"');
+    await page.click('#btnPlay'); await page.waitForSelector('#banner:not([hidden])', { timeout: 120000 }); await page.click('#bannerOk');
+    await page.waitForFunction(() => window.catchmentState.day > 60, null, { timeout: 60000 });
+    const status = await page.textContent('#status'); ok(/\d+ beds held by patients waiting for care/.test(status), 'the replay shows the beds held: "' + status.split(' · ').find(x => /waiting for care/.test(x)) + '"');
+    fs.mkdirSync(path.join(__dirname, '../out'), { recursive: true }); await page.screenshot({ path: path.join(__dirname, '../out/layer3-replay.png') });
+    await page.selectOption('#speed', '600'); await page.waitForSelector('#careReport', { timeout: 180000 });
+    ok(/beds a day held by patients waiting for care/.test(await page.textContent('#careReport')), 'the report: "' + (await page.textContent('#careReport')).trim() + '"');
+    await page.screenshot({ path: path.join(__dirname, '../out/layer3-report.png') });
+    await page.setViewportSize({ width: 390, height: 844 }); await page.screenshot({ path: path.join(__dirname, '../out/layer3-phone.png') });
+    ok(errors.length === 0, 'no errors in the browser console' + (errors.length ? ': ' + errors.join(' | ') : '')); await browser.close();
+  }
+  console.log(fails ? '\nLayer 3 check FAILED' : '\nLayer 3 check passed'); process.exit(fails ? 1 : 0);
+})();
