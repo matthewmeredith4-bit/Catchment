@@ -535,7 +535,7 @@ C.whyText = function (o) {
   const base = o.arrivals + ' patients arrived' + (o.waiting_from_yesterday ? ' and ' + o.waiting_from_yesterday + ' were still waiting from the day before' : '') + ', but it could see only ' + o.can_see + '. ';
   const parts = [];
   if (o.blocked_by_bed_waits) parts.push(o.blocked_by_bed_waits + ' of its ' + o.spaces + ' spaces were taken by patients waiting for a bed (its ' + o.general_beds + ' general beds were ' + Math.round(o.general_fill * 100) + '% full' + (o.beds_waiting_for_care ? ', ' + o.beds_waiting_for_care + ' of them held by patients well enough to leave but waiting for a care home place or home care' : '') + ').');
-  if (o.waiting_for_psychiatric_bed) parts.push(o.waiting_for_psychiatric_bed + ' people in a mental health crisis were waiting in A&E for a psychiatric bed: Northern Ireland\'s mental health beds were full.');
+  if (o.waiting_for_psychiatric_bed) parts.push((o.waiting_for_psychiatric_bed === 1 ? '1 person in a mental health crisis was' : o.waiting_for_psychiatric_bed + ' people in a mental health crisis were') + ' waiting in A&E for a psychiatric bed: Northern Ireland\'s mental health beds were full.');
   if (o.staffed_spaces < o.spaces) parts.push('Only ' + o.staffed_spaces + ' of its ' + o.spaces + ' spaces had staff.');
   if (o.from_no_gp) parts.push('About ' + o.from_no_gp + ' of the arrivals came because they could not see a GP.');
   if (o.why === 'demand' || o.why === 'gp') parts.push('Even with every space free and staffed it could see only ' + o.could_see_if_clear + ' a day' + (o.why === 'demand' ? ': the department is too small for the people who rely on it.' : '.'));

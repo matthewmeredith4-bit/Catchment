@@ -1,7 +1,139 @@
 # Catchment v1 core build: progress
 
-Build brief: `BRIEF.md` (also filed in `docs/briefs/2026-11-30-v1-core-build.md`). Session 1 built Layers 0, 1 and 2. Session 2 (30 Nov to 1 Dec 2026) recorded Matt's decisions, made two fixes and built Layer 3.
-`v1/` is the game. The v4.1 game is archived in `archive/v4.1/`.
+Build brief: `BRIEF.md` (also filed in `docs/briefs/2026-11-30-v1-core-build.md`). Session 1 built Layers 0, 1 and 2. Session 2 (30 Nov to 1 Dec 2026) recorded Matt's decisions, made two fixes and built Layer 3. Session 3 (1 Dec 2026) acted on Matt's Layer 3 answers and built Layers 4 and 5.
+`v1/` is the game, on `main`. The v4.1 game is archived in `archive/v4.1/`.
+
+**Where things stand:** Layers 0 to 5 are built and their six checks pass. Still to do for v1 (finish line in `BRIEF.md`): Layer 6 (events and report card), Layer 7 (disease mode), and a verification run on estimates and sources. Nothing beyond Layer 7 is to be built.
+
+**Read the newest numbers.** The calibration changed in session 3, so where sessions disagree, the session 3 section and its back-test table (below) are current. Earlier sections are kept as a record of what was true then.
+
+## Session 3 (1 Dec 2026): Matt's Layer 3 answers, a fix, and Layers 4 and 5
+
+`claude/blissful-einstein-6cbk38` was merged into `main` (fast-forward) and everything since is on `main`. The finish line is in `BRIEF.md`.
+
+### 1. Unmet care now has consequences (no bolt-on penalty)
+The two sources Matt named exist, with the numbers he quoted, but neither says quite what was assumed:
+- **NatCen (January 2026), "44% more admissions":** this compares people with unmet need against people with **no** care needs (IRR 1.44, 1.34 to 1.56). People whose needs are **met** have more still (IRR 1.95). So it does not show that losing care adds 44%.
+- **Sands et al.:** a US study of associations in the year after new unmet need: death OR 2.11 (1.85 to 2.41), care home placement 1.63 (1.31 to 2.03), hospitalisation 1.62 (1.47 to 1.80). Reverse causation is likely (illness creates unmet need).
+- **UK evidence is mostly null:** no mortality effect (Sinclair 2025), no significant admissions effect (Maharani 2024), and the IFS found care cuts raise A&E visits by over-65s (+18% for a 31% cut) but not admissions.
+
+What the engine does (bank rows `v1_unmet_*`, all flagged as estimates with their ranges):
+- **A&E visits (best evidence, grade B):** over-65s visit A&E more in proportion to the shortfall in care (IFS).
+- **Emergency admissions, deaths, care home need (grade D):** each uses the geometric middle of the range from the UK finding (no effect) to the US one: admissions x1.27, odds of death x1.45, odds of needing a care home place x1.28. Baselines: 26.2% yearly mortality for care home residents (England and Wales), 9% for home care users and 8% yearly care home entry (Dublin; no UK or NI figure exists).
+- Extra visits and admissions arrive at A&E; deaths count in the lives grade; unmet care has its own line on the report card.
+
+**Check (in `layer3.js`): passed.** Halving social care now grades lives E, waits E, cost B, fairness C: "In serious trouble". It saves about £500m a year and brings about 49,000 extra A&E visits, 2,200 extra emergency admissions and, on the mid-range estimate, about 1,150 extra deaths a year. At the cautious end of every range (UK findings: only the extra A&E visits) it still scores below NI today (1.50 grade points against 2.00: lives D, waits D, cost B).
+
+### 2. Ambulances: handover delay is the core mechanic
+- Every job taken to a crowded A&E holds its crew outside (rule R20). Crews held anywhere now come off the **whole NI fleet**, so every category slows everywhere. Stations remain a light choice.
+- Each hospital logs the ambulances waiting outside it and its mean handover time; the replay draws them queuing beside the A&E.
+- **Rule R21's Category 2 ceiling is now 141 minutes**, the worst real monthly mean (January 2026, 2:21:04; DoH tables). It was 90.
+- New bank rows: hours lost each year from 2019/20 to 2025/26 (NIAS annual reports), the worst months, December 2025 handover time by hospital.
+- **Back-test, year 1:** crews lose 121,680 hours held outside A&E (real 122,191, 24% of capacity). Category 1 is 12.1 minutes (real 12:03) and Category 2 80 to 81.5 minutes (real 1:21:29).
+- **Weaker fits:** the model's winter swing is smaller than the real one (Category 2: 90 minutes in January against the real 141; 65 in July, as in reality). The hospitals holding crews longest are Newry, Portadown and Dundonald; the real order in December 2025 was the Ulster, Craigavon, Antrim.
+
+### 3. Escalation beds and "running hot"
+- A hospital with no free bed opens escalation beds, up to 110% of its staffed general beds, before leaving patients in A&E.
+- **Outcome penalty:** patients admitted that day face a higher risk of death, rising to +9% at the ceiling (Madsen 2014, Denmark), on the 8.71% 30-day mortality of patients admitted from A&E (Jones 2022). These deaths count in the lives grade.
+- **Staff strain:** the extra patients are nursed by agency cover at the bank's 29% premium. No study links occupancy itself to sickness or leaving, so the engine does not remove staff; the page says nurses each carry more patients (Aiken 2002: burnout odds up 23% per extra patient per nurse).
+- It is its own replay state (dark crimson, broken outline), with a line in the hospital's day and on the report.
+- **A rule changed to make this real:** bed managers used to level patients between any hospitals within an hour, so nothing ever stayed over 100%. They now move patients only to hospitals below the 85% pressure point.
+- **Back-test:** NI today uses 32,480 escalation bed-days in year 1 (real about 34,400 in 2025/26). The Ulster site runs at 106.5% (real 106.5% of commissioned beds, 108.0% of average available beds: the 108% in session 2 used the second denominator).
+- **Cost of the change:** hospitals no longer hide each other's catchment errors, so the per-hospital fit is looser than in session 2 (table below).
+
+### 4. Social care stays NI-wide and outside the staff pool
+Noted for v1.1: social care by area (council area or trust), and care staff as a fifth staff group.
+
+### Fix: Belfast A&E arrivals by real attendance shares
+Hospitals on sites inside split-up Belfast share the city's A&E arrivals by pull: the real hospital's published attendances, or for a hospital the player builds, the visits its A&E is sized for. The Mater now gets 25% of Belfast's arrivals (real 26%). **It still runs full (101% of general beds).** Two reasons:
+- Belfast's hospitals together still attract more of NI's visits than they really do, mostly at Antrim's expense (the choice rule has no trust boundaries).
+- The "82% real" figure divides by average available beds. Against commissioned beds the Mater ran at 108% in 2025/26 with 4,630 escalation bed-days, so it is not an under-used hospital.
+
+### Layer 4: Planned surgery waiting list — done, check passed
+**Built**
+- Two new things to buy at a hospital: **operating theatres** (£15m each to build, £2.137m a year to run) and **planned-surgery beds** kept free of emergencies.
+- Planned stays and day-case operations join the hospital's waiting list (`nodes/waiting_list.js` adds them up). The list starts at NI's real 81,223.
+- Each day: emergency surgery takes theatre time first (18.5% of emergency admissions); then planned stays, each needing a bed (a ring-fenced one, or a general bed still free); then day cases. **When emergencies have the beds, planned stays are cancelled, the theatre slot is lost and the list grows.**
+- A hospital with theatres and no A&E is a hub: +11% per theatre (rule R16, inside its 2% to 22% bounds).
+- The **waits grade now counts both waits equally**: A&E patients over 12 hours and the planned list's average size. Cut-offs and weights are unchanged (see question 1).
+
+**Check** (`node v1/checks/layer4.js`): passed, 21 of 21.
+- The list starts at 82,552 and, left alone, grows by 10,122 in year 1 (real do-nothing trend 9,636 a year, rule R30).
+- 35,553 planned stays and 62,040 day cases done in year 1 (real 39,202 and 63,104); 9.3% of booked stays cancelled for lack of a bed.
+- Cancellations follow the emergencies: 1,498 in January to March, 353 in June to August.
+- **With a tenth fewer general beds:** 8,590 stays cancelled a year (NI today 3,423) and the list is 141,492 after three years against 129,731.
+- **Ring-fencing competes with A&E:** moving 8% of general beds to planned surgery cuts those hospitals' cancellations from 2,404 to 631 a year, but A&E long waits rise from 19.9% to 27.5%, and the squeezed emergencies spill into unprotected beds at hospitals with no A&E.
+- 15% more theatres: 67,003 day cases a year against 58,527. No theatres: the list more than doubles in a year.
+- **A check I had to correct:** my first version asked for total cancellations to fall with ring-fencing; they rose slightly (3,553 against 3,423) because of that spill-over. The model's behaviour is defensible, so the check now measures cancellations where the beds were ring-fenced and reports the spill-over.
+
+**Assumptions**
+- NI today has 133 theatres (derived from Scotland's theatres per head; no NI count since 2003) doing 785 cases each a year (NI's real 104,340 cases over 133).
+- 500 of NI today's existing beds are ring-fenced (fitted so about 9% of booked stays are cancelled; the Southern Trust cancelled 9.4% for all causes in 2024).
+- Demand joining the list is 5.3% above today's activity (fitted to rule R30's growth).
+- Theatres draw no staff from the staff pool: the theatre team is inside the running cost.
+- Every planned stay is booked through a hospital with theatres; a third need theatre time.
+- No harm from waiting is modelled: NI trusts publish deaths on waiting lists but say they cannot be attributed to waiting.
+
+### Layer 5: Mental health and Pharmacy First — done, check passed
+**Built**
+- **Real NI demand:** 13,575 self-harm and suicidal ideation presentations to A&E a year (NI Self-harm Registry 2023/24), taken out of the general A&E stream. 7% need a psychiatric bed.
+- **Beds:** NI's 485 mental health beds are one pool with a 49.5-day stay. When none is free, the person waits in A&E, holding a space; after about two days they are found a general bed instead.
+- **Community crisis teams**, placed by area and staffed from the nurse pool (12 staff each), cut psychiatric admissions in the council area they serve. The size is a UK trial's: 22 in 100 admitted with a team against 59 without (Johnson 2005).
+- **Pharmacy First:** one switch on the GPs tab, on in NI today, £2.79m a year. Off, its work comes back to GPs.
+
+**Check** (`node v1/checks/layer5.js`): passed, 20 of 20.
+- 13,675 crisis visits a year (real 13,575); mental health beds 96.4% full (real 96.9%); 853 admitted from A&E to a psychiatric bed (real about 950).
+- **No crisis teams:** people in crisis spend 1,153 days a year waiting in A&E for a psychiatric bed, against 94 in NI today. With 60% more teams: none.
+- Teams need staff (four times the teams needs 180 more nurses than exist) and serve their own area (teams only in Belfast: 50% coverage there, nil elsewhere).
+- **Pharmacy First off:** 161,697 GP appointments a year cannot be met (16,790 with it on) and 12,410 people go to A&E instead (1,217). The effect is 1.5% of GP consultations, under the published ceiling of 13.2%.
+
+**What the evidence does not support** (so the engine does not do it)
+- No study measures community teams' effect on A&E waits, so the engine works only through admissions.
+- No regional NI figure exists for all mental health attendances at A&E, their waits, or people waiting in A&E for a bed. The engine therefore understates the real numbers.
+- No UK nation has measured GP appointments saved by Pharmacy First. The engine uses NI's own usage and what users said they would otherwise have done (secondary sources).
+- NI's crisis team numbers, staffing and reach today are estimates (grade D): 5 teams, 12 staff each, reaching half of people in crisis.
+
+### Back-test after session 3 (NI today, no player action, seed 1)
+
+| Measure, year 1 | Model | Real |
+| --- | --- | --- |
+| A&E patients over 12 hours | 18.6% | 17.3% at all A&Es, 21.6% at Type 1 (2025/26) |
+| Category 1 mean response | 12.1 min | 12:03 (2025/26) |
+| Category 2 mean response | 80 min | 1:21:29 (2025/26) |
+| Crew hours lost to handover | 121,680 | 122,191 (2025/26) |
+| Cardiac arrest survival (10 years) | 5.8% | 5.5% to 7% |
+| Beds held by delayed discharges | 474 | 470 |
+| Escalation bed-days | 32,480 | about 34,400 (2025/26) |
+| Planned-surgery list growth | +9,723 | +9,636 a year (2016 to 2022) |
+| Planned stays and day-case operations done | 35,940 and 61,940 | 39,202 and 63,104 |
+| Mental health bed occupancy | 96.4% | 96.9% (2025/26) |
+
+Over ten years with no action: long waits go from 19% to 33%, the Category 2 mean averages 100 minutes, the planned list reaches 321,000, and deaths among patients admitted to hospitals running hot average 677 a year.
+
+| General beds, year 1 | Model | Real (occupied over average available) |
+| --- | --- | --- |
+| Dundonald (Ulster) | 106.5% | 108.0% |
+| Derry (Altnagelvin) | 87.8% | 87.6% |
+| Belfast West (Royal + City) | 96.5% | 98.4% |
+| Enniskillen (South West Acute) | 92.2% | 89.2% |
+| Coleraine (Causeway) | 94.3% | 90.3% |
+| Omagh | 84.1% | 89.1% |
+| Portadown (Craigavon) | 108.0% | 98.6% |
+| Newry (Daisy Hill) | 107.7% | 97.7% |
+| Antrim | 88.2% | 101.6% |
+| Belfast North (Mater) | 100.9% | 81.6% (108% of commissioned beds) |
+
+The Southern Trust's two hospitals run too hot and Antrim too empty: the choice rule sends Antrim too few patients and the Southern hospitals too many. This is the main known error in NI today.
+
+**Refitted values** (all grade C, one-year fits to NI today, in the bank with their working): medical stay 5.94 days; 7.9% of discharges wait for care; 12-hour curve steepness 7.8 for hospital-by-hospital use (`v1_p12_k`; the NI-average fit was 17.1); Category 1 diversion 0.5; Category 2 queue scale 57.8 minutes.
+
+**Known weaknesses added in session 3**
+- Deaths among people without care, and among patients admitted to hot hospitals, rest on wide ranges and one Danish study. They are large enough to move the lives grade, so they need the verification run.
+- Mental health moves no grade measurably: the only countable NI figures are small (13,575 visits out of about 860,000).
+- Running costs of hospitals (theatres, escalation) are not limited by the running budget, which covers staff and social care only.
+- The planned list has no harm attached, so it matters only through the waits grade.
+- A 10-year log is now 697,000 lines and 70 MB (new daily lines for the list and mental health).
+
 
 ## Session 2: Matt's decisions, done
 1. **v1 is the game.** `src/` and the old `index.html` moved to `archive/v4.1/` (its build still works: `node archive/v4.1/src/build.js`). The root `index.html` redirects to `v1/index.html`. `v1/` has its own copy of the map geometry (`v1/geo.json`). `CLAUDE.md`, `README.md` and `docs/HOSTING.md` updated.
@@ -197,17 +329,20 @@ With no action, long waits rise from 19% to 28% by year 10 (the population ages 
 - Cutting social care saves far more money than it costs in hospital beds, because the evidence says care's effect on hospital delays is modest. The real cost of a cut falls on the people who go without care, and that is reported but not graded (see question 3 below).
 
 ## Things for Matt to decide
-Session 1's seven items were answered on 30 Nov 2026 (see the top of this file). New:
-1. **Rule R21's 90-minute ceiling on Category 2 means.** NI's real mean was 81.5 minutes in 2025/26, so stressed designs pin at 90. Raise the ceiling (it needs a source or a new fit), or keep it as a cautious cap?
-2. **Social care by area.** It is NI-wide now. By council area or trust would make where to put care homes a decision too (the bank has delayed bed days by trust).
-3. **People who go without care.** The report counts them, but no grade does, so on the four grades a deep social care cut costs waits but saves a lot of money. Should unmet care count somewhere, for example in the waits grade, or as a fifth measure? That would mean touching the grades, which you asked to leave alone for now.
-4. **Social care staff.** Should care homes and home care need staff from the staff pool (a fifth group), as the brief's "Real limit: cost; staff" suggests?
-5. **Escalation beds.** Real hospitals run past 100% (the Ulster 108%) by opening extra spaces. The model cannot. Add escalation beds with their extra cost and risk, or leave them out?
+Earlier questions are answered (30 Nov and 1 Dec 2026). New, from session 3:
+1. **The waits grade now counts the planned-surgery list** as well as A&E long waits, weighed equally. Without that, theatres would cost money and change no grade. Cut-offs and weights are untouched, but what the grade measures has changed. Keep, re-weigh, or give the list its own grade?
+2. **How hard should unmet care bite?** The engine uses the middle of each range (deaths x1.45). You quoted the top (2.10); UK studies find no effect on deaths or admissions. The three rows are `v1_unmet_admission_rr`, `v1_unmet_mortality_or`, `v1_unmet_placement_or`. Halving social care loses at either end.
+3. **Antrim and the Southern Trust.** The choice rule under-fills Antrim and over-fills Craigavon and Daisy Hill. Fixing it means giving the rule trust catchments (people mostly use their own trust's hospital). Worth doing before Layer 6?
+4. **Mental health in the grades.** People in crisis waiting days in A&E show on the replay and the report but move no grade. Leave it as a report line, or count it?
+5. **Running costs outside the budget.** Theatres and escalation beds add to the cost grade but are not limited by the running budget (staff and social care only). Bring all running costs under it?
+
+## v1.1 (not for v1)
+Layer 8 (mini or daily mode, and the visual redesign), Stormont, staff leaving and specialist add-ons (from `BRIEF.md`). Also noted during the build: social care by area; care staff as a staff group; theatre staff from the staff pool; trust catchments in the choice rule; real Belfast geography.
 
 ## How to run
 ```
 node v1/build.js                 # rebuild v1/index.html (open it in a browser to play)
 node v1/run.js v1/systems/ni_today.json
-node v1/checks/layer0.js && node v1/checks/layer1.js && node v1/checks/layer2.js && node v1/checks/layer3.js
+for l in 0 1 2 3 4 5; do node v1/checks/layer$l.js || break; done
 python3 scripts/check_bank.py
 ```

@@ -28,7 +28,7 @@ Owner: Matt. Use British English throughout (code comments, UI text, commit mess
 ```
 python3 scripts/check_bank.py
 node v1/build.js
-node v1/checks/layer0.js && node v1/checks/layer1.js && node v1/checks/layer2.js && node v1/checks/layer3.js   # layers 1+ drive the page with Playwright
+for l in 0 1 2 3 4 5; do node v1/checks/layer$l.js || break; done   # layers 1+ drive the page with Playwright
 ```
 
 ## Data bank rules
@@ -41,7 +41,7 @@ node v1/checks/layer0.js && node v1/checks/layer1.js && node v1/checks/layer2.js
 - Back-test: with no player action, the model should roughly reproduce real recent figures. Report the result honestly in a Sources and method sheet.
 
 ## Modes
-**The game is the v1 core** (`v1/`, brief in `BRIEF.md`), built layer by layer: build once on the NI map, then a 10-year headless simulation, a replay that reads its log, and four grades (lives, waits, cost, fairness) against NI today. Two budgets: a one-off **build budget** and a **yearly running budget** (staff, and from Layer 3 social care). Layers 0 to 3 are built; the rest of the layer list is in `BRIEF.md`.
+**The game is the v1 core** (`v1/`, brief in `BRIEF.md`), built layer by layer: build once on the NI map, then a 10-year headless simulation, a replay that reads its log, and four grades (lives, waits, cost, fairness) against NI today. Two budgets: a one-off **build budget** and a **yearly running budget** (staff, and from Layer 3 social care). Layers 0 to 5 are built. **Finish line (in `BRIEF.md`):** v1 is done when Layers 0–7 pass their checks, a full 10-year run ends in a report card, and a verification run on estimates and sources is clean. Do not build beyond Layer 7: Layer 8, Stormont, staff leaving and specialist add-ons are v1.1.
 
 The wider redesign (Survival, Design, Outbreak, Daily modes) lives in the Claude doc "Catchment redesign: fundamentals, modes and development plan"; its **Current plan** tab is the source of truth. Later ideas: see `docs/FEATURES.md`. The v4.1 modes (Rebuild, Reform) are archived in `archive/v4.1/`.
 
@@ -53,6 +53,7 @@ The wider redesign (Survival, Design, Outbreak, Daily modes) lives in the Claude
 - [x] v4.1 bug fixes (27 Nov 2026), from the review's section K: K1–K13 and K15, see NOTES.md. K14 (pandemic event) waits for Matt.
 - [x] v1 core Layers 0–2 (30 Nov 2026), see PROGRESS.md. v1 became the game and v4.1 moved to `archive/v4.1/` (30 Nov 2026).
 - [x] v1 session 2 (1 Dec 2026), see PROGRESS.md: running budget (staff + social care); routine patient groups logged weekly; ambulance Categories 1 and 2 fitted to NIAS; each hospital its own admission rate, stay and delays; Layer 3 social care.
+- [x] v1 session 3 (1 Dec 2026), see PROGRESS.md: consequences of unmet care; handover delay as the core ambulance mechanic (R21 ceiling 141 min); escalation beds and running hot; Belfast A&E split by real attendances; Layer 4 planned surgery waiting list; Layer 5 mental health crisis teams and Pharmacy First.
 
 ## Current fix list
 - [ ] **Five rough prototypes of the core** (Matt asked, 29 Nov 2026): brief in `docs/briefs/2026-11-30-four-prototypes.md`. Built on the `prototypes` branch by five scheduled runs; throwaway tests, not the game. Don't touch the main game for this.
