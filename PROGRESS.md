@@ -1,11 +1,98 @@
 # Catchment v1 core build: progress
 
-Build brief: `BRIEF.md` (also filed in `docs/briefs/2026-11-30-v1-core-build.md`). Session 1 built Layers 0, 1 and 2. Session 2 (30 Nov to 1 Dec 2026) recorded Matt's decisions, made two fixes and built Layer 3. Session 3 (1 Dec 2026) acted on Matt's Layer 3 answers and built Layers 4 and 5. Session 4 (1 Dec 2026) acted on Matt's five decisions on session 3's questions. Session 5 (1 Dec 2026) reworked fairness and acted on Matt's follow-ups.
+Build brief: `BRIEF.md` (also filed in `docs/briefs/2026-11-30-v1-core-build.md`). Session 1 built Layers 0, 1 and 2. Session 2 (30 Nov to 1 Dec 2026) recorded Matt's decisions, made two fixes and built Layer 3. Session 3 (1 Dec 2026) acted on Matt's Layer 3 answers and built Layers 4 and 5. Session 4 (1 Dec 2026) acted on Matt's five decisions on session 3's questions. Session 5 (1 Dec 2026) reworked fairness and acted on Matt's follow-ups. Session 6 (2 Dec 2026) made four fixes, froze the calibration, built Layers 6 and 7 and ran the verification.
 `v1/` is the game, on `main`. The v4.1 game is archived in `archive/v4.1/`.
 
-**Where things stand:** Layers 0 to 5 are built and their six checks pass. Still to do for v1 (finish line in `BRIEF.md`): Layer 6 (events and report card), Layer 7 (disease mode), and a verification run on estimates and sources. Nothing beyond Layer 7 is to be built.
+**Where things stand:** v1 is at its finish line: Layers 0 to 7 are built and their eight checks pass, a full 10-year run ends in a report card, and the verification run on estimates and sources is clean (`docs/verification.md`). The calibration is frozen (`v1/calibration.json`). Nothing beyond Layer 7 is to be built; see the v1.1 list in session 6.
 
-**Read the newest numbers.** The calibration changed again in session 5, so where sessions disagree, the session 5 section (next) is current. Earlier sections are kept as a record of what was true then.
+**Read the newest numbers.** Where sessions disagree, the session 6 section (next) is current. Earlier sections are kept as a record of what was true then.
+
+## Session 6 (2 Dec 2026): four fixes, one recalibration (now frozen), Layers 6 and 7, verification — v1 finish line
+
+**What was done**
+1. **Deprivation raises emergency demand.** Emergency streams in each zone are scaled by NI's published gaps between the most deprived 20% of areas and NI as a whole (`ni_hi_emergency_admissions_deprived_gap_pct` for admissions, ICU, stroke, heart attack, trauma and cardiac arrest; `ni_hi_emergency_care_deprived_gap_pct` for A&E and mental health crisis), weighted by each zone's share of deprived areas (NIMDM 2017) and normalised so NI's totals do not change. Planned care is not scaled. The unmet-care spread already used deprivation, so its deprivation factor now applies only to the extra risk of going without care (`v1_unmet_need_deprived_ratio`, grade D), not to demand again. Deaths follow from the model, not tuned: **it reproduces about 0% (−3% to −1% across seeds) of the 74% preventable-death gap.** More deprived areas send more patients, but the model's deaths come from waits, distance and capacity, which are spread fairly evenly; the real gap comes mostly from risk factors and disease outside hospital care. This is reported on the Sources and method sheet and in the Layer 3 check.
+2. **Complex cases.** Intensive care stays the player's only centralisation choice. Today's real hospitals carry their real roles as bank rows (`v1_hosp_{id}_takes_{stroke|stemi|trauma}`): primary PCI at the Royal and Altnagelvin, the major trauma centre at the Royal, stroke thrombolysis at each acute site that offers it. New hospitals take all three if they have intensive care.
+3. **Mental health.** The 12-hour Belfast figure is now the average wait it is: a 4-hour floor (`v1_mh_ed_wait_min_days`, grade D) plus a congestion term fitted so NI today averages 12 hours (model 12.5).
+4. **Hub.** The list reduction (`v1_hub_list_effect`) is grade C and speculative, and the Sources and method sheet says the hub evidence shows more planned surgery done, not shorter waits.
+5. **One recalibration pass, then frozen.** Fitted values are in `v1/calibration.json`; the Layer 0 check fails if any drift.
+6. **Layer 6: events and the report card.** Flu seasons, norovirus ward closures, strikes, a cyber attack, storms and in-year budget pressure, drawn from their own random stream so a design and NI today face the same events. Wards glow amber then red, queues show at the bottleneck, and the replay flashes and slows at first overflows and events. The report card gives four grades, an overall rank, a "well done… however" line built from the best and worst measure in the log (40 templates; a sober set is used whenever the worst measure is about deaths), and a legacy line on the system's state in year 10.
+7. **Layer 7: Outbreak mode.** COVID-19 in NI replays the Department of Health's real weekly admissions (119 weeks from February 2020), with the real first-year fall in A&E visits, emergency admissions and planned work. The Black Death today (pneumonic plague, contained by contact tracing and antibiotics) and West Nile virus reaching Ireland (a summer mosquito season from year 2, sized from Greece's 2010 outbreak) are what-ifs. Deaths from the disease are not modelled or shown; COVID-19 comes with a content note and a dedication, real deaths are stated once with their NISRA source, and the UK COVID-19 Inquiry is quoted as its own words.
+8. **Verification run** (`node scripts/verify_v1.js`, report in `docs/verification.md`): clean. Every row the game reads has a source, link and grade; grade C rows show their working; grade D rows say they are assumptions. 116 source links: 99 open, 17 refuse automated access (403, listed for a browser check), 0 broken. 93 links that had moved were updated (values checked unchanged). 13 rows flagged in their own notes for a manual check are listed.
+
+**Back-test against the definition of done** (NI today, no player action, year 1, events off, seed 1; occupancy is the mean over the year)
+
+| Measure | Model | Real | Within limit? |
+|---|---|---|---|
+| Belfast West (Royal) beds full | 93.6% | 98.4% | yes (4.8 pts) |
+| Mater beds full | 95.2% | 81.6% | **no** (13.6 pts) |
+| Ulster (Dundonald) beds full | 103.9% | 108.0% | yes (4.1) |
+| Lagan Valley beds full | 91.9% | 97.9% | **no** (6.0) |
+| Downe beds full | 88.8% | 101.4% | **no** (12.6) |
+| Antrim beds full | 101.3% | 101.6% | yes (0.3) |
+| Causeway beds full | 90.2% | 90.3% | yes (0.1) |
+| Craigavon beds full | 104.8% | 98.6% | **no** (6.2) |
+| Daisy Hill beds full | 101.1% | 97.7% | yes (3.4) |
+| Altnagelvin beds full | 94.7% | 87.6% | **no** (7.1) |
+| South West Acute beds full | 93.9% | 89.2% | yes (4.7) |
+| Tyrone County beds full | 87.5% | 89.1% | yes (1.6) |
+| A&E 12-hour waits (Type 1) | 20.3% | 21.6% | yes (−6%) |
+| Category 1 mean response | 12.04 min | 12.05 | yes |
+| Category 2 mean response | 81.4 min | 81.5 | yes |
+| Crew hours lost to handover | 128,740 | 122,191 | yes (+5%) |
+| Beds held by delayed discharges | 471 | 470 | yes |
+| Escalation bed-days | 31,090 | ~34,400 | yes (−10%, at the limit) |
+| Planned list growth in a year | +9,510 | +9,636 | yes |
+| Planned stays / day cases | 36,710 / 61,420 | 39,202 / 63,104 | yes (−6% / −3%) |
+| Mental health beds full (6 seeds) | 95.7% | 96.9% | yes |
+| Mental health A&E wait | 12.5 h | 12 h | yes |
+| Primary PCI a year | 883 | 825 | yes (+7%) |
+| COVID-19 patients in hospital, peak Jan 2021 | 1,119 | 1,057 | yes (+6%) |
+| COVID-19 patients in hospital, peak April 2020 | 400 | 357 | **no** (+12%) |
+| COVID-19 patients in intensive care, peak | 49 | 74 | **no** (−34%; no surge beds) |
+| Category 2 mean, January (worst month) | 95 min | 141 | **no** (−33%) |
+| Preventable-death gap, most deprived 20% | ~0% | +74% | **no** (not tuned, by instruction) |
+
+Seven of twelve hospitals are within 5 points, and NI-wide figures are within 10% except those marked. Calibration is frozen; the misses are listed below, not fixed.
+
+**Known weaknesses (v1)**
+- **Five hospitals outside 5 points.** The Mater runs as the Royal's overflow (about 2,200 transfers in a year), because Belfast is four equal quarters and the Royal and City share one site; Downe and Lagan Valley run emptier than real, Craigavon fuller and Altnagelvin fuller. The choice rule (distance, trust and a crowding penalty) cannot reproduce local referral habits.
+- **12-hour waits against all A&Es are 17% high** (20.3% against 17.3%): the model's A&Es are Type 1 only, so the like-for-like figure is the Type 1 one (21.6%), which it meets.
+- **Winter is too mild:** the Category 2 mean in January is 95 minutes against a real 141 (January 2026).
+- **No intensive care surge** in outbreaks: NI opened up to 162 ICU beds in January 2021; the game keeps the beds the player built, so COVID ICU peaks are low (49 against 74) and more patients are cared for on wards.
+- **COVID wave 1 peak 12% high**, because the model's stays are averages for the whole pandemic and wave 1 stays were shorter for many patients.
+- **The preventable-death gap is not reproduced.** Deprivation raises demand, but the model's deaths come from access, waits and capacity; the real gap is mostly outside hospital care.
+- **Western Trust 2025/26 data** (new encompass basis, South West Acute 107.6%) are now published; the bank uses 2024/25 on the old basis for comparability.
+- **Delayed discharges are split by bed share** within each trust, not by each hospital's real delays (none published by hospital).
+- **Outbreak staff absence is not modelled**, nor heatwaves or major incidents.
+- Older weaknesses still stand: the Mater's A&E overflows on day 0; cutting social care saves more money than it costs in beds (its harm falls on the people without care, reported but only partly graded).
+
+**Decisions made for Matt to review** (one line each; all grade D unless said)
+- Deprivation: applied to emergency demand only, by each zone's share of NI's most deprived 20% of areas; Belfast quarters take their deprived areas from the 2008 Belfast constituencies (rough, D), as the map's quarters are not real boundaries.
+- Deprivation: unmet-care risk keeps its own deprived ratio 1.73 but no longer scales demand twice.
+- Fairness: deaths measured age-standardised (expected from age-based demand), so an older area is not counted as unfair.
+- Complex cases: real roles read from DoH and network sources; a new hospital needs intensive care to take any of the three, the more modest reading of the evidence.
+- Mental health: floor 4 hours, the shortest plausible assessment-and-bed-search time (D).
+- Hub: list effect grade C, speculative, kept at its modest value.
+- Calibration frozen after one pass (values in `v1/calibration.json`).
+- Events: a bad flu season about one winter in three (0.33, D), its peak lasting 3 weeks (D), adding 4.6% to emergency admissions (C, from NI's 2022/23 season).
+- Events: 2 strike days a year on average (D), each cancelling half of planned work (C, rough, from Belfast Trust cancellations on the 2023 strike days).
+- Events: cyber attack 0.03 a year (D), halving planned work for 16 weeks (B, from the HSE 2021 and Synnovis 2024 attacks); a red-warning storm 0.2 a year (D), cancelling planned work for a day (A, Storm Eowyn).
+- Events: budget pressure 0.75 a year, 1.25% of the running budget unfunded (C, from DoH NI's in-year gaps 2023/24 to 2025/26).
+- Events: norovirus closes a 25-bed ward (D) for 10 days (D), only at hospitals with 100+ general beds; drawn from its own stream so the number scales with beds and the other events stay identical between a design and NI today.
+- Events: heatwave and major incident left out (no NI data to size them); listed for v1.1.
+- Report card: 30 light and 6 serious templates plus 4 edge-case lines (40); the serious set is used whenever the worst measure is about deaths.
+- Legacy: year-10 rating from the ratio of the design's year-10 waits and deaths to NI today's, cut at 0.9, 1.1 and 1.4 (D).
+- COVID: replay starts on day 397 (3 February in year 2) so the first year is ordinary and the grades have a baseline.
+- COVID: 17% of admissions need intensive care, applied to ICU beds; deaths from COVID not modelled or scored (golden rule 4).
+- COVID: first-year falls in A&E visits (−26%), emergency admissions (−24%) and planned work (−34%) applied for one year (C, from DoH 2020/21 against 2019/20).
+- Plague: R0 1.3 until 10 cases are detected, then 0.5 with contact tracing and antibiotics; R0 from published estimates (B); the controlled R, detection at 10 cases and 5 seed cases are assumptions (D).
+- West Nile: every summer from year 2, sized from Greece 2010 per head (D); it hardly moves the system, which is the point.
+- Budget years start on 1 April, as NI's do.
+- Checks: Layer 1's volume test now uses hospitals without real roles (so intensive care alone decides); Layer 3 runs 10 seeds instead of 6 (noise, threshold unchanged); Layer 6 checks flu by admissions, not occupancy (beds were already full). No BRIEF.md check was loosened.
+- Verification: links into this project's private GitHub repository are checked against the working tree, and slow servers are retried once.
+
+**v1.1 list (not built)**
+Layer 8 (mini or daily mode, visual redesign), Stormont, staff leaving and specialist add-ons (from `BRIEF.md`). Also: staff absence in outbreaks; intensive care surge; heatwave and major incident events; Western Trust 2025/26 data on the new basis; social care by area; care staff as a staff group; theatre staff from the staff pool; real Belfast geography; a demand recalibration once the five hospital misses are understood.
 
 ## Session 5 (1 Dec 2026): fairness, mental health floor, hubs, the Mater, the Southern Trust, the winter budget — done, all six checks pass
 
@@ -472,6 +559,7 @@ Layer 8 (mini or daily mode, and the visual redesign), Stormont, staff leaving a
 ```
 node v1/build.js                 # rebuild v1/index.html (open it in a browser to play)
 node v1/run.js v1/systems/ni_today.json
-for l in 0 1 2 3 4 5; do node v1/checks/layer$l.js || break; done
+for l in 0 1 2 3 4 5 6 7; do node v1/checks/layer$l.js || break; done
 python3 scripts/check_bank.py
+node scripts/verify_v1.js        # verification run: sources, grades, working, links
 ```

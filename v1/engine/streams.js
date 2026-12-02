@@ -23,6 +23,8 @@ C.STREAMS = [
   { id: 'ohca', dep: 'ni_hi_emergency_admissions_deprived_gap_pct', cat: 1, label: 'Cardiac arrest outside hospital', rate: { plus: ['rate_ohca'] }, entry: 'ohca' },
   { id: 'maternity', routine: true, label: 'Birth', rate: { plus: ['rate_births'] }, entry: 'maternity', choice: true },
   // planned work joins a hospital's waiting list (Layer 4); uplift: more joins the list than NI treats today (rule R30)
+  // outbreak patients (Layer 7): no demand of their own here; the outbreak node sends them (nodes/outbreak.js)
+  { id: 'outbreak', label: 'Outbreak patient', rate: { plus: [] }, entry: 'ed', choice: true },
   { id: 'planned', routine: true, label: 'Planned inpatient stay', rate: { plus: ['rate_planned_inpatient'] }, entry: 'planned', choice: true, uplift: 'planned_demand_uplift' },
   { id: 'daycase', routine: true, label: 'Day-case operation', rate: { plus: ['rate_daycase'] }, entry: 'daycase', choice: true, uplift: 'planned_demand_uplift' }
 ];

@@ -35,6 +35,7 @@ C.loadData = function (figures, map, rules) {
   D.check = () => { Object.keys(C.FIGMAP).forEach(k => { const m = entry(k); if (m.id) D.n(k); else if (m.bands) D.bands(k); else map.lgd.forEach(l => D.lgd(k, l.slug)); });
     if (C.realProfile) Object.keys(C.SITE_HOSPITALS).forEach(s => C.realProfile(D, C.SITE_HOSPITALS[s]));
     if (C.zoneDeprivation) map.zones.forEach(z => C.zoneDeprivation(D, z));
+    Object.keys(figures).filter(id => /^v1_covid_adm_week_/.test(id)).forEach(id => D.row(id)); // the COVID-19 replay reads these by id
     if (C.takesComplex) Object.keys(C.HOSPITAL_TRUST).forEach(h => C.takesComplex(D, { real: [h] }, { ed: 1, icu: 1 }));
     return missing.filter((x, i) => missing.indexOf(x) === i); };
   D.bankIds = () => { D.check(); return Object.keys(used); };
@@ -45,6 +46,7 @@ C.loadDataFromDisk = function () {
   const fs = require('fs'), path = require('path'), p = f => fs.readFileSync(path.join(__dirname, f), 'utf8');
   const D = C.loadData(C.parseCSV(p('../../bank/figures.csv')), JSON.parse(p('../map.json')), C.parseCSV(p('../../bank/rules.csv')));
   D.par = JSON.parse(p('../systems/ni_today.json'));
+  D.templates = JSON.parse(p('../report_templates.json'));
   const miss = D.check(); if (miss.length) throw new Error('bank/figures.csv is missing rows the engine needs: ' + miss.join(', '));
   return D;
 };

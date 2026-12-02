@@ -3,9 +3,11 @@
 'use strict';
 const fs = require('fs'), path = require('path'), C = require('./engine'), r = f => fs.readFileSync(path.join(__dirname, f), 'utf8');
 const D = C.loadDataFromDisk(), figures = {}; D.bankIds().forEach(id => { figures[id] = D.figures[id]; });
+// text rows the page quotes directly (not numbers, so the engine never reads them)
+['v1_covid_inquiry_quote', 'v1_plague_black_death_mortality', 'v1_wnv_ukhsa_detection'].forEach(id => { figures[id] = D.figures[id]; });
 const rules = {}; ['R01', 'R13', 'R14', 'R15', 'R16', 'R20', 'R21', 'R24'].forEach(id => { rules[id] = D.rules[id]; });
-const embed = { map: D.map, par: D.par, figures, rules, built: new Date().toISOString().slice(0, 10) };
-const ui = ['ui/app.js', 'ui/staff.js', 'ui/care.js', 'ui/mental.js', 'ui/method.js'];
+const embed = { map: D.map, par: D.par, templates: D.templates, figures, rules, built: new Date().toISOString().slice(0, 10) };
+const ui = ['ui/app.js', 'ui/staff.js', 'ui/care.js', 'ui/mental.js', 'ui/method.js', 'ui/outbreak.js'];
 const scripts = C.FILES.map(f => 'engine/' + f).map(f => '<script>\n' + r(f) + '</script>').join('\n') + '\n<script>window.CATCHMENT_V1_EMBED=' + JSON.stringify(embed).replace(/</g, '\\u003c') + ';</script>\n' + ui.map(f => '<script>\n' + r(f) + '</script>').join('\n');
 const page = '<!doctype html>\n<html lang="en-GB">\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width,initial-scale=1">\n<title>Catchment v1 core</title>\n<link rel="icon" href="data:,">\n<link rel="preconnect" href="https://fonts.googleapis.com">\n<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&display=swap">\n<style>\n' + r('ui/style.css') + '</style>\n</head>\n<body>\n' + r('ui/body.html') + scripts + '\n</body>\n</html>\n';
 fs.writeFileSync(path.join(__dirname, 'index.html'), page);

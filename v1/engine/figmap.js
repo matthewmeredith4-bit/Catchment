@@ -86,6 +86,20 @@ C.FIGMAP = {
   mh_crisis_team_admit_ratio: 'v1_mh_crisis_team_admit_ratio', mh_coverage_today: 'v1_mh_coverage_today', par_mh_teams: 'v1_par_mh_teams', mh_team_nurses: 'v1_mh_team_nurses', mh_wait_days: 'v1_mh_wait_days', mh_ed_wait_min_days: 'v1_mh_ed_wait_min_days', mh_ed_wait_mean_days: 'v1_mh_ed_wait_mean_days', mh_wait_scale_days: 'v1_mh_wait_scale_days', mh_rvh_over_12h: 'v1_mh_rvh_over_12h_2024', mh_team_reach_model: 'v1_mh_team_reach_model',
   mh_prevalence_vs_england: 'ni_mh_prevalence_vs_england_pct', mh_spend_per_head: 'ni_mh_spend_per_head_gbp',
   pharmacy_first_cost: 'v1_pharmacy_first_cost_gbp_m', pharmacy_first_consults: 'v1_pharmacy_first_consults_year', pharmacy_first_gp_share: 'v1_pharmacy_first_gp_share', pharmacy_gp_ceiling: 'v1_pharmacy_gp_ceiling',
+  // report card (Layer 6)
+  legacy_strong: 'v1_legacy_strong', legacy_steady: 'v1_legacy_steady', legacy_fragile: 'v1_legacy_fragile',
+  // outbreaks (Layer 7)
+  covid_weeks: 'v1_covid_weeks', covid_los_days: 'v1_covid_los_days', covid_icu_share: 'v1_covid_icu_share', covid_icu_los_days: 'v1_covid_icu_los_days', covid_start_day: 'v1_covid_start_day',
+  covid_ed_change: 'v1_covid_ed_change', covid_admit_change: 'v1_covid_admit_change', covid_planned_change: 'v1_covid_planned_change', covid_deaths_registered: 'v1_covid_deaths_registered', covid_icu_beds_peak: 'v1_covid_icu_beds_peak',
+  covid_peak_inpatients_wave1: 'v1_covid_peak_inpatients_wave1', covid_peak_inpatients_autumn2020: 'v1_covid_peak_inpatients_autumn2020', covid_peak_inpatients_jan2021: 'v1_covid_peak_inpatients_jan2021', covid_peak_inpatients_omicron: 'v1_covid_peak_inpatients_omicron',
+  covid_peak_icu_wave1: 'v1_covid_peak_icu_wave1', covid_peak_icu_jan2021: 'v1_covid_peak_icu_jan2021',
+  plague_r0: 'v1_plague_r0', plague_latent_days: 'v1_plague_latent_days', plague_infectious_days: 'v1_plague_infectious_days', plague_r_controlled: 'v1_plague_r_controlled', plague_detect_cases: 'v1_plague_detect_cases',
+  plague_seed_cases: 'v1_plague_seed_cases', plague_icu_share: 'v1_plague_icu_share', plague_los_days: 'v1_plague_los_days', plague_madagascar_cfr: 'v1_plague_madagascar_cfr',
+  wnv_neuro_per_100k: 'v1_wnv_neuro_per_100k', wnv_season_start_doy: 'v1_wnv_season_start_doy', wnv_season_peak_doy: 'v1_wnv_season_peak_doy', wnv_season_end_doy: 'v1_wnv_season_end_doy', wnv_icu_share: 'v1_wnv_icu_share', wnv_los_days: 'v1_wnv_los_days',
+  // events (Layer 6)
+  ev_flu_per_year: 'v1_ev_flu_per_year', ev_flu_admission_rise: 'v1_ev_flu_admission_rise', ev_flu_weeks: 'v1_ev_flu_weeks', ev_noro_bed_days_share: 'v1_ev_noro_bed_days_share', ev_noro_ward_beds: 'v1_ev_noro_ward_beds',
+  ev_noro_days: 'v1_ev_noro_days', ev_strike_days_per_year: 'v1_ev_strike_days_per_year', ev_strike_planned_cut: 'v1_ev_strike_planned_cut', ev_cyber_per_year: 'v1_ev_cyber_per_year', ev_cyber_planned_share: 'v1_ev_cyber_planned_share',
+  ev_cyber_weeks: 'v1_ev_cyber_weeks', ev_storm_per_year: 'v1_ev_storm_per_year', ev_storm_days: 'v1_ev_storm_days', ev_budget_per_year: 'v1_ev_budget_per_year', ev_budget_unfunded_share: 'v1_ev_budget_unfunded_share',
   // escalation beds: running over 100% (outcome penalty, staff strain)
   escalation_max_share: 'v1_escalation_max_share', hot_mortality_rise: 'v1_hot_mortality_rise', admitted_mortality_30d: 'v1_admitted_mortality_30d', burnout_or_per_patient: 'v1_burnout_or_per_patient',
   // what going without care does (estimates with ranges: see each row's notes)

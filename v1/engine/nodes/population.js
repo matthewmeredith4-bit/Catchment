@@ -34,7 +34,7 @@ C.registerNode('population', {
       node.oldMinor = node.oldMinor.map((v, zi) => v * fac(sim.zones[zi]) / (old.reduce((a, b) => a + b, 0) / sim.zones.reduce((a, z) => a + OLD.reduce((x, b) => x + z.byYear[sim.year][b], 0), 0))); }
     const care = sim.care ? sim.care.effects : null;
     const season = node.seasonMid + node.seasonAmp * Math.cos(2 * Math.PI * (sim.doy - node.peak) / sim.daysPerYear);
-    C.STREAMS.forEach((s, si) => { const k = (s.seasonal ? season : 1) * (node.mult[s.id] || 1);
+    C.STREAMS.forEach((s, si) => { const k = (s.seasonal ? season : 1) * (node.mult[s.id] || 1) * ((sim.ev && sim.ev.mult[s.id]) || 1) * ((sim.ob && sim.ob.mult[s.id]) || 1); /* events (a flu peak); an outbreak (fewer A&E visits in the first COVID year) */
       const gp = s.id === 'minor' ? sim.primary : null; // no GP appointment -> some come to A&E; spare GP capacity -> a few fewer do
       for (let z = 0; z < sim.zones.length; z++) { const base = node.means[si][z] * k, unmet = !care ? 0 : s.id === 'minor' ? node.oldMinor[z] * care.ae_rise : s.id === 'admit' ? care.admissions_day * node.oldShare[z] : 0;
         if (unmet) sim.tally(s.id === 'minor' ? 'ed_from_unmet_care' : 'adm_from_unmet_care', unmet, z);

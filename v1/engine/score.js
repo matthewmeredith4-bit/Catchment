@@ -25,6 +25,8 @@ C.summarise = function (sim) {
     mental_health: { crisis_visits_per_year: Math.round(tot(sim, 'mh_crisis_visits') / years), psychiatric_admissions_from_ae_per_year: Math.round(tot(sim, 'mh_psych_admissions') / years), waiting_in_ae_on_average: +(tot(sim, 'mh_wait_days') / sim.days).toFixed(2),
       days_waited_in_ae_per_year: Math.round(tot(sim, 'mh_wait_days') / years), moved_to_general_bed_per_year: Math.round(tot(sim, 'mh_to_general_bed') / years), bed_occupancy: sim.mh ? +(tot(sim, 'mh_bed_days') / sim.days / sim.mh.beds.beds).toFixed(3) : null, coverage: sim.mh ? +(sim.mh.cover || 0).toFixed(3) : null },
     pharmacy_first: !!(sim.spec.policies || {}).pharmacy_first,
+    outbreak: sim.ob && sim.ob.kind ? { kind: sim.ob.kind, label: C.OUTBREAKS[sim.ob.kind].label, admissions: Math.round(tot(sim, 'outbreak_admissions')), peak_in_hospital: (sim.outbreakPeak || {}).in_hospital || 0, peak_in_icu: (sim.outbreakPeak || {}).in_icu || 0, icu_refused: Math.round(tot(sim, 'outbreak_icu_refused')), cases: (sim.outbreakPeak || {}).cases || 0 } : null,
+    events: Object.keys(C.EVENTS || {}).reduce((o, k) => { o[k] = tot(sim, 'events_' + k); return o; }, {}),
     sensitivity: C.sensitivity(sim.spec), budget: (function () { const R = C.runningPlan(sim.spec, D); return { running: R.budget, committed: Math.round(R.cost), escalation_per_year: Math.round(tot(sim, 'cost_escalation_beds') / years), escalation_money_ran_out: !!sim.firsts.escalation_money_out }; })(),
     planned: (function () { const w = sim.waitingList || { start: 0, ends: [], last: 0 }, done = tot(sim, 'planned_done') + tot(sim, 'daycase_done');
       return { list_start: Math.round(w.start), list_end: Math.round(w.last || 0), list_by_year: w.ends, list_mean: Math.round(tot(sim, 'list_days') / sim.days), stays_per_year: Math.round(tot(sim, 'planned_done') / years), day_cases_per_year: Math.round(tot(sim, 'daycase_done') / years),
@@ -71,7 +73,7 @@ C.score = function (s, par, D) {
   const g = { lives: one('Lives', s.lives.deaths_per_year, par.lives.deaths_per_year, 'deaths a year among urgent cases, long waits, overfull wards and people without the care they need'),
     waits: one('Waiting times', s.waits.long_wait_share, par.waits.long_wait_share, 'share of A&E patients waiting over 12 hours'),
     cost: one('Cost', s.cost.per_head_per_year, par.cost.per_head_per_year, '£ per person per year, building included'),
-    fairness: one('Fairness', s.fairness.gap, par.fairness.gap, 'how NI\'s most deprived areas fare against the NI average: deaths per head and A&E long waits') };
+    fairness: one('Fairness', s.fairness.gap, par.fairness.gap, 'how NI\'s most deprived areas fare against the NI average: deaths (age-standardised) and A&E long waits') };
   // Waiting times is three waits, each as a ratio to NI today: A&E patients over 12 hours, the planned-surgery waiting list
   // (its average size over the run), and days waited in A&E for a psychiatric bed. The weights are bank rows, tagged as assumptions.
   if (s.planned && par.planned && par.planned.list_mean > 0) { const rl = s.planned.list_mean / par.planned.list_mean, m0 = par.mental_health.days_waited_in_ae_per_year, m1 = s.mental_health.days_waited_in_ae_per_year;
@@ -84,11 +86,39 @@ C.score = function (s, par, D) {
   const rank = pts >= 3.5 ? 'Outstanding' : pts >= 2.75 ? 'Better than today' : pts >= 2 ? 'About as good as today' : pts >= 1 ? 'Worse than today' : 'In serious trouble';
   return { grades: g, points: pts, rank };
 };
+// The report card's words (Layer 6), built from the run's log against NI today's: the measure that most beat NI today and the one
+// that most fell short fill a template from v1/report_templates.json; the legacy line compares year 10 with NI today's year 10.
+C.REPORT_MEASURES = [
+  { key: 'ae', what: 'A&E patients waiting over 12 hours', get: s => s.waits.long_wait_share },
+  { key: 'cat2', what: 'Category 2 ambulance waits', get: s => s.response.cat2_mean_min },
+  { key: 'list', what: 'the planned-surgery waiting list', get: s => s.planned.list_mean },
+  { key: 'held', what: 'beds held by patients well enough to leave', get: s => s.care.delayed_beds },
+  { key: 'unmet', what: 'people going without the care they need', get: s => s.care.without_care_home_place + s.care.without_home_care },
+  { key: 'mh', what: 'days people in a mental health crisis waited in A&E for a bed', get: s => s.mental_health.days_waited_in_ae_per_year },
+  { key: 'hot', what: 'days hospitals ran over 100% full', get: s => s.hot.hospital_days_per_year },
+  { key: 'cost', what: 'the cost per person', get: s => s.cost.per_head_per_year },
+  { key: 'fair', what: 'the gap between the most deprived areas and the rest', get: s => s.fairness.gap },
+  { key: 'lives', what: 'deaths among people the system was there for', get: s => s.lives.deaths_per_year, serious: true }
+];
+C.reportCard = function (s, par, D, seed) {
+  const T = D.templates, pick = (list, k) => list[((seed || 1) * 2654435761 + k * 40503) % list.length >>> 0], pct = r => Math.round(Math.abs(r - 1) * 100);
+  const rows = C.REPORT_MEASURES.map(m => { const you = m.get(s), them = m.get(par); return Object.assign({}, m, { you, them, ratio: them > 0 ? you / them : (you > 0 ? 9 : 1) }); }).filter(r => isFinite(r.ratio));
+  const sorted = rows.slice().sort((a, b) => a.ratio - b.ratio), best = sorted[0], worst = sorted[sorted.length - 1];
+  const say = r => Math.abs(r.ratio - 1) < 0.005 ? r.what + ' were the same as with NI today\'s network' : r.what + ' ' + (/^the /.test(r.what) && !/s$/.test(r.what.split(' ').pop()) ? 'was ' : 'were ') + pct(r.ratio) + '% ' + (r.ratio < 1 ? 'lower' : 'higher') + ' than with NI today\'s network';
+  const kind = rows.every(r => Math.abs(r.ratio - 1) < 0.005) ? 'same' : best.ratio >= 1 ? 'none_better' : worst.ratio <= 1 ? 'none_worse' : worst.serious ? 'serious' : 'light', line = pick(T[kind], 1).replace('{best}', say(best)).replace('{worst}', say(worst));
+  // legacy: year 10 against NI today's year 10
+  const y10 = (o, k) => { const a = k === 'ae' ? o.waits.by_year : k === 'list' ? o.planned.list_by_year : k === 'held' ? o.care.delayed_by_year : null; return a && a.length ? a[a.length - 1] : null; };
+  const ratios = ['ae', 'list', 'held'].map(k => { const a = y10(s, k), b = y10(par, k); return a != null && b > 0 ? a / b : null; }).filter(v => v != null).concat([s.response.cat2_mean_min / par.response.cat2_mean_min]);
+  const L = ratios.reduce((a, b) => a + b, 0) / ratios.length, rating = L < D.n('legacy_strong') ? 'strong' : L <= D.n('legacy_steady') ? 'steady' : L <= D.n('legacy_fragile') ? 'fragile' : 'trouble';
+  const ae10 = y10(s, 'ae'), pae10 = y10(par, 'ae');
+  const legacy = T.legacy[rating] + ' In year 10, ' + Math.round(ae10 * 100) + '% of A&E patients wait over 12 hours (NI today\'s network: ' + Math.round(pae10 * 100) + '%), the planned-surgery list is ' + Math.round(y10(s, 'list')).toLocaleString('en-GB') + ' (' + Math.round(y10(par, 'list')).toLocaleString('en-GB') + '), and ' + y10(s, 'held') + ' beds a day are held by patients waiting for care (' + y10(par, 'held') + ').';
+  return { line, kind, best: { key: best.key, ratio: +best.ratio.toFixed(3) }, worst: { key: worst.key, ratio: +worst.ratio.toFixed(3) }, legacy, legacy_rating: rating, legacy_ratio: +L.toFixed(3) };
+};
 // Run a design and NI today with the same seed, and grade one against the other.
 C.play = function (spec, D, opts) {
   const errs = C.validate(spec, D); if (errs.length && !(opts && opts.force)) return { errors: errs };
-  const res = C.simulate(spec, D, opts), parRes = C.simulate(Object.assign({}, D.par, { seed: spec.seed || 1, sensitivity: spec.sensitivity }), D, { keep: () => false }); // NI today under the same sensitivity setting
-  res.par = parRes.summary; res.score = C.score(res.summary, parRes.summary, D); res.errors = errs; return res;
+  const res = C.simulate(spec, D, opts), parRes = C.simulate(Object.assign({}, D.par, { seed: spec.seed || 1, sensitivity: spec.sensitivity, outbreak: spec.outbreak }), D, { keep: () => false }); // NI today under the same sensitivity setting and outbreak // NI today under the same sensitivity setting
+  res.par = parRes.summary; res.score = C.score(res.summary, parRes.summary, D); res.card = D.templates ? C.reportCard(res.summary, parRes.summary, D, spec.seed || 1) : null; res.errors = errs; return res;
 };
 C.printSummary = function (s, score) {
   const f = s.firsts.ae_overflow, yr = d => 'day ' + d + ' (year ' + (Math.floor(d / 365) + 1) + ')';

@@ -1,0 +1,60 @@
+{
+ "note": "Report card lines (Layer 6). {best} and {worst} are filled from the run's log: the measure that most beat NI today and the one that most fell short. 'light' lines are used when the worst measure is not about deaths; 'serious' lines whenever it is (golden rule 4: deaths are never a joke). 'same' is for NI today itself; 'none_better' and 'none_worse' cover runs where nothing beat, or nothing fell short of, NI today. Text only: no numbers live here.",
+ "light": [
+  "Well done: {best}. However, {worst}.",
+  "Take a bow: {best}. Before the bunting goes up, though, {worst}.",
+  "The good news: {best}. The less good news: {worst}.",
+  "Credit where it is due: {best}. But {worst}.",
+  "Your system shone in one place: {best}. It stumbled in another: {worst}.",
+  "A real win: {best}. A real headache: {worst}.",
+  "Somebody deserves a cup of tea: {best}. Somebody else needs a meeting: {worst}.",
+  "Hats off: {best}. Hats back on: {worst}.",
+  "On the bright side, {best}. On the other side, {worst}.",
+  "The patients noticed one thing: {best}. They noticed this too: {worst}.",
+  "If the system had a best friend it would be this: {best}. Its worst enemy: {worst}.",
+  "Top marks for one thing: {best}. Must try harder on another: {worst}.",
+  "The headline you would want: {best}. The headline you would not: {worst}.",
+  "One part of the plan worked beautifully: {best}. One part needs a rethink: {worst}.",
+  "Board papers will lead with this: {best}. Then turn the page: {worst}.",
+  "The staff will be proud of this: {best}. And frustrated by this: {worst}.",
+  "Here is what went right: {best}. Here is what went wrong: {worst}.",
+  "That is a result: {best}. That is a problem: {worst}.",
+  "The map lit up for the right reason: {best}. And for the wrong one: {worst}.",
+  "Well played: {best}. Watch out, though: {worst}.",
+  "Bragging rights: {best}. Homework: {worst}.",
+  "A system to be proud of in one way: {best}. Not yet in another: {worst}.",
+  "Strong showing: {best}. Weak spot: {worst}.",
+  "The trade-off in one line: {best}, but {worst}.",
+  "Every plan pays somewhere. Yours paid off here: {best}. And paid out here: {worst}.",
+  "Best of the decade: {best}. Worst of the decade: {worst}.",
+  "If you build it again, keep this: {best}. And fix this: {worst}.",
+  "Northern Ireland would thank you for this: {best}. And ask you about this: {worst}.",
+  "Good call: {best}. Costly call: {worst}.",
+  "The winner: {best}. The one that got away: {worst}."
+ ],
+ "serious": [
+  "Some things went well: {best}. But the most important measure went the wrong way: {worst}.",
+  "There is a real gain here: {best}. It came at a serious cost: {worst}.",
+  "Credit for this: {best}. But behind the numbers is a harder truth: {worst}.",
+  "One part of the system improved: {best}. The part that matters most did not: {worst}.",
+  "Well done on this: {best}. However, {worst}. Every one of those is a person.",
+  "A gain worth keeping: {best}. A loss worth understanding: {worst}."
+ ],
+ "none_better": [
+  "Nothing beat NI today's network this time; the closest was {best}. And {worst}.",
+  "No measure got better than today's; the nearest miss was {best}. The biggest gap: {worst}."
+ ],
+ "none_worse": [
+  "Well done: {best}. And nothing fell short of NI today's network: the closest call was {worst}.",
+  "A clean sweep: {best}, and even the weakest measure held its own: {worst}."
+ ],
+ "legacy": {
+  "strong": "Legacy: in year 10 your system is in better shape than NI today's network would be.",
+  "steady": "Legacy: in year 10 your system is holding up about as well as NI today's network would.",
+  "fragile": "Legacy: by year 10 your system is under more strain than NI today's network would be.",
+  "trouble": "Legacy: by year 10 your system is in serious trouble, well behind where NI today's network would be."
+ },
+ "same": [
+  "This is NI today's network run through the same ten years, so every measure matches the benchmark: change something and see what moves."
+ ]
+}

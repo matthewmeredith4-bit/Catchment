@@ -1,5 +1,9 @@
 # Catchment notes
 
+## 2 Dec 2026: v1 reaches its finish line
+
+v1 (`v1/`) is the game; its full record (what changed, the model in plain English, the back-test against the definition of done, known weaknesses, decisions for Matt to review and the v1.1 list) is in `PROGRESS.md`, session 6. In short: Layers 0 to 7 are built and pass their checks, a 10-year run ends in a report card with a legacy line, Outbreak mode covers COVID-19 in NI (with a content note and dedication), the Black Death today and West Nile virus, the calibration is frozen, and the verification run on sources and estimates is clean (`docs/verification.md`). The sections below are the archived v4.1 game's record.
+
 ## 27 Nov 2026: v4.1, bug fixes from the playtest review
 
 Matt asked for the bugs in `docs/reviews/2026-11-27-playtest-and-genre-review.md` (section K) to be fixed. K1–K13 and K15 are fixed; K14 is his call. No figure in the bank changed and no model rule changed, so every trial score is the same as v4 (Tier 1 par 54.4, Tier 2 par 56.1, five big 59.3 / 60.1).
