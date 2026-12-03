@@ -32,21 +32,24 @@ const peakIn = (r, a, b) => r.ob.filter(e => e.d >= a && e.d < b).reduce((m, e) 
   const pm = C.play(more, D, { keep: () => false }), pb = C.play(Object.assign(clone(D.par), { outbreak: 'covid' }), D, { keep: () => false });
   ok(pm.par.outbreak && pm.par.outbreak.kind === 'covid' && pm.summary.outbreak.icu_refused < pb.summary.outbreak.icu_refused * 0.8, 'NI today is graded under the same outbreak; with 60% more intensive care, ' + n(pm.summary.outbreak.icu_refused) + ' COVID patients went without an intensive care bed against ' + n(pb.summary.outbreak.icu_refused) + ' (grades: lives ' + pm.score.grades.lives.grade + ', waits ' + pm.score.grades.waits.grade + ', cost ' + pm.score.grades.cost.grade + ')');
   ok(!Object.keys(cv.summary.totals).some(k => /death/.test(k) && /outbreak|covid/.test(k)) && cv.summary.lives.by_stream.outbreak === undefined, 'deaths from the outbreak itself are not modelled or scored (golden rule 4): the grades show its effect on everyone else');
-  // 4. respect: content note, dedication, the Inquiry quoted as its own words, real deaths stated once with their source
+  // 4. respect: one factual line (no dedication, Matt 3 Dec 2026), the Inquiry quoted as its own words, real deaths stated once with their source
   const q = D.figures.v1_covid_inquiry_quote; ok(q && /Inquiry/.test(q.source_title) && q.grade, 'the Inquiry is quoted from its Module 3 report, attributed: "' + q.value + '"');
   let pw = null; try { pw = require('playwright'); } catch (e) { console.log('SKIP  browser checks (Playwright not installed)'); }
   if (pw) {
     const browser = await pw.chromium.launch(), page = await browser.newPage({ viewport: { width: 1280, height: 800 } }), errors = [];
     page.on('pageerror', e => errors.push(String(e))); page.on('console', msg => { if (msg.type() === 'error' && !/fonts|ERR_/.test(msg.text())) errors.push(msg.text()); });
-    await page.goto('file://' + path.join(__dirname, '../index.html') + '#design'); await page.click('#btnToday'); await page.selectOption('#outbreak', 'covid');
-    const note = await page.textContent('#outbreakNote');
-    ok(/Content note/.test(note) && /Dedicated/.test(note) && /does not show or count deaths/.test(note), 'choosing COVID-19 shows a content note and a dedication before the run: "' + note.trim().slice(0, 200) + '..."');
-    await page.click('#noteOk'); await page.click('#btnPlay'); await page.waitForSelector('#banner:not([hidden])', { timeout: 120000 }); await page.click('#bannerOk');
-    await page.click('#btnSkip'); await page.waitForFunction(() => /outbreak patients in hospital/.test(document.getElementById('status').textContent), null, { timeout: 300000 });
+    // the COVID-19 game (brief 3 Dec 2026): one factual line, no dedication, measures instead of building
+    await page.goto('file://' + path.join(__dirname, '../index.html') + '#covid'); await page.waitForSelector('#covidPreview');
+    const note = (await page.textContent('#outbreakNote')).trim(), LINE = 'Replays COVID-19 hospital admissions in Northern Ireland, week by week, February 2020 to May 2022, using published data.';
+    ok(note === LINE && !/dedicat/i.test(await page.evaluate(() => document.body.innerText)), 'COVID-19 opens with the one factual line and no dedication: "' + note + '"');
+    ok(/Beta/.test(await page.textContent('#modeName')), 'the outbreak modes are marked Beta');
+    await page.click('#btnPlay'); await page.waitForSelector('#btnSkip:not([hidden])', { timeout: 120000 });
+    await page.waitForFunction(() => /outbreak patients in hospital/.test(document.getElementById('status').textContent), null, { timeout: 300000 });
     const st = await page.textContent('#status'); ok(!/died|deaths/i.test(st), 'the replay shows outbreak patients in hospital, and never a count of deaths: "' + st.split(' · ').find(x => /outbreak/.test(x)) + '"');
     fs.mkdirSync(path.join(__dirname, '../out'), { recursive: true }); await page.screenshot({ path: path.join(__dirname, '../out/layer7-covid.png') });
-    await page.waitForSelector('#outbreakReport', { timeout: 400000 }); const rep = await page.textContent('#outbreakReport');
-    ok(/Dedicated/.test(rep) && /we coped, but only just/.test(rep) && /NISRA/.test(rep) && /UK COVID-19 Inquiry/.test(rep), 'the report repeats the dedication, states the real deaths once with their source, and quotes the Inquiry as its own: "' + (await page.textContent('#covidFacts')).trim().slice(0, 260) + '"');
+    await page.click('#btnSkip'); await page.waitForSelector('#outbreakReport', { timeout: 400000 }); const rep = await page.textContent('#outbreakReport');
+    ok(/we coped, but only just/.test(rep) && /NISRA/.test(rep) && /UK COVID-19 Inquiry/.test(rep), 'the report states the real deaths once with their source and quotes the Inquiry as its own: "' + (await page.textContent('#covidFacts')).trim().slice(0, 160) + '..."');
+    ok(!/death/i.test(await page.textContent('#covidParts')), 'COVID-19 deaths are not part of the score');
     await page.screenshot({ path: path.join(__dirname, '../out/layer7-report.png') });
     ok(errors.length === 0, 'no errors in the browser console' + (errors.length ? ': ' + errors.join(' | ') : '')); await browser.close();
   }

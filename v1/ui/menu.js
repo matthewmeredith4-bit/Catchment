@@ -22,7 +22,7 @@ X.store = {
   del(k) { try { window.localStorage.removeItem('catchment_' + k); } catch (e) { /* storage unavailable */ } }
 };
 // Clears what one mode set up, so the next starts clean.
-const HOOKS = ['playMode', 'onEnd', 'onReplay', 'backHandler', 'replayPanel', 'reportTop', 'parLabel', 'playLabel', 'budgetLabel', 'buildBudget', 'refuse', 'siteClick', 'siteHidden', 'siteClass', 'planTop', 'noFirstStop', 'noMoving', 'removeLabel', 'zoneClick', 'afterDraw', 'saveState'];
+const HOOKS = ['playMode', 'onEnd', 'onReplay', 'backHandler', 'replayPanel', 'reportTop', 'parLabel', 'playLabel', 'budgetLabel', 'buildBudget', 'refuse', 'siteClick', 'siteHidden', 'siteClass', 'planTop', 'noFirstStop', 'noMoving', 'removeLabel', 'zoneClick', 'afterDraw', 'saveState', 'planPanel'];
 X.enterMode = function (id) {
   HOOKS.forEach(h => { delete X[h]; }); X.dayHooks.length = 0;
   ['menu', 'decision', 'sheet', 'infocard', 'dialog'].forEach(k => { const e = $(k); if (e) e.hidden = true; });

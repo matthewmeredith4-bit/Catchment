@@ -146,7 +146,8 @@ function draw() {
   if (X.drawExtra) X.drawExtra(gOver, px, el);
   if (!plan && state.run) drawDay();
   const box = $('panel'); box.innerHTML = '';
-  if (plan) { const tabs = document.createElement('div'); tabs.className = 'tabs'; X.tabs.forEach(t => { const b = document.createElement('button'); b.textContent = t[1]; b.className = 'small' + (state.tab === t[0] ? ' on' : ''); b.onclick = () => { state.tab = t[0]; state.sel = null; state.moving = false; draw(); }; tabs.appendChild(b); }); box.appendChild(tabs);
+  if (plan && X.planPanel) { X.planPanel(box); const m = document.createElement('p'); m.id = 'msg'; m.className = 'msg'; m.textContent = state.msg || ''; box.appendChild(m); } // a mode with its own planning panel (COVID measures, 1348)
+  else if (plan) { const tabs = document.createElement('div'); tabs.className = 'tabs'; X.tabs.forEach(t => { const b = document.createElement('button'); b.textContent = t[1]; b.className = 'small' + (state.tab === t[0] ? ' on' : ''); b.onclick = () => { state.tab = t[0]; state.sel = null; state.moving = false; draw(); }; tabs.appendChild(b); }); box.appendChild(tabs);
     if (X.planTop) X.planTop(box);
     const inner = document.createElement('div'); box.appendChild(inner); X.panels[state.tab](inner); const m = document.createElement('p'); m.id = 'msg'; m.className = 'msg'; m.textContent = state.msg || ''; box.appendChild(m); }
   else if (state.run) (X.replayPanel || replayPanel)(box);

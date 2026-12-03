@@ -33,7 +33,7 @@ C.registerNode('outbreak', {
     node.share = w.map(v => v / t); node.hosp = sim.nodes.filter(n => n.type === 'hospital'); },
   // new patients today (expected number, NI-wide)
   today(node, sim) { const D = sim.D, d = sim.day, k = node.kind, t = d - node.start;
-    if (k === 'covid') { if (t < 0) return 0; const w = Math.floor(t / C.UNITS.daysPerWeek); return w < node.weeks.length ? node.weeks[w] / C.UNITS.daysPerWeek : 0; }
+    if (k === 'covid') { if (t < 0) return 0; const w = Math.floor(t / C.UNITS.daysPerWeek); const m = sim.spec.covid && sim.spec.covid.mult ? (sim.spec.covid.mult[w] != null ? sim.spec.covid.mult[w] : 1) : 1; return w < node.weeks.length ? node.weeks[w] * m / C.UNITS.daysPerWeek : 0; } // the measures game scales each real week (covid_measures.js)
     if (k === 'plague') { if (t < 0) return 0; const r = node.rng; if (t === 0) node.E += D.n('plague_seed_cases');
       const inf = D.n('plague_infectious_days'), newE = r.poisson(node.R / inf * node.I), newI = r.binomial(node.E, 1 / D.n('plague_latent_days')), gone = r.binomial(node.I, 1 / inf);
       node.E += newE - newI; node.I += newI - gone; node.cases += newI; if (node.R !== D.n('plague_r_controlled') && node.cases >= D.n('plague_detect_cases')) { node.R = D.n('plague_r_controlled'); node.controlDay = d; sim.emit('outbreak_control', { day: d, cases_so_far: node.cases, what: 'contact tracing and preventive antibiotics start' }); }
@@ -43,8 +43,8 @@ C.registerNode('outbreak', {
       return total * (doy <= p ? h * (doy - a) / (p - a) : h * (b - doy) / (b - p)); }
     return 0; },
   calendar(node, sim) { if (!node.kind || sim.warm) return; const D = sim.D, t = sim.day - node.start;
-    // the real first pandemic year: fewer A&E visits, much less planned work (rule R35)
-    const firstYear = node.kind === 'covid' && t >= 0 && t < C.UNITS.daysPerYear; sim.ob.mult = firstYear ? { minor: D.n('covid_ed_change'), admit: D.n('covid_admit_change') } : {}; sim.ob.planned = firstYear ? D.n('covid_planned_change') : 1; },
+    // the real first pandemic year: fewer A&E visits (in the measures game planned surgery can be kept going, or cut for two years), much less planned work (rule R35)
+    const pl = (sim.spec.covid && sim.spec.covid.planned) || 'real', cut = node.kind === 'covid' && t >= 0 && t < C.UNITS.daysPerYear * (pl === 'longer' ? 2 : 1), firstYear = node.kind === 'covid' && t >= 0 && t < C.UNITS.daysPerYear; sim.ob.mult = firstYear ? { minor: D.n('covid_ed_change'), admit: D.n('covid_admit_change') } : {}; sim.ob.planned = cut && pl !== 'kept' ? D.n('covid_planned_change') : 1; },
   demand(node, sim) { if (!node.kind || sim.warm) return; const mean = this.today(node, sim); let n = node.kind === 'plague' ? mean : sim.rng.poisson(mean);
     if (n > 0) { sim.tally('outbreak_admissions', n); const per = node.share.map(s => s * n); // to the A&E people would use
       per.forEach((m, zi) => { const k = Math.floor(m) + (sim.rng.next() < m % 1 ? 1 : 0); if (k > 0) sim.sendSplit('ed', { s: 'outbreak', n: k, z: zi }); }); } },

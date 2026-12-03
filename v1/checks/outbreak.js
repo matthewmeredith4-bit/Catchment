@@ -1,0 +1,32 @@
+// Outbreak check (brief 3 Dec 2026, A6): the COVID-19 measures game and the Black Death 1348 novelty.
+// COVID-19: "as happened" reproduces the real weekly admissions exactly; each measure moves admissions in the direction the
+// evidence says; every measure shows its sources and grades; locking everything down is not the best score; deaths are never
+// part of it. 1348: every figure grade D, separate from the calibration, and the methods do what the notes say.
+'use strict';
+const C = require('../engine'), D = C.loadDataFromDisk(), M = C.CovidMeasures, B = C.BlackDeath;
+let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS  ' : 'FAIL  ') + m); if (!c) fails++; };
+const n = v => Math.round(v).toLocaleString('en-GB'), real = M.REAL(), w = c => Object.assign(M.REAL(), c);
+const P0 = M.project(D, real);
+ok(P0.mult.every(m => Math.abs(m - 1) < 1e-9) && Math.abs(P0.total - P0.realTotal) < 1e-6, 'with the measures as they happened, admissions are the real weekly figures (' + n(P0.realTotal) + ' over ' + P0.real.length + ' weeks)');
+const dir = [['a week earlier lockdown', { timing: '-1' }, -1], ['two weeks later', { timing: '2' }, 1], ['no lockdowns', { lockdown: 'none' }, 1], ['schools kept open', { schools: 'open' }, 1], ['face coverings from March 2020', { masks: 'early' }, -1], ['no face coverings', { masks: 'none' }, 1], ['stronger test and trace', { trace: 'strong' }, -1], ['restricted arrivals', { border: 'restrict' }, -1], ['faster vaccines', { vaccine: 'faster' }, -1], ['slower vaccines', { vaccine: 'slower' }, 1]];
+dir.forEach(([name, c, s]) => { const t = M.project(D, w(c)).total; ok(Math.sign(t - P0.realTotal) === s, name + ': ' + n(t) + ' admissions (' + (s < 0 ? 'fewer' : 'more') + ' than the real ' + n(P0.realTotal) + ', as the evidence says)'); });
+const cap = D.n('cv_max_ratio'), none = M.project(D, w({ lockdown: 'none' }));
+ok(none.mult.every(m => m <= cap * 1.0001), 'no week moves more than ' + cap + ' times the real admissions (grade D cap: the model has no immunity)');
+ok(M.MEASURES.every(m => m.keys.length && m.keys.every(k => /^[ABCD]$/.test(D.source(k).grade) && D.source(k).link)) && M.NOT_MODELLED.length >= 2, 'every measure lists bank sources with grades and links; ' + M.NOT_MODELLED.map(x => x.name.toLowerCase()).join(', ') + ' are shown as not modelled, with the reason');
+const lo = M.project(D, w({ lockdown: 'none' }), 'low'), hi = M.project(D, w({ lockdown: 'none' }), 'high');
+ok(lo.total !== hi.total, 'effects are ranges: no lockdowns gives ' + n(Math.min(lo.total, hi.total)) + ' to ' + n(Math.max(lo.total, hi.total)) + ' admissions at the ends of the evidence');
+// scores: lock everything down must not be best
+const tries = { 'as happened': {}, 'lock everything down': { lockdown: 'always', schools: 'every', masks: 'early', border: 'restrict', trace: 'strong' }, 'no lockdowns': { lockdown: 'none' }, 'a week earlier': { timing: '-1' }, 'lighter lockdowns': { lockdown: 'light' }, 'schools open': { schools: 'open' }, 'field hospital': { icu: 'field' } };
+const sc = {}; let t0 = Date.now(); Object.keys(tries).forEach(k => { const r = M.play(D, w(tries[k])); sc[k] = r; console.log('      ' + k.padEnd(22) + ' score ' + r.index.toFixed(2) + ' · ' + r.verdict + ' · ' + Object.keys(r.parts).map(p => p + ' x' + r.parts[p].ratio.toFixed(2)).join(', ')); });
+console.log('      (' + ((Date.now() - t0) / 1000).toFixed(1) + 's)');
+const best = Object.keys(sc).sort((a, b) => sc[a].index - sc[b].index)[0];
+ok(Math.abs(sc['as happened'].index - 1) < 1e-9, 'what happened scores exactly 1.00');
+ok(best !== 'lock everything down' && sc['lock everything down'].index > sc['as happened'].index, 'locking everything down is not the best score (' + sc['lock everything down'].index.toFixed(2) + '; best of these: ' + best + ' ' + sc[best].index.toFixed(2) + ')');
+ok(sc['lock everything down'].parts.admissions.ratio < 1 && sc['lock everything down'].parts.schools.ratio > 1 && sc['lock everything down'].parts.economy.ratio > 1, 'it cuts admissions but costs school days and money');
+ok(Object.keys(sc['as happened'].parts).every(p => !/death/i.test(p)) && !Object.keys(sc['as happened'].res.summary.totals).some(k => /death/.test(k) && /outbreak|covid/.test(k)), 'COVID-19 deaths are not modelled or scored');
+// the Black Death 1348
+const ids = Object.keys(C.FIGMAP).filter(k => /^bd_/.test(k)); ok(ids.every(k => D.source(k).grade === 'D' && /SPECULATIVE/.test(D.source(k).notes)), 'the 1348 novelty: all ' + ids.length + ' figures are grade D and marked speculative');
+const b0 = B.run(D, {}), bi = B.run(D, { isolate: true }), bp = B.run(D, { pilgrim: true }), bf = B.run(D, { fires: true }), bport = B.run(D, { port: true });
+ok(bi.town < b0.town && bp.town > b0.town && Math.abs(bf.town - b0.town) < 1e-9 && bport.arrive > 0 && Math.abs(bport.town - b0.town) < 0.01, '1348: shutting the sick away cuts the share who fell ill (' + Math.round(bi.town * 100) + '% against ' + Math.round(b0.town * 100) + '%), the pilgrimage raises it (' + Math.round(bp.town * 100) + '%), bonfires do nothing, closing the port only delays it');
+ok(!/death/i.test(JSON.stringify(Object.keys(b0))), '1348 counts people who fell ill, not deaths');
+console.log(fails ? '\nOutbreak check FAILED' : '\nOutbreak check passed'); process.exit(fails ? 1 : 0);
