@@ -9,6 +9,10 @@
 'use strict';
 C.FIGMAP = {
   // run length and calendar
+  // Northern Ireland mode (3 Dec 2026): game settings (grade D) and the real figures a year is compared with
+  ni_failing_days: 'v1_ni_failing_days', ni_min_days_before_year_end: 'v1_ni_min_days_before_year_end', ni_option_beds: 'v1_ni_option_beds', ni_option_packages: 'v1_ni_option_packages', ni_option_gps: 'v1_ni_option_gps', ni_option_mh_teams: 'v1_ni_option_mh_teams', ni_call_beds: 'v1_ni_call_beds', ni_call_over_share: 'v1_ni_call_over_share',
+  build_weeks_minor: 'build_weeks_minor',
+  real_delayed_beds: 'ni_delayed_discharge_bed_days_latest_12m_beds_per_day',
   sim_years: 'v1_sim_years', warmup_days: 'v1_warmup_days',
   season_winter: 'demand_winter_multiplier', season_summer: 'demand_summer_multiplier', season_peak_day: 'v1_season_peak_day',
   // population (R28)

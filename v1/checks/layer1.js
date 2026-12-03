@@ -73,20 +73,20 @@ const clone = o => JSON.parse(JSON.stringify(o)), hosp = s => s.nodes.filter(n =
   if (pw) {
     const browser = await pw.chromium.launch(), page = await browser.newPage({ viewport: { width: 1280, height: 800 } }), errors = [];
     page.on('pageerror', e => errors.push(String(e))); page.on('console', m => { if (m.type() === 'error' && !/fonts|ERR_/.test(m.text())) errors.push(m.text()); });
-    await page.goto('file://' + path.join(__dirname, '../index.html')); await page.click('#btnToday');
+    await page.goto('file://' + path.join(__dirname, '../index.html') + '#design'); await page.click('#btnToday');
     ok(/Build budget: £[\d,]+m of £[\d,]+m/.test(await page.textContent('#budget')), 'page shows the build budget: ' + await page.textContent('#budget'));
     await page.click('rect[data-site="antrim"]'); const inc = await page.textContent('#includes'); ok(/A&E \(\d+ spaces\).*general beds.*intensive care/.test(inc), 'it is obvious what a hospital includes: "' + inc.trim().slice(0, 110) + '"');
     await page.fill('#panel .row:nth-of-type(3) input', '9000'); await page.keyboard.press('Tab'); ok(/over the budget/.test(await page.textContent('#msg')), 'spending past the budget is refused on the page');
     await page.click('text=Move to another site'); await page.click('rect[data-site="ballymena"]');
     const moved = await page.evaluate(() => [!!window.catchmentState.hospitals.ballymena, !!window.catchmentState.hospitals.antrim]); ok(moved[0] && !moved[1], 'a placed hospital can be moved to another allowed site before play');
-    await page.click('#btnClear'); await page.evaluate(spec => window.CatchmentV1UI.load(spec), tight);
+    await page.click('#btnClear'); await page.click('#dialogYes'); await page.evaluate(spec => window.CatchmentV1UI.load(spec), tight);
     await page.click('#btnPlay'); await page.waitForSelector('#banner:not([hidden])', { timeout: 60000 });
     const banner = await page.textContent('#banner'); ok(/A&E first overflowed on \d+ \w+, year \d+ at [A-Z]/.test(banner) && banner.length > 90, 'the replay stops at the first A&E overflow and says where, when and why: "' + banner.replace('Carry on', '').trim() + '"');
     fs.mkdirSync(path.join(__dirname, '../out'), { recursive: true }); await page.screenshot({ path: path.join(__dirname, '../out/layer1-overflow.png') });
     const seen = await page.evaluate(() => ({ hot: document.querySelectorAll('.site.hot').length, vans: document.querySelectorAll('.van').length, status: document.getElementById('status').textContent }));
     ok(seen.hot > 0 && seen.vans > 0 && /ambulances queuing outside A&E/.test(seen.status) && /running hot/.test(seen.status), 'the replay shows ' + seen.vans + ' ambulances queuing outside A&Es and ' + seen.hot + ' hospitals in the running-hot state');
     await page.locator('rect.site.hot:not([data-site^="belfast"])').first().dispatchEvent('pointerdown'); ok(/Running hot: \d+ patients in escalation beds/.test(await page.textContent('#panel')) && /Ambulances outside/.test(await page.textContent('#panel')), 'tapping a hot hospital explains it: "' + ((await page.textContent('#hotLine')) || '').trim() + '"');
-    await page.click('#bannerOk'); await page.selectOption('#speed', '600'); await page.waitForSelector('#grade_lives', { timeout: 120000 });
+    await page.click('#bannerOk'); await page.click('#btnSkip'); await page.waitForSelector('#grade_lives', { timeout: 120000 });
     ok(/Running hot: hospitals ran over 100%/.test(await page.textContent('#hotReport')) && /held outside A&E/.test(await page.textContent('#ambReport')), 'the report has lines for ambulances and running hot: "' + (await page.textContent('#hotReport')).trim() + '"');
     ok((await page.textContent('#firstOverflow')).includes('A&E first overflowed on'), 'the report repeats it, with four grades: ' + (await page.$$eval('.grade', els => els.map(e => e.textContent).join(' '))));
     await page.screenshot({ path: path.join(__dirname, '../out/layer1-report.png') });

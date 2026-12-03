@@ -1,34 +1,60 @@
 // Placeholder interface: plan a system on a plain NI outline, press play, then replay the event log.
 // The replay and the report read only the engine's log (res.events) and its summary; nothing here changes the model.
+// Styling lives in style.css as classes and variables (Matt restyles later); this file sets classes, never inline styles.
 (function () {
 'use strict';
 const C = window.CatchmentV1, E = window.CATCHMENT_V1_EMBED, D = C.loadData(E.figures, E.map, E.rules); D.par = E.par; D.templates = E.templates;
 const $ = id => document.getElementById(id), svg = $('map'), NS = 'http://www.w3.org/2000/svg';
 const el = (tag, attrs, parent) => { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); (parent || svg).appendChild(e); return e; };
 const fmt = n => Math.round(n).toLocaleString('en-GB'), money = m => '£' + fmt(m) + 'm';
+const esc = t => String(t == null ? '' : t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
 const STEP = { ed: 5, general: 25, icu: 2, maternity: 4, surgical: 10, theatres: 1 }, WARD = { ed: 'A&E spaces', general: 'General beds', icu: 'Intensive care beds', maternity: 'Maternity beds', theatres: 'Operating theatres', surgical: 'Planned-surgery beds (kept free of emergencies)' };
 const EMPTY = () => ({ ed: 0, general: 0, icu: 0, maternity: 0, surgical: 0, theatres: 0 });
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-const state = { hospitals: {}, stations: {}, real: {}, tab: 'hospitals', sel: null, moving: false, seed: 1, mode: 'plan', run: null, day: 0, playing: false, speed: 30 };
+// game speeds: replay days a second at 1x, 2x, 4x (a 10-year run takes about two minutes at 1x)
+const SPEEDS = { 1: 30, 2: 60, 4: 120 };
+const state = { hospitals: {}, stations: {}, real: {}, tab: 'hospitals', sel: null, moving: false, seed: 1, mode: 'plan', run: null, day: 0, playing: false, speed: 30, game: 'menu', focus: null, history: [] };
 window.catchmentState = state; // for the checks
-const X = window.CatchmentV1UI = { state, tabs: [['hospitals', 'Hospitals'], ['ambulances', 'Ambulances']], panels: {}, specExtra: [], loadExtra: [], headerExtra: [] };
+const X = window.CatchmentV1UI = { state, tabs: [['hospitals', 'Hospitals'], ['ambulances', 'Ambulances']], panels: {}, specExtra: [], loadExtra: [], headerExtra: [], modes: {}, dayHooks: [], esc };
 
 // ---- map projection (plain equirectangular fit)
 const pts = E.map.outline, lon0 = Math.min(...pts.map(p => p[0])), lon1 = Math.max(...pts.map(p => p[0])), lat0 = Math.min(...pts.map(p => p[1])), lat1 = Math.max(...pts.map(p => p[1]));
 const kx = Math.cos((lat0 + lat1) / 2 * Math.PI / 180), W = 1000, sc = (W - 60) / ((lon1 - lon0) * kx), Hh = (lat1 - lat0) * sc + 60;
 const px = (lon, lat) => [30 + (lon - lon0) * kx * sc, 30 + (lat1 - lat) * sc];
-svg.setAttribute('viewBox', '0 0 ' + W + ' ' + Math.round(Hh));
+const FULL_VIEW = '0 0 ' + W + ' ' + Math.round(Hh);
+svg.setAttribute('viewBox', FULL_VIEW);
 const path = ps => 'M' + ps.map(p => px(p[0], p[1]).map(v => v.toFixed(1)).join(',')).join('L') + 'Z';
-el('path', { d: path(pts), fill: 'var(--land)', stroke: 'var(--ink)', 'stroke-width': 1.2 });
+const defs = el('defs', {}); const mk = el('marker', { id: 'arrow', viewBox: '0 0 6 6', refX: 5, refY: 3, markerWidth: 6, markerHeight: 6, orient: 'auto' }, defs); el('path', { d: 'M0,0L6,3L0,6Z', class: 'arrowhead' }, mk);
+const land = el('path', { d: path(pts), fill: 'var(--land)', stroke: 'var(--ink)', 'stroke-width': 1.2 });
+land.addEventListener('click', () => { if (state.focus) X.setFocus(null); });
 E.map.lakes.forEach(l => el('path', { d: path(l), fill: 'var(--water)', stroke: 'none' }));
 E.map.roads.forEach(r => el('path', { d: path(r).slice(0, -1), fill: 'none', stroke: 'var(--line)', 'stroke-width': 1 }));
-const gZones = el('g', {}), gSites = el('g', {}), gOver = el('g', {});
+const gTrust = el('g', {}), gZones = el('g', {}), gSites = el('g', {}), gOver = el('g', {});
 const tags = {}; C.siteTags(D).forEach(t => { tags[t.id] = t; });
 const zoneEls = {}, siteEls = {};
 E.map.zones.forEach(z => { const p = px(z.lon, z.lat); const c = zoneEls[z.id] = el('circle', { cx: p[0], cy: p[1], r: Math.max(3, Math.sqrt(z.pop) / 22), class: 'zone' }, gZones);
-  c.addEventListener('click', () => { if (state.mode === 'plan' && state.tab !== 'hospitals') { state.sel = z.id; draw(); } }); el('title', {}, c).textContent = z.name + ': ' + fmt(z.pop) + ' people'; });
+  c.addEventListener('click', ev => { if (state.mode === 'plan' && state.tab !== 'hospitals') { state.sel = z.id; draw(); ev.stopPropagation(); } else if (X.zoneClick) { X.zoneClick(z.id); ev.stopPropagation(); } }); el('title', {}, c).textContent = z.name + ': ' + fmt(z.pop) + ' people'; });
 E.map.sites.forEach(s => { const p = px(s.lon, s.lat); const r = siteEls[s.id] = el('rect', { x: p[0] - 8, y: p[1] - 8, width: 16, height: 16, class: 'site', 'data-site': s.id }, gSites);
-  el('title', {}, r).textContent = s.name; r.addEventListener('pointerdown', ev => siteDown(s.id, ev)); });
+  el('title', {}, r).textContent = s.name; r.addEventListener('pointerdown', ev => { ev.stopPropagation(); siteDown(s.id, ev); }); });
+X.px = px; X.el = el; X.siteEls = siteEls; X.zoneEls = zoneEls; X.svg = svg;
+
+// ---- trust areas (A8): a hull round each trust's towns and sites, tappable to zoom in
+const TRUSTS = { belfast: 'Belfast', south_eastern: 'South Eastern', northern: 'Northern', southern: 'Southern', western: 'Western' };
+X.TRUSTS = TRUSTS;
+const hull = P => { P = P.slice().sort((a, b) => a[0] - b[0] || a[1] - b[1]); const cr = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]); const lo = [], up = [];
+  P.forEach(p => { while (lo.length > 1 && cr(lo[lo.length - 2], lo[lo.length - 1], p) <= 0) lo.pop(); lo.push(p); }); P.slice().reverse().forEach(p => { while (up.length > 1 && cr(up[up.length - 2], up[up.length - 1], p) <= 0) up.pop(); up.push(p); });
+  return lo.slice(0, -1).concat(up.slice(0, -1)); };
+const trustBox = {}, trustEls = {};
+Object.keys(TRUSTS).forEach(t => { const P = []; E.map.zones.filter(z => z.trust === t).forEach(z => { const p = px(z.lon, z.lat), r = 10 + Math.max(3, Math.sqrt(z.pop) / 22); [[r, 0], [-r, 0], [0, r], [0, -r], [r * .7, r * .7], [-r * .7, r * .7], [r * .7, -r * .7], [-r * .7, -r * .7]].forEach(o => P.push([p[0] + o[0], p[1] + o[1]])); });
+  E.map.sites.filter(s => s.trust === t).forEach(s => { const p = px(s.lon, s.lat); P.push([p[0] - 14, p[1] - 14], [p[0] + 14, p[1] + 14], [p[0] - 14, p[1] + 14], [p[0] + 14, p[1] - 14]); });
+  const H = hull(P), xs = P.map(p => p[0]), ys = P.map(p => p[1]); trustBox[t] = [Math.min(...xs) - 20, Math.min(...ys) - 20, Math.max(...xs) + 20, Math.max(...ys) + 20];
+  const e = trustEls[t] = el('path', { d: 'M' + H.map(p => p.map(v => v.toFixed(1)).join(',')).join('L') + 'Z', class: 'trust-area', 'data-trust': t }, gTrust); el('title', {}, e).textContent = TRUSTS[t] + ' trust area: tap to zoom in';
+  e.addEventListener('click', ev => { ev.stopPropagation(); X.setFocus(state.focus === t ? null : t); }); });
+X.inFocus = (trust) => !state.focus || trust === state.focus;
+X.setFocus = function (t) { state.focus = t || null; const b = t && trustBox[t];
+  svg.setAttribute('viewBox', b ? b[0] + ' ' + b[1] + ' ' + (b[2] - b[0]) + ' ' + (b[3] - b[1]) : FULL_VIEW);
+  $('focusName').hidden = !t; $('focusName').textContent = t ? TRUSTS[t] + ' trust area (tap outside it to see all of NI)' : '';
+  Object.keys(trustEls).forEach(k => trustEls[k].setAttribute('class', 'trust-area' + (k === t ? ' on' : ''))); draw(); };
 
 // ---- the design, as a system file the engine can run
 X.spec = function () {
@@ -38,20 +64,31 @@ X.spec = function () {
   Object.keys(state.stations).forEach(zone => { if (state.stations[zone] > 0) nodes.push({ type: 'ambulance_station', zone, vehicles: state.stations[zone] }); });
   const spec = { name: 'My system', seed: state.seed, nodes }; X.specExtra.forEach(f => f(spec)); return spec;
 };
-X.load = function (spec) { state.hospitals = {}; state.stations = {}; state.real = {};
+X.load = function (spec, keepHistory) { if (!keepHistory) X.remember(); state.hospitals = {}; state.stations = {}; state.real = {};
   spec.nodes.forEach(n => { if (n.type === 'hospital') { state.hospitals[n.site] = Object.assign(EMPTY(), n.wards); if (n.real) state.real[n.site] = { real: n.real, feeds: n.feeds }; } if (n.type === 'ambulance_station') state.stations[n.zone] = n.vehicles; });
   X.loadExtra.forEach(f => f(spec)); state.sel = null; draw(); };
-const budget = C.budget(D).build, spent = () => C.capital(X.spec(), D).total;
+// ---- undo (A3): every change to the design is remembered, so the last one can be taken back
+X.remember = function () { try { state.history.push(JSON.stringify(X.spec())); if (state.history.length > 50) state.history.shift(); } catch (e) { /* nothing to remember yet */ } };
+X.undo = function () { const s = state.history.pop(); if (s) X.load(JSON.parse(s), true); X.say(''); };
+X.budgetFor = () => X.buildBudget ? X.buildBudget() : C.budget(D).build;
+const spent = () => C.capital(X.spec(), D).total;
 // Spending can never pass the budget: a change that would is refused and the reason shown.
-X.tryChange = function (apply, undo) { apply(); const over = spent() > budget + 1e-6 || (X.overBudget && X.overBudget()); if (over) { undo(); X.say(typeof over === 'string' ? over : 'That would take the build cost over the budget of ' + money(budget) + '.'); } else X.say(''); draw(); };
+X.tryChange = function (apply, undo) { const before = JSON.stringify(X.spec()); apply(); const budget = X.budgetFor(), over = spent() > budget + 1e-6 || (X.overBudget && X.overBudget()) || (X.refuse && X.refuse());
+  if (over) { undo(); X.say(typeof over === 'string' ? over : 'That would take the build cost over the budget of ' + money(budget) + '.'); } else { state.history.push(before); X.say(''); } draw(); };
 X.say = t => { state.msg = t; const m = $('msg'); if (m) m.textContent = t; };
+// ---- a plain in-page confirmation (restylable; no browser pop-ups)
+X.confirm = function (text, yes, no, onYes) { const d = $('dialog'); $('dialogText').textContent = text; const b = $('dialogButtons'); b.innerHTML = '';
+  const n = document.createElement('button'); n.id = 'dialogNo'; n.textContent = no; n.onclick = () => { d.hidden = true; };
+  const y = document.createElement('button'); y.id = 'dialogYes'; y.className = 'main'; y.textContent = yes; y.onclick = () => { d.hidden = true; onYes(); };
+  b.appendChild(n); b.appendChild(y); d.hidden = false; };
 
 // ---- moving a hospital before play: drag it to another site, or use the Move button and tap a site
 let drag = null;
 function siteDown(id, ev) {
-  if (state.mode !== 'plan') { state.sel = id; draw(); return; }
+  if (state.mode !== 'plan') { state.sel = id; state.report = false; draw(); return; }
+  if (X.siteClick && X.siteClick(id)) return;
   if (state.moving && state.sel && state.hospitals[state.sel] && !state.hospitals[id]) { moveHospital(state.sel, id); return; }
-  state.tab = 'hospitals'; state.sel = id; state.moving = false; if (state.hospitals[id]) drag = { from: id, moved: false }; draw();
+  state.tab = 'hospitals'; state.sel = id; state.moving = false; if (state.hospitals[id] && !X.noMoving) drag = { from: id, moved: false }; draw();
 }
 function moveHospital(from, to) { const w = state.hospitals[from], r = state.real[from]; X.tryChange(() => { delete state.hospitals[from]; delete state.real[from]; state.hospitals[to] = w; if (r) state.real[to] = r; state.sel = to; state.moving = false; }, () => { delete state.hospitals[to]; delete state.real[to]; state.hospitals[from] = w; if (r) state.real[from] = r; state.sel = from; }); }
 svg.addEventListener('pointermove', ev => { if (!drag) return; drag.moved = true; const pt = svgPoint(ev); let g = $('ghost'); if (!g) g = el('rect', { id: 'ghost', width: 16, height: 16, fill: 'var(--built)', opacity: .5, 'pointer-events': 'none' }, gOver); g.setAttribute('x', pt.x - 8); g.setAttribute('y', pt.y - 8); });
@@ -65,115 +102,166 @@ const row = (label, value, onMinus, onPlus, onSet) => { const d = document.creat
   const b = d.querySelectorAll('button'); b[0].onclick = onMinus; b[1].onclick = onPlus; d.querySelector('input').onchange = e => onSet(Math.max(0, Math.round(+e.target.value || 0))); return d; };
 X.row = row;
 let volumes = {};
-function preview() { volumes = {}; try { const errs = C.validate(X.spec(), D); if (Object.keys(state.hospitals).length) C.simulate(X.spec(), D, { days: 1, keep: e => { if (e.t === 'volume') volumes[e.at] = e; return false; } }); } catch (e) { /* an unfinished design has no volumes yet */ } }
+function preview() { volumes = {}; try { if (Object.keys(state.hospitals).length) C.simulate(X.spec(), D, { days: 1, keep: e => { if (e.t === 'volume') volumes[e.at] = e; return false; } }); } catch (e) { /* an unfinished design has no volumes yet */ } }
 X.panels.hospitals = function (box) {
   const id = state.sel, t = tags[id];
-  if (!t) { box.innerHTML = '<h2>Hospitals</h2><p>Tap a square on the map: those are the ' + E.map.sites.length + ' sites where a hospital may be built. Tap <b>Load NI today</b> to start from the real network.</p><p class="soft">Complex cases (stroke, heart attack, major trauma) go to the nearest hospital that has both A&E and intensive care. Their outcomes are worse at hospitals that see few of them a year: Northern Ireland has more small hospitals than its population can keep busy (Bengoa review, 2016).</p><p class="soft">Planned surgery needs theatres, and a stay needs a bed. Emergencies take general beds first, so planned stays are cancelled when wards are full and the waiting list grows. Planned-surgery beds are kept free of emergencies; a hospital with theatres and no A&E is a hub and gets more done.</p>'; return; }
+  if (!t) { box.innerHTML = '<h2>Hospitals</h2><p>Tap a square on the map: those are the ' + E.map.sites.length + ' sites where a hospital may be built. Tap <b>Load NI today</b> to start from the real network. Tap a trust area to zoom in.</p><p class="soft">Complex cases (stroke, heart attack, major trauma) go to the nearest hospital that has both A&E and intensive care. Their outcomes are worse at hospitals that see few of them a year: Northern Ireland has more small hospitals than its population can keep busy (Bengoa review, 2016).</p><p class="soft">Planned surgery needs theatres, and a stay needs a bed. Emergencies take general beds first, so planned stays are cancelled when wards are full and the waiting list grows. Planned-surgery beds are kept free of emergencies; a hospital with theatres and no A&E is a hub and gets more done.</p>'; return; }
   const w = state.hospitals[id], d = C.describeHospital(w || {});
   box.innerHTML = '<h2>' + t.name + '</h2><p class="soft">' + fmt(t.pop_nearby) + ' people within ' + t.reach_min + ' minutes · ' + t.land + ' · ' + t.road + ' · ' + fmt(t.staff_pool) + ' working-age people in reach</p>';
-  if (!w) { const b = document.createElement('button'); b.className = 'main'; b.textContent = 'Build a hospital here'; b.onclick = () => X.tryChange(() => { state.hospitals[id] = EMPTY(); }, () => { delete state.hospitals[id]; }); box.appendChild(b); return; }
+  if (X.cardButton) box.appendChild(X.cardButton('hospital'));
+  if (!w) { const b = document.createElement('button'); b.className = 'main'; b.id = 'btnBuild'; b.textContent = 'Build a hospital here'; b.onclick = () => X.tryChange(() => { state.hospitals[id] = EMPTY(); }, () => { delete state.hospitals[id]; }); box.appendChild(b); return; }
   const p = document.createElement('p'); p.id = 'includes'; p.innerHTML = '<b>' + d.kind + '.</b> ' + (d.parts.length ? 'Includes ' + d.parts.join(', ') + '.' : 'Nothing built yet.') + (w.ed && !w.icu ? ' Complex cases bypass it for a hospital with intensive care.' : '') + (function () { const r = state.real[id], t = r && w.ed && w.icu ? C.takesComplex(D, r, w) : null; if (!t) return ''; const no = Object.keys(t).filter(k => !t[k]).map(k => ({ stroke: 'strokes', stemi: 'heart attacks', trauma: 'major trauma' })[k]); return no.length ? ' Like the real hospital here, it does not take ' + no.join(' or ') + '.' : ''; })(); box.appendChild(p);
   Object.keys(WARD).forEach(k => { const set = v => { const old = w[k]; X.tryChange(() => { w[k] = v; }, () => { w[k] = old; }); }; box.appendChild(row(WARD[k], w[k], () => set(Math.max(0, w[k] - STEP[k])), () => set(w[k] + STEP[k]), set)); });
   const cost = C.capital({ nodes: [{ type: 'hospital', site: id, wards: w }] }, D).total, v = volumes[id];
   const info = document.createElement('p'); info.innerHTML = 'Cost to build: <b>' + money(cost) + '</b>' + (v ? '<br>Expected cases a year: stroke ' + fmt(v.stroke) + ' (safe volume ' + D.n('stroke_min_volume') + '), heart attack ' + fmt(v.stemi) + ' (' + D.n('stemi_min_volume') + '), major trauma ' + fmt(v.trauma) + ' (' + D.n('trauma_volume') + '), intensive care ' + fmt(v.icu) + ' (' + D.n('icu_volume_high') + ')' : ''); box.appendChild(info);
-  const mv = document.createElement('button'); mv.textContent = state.moving ? 'Now tap an empty site…' : 'Move to another site'; mv.className = state.moving ? 'on' : ''; mv.onclick = () => { state.moving = !state.moving; draw(); }; box.appendChild(mv);
-  const rm = document.createElement('button'); rm.textContent = 'Remove (full refund)'; rm.style.marginLeft = '6px'; rm.onclick = () => { delete state.hospitals[id]; delete state.real[id]; draw(); }; box.appendChild(rm);
+  const bar = document.createElement('div'); bar.className = 'control-row'; box.appendChild(bar);
+  if (!X.noMoving) { const mv = document.createElement('button'); mv.textContent = state.moving ? 'Now tap an empty site…' : 'Move to another site'; mv.className = state.moving ? 'on' : ''; mv.onclick = () => { state.moving = !state.moving; draw(); }; bar.appendChild(mv); }
+  const rm = document.createElement('button'); rm.id = 'btnRemove'; rm.textContent = X.removeLabel || 'Remove (full refund)'; rm.onclick = () => { const was = w, r = state.real[id]; X.tryChange(() => { delete state.hospitals[id]; delete state.real[id]; }, () => { state.hospitals[id] = was; if (r) state.real[id] = r; }); }; bar.appendChild(rm);
 };
 X.panels.ambulances = function (box) {
   const z = E.map.zones.find(q => q.id === state.sel), total = Object.values(state.stations).reduce((a, b) => a + b, 0);
   box.innerHTML = '<h2>Ambulances</h2><p>' + total + ' ambulances crewed round the clock at ' + Object.values(state.stations).filter(v => v > 0).length + ' stations. A station costs ' + money(D.n('cap_ambulance_station')) + ' to build and each ambulance £' + Math.round(D.n('cap_ambulance') * 1000) + 'k, then ' + money(D.n('cost_ambulance_year')) + ' a year to run.</p>';
+  if (X.cardButton) box.appendChild(X.cardButton('ambulances'));
   if (!z) { box.insertAdjacentHTML('beforeend', '<p class="soft">Tap a circle on the map to put a station in that area. Response time drives survival for the most urgent calls, and crews stuck outside a full A&E cannot answer the next one.</p>'); return; }
   const v = state.stations[z.id] || 0, set = n => X.tryChange(() => { state.stations[z.id] = n; }, () => { state.stations[z.id] = v; });
   box.insertAdjacentHTML('beforeend', '<p><b>' + z.name + '</b> · ' + fmt(z.pop) + ' people</p>'); box.appendChild(row('Ambulances based here', v, () => set(Math.max(0, v - 1)), () => set(v + 1), set));
 };
 
 // ---- drawing
+const siteName = id => (E.map.sites.find(s => s.id === id) || { name: id }).name;
+const siteTrust = id => (E.map.sites.find(s => s.id === id) || {}).trust;
+X.siteName = siteName; X.siteTrust = siteTrust;
 function draw() {
+  if (state.game === 'menu') return;
   const plan = state.mode === 'plan'; if (plan) preview();
-  const s = spent(); $('budget').textContent = 'Build budget: ' + money(s) + ' of ' + money(budget) + ' spent'; $('budget').className = s > budget ? 'over' : '';
+  const s = spent(), budget = X.budgetFor(); $('budget').textContent = (X.budgetLabel || 'Build budget') + ': ' + money(s) + ' of ' + money(budget) + ' spent'; $('budget').className = s > budget ? 'over' : '';
   X.headerExtra.forEach(f => f());
   E.map.sites.forEach(st => { const e = siteEls[st.id], w = state.hospitals[st.id], size = w ? 10 + Math.sqrt(w.general + w.icu + w.maternity + w.ed) * 0.9 : 12, p = px(st.lon, st.lat);
     e.setAttribute('x', p[0] - size / 2); e.setAttribute('y', p[1] - size / 2); e.setAttribute('width', size); e.setAttribute('height', size);
-    e.setAttribute('class', 'site' + (w ? ' built' : '') + (state.sel === st.id ? ' sel' : '')); e.style.display = plan || w ? '' : 'none'; });
-  Object.keys(zoneEls).forEach(z => zoneEls[z].setAttribute('class', 'zone' + (state.sel === z ? ' sel' : '')));
+    const hide = X.siteHidden ? X.siteHidden(st.id) : false;
+    e.setAttribute('class', 'site' + (w ? ' built' : '') + (state.sel === st.id ? ' sel' : '') + (X.inFocus(st.trust) ? '' : ' dim') + (X.siteClass ? X.siteClass(st.id) : '')); e.style.display = !hide && (plan || w) ? '' : 'none'; });
+  Object.keys(zoneEls).forEach(z => { const q = E.map.zones.find(k => k.id === z); zoneEls[z].setAttribute('class', 'zone' + (state.sel === z ? ' sel' : '') + (X.inFocus(q.trust) ? '' : ' dim')); });
   gOver.innerHTML = '';
-  Object.keys(state.stations).forEach(z => { if (!state.stations[z]) return; const q = E.map.zones.find(k => k.id === z), p = px(q.lon, q.lat), r = 4 + Math.sqrt(state.stations[z]) * 1.5; el('path', { d: 'M' + p[0] + ',' + (p[1] - r) + 'l' + r + ',' + r * 1.6 + 'h' + (-2 * r) + 'z', class: 'station' }, gOver); });
+  Object.keys(state.stations).forEach(z => { if (!state.stations[z]) return; const q = E.map.zones.find(k => k.id === z), p = px(q.lon, q.lat), r = 4 + Math.sqrt(state.stations[z]) * 1.5; el('path', { d: 'M' + p[0] + ',' + (p[1] - r) + 'l' + r + ',' + r * 1.6 + 'h' + (-2 * r) + 'z', class: 'station' + (X.inFocus(q.trust) ? '' : ' dim') }, gOver); });
   if (X.drawExtra) X.drawExtra(gOver, px, el);
-  if (!plan) drawDay();
+  if (!plan && state.run) drawDay();
   const box = $('panel'); box.innerHTML = '';
   if (plan) { const tabs = document.createElement('div'); tabs.className = 'tabs'; X.tabs.forEach(t => { const b = document.createElement('button'); b.textContent = t[1]; b.className = 'small' + (state.tab === t[0] ? ' on' : ''); b.onclick = () => { state.tab = t[0]; state.sel = null; state.moving = false; draw(); }; tabs.appendChild(b); }); box.appendChild(tabs);
+    if (X.planTop) X.planTop(box);
     const inner = document.createElement('div'); box.appendChild(inner); X.panels[state.tab](inner); const m = document.createElement('p'); m.id = 'msg'; m.className = 'msg'; m.textContent = state.msg || ''; box.appendChild(m); }
-  else replayPanel(box);
-  $('replay').hidden = plan; $('btnPlay').textContent = plan ? 'Play 10 years' : 'Back to planning'; $('btnToday').disabled = $('btnClear').disabled = !plan;
+  else if (state.run) (X.replayPanel || replayPanel)(box);
+  $('replay').hidden = plan || !state.run; $('btnPlay').textContent = plan ? (X.playLabel || 'Play 10 years') : 'Back to planning'; $('btnToday').disabled = $('btnClear').disabled = !plan; $('btnUndo').disabled = !plan || !state.history.length;
+  if (X.afterDraw) X.afterDraw();
 }
 
 // ---- replay: everything below reads the log
 const dateOf = d => { const y = Math.floor(d / 365), doy = d % 365, m = Math.min(11, Math.floor(doy / 30.42)); return (Math.floor(doy - m * 30.42) + 1) + ' ' + MONTHS[m] + ', year ' + (y + 1); };
 X.dateOf = dateOf;
-function indexLog(res) { const R = { days: res.summary.years * 365, ward: [], over: [], amb: [], gp: [], list: [], mh: [], ob: [], events: {}, staff: [], firsts: [], meta: null };
-  for (let d = 0; d < R.days; d++) { R.ward.push({}); R.over.push({}); }
-  res.events.forEach(e => { if (e.t === 'ward') R.ward[e.d][e.at] = e; else if (e.t === 'overflow' && e.ward === 'ed') R.over[e.d][e.at] = e; else if (e.t === 'amb') R.amb[e.d] = e; else if (e.t === 'gp') R.gp[e.d] = e; else if (e.t === 'list') R.list[e.d] = e; else if (e.t === 'event') { (R.events[e.d] = R.events[e.d] || []).push(e); } else if (e.t === 'mh') R.mh[e.d] = e; else if (e.t === 'outbreak') R.ob[e.d] = e; else if (e.t === 'staff') R.staff.push(e); else if (e.t === 'first') R.firsts.push(e); else if (e.t === 'meta') R.meta = e; });
-  return R; }
+function newLog(days) { const R = { days, ward: [], over: [], moved: [], amb: [], gp: [], list: [], mh: [], ob: [], events: {}, staff: [], firsts: [], meta: null }; for (let d = 0; d < days; d++) { R.ward.push({}); R.over.push({}); R.moved.push([]); } return R; }
+// add a run's events to the replay log (Northern Ireland mode adds a year at a time)
+function addToLog(R, events) { events.forEach(e => { if (e.d < 0 || e.d >= R.days) return; if (e.t === 'ward') R.ward[e.d][e.at] = e; else if (e.t === 'overflow' && e.ward === 'ed') R.over[e.d][e.at] = e; else if (e.t === 'transfer') R.moved[e.d].push(e); else if (e.t === 'amb') R.amb[e.d] = e; else if (e.t === 'gp') R.gp[e.d] = e; else if (e.t === 'list') R.list[e.d] = e; else if (e.t === 'event') { (R.events[e.d] = R.events[e.d] || []).push(e); } else if (e.t === 'mh') R.mh[e.d] = e; else if (e.t === 'outbreak') R.ob[e.d] = e; else if (e.t === 'staff') R.staff.push(e); else if (e.t === 'first') R.firsts.push(e); else if (e.t === 'meta') R.meta = e; }); return R; }
+function indexLog(res) { return addToLog(newLog(res.summary.years * 365), res.events); }
+X.newLog = newLog; X.addToLog = addToLog;
 const FIRST_TEXT = { outbreak_patients: 'The outbreak\'s first patients reached hospital', escalation_money_out: 'The money for escalation beds ran out for the year', ae_overflow: 'A&E first overflowed', beds_full: 'First patients left waiting in A&E for a bed', icu_full: 'Intensive care first full', crews_waiting: 'Ambulance crews first kept waiting outside a full A&E', mh_waiting: 'First person in a mental health crisis left waiting in A&E for a psychiatric bed', ops_cancelled: 'First planned operations cancelled because emergencies had the beds', care_short: 'First people assessed as needing care went without', running_hot: 'First hospital ran hot (over 100%, on escalation beds)', gp_swamped: 'GP practices first could not see everyone', staff_short: 'First ward short of staff' };
 X.FIRST_TEXT = FIRST_TEXT;
+X.ticks = function () { $('ticks').innerHTML = ''; state.run.log.firsts.forEach(e => { const i = document.createElement('i'); i.style.left = (e.d / state.run.log.days * 100) + '%'; /* position along the bar is data, not styling */ i.title = (FIRST_TEXT[e.what] || e.what) + ': ' + dateOf(e.d); $('ticks').appendChild(i); }); };
 function play() {
+  if (X.playMode) return X.playMode();
   const spec = X.spec(), errs = C.validate(spec, D); if (errs.length) { X.say(errs.join(' ')); return; }
   $('btnPlay').textContent = 'Running 10 years…'; $('btnPlay').disabled = true;
-  setTimeout(() => { const res = C.play(spec, D, { keep: e => e.t !== 'grp' }); $('btnPlay').disabled = false;
-    state.run = { res, log: indexLog(res) }; state.mode = 'replay'; state.sel = null; state.playing = true; state.seenFirst = false;
-    const f = res.summary.firsts.ae_overflow; state.day = 0; $('scrub').max = state.run.log.days - 1;
-    $('ticks').innerHTML = ''; state.run.log.firsts.forEach(e => { const i = document.createElement('i'); i.style.left = (e.d / state.run.log.days * 100) + '%'; i.title = (FIRST_TEXT[e.what] || e.what) + ': ' + dateOf(e.d); $('ticks').appendChild(i); });
-    $('btnJump').disabled = !f; draw(); tick(); }, 30);
+  setTimeout(() => { const res = C.play(spec, D, { keep: e => e.t !== 'grp' }); $('btnPlay').disabled = false; X.startReplay(res, indexLog(res)); }, 30);
 }
+X.startReplay = function (res, log) {
+  state.run = { res, log }; state.mode = 'replay'; state.sel = null; state.playing = true; state.seenFirst = false; state.report = false;
+  const f = res.summary && res.summary.firsts.ae_overflow; state.day = state.day0 || 0; $('scrub').max = log.days - 1;
+  X.ticks(); $('btnJump').disabled = !f; draw(); tick(); if (X.onReplay) X.onReplay(); };
+X.lastDay = () => state.run.log.until != null ? state.run.log.until : state.run.log.days - 1;
 let timer = null;
 function tick() { clearTimeout(timer); if (state.mode !== 'replay' || !state.playing) return;
-  const f = state.run.res.summary.firsts.ae_overflow, next = Math.min(state.run.log.days - 1, state.day + Math.max(1, Math.round(state.speed / 20)));
+  const f = state.run.res.summary && state.run.res.summary.firsts.ae_overflow, last = X.lastDay(), next = Math.min(last, state.day + Math.max(1, Math.round(state.speed / 20)));
   // slow down and stop at the key moment: the first A&E overflow
-  if (f && !state.seenFirst && next >= f.d) { state.day = f.d; state.seenFirst = true; state.playing = false; state.sel = f.at; showBanner(f); draw(); return; }
+  if (f && !state.seenFirst && next >= f.d && !X.noFirstStop) { state.day = f.d; state.seenFirst = true; state.playing = false; state.sel = f.at; showBanner(f); draw(); return; }
   // key moments (an event starting, or something happening for the first time): flash a line and slow down for a while
-  const L = state.run.log; for (let d = state.day + 1; d <= next; d++) { const evs = (L.events[d] || []).filter(e => e.name !== 'norovirus' || !state.seenNoro), fs = L.firsts.filter(f => f.d === d && f.what !== 'ae_overflow');
-    if (evs.length || fs.length) { if (evs.some(e => e.name === 'norovirus')) state.seenNoro = true; flash(evs.length ? evs[0].label + (evs[0].at ? ' at ' + siteName(evs[0].at) : evs[0].trust ? ' (' + evs[0].trust.replace('_', ' ') + ' trust)' : '') + ': ' + evs[0].text : (FIRST_TEXT[fs[0].what] || fs[0].what) + (fs[0].at ? ' at ' + siteName(fs[0].at) : '') + '.'); state.slowUntil = d + 20; state.day = d; draw(); timer = setTimeout(tick, 600); return; } }
-  state.day = next; if (next >= state.run.log.days - 1) { state.playing = false; state.report = true; } draw(); timer = setTimeout(tick, state.day < (state.slowUntil || 0) ? 160 : 50); }
+  const L = state.run.log; for (let d = state.day + 1; d <= next; d++) { if (X.dayHooks.some(h => h(d) === 'stop')) { state.day = d; state.playing = false; draw(); return; }
+    const evs = (L.events[d] || []).filter(e => e.name !== 'norovirus' || !state.seenNoro), fs = L.firsts.filter(f => f.d === d && f.what !== 'ae_overflow');
+    if (evs.length || fs.length) { if (evs.some(e => e.name === 'norovirus')) state.seenNoro = true; flash(evs.length ? evs[0].label + (evs[0].at ? ' at ' + siteName(evs[0].at) : evs[0].trust ? ' (' + evs[0].trust.replace('_', ' ') + ' trust)' : '') + ': ' + evs[0].text : (FIRST_TEXT[fs[0].what] || fs[0].what) + (fs[0].at ? ' at ' + siteName(fs[0].at) : '') + '.');
+      if (fs.length && X.onFirst) X.onFirst(fs[0]); state.slowUntil = d + 20; state.day = d; draw(); timer = setTimeout(tick, 600); return; } }
+  state.day = next; if (next >= last) { state.playing = false; if (X.onEnd) X.onEnd(); else state.report = true; } draw(); if (state.playing) timer = setTimeout(tick, state.day < (state.slowUntil || 0) ? 160 : 50); }
+X.tick = tick;
 function flash(text) { const f = $('flash'); if (!f) return; f.textContent = text; f.hidden = false; f.classList.remove('on'); void f.offsetWidth; f.classList.add('on'); clearTimeout(flash.t); flash.t = setTimeout(() => { f.hidden = true; }, 3200); }
 X.flash = flash;
-function showBanner(f) { const b = $('banner'); b.hidden = false; b.innerHTML = '<b>A&E first overflowed on ' + dateOf(f.d) + ' at ' + siteName(f.at) + '.</b> ' + C.whyText(f) + ' <button class="small" id="bannerOk">Carry on</button>'; $('bannerOk').onclick = () => { b.hidden = true; state.playing = true; tick(); }; }
-const siteName = id => (E.map.sites.find(s => s.id === id) || { name: id }).name;
-function drawDay() { const L = state.run.log, d = state.day, slow = D.n('p12_occ0');
+function showBanner(f) { const b = $('banner'); b.hidden = false; b.innerHTML = '<b>A&E first overflowed on ' + dateOf(f.d) + ' at ' + siteName(f.at) + '.</b> ' + C.whyText(f) + ' <button class="small" id="bannerOk">Carry on</button>'; $('bannerOk').onclick = () => { b.hidden = true; state.playing = true; tick(); }; if (X.onFirst) X.onFirst({ what: 'ae_overflow', at: f.at, d: f.d }); }
+
+// ---- hospital health (A9): one value per hospital from the log, comfortable / stretched / overflowing
+const HEALTH = ['comfortable', 'stretched', 'overflowing'];
+X.HEALTH = HEALTH;
+X.healthOf = w => C.hospitalHealth(D, w);
+function drawDay() { const L = state.run.log, d = Math.min(state.day, L.days - 1);
   $('scrub').value = d; const a = L.amb[d] || {}; let long = 0, load = 0;
-  let held = 0, amb = 0, hot = 0; Object.keys(state.hospitals).forEach(id => { const w = L.ward[d][id], e = siteEls[id]; if (!w) return; const fill = w.g[1] ? w.g[0] / w.g[1] : 0; long += w.long; load += w.ed[0]; held += w.g[2] || 0;
-    // wards glow amber as they fill, red when patients are waiting in A&E for a bed or A&E has overflowed
-    // running hot (over 100%, on escalation beds) is its own state: dark with a broken outline
-    e.setAttribute('class', 'site built' + (w.hot > 0 ? ' hot' : w.ed[2] > 0 || w.ed[3] > 0 || fill >= 1 ? ' red' : fill >= slow ? ' amber' : '') + (state.sel === id ? ' sel' : '')); amb += (w.amb || [0])[0]; if (w.hot > 0) hot++;
-    const st = E.map.sites.find(s => s.id === id), p = px(st.lon, st.lat), q = w.ed[3] + w.ed[2];
-    if (q > 0) el('rect', { x: p[0] + 12, y: p[1] - Math.min(60, q / 4), width: 5, height: Math.min(60, q / 4), class: 'queue' }, gOver);
-    // ambulances held outside A&E: one small van per crew waiting, queued to the left of the hospital
+  let held = 0, amb = 0, hot = 0, queue = 0, moved = 0;
+  const shown = Object.keys(L.ward[d] || {});
+  shown.forEach(id => { const w = L.ward[d][id], e = siteEls[id]; if (!w || !e) return; const tr = siteTrust(id), inF = X.inFocus(tr);
+    const H = X.healthOf(w); e.style.display = '';
+    e.setAttribute('class', 'site built' + (w.hot > 0 ? ' hot' : H.level === 2 ? ' red' : H.level === 1 ? ' amber' : '') + (state.sel === id ? ' sel' : '') + (inF ? '' : ' dim'));
+    if (!inF) return;
+    long += w.long; load += w.ed[0]; held += w.g[2] || 0; amb += (w.amb || [0])[0]; if (w.hot > 0) hot++; queue += H.queue;
+    const st = E.map.sites.find(s => s.id === id), p = px(st.lon, st.lat);
+    // the health bar: one plain bar above the hospital, its length the health value (0 comfortable to 1 overflowing), tappable
+    const bg = el('rect', { x: p[0] - 14, y: p[1] - 22, width: 28, height: 5, class: 'health-bg', 'data-health': id }, gOver);
+    el('rect', { x: p[0] - 14, y: p[1] - 22, width: Math.max(2, 28 * H.value), height: 5, class: 'health-bar health-' + H.level }, gOver);
+    el('title', {}, bg).textContent = siteName(id) + ': ' + HEALTH[H.level] + ' (tap to see what this means)';
+    bg.addEventListener('pointerdown', ev => { ev.stopPropagation(); state.sel = id; state.report = false; state.showHealth = true; draw(); });
+    // when it overflows: the queue outside and the ambulances held, as counts beside it
+    if (H.level === 2) { const t = el('text', { x: p[0] + 16, y: p[1] - 2, class: 'overflow-count' }, gOver); t.textContent = (H.queue ? H.queue + ' waiting' : '') + (H.vans ? (H.queue ? ', ' : '') + H.vans + ' ambulances held' : ''); }
     const vans = Math.min(8, Math.round((w.amb || [0])[0])); for (let k = 0; k < vans; k++) el('rect', { x: p[0] - 16 - k * 8, y: p[1] + 4, width: 6, height: 4, rx: 1, class: 'van' }, gOver); });
-  $('status').textContent = dateOf(d) + ' · ' + (load ? Math.round(long / load * 100) : 0) + '% of A&E patients waiting over 12 hours · ambulances: Category 1 ' + (a.resp1 || '–') + ' min, Category 2 ' + (a.resp2 || '–') + ' min · ' + fmt(amb) + ' ambulances queuing outside A&E (' + fmt(a.lost_hours || 0) + ' crew hours lost today) · ' + (hot ? hot + ' hospital' + (hot > 1 ? 's' : '') + ' running hot (over 100%) · ' : '') + fmt(held) + ' beds held by patients waiting for care' + ((L.ob[d] || {}).in_hospital ? ' · ' + fmt(L.ob[d].in_hospital) + ' outbreak patients in hospital' + (L.ob[d].waiting_for_bed ? ', ' + fmt(L.ob[d].waiting_for_bed) + ' of them waiting in A&E for a bed' : '') : '') + ((L.mh[d] || {}).waiting_in_ae ? ' · ' + L.mh[d].waiting_in_ae + ' people in a mental health crisis waiting in A&E for a psychiatric bed' : '') + (L.list[d] ? ' · ' + fmt(L.list[d].n) + ' on the planned-surgery waiting list' + (L.list[d].cancelled_for_beds ? ' (' + L.list[d].cancelled_for_beds + ' operations cancelled today for lack of a bed)' : '') : '') + ((L.gp[d] || {}).unmet ? ' · ' + fmt(L.gp[d].unmet) + ' people could not see a GP, ' + fmt(L.gp[d].to_ae) + ' went to A&E instead' : '');
+  // patients moved to the next hospital today: a dashed arrow from the full hospital to where they went
+  (L.moved[d] || []).forEach(m => { const a1 = E.map.sites.find(s => s.id === m.from), b1 = E.map.sites.find(s => s.id === m.to); if (!a1 || !b1 || !(X.inFocus(a1.trust) || X.inFocus(b1.trust))) return; moved += m.n;
+    const p = px(a1.lon, a1.lat), q = px(b1.lon, b1.lat); el('path', { d: 'M' + p[0] + ',' + p[1] + 'L' + q[0] + ',' + q[1], class: 'moved' }, gOver); });
+  const area = state.focus ? X.TRUSTS[state.focus] + ' trust area · ' : '';
+  $('status').textContent = area + dateOf(d) + ' · ' + (load ? Math.round(long / load * 100) : 0) + '% of A&E patients waiting over 12 hours · ' + fmt(queue) + ' waiting in A&E beyond what it can see · ' + fmt(moved) + ' moved to another hospital today · ambulances: Category 1 ' + (a.resp1 || '–') + ' min, Category 2 ' + (a.resp2 || '–') + ' min · ' + fmt(amb) + ' ambulances queuing outside A&E (' + fmt(a.lost_hours || 0) + ' crew hours lost today) · ' + (hot ? hot + ' hospital' + (hot > 1 ? 's' : '') + ' running hot (over 100%) · ' : '') + fmt(held) + ' beds held by patients waiting for care' + ((L.ob[d] || {}).in_hospital ? ' · ' + fmt(L.ob[d].in_hospital) + ' outbreak patients in hospital' + (L.ob[d].waiting_for_bed ? ', ' + fmt(L.ob[d].waiting_for_bed) + ' of them waiting in A&E for a bed' : '') : '') + ((L.mh[d] || {}).waiting_in_ae ? ' · ' + L.mh[d].waiting_in_ae + ' people in a mental health crisis waiting in A&E for a psychiatric bed' : '') + (L.list[d] ? ' · ' + fmt(L.list[d].n) + ' on the planned-surgery waiting list' + (L.list[d].cancelled_for_beds ? ' (' + L.list[d].cancelled_for_beds + ' operations cancelled today for lack of a bed)' : '') : '') + ((L.gp[d] || {}).unmet ? ' · ' + fmt(L.gp[d].unmet) + ' people could not see a GP, ' + fmt(L.gp[d].to_ae) + ' went to A&E instead' : '');
   $('btnPause').textContent = state.playing ? 'Pause' : 'Play';
+  document.querySelectorAll('.speed').forEach(b => { b.className = 'small speed' + (SPEEDS[b.dataset.speed] === state.speed ? ' on' : ''); });
 }
 // The waiting times grade is made of three waits. Tapping the grade shows each part, its weight and how it compares with NI today.
 function partsHtml(g) { if (!g.parts) return ''; const P = g.parts, pc = v => (v * 100).toFixed(1) + '%', line = (name, p, show) => '<tr><td>' + name + '</td><td>' + show(p.you) + '</td><td>' + show(p.ni_today) + '</td><td>x' + p.ratio.toFixed(2) + '</td><td>' + Math.round(p.weight * 100) + '%</td></tr>';
   return '<div id="waitsParts"' + (state.showParts ? '' : ' hidden') + '><table><tr><th>Waiting times is three waits</th><th>You</th><th>NI today</th><th>Ratio</th><th>Weight</th></tr>' + line('A&E patients over 12 hours', P.ae_over_12_hours, pc) + line('Planned-surgery waiting list (average size)', P.planned_list, fmt) + line('Days a year waited in A&E for a psychiatric bed', P.psychiatric_bed_waits, fmt)
     + '</table><p class="soft">Weighted ratio x' + g.ratio.toFixed(2) + ' gives grade ' + g.grade + '. The weights are assumptions (grade D in the data bank), not evidence: the A&E wait and the planned list count equally.</p></div>'; }
+// The report for one trust area (A8): what its hospitals did over the run, read from the log.
+X.areaReport = function (trust) { const L = state.run.log; let long = 0, load = 0, over = 0, hotD = 0, moved = 0, days = 0; const lvl = [0, 0, 0];
+  for (let d = 0; d <= Math.min(X.lastDay(), L.days - 1); d++) { const W = L.ward[d] || {}; let any = false; Object.keys(W).forEach(id => { if (siteTrust(id) !== trust) return; any = true; const w = W[id]; long += w.long; load += w.ed[0]; if (w.ed[3] > 0) over++; if (w.hot > 0) hotD++; lvl[X.healthOf(w).level]++; }); (L.moved[d] || []).forEach(m => { if (siteTrust(m.from) === trust) moved += m.n; }); if (any) days++; }
+  const t = lvl[0] + lvl[1] + lvl[2] || 1;
+  return '<div id="areaReport"><h3>' + X.TRUSTS[trust] + ' trust area</h3><p>' + (load ? (long / load * 100).toFixed(1) : '0') + '% of its A&E patients waited over 12 hours. Its hospitals were comfortable on ' + Math.round(lvl[0] / t * 100) + '% of hospital-days, stretched on ' + Math.round(lvl[1] / t * 100) + '% and overflowing on ' + Math.round(lvl[2] / t * 100) + '%. A&E overflowed on ' + fmt(over) + ' hospital-days; hospitals ran hot on ' + fmt(hotD) + '; ' + fmt(moved) + ' patients were moved out to another hospital for a bed.</p><p class="soft">The four grades below are for the whole of Northern Ireland: deaths, costs and fairness are not split by trust in the engine.</p></div>'; };
 function replayPanel(box) { const R = state.run, s = R.res.summary, sc = R.res.score, f = s.firsts.ae_overflow;
-  if (state.report || !state.sel) { box.innerHTML = '<h2>Report: ' + sc.rank + '</h2>' + (R.res.card ? '<p id="cardLine">' + R.res.card.line + '</p>' : '') + '<table><tr><th></th><th>Grade</th><th>You</th><th>NI today</th></tr>' + Object.keys(sc.grades).map(k => { const g = sc.grades[k], sh = v => k === 'waits' ? (v * 100).toFixed(1) + '%' : k === 'cost' ? '£' + fmt(v) : k === 'fairness' ? v.toFixed(2) : fmt(v); return '<tr><td>' + g.label + '<br><span class="soft">' + g.unit + '</span></td><td class="grade" id="grade_' + k + '">' + g.grade + '</td><td>' + sh(g.you) + '</td><td>' + sh(g.ni_today) + '</td></tr>'; }).join('') + '</table>' + partsHtml(sc.grades.waits)
+  if (state.report || !state.sel) { box.innerHTML = (state.focus ? X.areaReport(state.focus) : '') + '<h2>Report: ' + sc.rank + '</h2>' + (R.res.card ? '<p id="cardLine">' + R.res.card.line + '</p>' : '') + (X.reportTop ? X.reportTop(R) : '') + '<table><tr><th></th><th>Grade</th><th>You</th><th>' + (X.parLabel || 'NI today') + '</th></tr>' + Object.keys(sc.grades).map(k => { const g = sc.grades[k], sh = v => k === 'waits' ? (v * 100).toFixed(1) + '%' : k === 'cost' ? '£' + fmt(v) : k === 'fairness' ? v.toFixed(2) : fmt(v); return '<tr><td>' + g.label + '<br><span class="soft">' + g.unit + '</span></td><td class="grade' + (k === 'waits' ? ' tappable' : '') + '" id="grade_' + k + '">' + g.grade + '</td><td>' + sh(g.you) + '</td><td>' + sh(g.ni_today) + '</td></tr>'; }).join('') + '</table>' + partsHtml(sc.grades.waits)
       + '<p id="firstOverflow">' + (f ? '<b>A&E first overflowed on ' + dateOf(f.d) + ' at ' + siteName(f.at) + '.</b> ' + C.whyText(f) : 'A&E never overflowed.') + '</p>'
       + (R.res.card ? '<p id="legacyLine"><b>' + R.res.card.legacy.replace(/^Legacy: /, 'Legacy: </b>') + '</p>' : '')
-      + (X.reportExtra ? X.reportExtra(R) : '') + '<p class="soft">Key moments: ' + (R.log.firsts.map(e => (FIRST_TEXT[e.what] || e.what) + ' (' + dateOf(e.d) + (e.at ? ', ' + siteName(e.at) : '') + ')').join('; ') || 'none') + '.</p><p class="soft">Tap a hospital to see its day. Tap the waiting times grade to see its three parts. Grades compare your system with Northern Ireland\'s real network run through the same 10 years.</p>';
-    const gw = $('grade_waits'); if (gw) { gw.style.cursor = 'pointer'; gw.title = 'Tap to see the three waits'; gw.onclick = () => { state.showParts = !state.showParts; $('waitsParts').hidden = !state.showParts; }; } return; }
-  const w = R.log.ward[state.day][state.sel], o = R.log.over[state.day][state.sel]; if (!w) { box.innerHTML = '<p>Tap a hospital.</p>'; return; }
-  box.innerHTML = '<h2>' + siteName(state.sel) + '</h2><p class="soft">' + dateOf(state.day) + '</p><table>'
+      + (X.reportExtra ? X.reportExtra(R) : '') + '<p class="soft">Key moments: ' + (R.log.firsts.map(e => (FIRST_TEXT[e.what] || e.what) + ' (' + dateOf(e.d) + (e.at ? ', ' + siteName(e.at) : '') + ')').join('; ') || 'none') + '.</p><p class="soft">Tap a hospital to see its day. Tap the waiting times grade to see its three parts. Tap a trust area on the map to see its own report. Grades compare your system with Northern Ireland\'s real network run through the same 10 years.</p>';
+    const gw = $('grade_waits'); if (gw) { gw.title = 'Tap to see the three waits'; gw.onclick = () => { state.showParts = !state.showParts; $('waitsParts').hidden = !state.showParts; }; } return; }
+  X.dayPanel(box); const b = document.createElement('button'); b.textContent = 'Show report'; b.onclick = () => { state.sel = null; state.report = true; draw(); }; box.appendChild(b);
+}
+// one hospital on the day being replayed
+X.dayPanel = function (box) { const R = state.run, w = R.log.ward[state.day][state.sel], o = R.log.over[state.day][state.sel]; if (!w) { box.innerHTML = '<p>Tap a hospital.</p>'; return; }
+  const H = X.healthOf(w), out = (R.log.moved[state.day] || []).filter(m => m.from === state.sel), inn = (R.log.moved[state.day] || []).filter(m => m.to === state.sel);
+  box.innerHTML = '<h2>' + siteName(state.sel) + '</h2><p class="soft">' + dateOf(state.day) + '</p>'
+    + '<p id="healthLine"><b>' + HEALTH[H.level][0].toUpperCase() + HEALTH[H.level].slice(1) + '</b> (health ' + Math.round(H.value * 100) + ' of 100, where 100 is overflowing). <button class="small" id="btnHealthWhy">What does this mean?</button></p>'
+    + '<div id="healthWhy"' + (state.showHealth ? '' : ' hidden') + ' class="soft"><p>The bar above each hospital is one health value. <b>Comfortable</b>: beds under ' + Math.round(D.n('p12_occ0') * 100) + '% full, where waits stay short. <b>Stretched</b>: beds fuller than that, so A&E patients start to wait for a bed (rule R13). <b>Overflowing</b>: A&E cannot see everyone, patients are waiting in A&E for a bed, or the hospital is over 100% on escalation beds.</p>'
+    + '<p>When a hospital overflows its patients go three places: they <b>queue</b> in A&E (today ' + H.queue + '), <b>ambulances are held</b> outside waiting to hand over (today ' + H.vans + ' on average, a handover taking about ' + ((w.amb || [0, 0])[1]) + ' minutes), and patients are <b>moved to the next hospital</b> with a bed (today ' + out.reduce((a, m) => a + m.n, 0) + (out.length ? ', to ' + out.map(m => siteName(m.to)).join(', ') : '') + '; dashed arrows on the map).' + (inn.length ? ' It took in ' + inn.reduce((a, m) => a + m.n, 0) + ' from ' + inn.map(m => siteName(m.from)).join(', ') + '.' : '') + '</p></div><table>'
     + '<tr><td>A&E</td><td>' + w.ed[0] + ' patients, room to see ' + w.ed[1] + (w.ed[3] ? '<br><b>' + w.ed[3] + ' more than it could see</b>' : '') + (w.ed[2] ? '<br>' + w.ed[2] + ' waiting in A&E for a bed' : '') + '</td></tr>'
     + '<tr><td>General beds</td><td>' + w.g[0] + ' of ' + w.g[1] + ' full' + (w.hot ? '<br><b id="hotLine">Running hot: ' + w.hot + ' patients in escalation beds (' + Math.round(w.g[0] / w.g[1] * 100) + '%).</b> Patients admitted today face a higher risk, and nurses each carry more patients, covered by agency staff at a premium' : '') + (w.g[2] ? '<br>' + w.g[2] + ' held by patients waiting for a care home place or home care' : '') + '</td></tr><tr><td>Intensive care</td><td>' + w.i[0] + ' of ' + w.i[1] + '</td></tr>' + (w.list && (w.list[0] + w.list[1] > 0 || w.s[1] > 0) ? '<tr><td>Planned surgery</td><td id="plannedLine">' + w.ops[0] + ' stays and ' + w.ops[1] + ' day cases done today' + (w.ops[2] ? '<br><b>' + w.ops[2] + ' cancelled: emergencies had the beds</b>' : '') + '<br>' + fmt(w.list[0] + w.list[1]) + ' waiting here' + (w.s[1] ? '<br>Planned-surgery beds: ' + w.s[0] + ' of ' + w.s[1] : '') + '</td></tr>' : '') + '<tr><td>Maternity</td><td>' + w.m[0] + ' of ' + w.m[1] + '</td></tr>'
     + '<tr><td>Over 12 hours</td><td>' + w.long + ' patients</td></tr>' + (w.mh ? '<tr><td>Mental health</td><td id="mhLine">' + w.mh + ' people in crisis waiting here for a psychiatric bed</td></tr>' : '') + '<tr><td>Ambulances outside</td><td>' + (w.amb ? w.amb[0] + ' waiting on average today; a handover takes about ' + w.amb[1] + ' minutes' : '–') + '</td></tr></table>' + (o ? '<p><b>Why A&E overflowed today.</b> ' + C.whyText(o) + '</p>' : '');
-  const b = document.createElement('button'); b.textContent = 'Show report'; b.onclick = () => { state.sel = null; state.report = true; draw(); }; box.appendChild(b);
-}
-$('btnPlay').onclick = () => { if (state.mode === 'plan') play(); else { state.mode = 'plan'; state.playing = false; state.report = false; $('banner').hidden = true; state.sel = null; draw(); } };
-$('btnToday').onclick = () => X.load(E.par); $('btnClear').onclick = () => X.load({ nodes: [] });
-$('btnPause').onclick = () => { state.playing = !state.playing; $('banner').hidden = true; if (state.day >= state.run.log.days - 1) state.day = 0; draw(); tick(); };
-$('btnJump').onclick = () => { const f = state.run.res.summary.firsts.ae_overflow; if (!f) return; state.day = f.d; state.playing = false; state.seenFirst = true; state.sel = f.at; state.report = false; showBanner(f); draw(); };
-$('scrub').oninput = e => { state.day = +e.target.value; state.playing = false; state.report = false; draw(); };
+  $('btnHealthWhy').onclick = () => { state.showHealth = !state.showHealth; $('healthWhy').hidden = !state.showHealth; };
+};
+X.backToPlan = function () { state.mode = 'plan'; state.playing = false; state.report = false; $('banner').hidden = true; state.sel = null; draw(); };
+$('btnPlay').onclick = () => { if (state.mode === 'plan') play(); else (X.backHandler || X.backToPlan)(); };
+$('btnToday').onclick = () => X.load(E.par);
+$('btnClear').onclick = () => X.confirm('Clear the board? Everything you have placed is removed and its full cost refunded. You can undo this.', 'Clear the board', 'Keep it', () => X.load({ nodes: [] }));
+$('btnUndo').onclick = () => X.undo();
+$('btnPause').onclick = () => { state.playing = !state.playing; $('banner').hidden = true; if (state.day >= X.lastDay() && state.playing) { if (X.onEnd && state.run.log.until != null) { X.onEnd(); return; } state.day = 0; } draw(); tick(); };
+$('btnSkip').onclick = () => { state.day = X.lastDay(); state.seenFirst = true; state.playing = false; $('banner').hidden = true; if (X.onEnd) X.onEnd(); else state.report = true; draw(); };
+$('btnJump').onclick = () => { const f = state.run.res.summary && state.run.res.summary.firsts.ae_overflow; if (!f) return; state.day = f.d; state.playing = false; state.seenFirst = true; state.sel = f.at; state.report = false; showBanner(f); draw(); };
+$('scrub').oninput = e => { state.day = Math.min(+e.target.value, X.lastDay()); state.playing = false; state.report = false; draw(); };
+document.querySelectorAll('.speed').forEach(b => { b.onclick = () => { state.speed = SPEEDS[b.dataset.speed]; if (!state.playing && state.mode === 'replay') { state.playing = true; tick(); } draw(); }; });
 $('speed').onchange = e => { state.speed = +e.target.value; };
-X.draw = draw; X.play = play; X.D = D; X.E = E; X.fmt = fmt; X.money = money;
-window.addEventListener('load', () => { draw(); });
+X.draw = draw; X.play = play; X.D = D; X.E = E; X.fmt = fmt; X.money = money; X.EMPTY = EMPTY;
+window.addEventListener('load', () => { if (X.boot) X.boot(); else { state.game = 'design'; draw(); } });
 })();

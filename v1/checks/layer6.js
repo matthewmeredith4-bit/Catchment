@@ -54,12 +54,12 @@ const evs = (spec, days) => C.simulate(spec, D, { days: days || 3650, keep: e =>
   if (pw) {
     const browser = await pw.chromium.launch(), page = await browser.newPage({ viewport: { width: 1280, height: 800 } }), errors = [];
     page.on('pageerror', e => errors.push(String(e))); page.on('console', msg => { if (msg.type() === 'error' && !/fonts|ERR_/.test(msg.text())) errors.push(msg.text()); });
-    await page.goto('file://' + path.join(__dirname, '../index.html')); await page.click('#btnToday'); await page.evaluate(spec => window.CatchmentV1UI.load(spec), cut);
+    await page.goto('file://' + path.join(__dirname, '../index.html') + '#design'); await page.click('#btnToday'); await page.evaluate(spec => window.CatchmentV1UI.load(spec), cut);
     await page.click('#btnPlay'); await page.waitForSelector('#banner:not([hidden])', { timeout: 120000 }); await page.click('#bannerOk');
     await page.waitForSelector('#flash:not([hidden])', { timeout: 120000 }); const fl = await page.textContent('#flash');
     ok(fl.length > 20, 'the replay flashes and slows at a key moment: "' + fl.trim() + '"');
     fs.mkdirSync(path.join(__dirname, '../out'), { recursive: true }); await page.screenshot({ path: path.join(__dirname, '../out/layer6-flash.png') });
-    await page.selectOption('#speed', '600'); await page.waitForSelector('#cardLine', { timeout: 400000 });
+    await page.click('#btnSkip'); await page.waitForSelector('#cardLine', { timeout: 400000 });
     const line = await page.textContent('#cardLine'), leg = await page.textContent('#legacyLine'), grades = await page.$$eval('.grade', els => els.map(e => e.textContent));
     ok(grades.length === 4 && line.length > 30 && /Legacy:/.test(leg), 'a full 10-year run ends in the report card: grades ' + grades.join(' ') + '; "' + line.trim() + '"; "' + leg.trim().slice(0, 120) + '..."');
     await page.screenshot({ path: path.join(__dirname, '../out/layer6-report.png') });

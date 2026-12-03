@@ -27,7 +27,7 @@ const theatresOf = spec => (spec.nodes || []).reduce((a, n) => a + (n.type === '
 C.runningBudget = D => D._runBudget || (D._runBudget = Math.round((C.GROUPS.reduce((a, g) => a + C.staffExisting(D)[g] * C.wage(D, g), 0) + C.careCost(C.careToday(D), D).total
   + theatresOf(D.par) * D.n('cost_theatre_year') + D.n('par_escalation_bed_days') * C.escalationBedDay(D) / 1e6) * D.n('budget_headroom')));
 // What a design commits each year: staff, social care and theatres. What is left pays for escalation beds as they are needed.
-C.runningPlan = function (spec, D) { const staff = C.staffPlan(spec, D), care = C.careCost(C.carePlan(spec, D), D), theatres = theatresOf(spec) * D.n('cost_theatre_year'), cost = staff.cost + care.total + theatres, budget = C.runningBudget(D);
+C.runningPlan = function (spec, D, day) { const staff = C.staffPlan(spec, D, day), care = C.careCost(C.carePlan(spec, D), D), theatres = theatresOf(spec) * D.n('cost_theatre_year'), cost = staff.cost + care.total + theatres, budget = C.runningBudget(D);
   return { staff: staff.cost, care: care.total, theatres, cost, budget, left_for_escalation: Math.max(0, budget - cost) }; };
 // Elasticity used, held so that a 10% rise in supply changes delays by no more than the rule's bounds (effect unit: % change).
 C.careElasticity = function (D, key, rule) { const e = D.n(key), R = D.rules[rule] || {}, lo = parseFloat(R.min_effect), hi = parseFloat(R.max_effect);
@@ -45,7 +45,7 @@ C.registerNode('social_care', {
   calendar(node, sim) {
     // The weeks before day 1 run at NI today's social care: the design's levels take over on day 1, so a cut (or a boost)
     // shows in the log as it happens: delays build up over the following weeks, wards fill, then A&E.
-    const key = sim.warm ? 'warm' : sim.year; if (node.year === key) return; node.year = key;
+    const key = sim.warm ? 'warm' : sim.year, re = node.recalc && !sim.warm; if (node.year === key && !re) return; const fresh = node.year !== key; node.year = key; node.recalc = false;
     const D = sim.D, n = node.need(Math.max(0, sim.year)), T = node.today, P = sim.warm ? T : node.plan; n.ch += node.extraNeed * node.base.ch / T.care_home_places;
     node.ratio = { ch: (P.care_home_places / n.ch) / (T.care_home_places / node.base.ch), hc: (P.home_care_packages / n.hc) / (T.home_care_packages / node.base.hc) };
     node.mult = C.careMultiplier(D, node.ratio.ch, node.ratio.hc);
@@ -63,8 +63,8 @@ C.registerNode('social_care', {
     node.effects = sim.warm ? { ae_rise: 0, admissions_day: 0, deaths_day: 0 } : { ae_rise: D.n('unmet_ae_rise') * short / D.n('unmet_ae_cut_ref'),
       admissions_day: people * D.n('unmet_base_admissions') * (U('unmet_admission_rr') - 1) * perDay,
       deaths_day: (node.unmet.ch * more(D.n('unmet_base_mortality_care_home'), U('unmet_mortality_or')) + node.unmet.hc * more(D.n('unmet_base_mortality_home_care'), U('unmet_mortality_or'))) * perDay };
-    if (!sim.warm) node.extraNeed += node.unmet.hc * more(D.n('unmet_base_placement'), U('unmet_placement_or')); // they need a care home place from next year
-    if (!sim.warm) sim.emit('care', { places: P.care_home_places, packages: P.home_care_packages, need_places: Math.round(n.ch * T.care_home_places / node.base.ch), need_packages: Math.round(n.hc * T.home_care_packages / node.base.hc),
+    if (!sim.warm && fresh) node.extraNeed += node.unmet.hc * more(D.n('unmet_base_placement'), U('unmet_placement_or')); // they need a care home place from next year
+    if (!sim.warm && fresh) sim.emit('care', { places: P.care_home_places, packages: P.home_care_packages, need_places: Math.round(n.ch * T.care_home_places / node.base.ch), need_packages: Math.round(n.hc * T.home_care_packages / node.base.hc),
       wait_multiplier: +node.mult.toFixed(3), cost_m: Math.round(node.cost.total),
       without_place: Math.round(node.unmet.ch), without_package: Math.round(node.unmet.hc), extra_ae_visits_by_over_65s: +node.effects.ae_rise.toFixed(3), extra_admissions_a_year: Math.round(node.effects.admissions_day * C.UNITS.daysPerYear), extra_deaths_a_year: Math.round(node.effects.deaths_day * C.UNITS.daysPerYear) });
     if (node.unmet.ch + node.unmet.hc >= 1) sim.first('care_short', { without_care_home_place: Math.round(node.unmet.ch), without_home_care: Math.round(node.unmet.hc) });

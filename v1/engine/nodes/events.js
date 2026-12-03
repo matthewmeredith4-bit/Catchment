@@ -38,9 +38,12 @@ C.registerNode('events', {
   // Each day: start the events due today, end the ones that are over, and set what they do for the rest of the day.
   staffing(node, sim) {
     if (node.off || sim.warm) return; const D = sim.D, d = sim.day, hs = sim.nodes.filter(n => n.type === 'hospital');
-    node.list.forEach(e => { if (e.start !== d) return; const ev = C.EVENTS[e.type], o = { name: e.type, label: ev.label, text: ev.text, until: e.end - 1 };
+    // a run rebuilt part-way through (Northern Ireland mode) picks up the events still going on, without announcing them again
+    const resumed = node.resume === d; if (resumed) node.resume = null;
+    node.list.forEach(e => { if (!(e.start === d || (resumed && e.start < d && e.end > d))) return; const quiet = e.start !== d, ev = C.EVENTS[e.type], o = { name: e.type, label: ev.label, text: ev.text, until: e.end - 1 };
       if (e.type === 'norovirus') { const cand = hs.filter(h => h.general.beds >= 4 * D.n('ev_noro_ward_beds')); /* a ward of a hospital with several, as real outbreaks close a ward or bay */ if (!cand.length) return; e.at = cand[Math.floor(e.pick * cand.length)].id; o.at = e.at; o.beds = D.n('ev_noro_ward_beds'); }
       if (e.type === 'storm') { const trusts = Array.from(new Set(hs.map(h => h.trust))).sort(); e.trust = trusts[Math.floor(e.pick * trusts.length)]; o.trust = e.trust; }
+      if (quiet) { if (e.type !== 'norovirus' || e.at) node.active.push(e); return; }
       if (e.type === 'budget' && sim.money) { const cut = C.runningBudget(D) * D.n('ev_budget_unfunded_share'); sim.money.left -= cut; o.escalation_money_cut_m = Math.round(cut); }
       if (e.type === 'flu') o.admissions_rise = D.n('ev_flu_admission_rise');
       sim.emit('event', o); sim.tally('events_' + e.type, 1); node.active.push(e); });

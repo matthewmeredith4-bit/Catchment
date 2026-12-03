@@ -38,11 +38,11 @@ const peakIn = (r, a, b) => r.ob.filter(e => e.d >= a && e.d < b).reduce((m, e) 
   if (pw) {
     const browser = await pw.chromium.launch(), page = await browser.newPage({ viewport: { width: 1280, height: 800 } }), errors = [];
     page.on('pageerror', e => errors.push(String(e))); page.on('console', msg => { if (msg.type() === 'error' && !/fonts|ERR_/.test(msg.text())) errors.push(msg.text()); });
-    await page.goto('file://' + path.join(__dirname, '../index.html')); await page.click('#btnToday'); await page.selectOption('#outbreak', 'covid');
+    await page.goto('file://' + path.join(__dirname, '../index.html') + '#design'); await page.click('#btnToday'); await page.selectOption('#outbreak', 'covid');
     const note = await page.textContent('#outbreakNote');
     ok(/Content note/.test(note) && /Dedicated/.test(note) && /does not show or count deaths/.test(note), 'choosing COVID-19 shows a content note and a dedication before the run: "' + note.trim().slice(0, 200) + '..."');
     await page.click('#noteOk'); await page.click('#btnPlay'); await page.waitForSelector('#banner:not([hidden])', { timeout: 120000 }); await page.click('#bannerOk');
-    await page.selectOption('#speed', '600'); await page.waitForFunction(() => /outbreak patients in hospital/.test(document.getElementById('status').textContent), null, { timeout: 300000 });
+    await page.click('#btnSkip'); await page.waitForFunction(() => /outbreak patients in hospital/.test(document.getElementById('status').textContent), null, { timeout: 300000 });
     const st = await page.textContent('#status'); ok(!/died|deaths/i.test(st), 'the replay shows outbreak patients in hospital, and never a count of deaths: "' + st.split(' · ').find(x => /outbreak/.test(x)) + '"');
     fs.mkdirSync(path.join(__dirname, '../out'), { recursive: true }); await page.screenshot({ path: path.join(__dirname, '../out/layer7-covid.png') });
     await page.waitForSelector('#outbreakReport', { timeout: 400000 }); const rep = await page.textContent('#outbreakReport');

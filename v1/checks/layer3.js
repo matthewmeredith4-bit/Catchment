@@ -96,7 +96,7 @@ function run(spec, days) {
   if (pw) {
     const browser = await pw.chromium.launch(), page = await browser.newPage({ viewport: { width: 1280, height: 800 } }), errors = [];
     page.on('pageerror', e => errors.push(String(e))); page.on('console', msg => { if (msg.type() === 'error' && !/fonts|ERR_/.test(msg.text())) errors.push(msg.text()); });
-    await page.goto('file://' + path.join(__dirname, '../index.html')); await page.click('#btnToday');
+    await page.goto('file://' + path.join(__dirname, '../index.html') + '#design'); await page.click('#btnToday');
     const before = await page.textContent('#wages');
     await page.click('.tabs >> text=Social care');
     const inputs = await page.$$('#panel .row input'); await inputs[0].fill(String(cut.social_care.care_home_places)); await inputs[0].press('Tab');
@@ -108,7 +108,7 @@ function run(spec, days) {
     await page.waitForFunction(() => window.catchmentState.day > 60, null, { timeout: 60000 });
     const status = await page.textContent('#status'); ok(/\d+ beds held by patients waiting for care/.test(status), 'the replay shows the beds held: "' + status.split(' · ').find(x => /waiting for care/.test(x)) + '"');
     fs.mkdirSync(path.join(__dirname, '../out'), { recursive: true }); await page.screenshot({ path: path.join(__dirname, '../out/layer3-replay.png') });
-    await page.selectOption('#speed', '600'); await page.waitForSelector('#careReport', { timeout: 180000 });
+    await page.click('#btnSkip'); await page.waitForSelector('#careReport', { timeout: 180000 });
     ok(/went without the care they needed/.test(await page.textContent('#unmetReport')), 'unmet care has its own line on the report card: "' + (await page.textContent('#unmetReport')).trim().slice(0, 230) + '"');
     ok(/beds a day held by patients waiting for care/.test(await page.textContent('#careReport')), 'the report: "' + (await page.textContent('#careReport')).trim() + '"');
     await page.screenshot({ path: path.join(__dirname, '../out/layer3-report.png') });

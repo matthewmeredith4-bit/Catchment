@@ -4,7 +4,7 @@ Usage: python3 v1/tools/bank_add.py rows.json "who"
 Each item: id, label, value, unit, year, geography, grade, source_title, source_url, page, notes, reason."""
 import csv, json, os, sys
 HERE = os.path.dirname(os.path.abspath(__file__)); BANK = os.path.join(HERE, '..', '..', 'bank')
-items = json.load(open(sys.argv[1])); who = sys.argv[2] if len(sys.argv) > 2 else 'Claude (v1 build)'; today = '2026-11-30'
+items = json.load(open(sys.argv[1])); who = sys.argv[2] if len(sys.argv) > 2 else 'Claude (v1 build)'; today = __import__('os').environ.get('BANK_DATE', '2026-11-30')
 fp = os.path.join(BANK, 'figures.csv')
 with open(fp, newline='', encoding='utf-8-sig') as f: rd = csv.DictReader(f); cols = rd.fieldnames; rows = list(rd)
 idx = {r['id']: r for r in rows}; log = []

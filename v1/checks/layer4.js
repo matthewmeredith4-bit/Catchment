@@ -68,7 +68,7 @@ const sum = (ev, f) => ev.reduce((a, e) => a + f(e), 0);
   if (pw) {
     const browser = await pw.chromium.launch(), page = await browser.newPage({ viewport: { width: 1280, height: 800 } }), errors = [];
     page.on('pageerror', e => errors.push(String(e))); page.on('console', msg => { if (msg.type() === 'error' && !/fonts|ERR_/.test(msg.text())) errors.push(msg.text()); });
-    await page.goto('file://' + path.join(__dirname, '../index.html')); await page.click('#btnToday');
+    await page.goto('file://' + path.join(__dirname, '../index.html') + '#design'); await page.click('#btnToday');
     await page.locator('rect[data-site="antrim"]').dispatchEvent('pointerdown'); const inc = await page.textContent('#includes');
     ok(/operating theatres/.test(inc) && /planned-surgery beds/.test(inc), 'a hospital shows its theatres and planned-surgery beds: "' + inc.trim().slice(0, 190) + '"');
     const before = await page.textContent('#budget'); const rows = await page.$$('#panel .row'); await (await rows[4].$$('button'))[1].click(); const after = await page.textContent('#budget');
@@ -78,7 +78,7 @@ const sum = (ev, f) => ev.reduce((a, e) => a + f(e), 0);
     const status = await page.textContent('#status'); ok(/on the planned-surgery waiting list/.test(status), 'the replay shows the list: "' + status.split(' · ').find(x => /waiting list/.test(x)) + '"');
     await page.click('#btnPause'); await page.locator('rect[data-site="antrim"]').dispatchEvent('pointerdown'); ok(/waiting here/.test(await page.textContent('#plannedLine')), 'a hospital\'s day shows its planned surgery: "' + (await page.textContent('#plannedLine')).trim() + '"');
     fs.mkdirSync(path.join(__dirname, '../out'), { recursive: true }); await page.screenshot({ path: path.join(__dirname, '../out/layer4-replay.png') });
-    await page.click('#btnPause'); await page.selectOption('#speed', '600'); await page.waitForSelector('#plannedReport', { timeout: 180000 });
+    await page.click('#btnPause'); await page.click('#btnSkip'); await page.waitForSelector('#plannedReport', { timeout: 180000 });
     ok(/hospitals with no A&E/.test((await page.textContent('#spillReport').catch(() => '')) || ''), 'the report card shows the spill-over cancellations: "' + ((await page.textContent('#spillReport').catch(() => '')) || '').trim() + '"');
     ok(/the waiting list went from/.test(await page.textContent('#plannedReport')), 'the report: "' + (await page.textContent('#plannedReport')).trim() + '"');
     await page.screenshot({ path: path.join(__dirname, '../out/layer4-report.png') });

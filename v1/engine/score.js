@@ -146,3 +146,16 @@ C.whyText = function (o) {
   return head + base + parts.join(' ');
 };
 })(typeof module !== 'undefined' ? require('./ns') : window.CatchmentV1);
+// Hospital health (A9): one value from a day's 'ward' line in the log, 0 (empty) to 1 (badly overflowing), and a level:
+// 0 comfortable (beds below the fill where long waits start, rule R13's p12_occ0), 1 stretched (fuller than that),
+// 2 overflowing (A&E cannot see everyone, patients wait in A&E for a bed, or the hospital is over 100% on escalation beds).
+(function (C) {
+'use strict';
+C.hospitalHealth = function (D, w) {
+  const occ0 = D.n('p12_occ0'), beds = w.g[1] || 0, fill = beds > 0 ? w.g[0] / beds : 0, queue = (w.ed[2] || 0) + (w.ed[3] || 0), vans = Math.round((w.amb || [0])[0]);
+  const over = queue > 0 || (w.hot || 0) > 0 || (beds > 0 && fill >= 1);
+  const level = over ? 2 : fill >= occ0 ? 1 : 0;
+  const value = level === 2 ? 2 / 3 + Math.min(1, (queue + (w.hot || 0)) / Math.max(10, w.ed[1] || 10)) / 3 : level === 1 ? 1 / 3 + (fill - occ0) / (1 - occ0) / 3 : Math.min(1, fill / occ0) / 3;
+  return { level, value: Math.min(1, Math.max(0, value)), fill, queue, vans };
+};
+})(typeof module !== 'undefined' ? require('./ns') : window.CatchmentV1);

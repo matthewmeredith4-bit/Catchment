@@ -1,0 +1,82 @@
+// UI check (3 Dec 2026 brief): alerts never cover the controls (A1), the opening menu (A2), clear and undo (A3),
+// trust-area focus (A8), hospital health (A9), info cards (A10), speeds and save/resume (A11). Phone portrait and desktop.
+'use strict';
+const fs = require('fs'), path = require('path');
+let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS  ' : 'FAIL  ') + m); if (!c) fails++; };
+const OUT = path.join(__dirname, '../out'); fs.mkdirSync(OUT, { recursive: true });
+const URL = 'file://' + path.join(__dirname, '../index.html');
+const CONTROLS = ['#btnPause', '#scrub', '.speed[data-speed="1"]', '.speed[data-speed="4"]', '#btnSkip'];
+// every alert box against every control: no overlap, and the control is the element actually under its own centre
+async function noCover(page, label) {
+  const r = await page.evaluate(sel => { const box = e => { const b = e.getBoundingClientRect(); return { x: b.left, y: b.top, w: b.width, h: b.height }; };
+    const alerts = Array.from(document.querySelectorAll('#alerts .alert:not([hidden]), #alerts .news-item, #strip:not([hidden]), #infocard:not([hidden])')).map(box).filter(b => b.w > 0 && b.h > 0);
+    const out = []; sel.forEach(s => { const e = document.querySelector(s); if (!e) { out.push({ s, missing: true }); return; } const c = box(e); if (!c.w) return;
+      const hit = alerts.some(a => a.x < c.x + c.w && c.x < a.x + a.w && a.y < c.y + c.h && c.y < a.y + a.h);
+      const top = document.elementFromPoint(c.x + c.w / 2, c.y + c.h / 2); out.push({ s, hit, reachable: !!top && (top === e || e.contains(top)) }); });
+    return { alerts: alerts.length, out }; }, CONTROLS);
+  const bad = r.out.filter(x => x.missing || x.hit || !x.reachable);
+  ok(r.alerts > 0 && !bad.length, label + ': ' + r.alerts + ' alert(s) showing and none covers the play, pause, speed or scrub controls' + (bad.length ? ' (' + JSON.stringify(bad) + ')' : ''));
+}
+(async () => {
+  let pw; try { pw = require('playwright'); } catch (e) { console.log('Playwright not available'); process.exit(1); }
+  const browser = await pw.chromium.launch(), errors = [];
+  for (const vp of [{ name: 'desktop', width: 1280, height: 800 }, { name: 'phone', width: 390, height: 844 }]) {
+    const page = await browser.newPage({ viewport: { width: vp.width, height: vp.height } }); page.on('pageerror', e => errors.push(vp.name + ': ' + e.message)); page.on('console', m => { if (m.type() === 'error') errors.push(vp.name + ': ' + m.text()); });
+    // A2: the menu, one card per mode, Outbreak opens a sub-menu
+    await page.goto(URL); await page.waitForSelector('#menu:not([hidden])');
+    const cards = await page.$$eval('#menuCards .menu-card', b => b.map(x => x.textContent));
+    ok(cards.length === 4 && /^Design/.test(cards[0]) && /^Northern Ireland/.test(cards[1]) && /^Daily/.test(cards[2]) && /^Outbreak/.test(cards[3]) && /Beta/.test(cards[3]), vp.name + ': the game opens on a menu with four mode cards, each a name and one line');
+    ok(!(await page.$('#menu .tutorial')), vp.name + ': no tutorial screen');
+    await page.click('[data-mode=outbreak]'); const subs = await page.$$eval('#menuOutbreaks .menu-card', b => b.map(x => x.textContent));
+    ok(subs.length === 3 && /COVID-19/.test(subs[0]) && /mosquito/.test(subs[1]) && /1348/.test(subs[2]), vp.name + ': Outbreak opens a sub-menu: ' + subs.map(s => s.split(' Beta')[0]).join(' / '));
+    await page.screenshot({ path: path.join(OUT, 'ui-menu-' + vp.name + '.png') });
+    for (const m of ['design', 'ni', 'daily', 'covid', 'wnv', 'plague1348']) { await page.goto('about:blank'); await page.goto(URL + '#' + m); await page.waitForTimeout(150); const vis = await page.isVisible('#btnMenu'); await page.click('#btnMenu'); const back = await page.isVisible('#menu');
+      ok(vis && back, vp.name + ': ' + m + ' has a way back to the menu'); }
+    // A3: clear with confirmation and full refund; undo the last change
+    await page.goto(URL + '#design'); await page.click('#btnToday');
+    const spent = () => page.evaluate(() => document.getElementById('budget').textContent);
+    const full = await spent(); await page.click('[data-site=ballymena]'); await page.click('#btnBuild');
+    ok(await page.evaluate(() => !!window.catchmentState.hospitals.ballymena), vp.name + ': a hospital built at Ballymena');
+    await page.click('#btnUndo'); ok(await page.evaluate(() => !window.catchmentState.hospitals.ballymena) && (await spent()) === full, vp.name + ': Undo takes back the last item placed (' + full + ')');
+    await page.click('#btnClear'); const q = await page.textContent('#dialogText'); ok(/sure|Clear the board\?/.test(q), vp.name + ': Clear asks first: "' + q + '"');
+    await page.click('#dialogNo'); ok(await page.evaluate(() => Object.keys(window.catchmentState.hospitals).length > 5), vp.name + ': and keeping it changes nothing');
+    await page.click('#btnClear'); await page.click('#dialogYes'); const cleared = await spent();
+    ok(await page.evaluate(() => Object.keys(window.catchmentState.hospitals).length === 0) && /£0m of/.test(cleared), vp.name + ': clearing removes everything with a full refund (' + cleared + ')');
+    await page.click('#btnUndo'); ok(await page.evaluate(() => Object.keys(window.catchmentState.hospitals).length > 5), vp.name + ': and a clear can be undone');
+    // A1: during a run, alerts sit in their own strip and never cover the controls
+    await page.click('#btnPlay'); await page.waitForSelector('#banner:not([hidden])', { timeout: 120000 });
+    await page.evaluate(() => { window.CatchmentV1UI.flash('A long test alert that wraps over several lines on a narrow phone screen, to make sure it still cannot reach the controls below the map however long it gets.'); if (window.CatchmentV1UI.news) { window.CatchmentV1UI.news.show({ kind: 'bad', paper: 'Test', text: 'A test headline' }); window.CatchmentV1UI.news.show({ kind: 'call', paper: 'Call', text: 'A test call' }); } });
+    await noCover(page, vp.name + ', first-overflow banner, a flash and headlines');
+    await page.screenshot({ path: path.join(OUT, 'ui-alerts-' + vp.name + '.png') });
+    await page.click('#bannerOk'); await page.click('#btnPause'); ok(await page.evaluate(() => !window.catchmentState.playing), vp.name + ': Pause can be pressed while alerts are showing');
+    // A11: 1x, 2x, 4x
+    await page.click('.speed[data-speed="2"]'); const s2 = await page.evaluate(() => window.catchmentState.speed); await page.click('.speed[data-speed="4"]'); const s4 = await page.evaluate(() => window.catchmentState.speed); await page.click('.speed[data-speed="1"]'); const s1 = await page.evaluate(() => window.catchmentState.speed);
+    ok(s2 === 2 * s1 && s4 === 4 * s1, vp.name + ': speed controls 1x, 2x and 4x (' + [s1, s2, s4].join(', ') + ' days a second)');
+    await page.evaluate(() => window.CatchmentV1UI.flash('Another alert while playing at speed.')); await noCover(page, vp.name + ', playing with a flash');
+    await page.click('#btnPause');
+    // A9: health bars instead of red queue columns, tappable to explain
+    const bars = await page.$$('.health-bg'); ok(bars.length >= 9 && !(await page.$('.queue')), vp.name + ': ' + bars.length + ' hospitals carry a health bar; the unlabelled red queue columns are gone');
+    await page.evaluate(() => { const b = document.querySelector('.health-bg'); b.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })); });
+    await page.waitForSelector('#healthWhy:not([hidden])'); const why = await page.textContent('#healthWhy');
+    ok(/Comfortable/.test(why) && /Stretched/.test(why) && /Overflowing/.test(why) && /queue/.test(why) && /ambulances are held/.test(why) && /moved to the next hospital/.test(why), vp.name + ': tapping a health bar explains comfortable, stretched and overflowing, and where an overflowing hospital\'s patients go');
+    // A8: focus on a trust area
+    await page.evaluate(() => window.CatchmentV1UI.setFocus('western')); const vb = await page.getAttribute('#map', 'viewBox'), st = await page.textContent('#status');
+    ok(vb !== null && !/^0 0 1000/.test(vb) && /^Western trust area/.test(st), vp.name + ': focusing on the Western trust zooms the map (' + vb.split(' ').map(Number).map(Math.round).join(' ') + ') and the status shows only that area');
+    await page.click('#btnSkip'); await page.waitForSelector('#grade_lives'); ok(!!(await page.$('#areaReport')), vp.name + ': the report shows the focused area first');
+    await page.screenshot({ path: path.join(OUT, 'ui-focus-report-' + vp.name + '.png') });
+    await page.evaluate(() => window.CatchmentV1UI.setFocus(null)); ok((await page.getAttribute('#map', 'viewBox')).startsWith('0 0 1000'), vp.name + ': tapping outside goes back to the whole of NI');
+    // A11: save and resume, and the game still works if storage is switched off
+    await page.click('#btnPlay'); await page.click('#btnSave'); const msg = await page.textContent('#msg'); await page.click('#btnMenu');
+    ok(/Saved/.test(msg) && await page.isVisible('#btnResume'), vp.name + ': a design can be saved and the menu offers to resume it');
+    await page.click('#btnResume'); ok(await page.evaluate(() => Object.keys(window.catchmentState.hospitals).length > 5), vp.name + ': resuming brings the design back');
+    await page.close();
+  }
+  // storage switched off
+  const ctx = await browser.newContext(); await ctx.addInitScript(() => { Object.defineProperty(window, 'localStorage', { get() { throw new Error('storage disabled'); } }); });
+  const p2 = await ctx.newPage(); const e2 = []; p2.on('pageerror', e => e2.push(e.message)); await p2.goto(URL); await p2.click('[data-mode=design]'); await p2.click('#btnToday'); await p2.click('#btnSave');
+  ok(/will not let the game save/.test(await p2.textContent('#msg')) && !e2.length, 'with storage switched off the game still runs and says it cannot save' + (e2.length ? ': ' + e2.join(' | ') : ''));
+  await ctx.close();
+  ok(errors.length === 0, 'no errors in the browser console' + (errors.length ? ': ' + errors.join(' | ') : ''));
+  await browser.close();
+  console.log(fails ? '\nUI check FAILED' : '\nUI check passed'); process.exit(fails ? 1 : 0);
+})();

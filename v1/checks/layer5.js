@@ -52,16 +52,16 @@ const teams = (f, only) => { const s = clone(D.par); s.nodes.forEach(x => { if (
   if (pw) {
     const browser = await pw.chromium.launch(), page = await browser.newPage({ viewport: { width: 1280, height: 800 } }), errors = [];
     page.on('pageerror', e => errors.push(String(e))); page.on('console', msg => { if (msg.type() === 'error' && !/fonts|ERR_/.test(msg.text())) errors.push(msg.text()); });
-    await page.goto('file://' + path.join(__dirname, '../index.html')); await page.click('#btnToday');
+    await page.goto('file://' + path.join(__dirname, '../index.html') + '#design'); await page.click('#btnToday');
     await page.click('.tabs >> text=GPs'); ok(await page.isChecked('#pharmacyFirst') && /small effect/.test(await page.textContent('#pharmacyNote')), 'the GPs tab has the Pharmacy First switch (on in NI today): "' + (await page.textContent('#pharmacyNote')).trim().slice(0, 150) + '"');
     await page.uncheck('#pharmacyFirst'); ok(await page.evaluate(() => window.CatchmentV1UI.spec().policies.pharmacy_first === false), 'and it can be switched off');
     await page.click('.tabs >> text=Mental health'); const input = await page.$('#panel .row input'); await input.fill('0'); await input.press('Tab');
     ok(/would be \d+% higher/.test(await page.textContent('#mhEffect')), 'the Mental health tab says what removing the teams does: "' + (await page.textContent('#mhEffect')).trim() + '"');
-    await page.click('#btnPlay'); await page.waitForSelector('#banner:not([hidden])', { timeout: 120000 }); await page.click('#bannerOk'); await page.selectOption('#speed', '120');
+    await page.click('#btnPlay'); await page.waitForSelector('#banner:not([hidden])', { timeout: 120000 }); await page.click('#bannerOk'); await page.click('.speed[data-speed="4"]');
     await page.waitForFunction(() => /mental health crisis waiting in A&E/.test(document.getElementById('status').textContent), null, { timeout: 120000 });
     ok(true, 'the replay shows them: "' + (await page.textContent('#status')).split(' · ').find(x => /mental health/.test(x)) + '"');
     fs.mkdirSync(path.join(__dirname, '../out'), { recursive: true }); await page.screenshot({ path: path.join(__dirname, '../out/layer5-replay.png') });
-    await page.selectOption('#speed', '600'); await page.waitForSelector('#mhReport', { timeout: 240000 });
+    await page.click('#btnSkip'); await page.waitForSelector('#mhReport', { timeout: 240000 });
     ok(/waiting in A&E for one/.test(await page.textContent('#mhReport')) && /Pharmacy First was off/.test(await page.textContent('#mhReport')), 'the report: "' + (await page.textContent('#mhReport')).trim() + '"');
     ok(await page.isHidden('#waitsParts'), 'the three parts of the waiting times grade are tucked away'); await page.click('#grade_waits');
     const parts = await page.textContent('#waitsParts'); ok(await page.isVisible('#waitsParts') && /A&E patients over 12 hours/.test(parts) && /Planned-surgery waiting list/.test(parts) && /psychiatric bed/.test(parts) && /assumptions \(grade D/.test(parts), 'tapping the grade shows the A&E and list parts separately, with their weights: "' + parts.replace(/\s+/g, ' ').trim().slice(0, 330) + '"');

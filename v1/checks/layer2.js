@@ -41,7 +41,7 @@ const clone = o => JSON.parse(JSON.stringify(o)), n = v => Math.round(v).toLocal
   if (pw) {
     const browser = await pw.chromium.launch(), page = await browser.newPage({ viewport: { width: 1280, height: 800 } }), errors = [];
     page.on('pageerror', e => errors.push(String(e))); page.on('console', m => { if (m.type() === 'error' && !/fonts|ERR_/.test(m.text())) errors.push(m.text()); });
-    await page.goto('file://' + path.join(__dirname, '../index.html')); await page.click('#btnToday');
+    await page.goto('file://' + path.join(__dirname, '../index.html') + '#design'); await page.click('#btnToday');
     ok(/Running budget: £[\d,]+m of £[\d,]+m a year/.test(await page.textContent('#wages')), 'page shows the running budget: ' + await page.textContent('#wages'));
     await page.click('.tabs >> text=GPs'); await page.fill('#panel .row input', '4500'); await page.keyboard.press('Tab');
     const lim = await page.textContent('#gpLimit'); ok(/Only 33% of posts filled/.test(lim), 'GP spam on the page hits the staff limit: "' + lim + '"');
@@ -51,7 +51,7 @@ const clone = o => JSON.parse(JSON.stringify(o)), n = v => Math.round(v).toLocal
     await page.click('#btnPlay'); await page.waitForSelector('#banner:not([hidden])', { timeout: 60000 });
     const banner = (await page.textContent('#banner')).replace('Carry on', '').trim(); ok(/Too few GPs/.test(banner), 'zero GPs on the page: the replay stops and says "' + banner + '"');
     await page.screenshot({ path: path.join(__dirname, '../out/layer2-no-gps.png') });
-    await page.click('#bannerOk'); await page.selectOption('#speed', '600'); await page.waitForSelector('#gpReport', { timeout: 120000 });
+    await page.click('#bannerOk'); await page.click('#btnSkip'); await page.waitForSelector('#gpReport', { timeout: 120000 });
     ok(/went to A&E instead/.test(await page.textContent('#gpReport')), 'and the report shows it: "' + await page.textContent('#gpReport') + '" Waits grade ' + await page.textContent('#grade_waits'));
     ok(errors.length === 0, 'no errors in the browser console' + (errors.length ? ': ' + errors.join(' | ') : '')); await browser.close();
   }

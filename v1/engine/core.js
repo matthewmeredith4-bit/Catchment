@@ -28,11 +28,15 @@ C.buildZones = function (D, years) {
   });
 };
 
-C.simulate = function (spec, D, opts) {
+// A run that can pause. C.startSim sets a run up (and warms its wards); h.runTo(day) steps it to the start of that day; h.finish()
+// ends it and adds the summary. C.simulate is the whole thing in one go. Northern Ireland mode pauses at each year end, changes the
+// system (C.applyChange, or C.rebuildSim when the hospitals change) and carries on.
+C.simulate = function (spec, D, opts) { const h = C.startSim(spec, D, opts); h.runTo(h.sim.days); return h.finish(); };
+C.startSim = function (spec, D, opts) {
   opts = opts || {};
-  const years = opts.years || D.n('sim_years'), daysPerYear = C.UNITS.daysPerYear, days = opts.days || Math.round(years * daysPerYear);
-  const events = [], keep = opts.keep || (() => true), sink = opts.sink || (e => { events.push(e); });
-  const sim = { D, spec, opts, years, days, daysPerYear, day: 0, year: 0, doy: 0, rng: C.makeRng(spec.seed || 1), nodes: [], byId: {}, providers: {}, stats: {}, events, firsts: {} };
+  const years = opts.years || D.n('sim_years'), daysPerYear = C.UNITS.daysPerYear, days = opts.days || Math.round(years * daysPerYear), startDay = opts.startDay || 0;
+  const events = opts.events || [], keep = opts.keep || (() => true), sink = opts.sink || (e => { events.push(e); });
+  const sim = { D, spec, opts, years, days, daysPerYear, day: 0, year: 0, doy: 0, rng: C.makeRng(((spec.seed || 1) + startDay * 7919) >>> 0), nodes: [], byId: {}, providers: {}, stats: {}, events, firsts: {}, startDay };
   sim.zones = C.buildZones(D, years);
   sim.site = id => { const s = D.map.sites.find(x => x.id === id); if (!s) throw new Error('Unknown site "' + id + '". Hospitals can only go on the allowed sites in v1/map.json.'); return s; };
   sim.zoneIndex = id => { const i = sim.zones.findIndex(z => z.id === id); if (i < 0) throw new Error('Unknown zone "' + id + '"'); return i; };
@@ -77,22 +81,30 @@ C.simulate = function (spec, D, opts) {
   // Build the nodes: automatic ones first (every run has them), then what the system file lists.
   const add = (def, cfg) => { const node = def.create(cfg || {}, sim); node.type = def.type; node.def = def;
     if (node.id) { if (sim.byId[node.id]) throw new Error('Two nodes share the id "' + node.id + '"'); sim.byId[node.id] = node; } sim.nodes.push(node); return node; };
+  sim.addNode = add;
   Object.keys(C.nodeTypes).forEach(t => { if (C.nodeTypes[t].auto) add(C.nodeTypes[t], (spec.settings || {})[t]); });
   (spec.nodes || []).forEach(cfg => { const def = C.nodeTypes[cfg.type]; if (!def) throw new Error('Unknown node type "' + cfg.type + '"'); add(def, cfg); });
+  if (opts.beforeReady) opts.beforeReady(sim);
   sim.nodes.forEach(n => { if (n.def.ready) n.def.ready(n, sim); });
 
-  sim.emit('meta', { system: spec.name || 'unnamed', seed: spec.seed || 1, days, years, zones: sim.zones.length, nodes: sim.nodes.filter(n => n.id).map(n => ({ id: n.id, type: n.type, name: n.name, lon: n.lon, lat: n.lat, has: n.describe ? n.describe() : undefined })) });
+  sim.day = startDay; sim.emit('meta', { system: spec.name || 'unnamed', seed: spec.seed || 1, days, years, zones: sim.zones.length, from_day: startDay || undefined, nodes: sim.nodes.filter(n => n.id).map(n => ({ id: n.id, type: n.type, name: n.name, lon: n.lon, lat: n.lat, has: n.describe ? n.describe() : undefined })) });
   const step = d => { sim.day = d; const dd = Math.max(0, d); sim.year = Math.min(years - 1, Math.floor(dd / daysPerYear)); sim.doy = ((d % daysPerYear) + daysPerYear) % daysPerYear;
     for (const ph of C.phases) for (const n of sim.nodes) if (n.def[ph]) n.def[ph](n, sim); };
-  // Warm-up: run the weeks before day 0 unlogged, so wards start full of patients rather than empty.
+  sim.step = step;
+  // Warm-up: run the weeks before the first day unlogged, so wards start full of patients rather than empty.
   const realKeep = sim.emit; sim.emit = (t, o) => o; sim.warm = true;
-  for (let d = -Math.round(D.n('warmup_days')); d < 0; d++) step(d);
+  for (let d = startDay - Math.round(D.n('warmup_days')); d < startDay; d++) step(d);
   sim.emit = realKeep; sim.warm = false; sim.stats = {}; sim.firsts = {};
-  for (let d = 0; d < days; d++) step(d);
-  sim.day = days - 1;
-  sim.nodes.forEach(n => { if (n.def.finish) n.def.finish(n, sim); });
-  const summary = C.summarise ? C.summarise(sim) : { stats: sim.stats, firsts: sim.firsts };
-  sim.emit('end', { summary });
-  return { events, summary, sim };
+  if (opts.afterWarm) opts.afterWarm(sim);
+  sim.next = startDay;
+  const h = { sim, events,
+    // step until the start of day `to` (days before it are done)
+    runTo(to) { to = Math.min(to, days); while (sim.next < to) { step(sim.next); sim.next++; if (opts.onDay && opts.onDay(sim) === 'pause') break; } return sim.next; },
+    finish() { sim.day = days - 1;
+      sim.nodes.forEach(n => { if (n.def.finish) n.def.finish(n, sim); });
+      const summary = C.summarise ? C.summarise(sim) : { stats: sim.stats, firsts: sim.firsts };
+      sim.emit('end', { summary });
+      return { events, summary, sim }; } };
+  return h;
 };
 })(typeof module !== 'undefined' ? require('./ns') : window.CatchmentV1);
