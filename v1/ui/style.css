@@ -75,14 +75,14 @@ table { border-collapse: collapse; width: 100%; } td, th { text-align: left; pad
 .dialog { position: fixed; inset: 0; z-index: 40; background: var(--shade); display: flex; align-items: center; justify-content: center; padding: 16px; }
 .dialog-box { background: var(--panel); border-radius: 6px; padding: 16px; max-width: 420px; width: 100%; }
 .dialog-buttons { display: flex; gap: 8px; justify-content: flex-end; }
-.infocard { position: fixed; z-index: 35; right: 16px; bottom: 16px; width: min(420px, calc(100vw - 32px)); max-height: 70vh; overflow: auto; background: var(--panel); border: 1px solid var(--ink); border-radius: 6px; padding: 12px 14px; }
+.infocard { max-height: 40vh; overflow: auto; background: var(--panel); border: 1px solid var(--ink); border-radius: 6px; padding: 8px 12px; } /* in the alerts strip, above the map: never over the controls */
 .infocard h3 { margin: 0 0 6px; } .card-layer { margin: 8px 0; } .card-layer h4 { margin: 0 0 2px; font-size: 14px; }
 .card-list { display: flex; flex-direction: column; gap: 6px; }
 .stars { font-size: 26px; letter-spacing: 2px; } .share { font-family: monospace; background: var(--paper); padding: 6px 8px; border-radius: 4px; display: inline-block; }
 .piece { margin: 4px 4px 4px 0; } .measure-row { border-bottom: 1px solid var(--line); padding: 6px 0; } .measure-row label { margin-right: 10px; }
 .focus-name { font-weight: 500; }
 [hidden] { display: none !important; }
-@media (max-width: 760px) { main { grid-template-columns: 1fr; grid-template-rows: 58vh auto; } #mapwrap { min-height: 58vh; } aside { border-left: 0; border-top: 1px solid var(--line); } body { min-height: auto; } .infocard { right: 8px; bottom: 8px; } }
+@media (max-width: 760px) { main { grid-template-columns: 1fr; grid-template-rows: 58vh auto; } #mapwrap { min-height: 58vh; } aside { border-left: 0; border-top: 1px solid var(--line); } body { min-height: auto; } .alerts { max-height: 22vh; overflow-y: auto; } .infocard { max-height: none; } } /* phone: the alerts strip scrolls, so the map and its controls stay on screen */
 aside table input[type=number] { width: 62px; font: inherit; padding: 2px 4px; text-align: right; }
 aside th { font-weight: 500; font-size: 13px; }
 #sheet { position: fixed; inset: 0; z-index: 20; background: var(--paper); overflow: auto; padding: 16px max(16px, calc((100vw - 860px) / 2)); }
