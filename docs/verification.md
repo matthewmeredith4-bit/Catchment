@@ -1,11 +1,11 @@
 # v1 verification run
 
-Run 2026-12-02 by `node scripts/verify_v1.js`. It checks every bank row the game reads (657 rows: 313 grade A, 63 grade B, 185 grade C, 96 grade D).
+Run 2026-12-03 by `node scripts/verify_v1.js`. It checks every bank row the game reads (774 rows: 348 grade A, 85 grade B, 198 grade C, 143 grade D).
 
 ## Result: clean
 
 - Every row has a source title, a link and a grade; grade C rows show their working; grade D rows say they are assumptions; no placeholders: yes.
-- Source links: 116 distinct, 99 open, 17 refuse automated access (403; open in a browser to check), 0 broken (links into this project's own repository, 2, are checked against the working tree).
+- Source links: 148 distinct, 127 open, 21 refuse automated access (403, 503; open in a browser to check), 0 broken (links into this project's own repository, 3, are checked against the working tree).
 - Rows whose notes ask for a manual check (secondary sources or pages that refused automated access): 13. These are estimates or figures read through a secondary source; each says so in the bank and none is grade A without a primary source.
 
 ## Rows flagged for a manual check
@@ -34,6 +34,10 @@ Run 2026-12-02 by `node scripts/verify_v1.js`. It checks every bank row the game
 - 403 https://doi.org/10.1001/jama.288.16.1987
 - 403 https://doi.org/10.1136/bmj.m1985
 - 403 https://www.covid19.public-inquiry.uk/chair-statements/module-3-report-chairs-statement/
+- 403 https://www.thelancet.com/journals/lanpub/article/PIIS2468-2667(20)30263-2/fulltext
+- 403 https://www.bmj.com/content/369/bmj.m1985
+- 503 https://itv.com/news/utv/2020-11-12/stormont-ministers-in-new-talks-to-break-deadlock-on-coronavirus-restrictions
+- 503 https://itv.com/news/utv/2021-03-22/all-primary-pupils-and-years-12-14-return-to-classroom
 - 403 https://doi.org/10.1377/hlthaff.2013.1303
 - 403 https://doi.org/10.1093/fampra/cmv003
 - 403 https://www.historytoday.com/archive/black-death-greatest-catastrophe-ever
