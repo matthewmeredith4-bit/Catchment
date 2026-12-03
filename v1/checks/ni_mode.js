@@ -65,7 +65,7 @@ const index = (g, parSim, y) => { const a = C.NI.yearMetrics(g.h.sim, y), b = C.
       await page.click('#decision .option-src-btn'); ok(/grade [ABCD]/.test(await page.textContent('#decision .option-src')), vp.name + ': an option shows its source and grade on tap');
       await page.click('#decision [data-option=nothing]'); await page.waitForSelector('#replay:not([hidden])');
       // play the rest quickly: always do nothing
-      for (let i = 0; i < 30; i++) { const done = await page.evaluate(() => !!document.getElementById('cardLine')); if (done) break;
+      for (let i = 0; i < 200; i++) { const done = await page.evaluate(() => !!document.getElementById('cardLine')); if (done) break;
         if (await page.isVisible('#decision')) { if (await page.isVisible('#callHold')) await page.click('#callHold'); await page.click('#decision [data-option=nothing]'); } else if (await page.isVisible('#btnSkip')) await page.click('#btnSkip'); await page.waitForTimeout(300); }
       await page.waitForSelector('#cardLine', { timeout: 120000 }); const real = await page.textContent('#panel');
       ok(/compared with what really happened/i.test(real), vp.name + ': the report card has a "compared with what really happened" line');

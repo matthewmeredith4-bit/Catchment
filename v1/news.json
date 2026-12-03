@@ -1,0 +1,26 @@
+{
+ "note": "Headlines and phone calls for Northern Ireland mode (A5). Edit freely: the game only fills in the {placeholders}. Every newspaper and person here is invented. Never use a real politician, outlet, clinician or patient. Stories follow the kinds of things that really happen in NI's health service.",
+ "papers": ["The Lough Gazette", "The Northern Ledger", "Bann Valley Post", "Foyle Evening Star", "The Mourne Courier", "Erne Weekly Herald"],
+ "callers": ["Councillor Peadar Quillfoyle", "Councillor Hester Garvagh-Lowry", "Councillor Ross Tullyard", "Assembly member Niamh Corrabeg", "Assembly member Wilbert Drumcairn"],
+ "headlines": {
+  "overflow": ["Trolley waits at {hospital} as A&E runs out of room", "Patients on corridors again at {hospital}", "{hospital} A&E 'at breaking point', say staff", "Long night at {hospital}: queue stretches past the door"],
+  "ambulances": ["Ambulances queue outside {hospital} for hours", "Crews stuck at {hospital} while 999 calls wait", "Ambulance handover delays worst at {hospital}"],
+  "moved": ["Patients sent miles from home as {hospital} fills up", "{hospital} moves patients out to find beds"],
+  "event_flu": ["Flu surge fills wards across Northern Ireland", "Bad flu winter: hospitals cancel operations"],
+  "event_cyber": ["Cyber attack: hospital computers down for weeks", "Operations slowed as IT systems rebuilt after attack"],
+  "event_strike": ["Strike day: planned operations postponed", "Staff walk out over pay; emergency cover in place"],
+  "event_storm": ["Red-warning storm: outpatient clinics and operations off", "Storm closes roads to hospitals; clinics cancelled"],
+  "event_budget": ["Health service faces unplanned bill mid-year", "Money runs short: winter beds at risk"],
+  "event_norovirus": ["Winter vomiting bug closes ward at {hospital}"],
+  "good_year": ["Waits fall for the first time in years", "A&E waits shorter than last year, figures show", "A better year for patients, say health chiefs", "Ambulance waits improve across Northern Ireland"],
+  "bad_year": ["Worst year yet for A&E waits", "Waiting list grows again", "Patients waiting longer than ever, figures show", "Health service 'running to stand still'"],
+  "closure": ["Fury as {hospital} services to close", "'Hands off our hospital': protest planned in {hospital}", "Town fears for its future as {hospital} changes"],
+  "praise_beds": ["New beds open at {hospital}", "Extra ward opens at {hospital} ahead of winter"],
+  "praise_staff": ["Nurses recruited abroad start work in Northern Ireland", "More training places for nurses and GPs"],
+  "praise_care": ["More home care: fewer patients stuck in hospital"]
+ },
+ "calls": {
+  "keep_open": { "text": "{caller} is on the phone: \"You cannot take {hospital} away from this town. People here will have further to travel and they will never forgive it. Keep it as it is.\"", "give": "Give in: keep {hospital} as it was", "hold": "Hold firm: go ahead with the change" },
+  "local_beds": { "text": "{caller} is on the phone: \"My constituents want {beds} more beds at {hospital}, and they want them now. I don't care what it costs.\" The pressure this year was worst at {worst}, not {hospital}.", "give": "Give in: {beds} agency-staffed beds at {hospital}", "hold": "Hold firm: spend nothing there" }
+ }
+}

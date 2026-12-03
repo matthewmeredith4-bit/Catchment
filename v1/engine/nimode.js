@@ -115,9 +115,9 @@ C.NI.choose = function (g, o, spec) {
 C.NI.call = function (g, removed) {
   const D = g.D, day = C.NI.day(g), y = Math.max(0, Math.floor((day - 1) / Y));
   if (removed && removed.length) { const r = removed[0]; return { id: 'keep_open', site: r.node.site, name: siteName(D, r.node.site), give: spec => { if (!spec.nodes.some(n => n.type === 'hospital' && n.site === r.node.site)) spec.nodes.push(clone(r.node)); else { const h = hospitals(spec).find(n => n.site === r.node.site); h.wards = clone(r.node.wards); } return spec; } }; }
-  const st = C.NI.stretched(g, y); if (!st.length || g.calls.length > y) return null;
+  const st = C.NI.stretched(g, y); if (!st.length || g.calls.length * 2 > y) return null;
   const quiet = st[st.length - 1], beds = D.n('ni_call_beds');
-  // a call comes in a bad year (some hospital overflowing on more than a fifth of days): beds demanded at a local hospital that is not the one under pressure
+  // at most one call every two years (grade D pacing). A call comes in a bad year (some hospital overflowing on more than a fifth of days): beds demanded at a local hospital that is not the one under pressure
   if (st[0].over < D.n('ni_call_over_share') || quiet.at === st[0].at) return null;
   return { id: 'local_beds', site: quiet.at, name: siteName(D, quiet.at), worst: siteName(D, st[0].at), beds, give: spec => { addBeds(quiet.at, beds)(spec); spec.staff = Object.assign({}, spec.staff, { agency: true, fund_need: true }); return spec; } };
 };
