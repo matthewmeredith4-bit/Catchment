@@ -2307,7 +2307,7 @@ X.enterMode = function (id) {
   try { if (history.replaceState) history.replaceState(null, '', '#' + id); } catch (e) { /* file:// pages may refuse */ }
   (X.modes[id] && X.modes[id].start || (() => {}))(); X.draw();
 };
-X.showMenu = function () { clearTimeout(X._t); state.playing = false; state.game = 'menu'; $('menu').hidden = false; $('menuOutbreaks').hidden = true;
+X.showMenu = function () { clearTimeout(X._t); state.playing = false; state.game = 'menu'; $('menu').hidden = false; $('decision').hidden = true; $('menuOutbreaks').hidden = true;
   const cards = $('menuCards'); cards.innerHTML = '';
   CARDS.forEach(c => { const b = document.createElement('button'); b.className = 'menu-card'; b.dataset.mode = c.id; b.innerHTML = '<span class="name">' + c.name + (c.beta ? ' <span class="beta">Beta</span>' : '') + '</span><span class="line">' + c.line + '</span>';
     b.onclick = () => { if (c.id === 'outbreak') { $('menuOutbreaks').hidden = !$('menuOutbreaks').hidden; } else X.enterMode(c.id); }; cards.appendChild(b); });
@@ -2770,13 +2770,14 @@ function round() {
   const box = $('decisionInner'), minor = minorEvents(y), m0 = C.NI.yearMetrics(G.h.sim, y), m1 = y > 0 ? C.NI.yearMetrics(G.h.sim, y - 1) : null;
   // a headline for the year: praise for a better year, criticism for a worse one
   if (!ev && m1) { const better = (m0.long_wait_share < m1.long_wait_share) + (m0.deaths < m1.deaths) + (m0.list_end - m1.list_end < (m1.list_end - (y > 1 ? C.NI.yearMetrics(G.h.sim, y - 2).list_end : 82000))); X.news.headline(better >= 2 ? 'good_year' : 'bad_year', { seed: y }, better >= 2 ? 'good' : 'bad'); }
-  let h = '<h2>' + (ev ? 'Major event, ' + X.dateOf(st.d) : 'End of year ' + (y + 1)) + '</h2>' + (ev ? '<p id="majorEvent"><b>' + esc(evText) + '</b> Decide now, or carry on as you are.</p>' : '')
+  let h = '<div class="decision-bar"><button class="small" id="decMenu">Menu</button> <button class="small" id="decSave">Save</button> <span id="decMsg" class="soft"></span></div><h2>' + (ev ? 'Major event, ' + X.dateOf(st.d) : 'End of year ' + (y + 1)) + '</h2>' + (ev ? '<p id="majorEvent"><b>' + esc(evText) + '</b> Decide now, or carry on as you are.</p>' : '')
     + yearTable(y) + (minor.length ? '<p class="soft" id="minorEvents">Smaller events this year: ' + esc(minor.slice(0, 8).join('; ')) + (minor.length > 8 ? '; and ' + (minor.length - 8) + ' more' : '') + '.</p>' : '')
     + '<p>Capital fund left: <b>' + money(fundLeft()) + '</b>. Running budget: ' + money(C.runningPlan(G.spec, D, day).cost) + ' of ' + money(C.runningBudget(D)) + ' a year committed.' + (G.pending.length ? ' On the way: ' + esc(G.pending.map(p => p.label + ' (' + X.dateOf(p.day) + ')').join('; ')) + '.' : '') + '</p>';
   if (call) { const T = N.calls[call.id], v = { caller: callerFor(call.site), hospital: call.name, beds: call.beds, worst: call.worst };
     h += '<div class="call-box" id="callBox"><p>' + esc(X.news.fill(T.text, v)) + '</p><button id="callGive">' + esc(X.news.fill(T.give, v)) + '</button> <button id="callHold">' + esc(X.news.fill(T.hold, v)) + '</button></div>'; }
   h += '<h3>' + (call ? 'Then choose one' : 'Choose one') + '</h3><div id="options">' + opts.map((o, i) => '<button class="option" data-option="' + o.id + '"' + (o.ok ? '' : ' disabled') + '><span class="name">' + esc(o.name) + '</span><span class="meta">' + esc(o.line) + '</span><span class="meta">' + costText(o) + ' · Takes: ' + esc(o.delay) + (o.ok ? '' : ' · ' + esc(o.why)) + '</span></button>' + (o.keys.length ? '<button class="small option-src-btn" data-src="' + i + '">Sources</button><div class="option-src" id="src' + i + '" hidden>' + sources(o) + '</div>' : '')).join('') + '</div>';
   box.innerHTML = h; $('decision').hidden = false; $('decision').scrollTop = 0; state.playing = false;
+  $('decMenu').onclick = () => X.showMenu(); $('decSave').onclick = () => { X.save(); $('decMsg').textContent = state.msg || ''; }; // the decision screen covers the header, so it carries its own Menu and Save
   box.querySelectorAll('.option-src-btn').forEach(b => { b.onclick = () => { const s = $('src' + b.dataset.src); s.hidden = !s.hidden; }; });
   const optsEl = box.querySelectorAll('.option'); if (call) optsEl.forEach(b => { b.dataset.wait = '1'; });
   if (call) { const answer = give => { C.NI.answerCall(G, call, give); record({ call: call.id, site: call.site, give }); $('callBox').innerHTML = '<p>' + (give ? 'You gave in. It shows in the results.' : 'You held firm.') + '</p>'; if (give) X.news.headline(call.id === 'keep_open' ? 'closure' : 'praise_beds', { hospital: call.name }, 'good'); };

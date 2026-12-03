@@ -63,6 +63,10 @@ const index = (g, parSim, y) => { const a = C.NI.yearMetrics(g.h.sim, y), b = C.
       ok(/real/i.test(rep) && /last year|previous year|Year 1/.test(rep) && (await page.$$('#decision .option')).length >= 3, vp.name + ': a decision round with a short report and options');
       await page.screenshot({ path: path.join(OUT, 'ni-round-' + vp.name + '.png'), fullPage: true });
       await page.click('#decision .option-src-btn'); ok(/grade [ABCD]/.test(await page.textContent('#decision .option-src')), vp.name + ': an option shows its source and grade on tap');
+      // A11: save during a round, back to the menu, resume at the same round
+      const h2 = await page.textContent('#decision h2'); await page.click('#decSave'); const saved = await page.textContent('#decMsg'); await page.click('#decMenu'); await page.click('#btnResume');
+      await page.waitForSelector('#decision:not([hidden])', { timeout: 120000 }); ok(/Saved/.test(saved) && (await page.textContent('#decision h2')) === h2, vp.name + ': a Northern Ireland game saved during a round resumes at the same round ("' + h2 + '")');
+      if (await page.isVisible('#callHold')) await page.click('#callHold');
       await page.click('#decision [data-option=nothing]'); await page.waitForSelector('#replay:not([hidden])');
       // play the rest quickly: always do nothing
       for (let i = 0; i < 200; i++) { const done = await page.evaluate(() => !!document.getElementById('cardLine')); if (done) break;

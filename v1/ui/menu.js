@@ -34,7 +34,7 @@ X.enterMode = function (id) {
   try { if (history.replaceState) history.replaceState(null, '', '#' + id); } catch (e) { /* file:// pages may refuse */ }
   (X.modes[id] && X.modes[id].start || (() => {}))(); X.draw();
 };
-X.showMenu = function () { clearTimeout(X._t); state.playing = false; state.game = 'menu'; $('menu').hidden = false; $('menuOutbreaks').hidden = true;
+X.showMenu = function () { clearTimeout(X._t); state.playing = false; state.game = 'menu'; $('menu').hidden = false; $('decision').hidden = true; $('menuOutbreaks').hidden = true;
   const cards = $('menuCards'); cards.innerHTML = '';
   CARDS.forEach(c => { const b = document.createElement('button'); b.className = 'menu-card'; b.dataset.mode = c.id; b.innerHTML = '<span class="name">' + c.name + (c.beta ? ' <span class="beta">Beta</span>' : '') + '</span><span class="line">' + c.line + '</span>';
     b.onclick = () => { if (c.id === 'outbreak') { $('menuOutbreaks').hidden = !$('menuOutbreaks').hidden; } else X.enterMode(c.id); }; cards.appendChild(b); });
