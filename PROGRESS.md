@@ -1,11 +1,72 @@
 # Catchment v1 core build: progress
 
-Build brief: `BRIEF.md` (also filed in `docs/briefs/2026-11-30-v1-core-build.md`). Session 1 built Layers 0, 1 and 2. Session 2 (30 Nov to 1 Dec 2026) recorded Matt's decisions, made two fixes and built Layer 3. Session 3 (1 Dec 2026) acted on Matt's Layer 3 answers and built Layers 4 and 5. Session 4 (1 Dec 2026) acted on Matt's five decisions on session 3's questions. Session 5 (1 Dec 2026) reworked fairness and acted on Matt's follow-ups. Session 6 (2 Dec 2026) made four fixes, froze the calibration, built Layers 6 and 7 and ran the verification.
+Build brief: `BRIEF.md` (also filed in `docs/briefs/2026-11-30-v1-core-build.md`). Session 1 built Layers 0, 1 and 2. Session 2 (30 Nov to 1 Dec 2026) recorded Matt's decisions, made two fixes and built Layer 3. Session 3 (1 Dec 2026) acted on Matt's Layer 3 answers and built Layers 4 and 5. Session 4 (1 Dec 2026) acted on Matt's five decisions on session 3's questions. Session 5 (1 Dec 2026) reworked fairness and acted on Matt's follow-ups. Session 6 (2 Dec 2026) made four fixes, froze the calibration, built Layers 6 and 7 and ran the verification. Session 7 (3 Dec 2026) built the modes and decisions brief.
 `v1/` is the game, on `main`. The v4.1 game is archived in `archive/v4.1/`.
 
-**Where things stand:** v1 is at its finish line: Layers 0 to 7 are built and their eight checks pass, a full 10-year run ends in a report card, and the verification run on estimates and sources is clean (`docs/verification.md`). The calibration is frozen (`v1/calibration.json`). Nothing beyond Layer 7 is to be built; see the v1.1 list in session 6.
+**Where things stand (3 Dec 2026):** session 7 added the opening menu, Northern Ireland mode with yearly decisions, headlines and calls, the Daily puzzle, the COVID-19 measures game and the 1348 novelty (Outbreak, Beta), trust focus, hospital health bars and info cards; see session 7 and its Decisions for Matt. Before that, v1 reached its finish line: Layers 0 to 7 are built and their eight checks pass, a full 10-year run ends in a report card, and the verification run on estimates and sources is clean (`docs/verification.md`). The calibration is frozen (`v1/calibration.json`). Nothing beyond Layer 7 is to be built; see the v1.1 list in session 6.
 
-**Read the newest numbers.** Where sessions disagree, the session 6 section (next) is current. Earlier sections are kept as a record of what was true then.
+**Read the newest numbers.** Where sessions disagree, the session 7 section (next) is current. Earlier sections are kept as a record of what was true then.
+
+## Session 7 (3 Dec 2026): modes, decisions and fixes (brief in `docs/briefs/2026-12-03-modes-and-decisions.md`)
+
+Matt's brief overrode three standing rules: build beyond Layer 7 for the listed items only, drop the dedication from the COVID note (golden rule 4 updated), and keep visual design out of scope (plain classes and CSS variables, no inline styling). Part B items went to `docs/FEATURES.md` as "planned (design phase)".
+
+### What changed
+- **A1 Alerts never cover the controls.** Banners, flashes, headlines and info cards sit in their own strip between the header and the map, never over it. On phones the strip scrolls (at most 22% of the screen), so the play, pause, speed and scrub controls are always on screen and tappable. `v1/checks/ui.js` tests every alert type against every control on phone and desktop.
+- **A2 Opening menu.** Design, Northern Ireland, Daily and Outbreak (Beta); Outbreak opens COVID-19 in 2020, a mosquito-borne virus and the Black Death in 1348. Every mode has Menu. No tutorial. Modes have deep links (`index.html#ni`, `#daily`, `#covid`, `#wnv`, `#plague1348`, `#design`).
+- **A3 Clear and Undo.** Clear asks "Are you sure?", refunds in full and can itself be undone; Undo takes back the last item.
+- **A4 Northern Ireland mode** (`engine/nimode.js`, `ui/ni.js`). Starts from NI today. Each year ends in a decision round: a short report against last year and NI's real 2025/26 figures, smaller events listed, and 4-5 options: back to planning (the map, with the capital fund), staffed beds at the most stretched hospital (agency until staff are found), train staff (beds open in 3 years) or recruit abroad (about 6 months), a rotating third (care packages, GP training over 5 years, crisis teams), and do nothing. Each shows its build cost, one-off cost, yearly cost and delay, and its bank sources and grades on tap. A major event (a hospital overflowing for 14 days, a cyber attack, a budget shock, an outbreak) opens one extra round a year at most. The engine pauses and resumes mid-run (`C.startSim`, `C.applyChange`, `C.rebuildSim`).
+- **A5 Headlines and calls** (`v1/news.json`, `ui/news.js`). Invented outlets and callers only. At most two headlines at a time, more often as more hospitals overflow. Calls tempt: keep a hospital open after you closed it, or put beds at a quiet local hospital in a bad year. Giving in is an ordinary change with its cost, and the report lists every time you gave in. At most one call every two years.
+- **A6 Outbreak (Beta).** *COVID-19 in 2020* (`engine/covid_measures.js`, `ui/covid.js`): the one-line strip exactly as briefed, no dedication; hospitals fixed as in 2020; measures instead of building (below). *Mosquito-borne virus*: unchanged apart from the Beta label. *Black Death 1348* (`engine/plague1348.js`, `ui/plague1348.js`): a separate novelty, every figure grade D.
+- **A7 Daily puzzle** (`engine/daily.js`, `ui/daily.js`). Date-seeded, one trust area, 2-3 A&E hospitals, a stroke unit and 1-2 ambulance bases, one twist (a refused site, winter, a flooded road, an older town, fewer crews). Instant score: average minutes from a 999 call to the right door, with A&Es that fill and move patients on. A solver tries every placement, so 3 stars can always be reached; the 3-star margin shrinks from 6% on Monday to 0% on Sunday and pieces rise from 3 to 5. One real grade A bank fact a day, a share line like `Catchment #34 ●●●▲■■ ★★☆`, one attempt counts, practice after, no streaks.
+- **A8 Trust focus.** Tapping a trust area zooms the map; the status line, health bars and report cover only that area; tapping outside returns to all of NI. Works in every mode with a map (in the Daily puzzle it opens zoomed).
+- **A9 Hospital health.** One bar per hospital (comfortable, stretched, overflowing) replaces the red queue columns. Overflowing hospitals show the queue and ambulances held beside them, and dashed arrows show patients moved. Tapping the bar explains it.
+- **A10 Info cards** (`v1/cards.json`, `ui/cards.js`). Eleven cards (hospitals, A&E, stroke, heart, trauma, intensive care, mental health, GPs, ambulances, social care, staff), each in the game / in real life / the evidence (bank values, grades and links). A card opens the first time its problem appears; stroke, heart and trauma open with the first report. "What you've learned" collects them and lists their sources.
+- **A11 Polish.** Speeds 1x/2x/4x plus pause; Save and resume in every mode through `localStorage` in try/catch (the game says so and carries on if storage is off; a Northern Ireland game is resumed by replaying its saved decisions with the same seed); the NI report has a "Compared with what really happened" line. Every new screen was checked at phone portrait (390x844) and desktop (1280x800).
+
+### Northern Ireland mode: scripted strategies (`v1/checks/ni_mode.js`, `v1/out/ni_strategies.json`)
+Each year is scored against NI today with no decisions (same seed, same events) on four ratios, lower better: deaths the game counts, share of A&E patients over 12 hours, the planned list, and money spent that year (running plus capital and one-off). The index is their plain mean (a grade D weighting stated in the check).
+
+| Seed | Strategy | Report | Grades (lives, waits, cost, fairness) | Decisions | Calls given in to |
+|---|---|---|---|---|---|
+| 1 | Always do nothing | About as good as today | CCCC | 0 | 0 |
+| 1 | Most expensive option | Better than today | BACC | 16 | 0 |
+| 1 | Always staff | Better than today | BACC | 5 | 0 |
+| 1 | Random | Better than today | BACB | 6 | 4 |
+| 2 | Always do nothing | About as good as today | CCCC | 0 | 0 |
+| 2 | Most expensive option | Better than today | BACC | 18 | 0 |
+| 2 | Always staff | Better than today | BACC | 5 | 0 |
+| 2 | Random | Better than today | BACC | 8 | 1 |
+
+Best strategy each year, seed 1: nothing, random, random, random, random, random, expensive, expensive, random, random. Seed 2: nothing, tie, tie, staff, tie, random, staff, random, expensive, expensive. **No single strategy is best in every year**, and doing nothing is best in year 1 for both seeds (the options cost money at once and pay off later). Honest reading: in this model, adding staffed beds to a system that runs close to 100% occupancy cuts deaths and waits by a lot, so over ten years any strategy that buys beds beats doing nothing. The engine applies published occupancy evidence (rule R13), so this is the model's view, not a tuning choice; whether the downsides (agency cost, the capital fund running out, staff taking years) bite hard enough is a question for Matt below.
+
+### COVID-19 in 2020: how the measures game works
+- Start from NI's real weekly COVID-19 admissions (119 weeks, DoH dashboard). With the measures as they happened, the replay is exactly the real figures.
+- Each measure cuts R by a published share: lockdowns from Brauner et al. 2021 (gatherings, businesses, stay at home; strict and lighter versions), schools (Brauner), face coverings (Haug et al. 2020, derived range 2-12%; Leech et al. 2021 found no effect of mandates themselves), test and trace (Wymant et al. 2021, app uptake), border controls (Russell et al. 2021: imports were 10% or less of cases; half of that because NI's land border stays open, shown with the crossings and commuter figures). Every effect has a low and a high end, shown on tap, and the report gives the admissions range.
+- On each day, R under your measures divided by real R gives a growth rate (ln ratio / 5-day generation time) that reaches admissions 9 days later. Grade D assumptions, both marked speculative: the change fades with a 2-week half-life (later waves came from new seeds and variants), and admissions move at most 5 times either way (the model has no immunity). The half-life was 8 weeks at first; that let a constant 5% cut in R halve two years of admissions, too strong for speculative evidence, so it was shortened (logged in `bank/changelog.csv`).
+- Vaccines cut admissions by their effectiveness against hospitalisation (two doses, 92-96%) times the share of adults covered, from NI's real roll-out milestones; faster or slower by four weeks.
+- The hospitals then run through the engine with the projected admissions: extra intensive care (to the first-wave peak of 198 beds), a field hospital (230 beds, the planned Nightingale size), planned surgery cut for one year (as happened) or two.
+- Score: six ratios to what happened, which scores 1.00 (lower is a better balance): COVID-19 admissions (weight 40%), planned operations missed, the share of A&E patients over 12 hours for everyone else, weeks of suspected-cancer referrals lost, school days lost per pupil, and the economic cost of lockdown weeks and extra beds (12% each; weights grade D). Results (`v1/checks/outbreak.js`): lock everything down 1.71 (admissions x0.28 but school days x3.35 and cost x4.18), no lockdowns 1.31, schools kept open 1.12, lighter lockdowns 1.00, field hospital 0.99, a week earlier 0.97. Locking everything down is never the best score.
+- COVID-19 deaths are not modelled or counted. The report states the real registered deaths once with NISRA as the source and quotes the UK COVID-19 Inquiry as its own words.
+- **Measures that could not be modelled** (shown in the game as "not modelled", with the reason): *care homes* and *shielding* (no published figure for their effect on hospital admissions), and *keeping planned surgery going* (in 2020 planned work stopped partly because theatre staff moved to intensive care and to cut infection risk; the engine models neither, so it would look free). *The costs of test and trace and of border controls* are not counted: no NI figure.
+
+### Known weaknesses (new this session)
+- Northern Ireland mode: a rebuild after planning changes (`C.rebuildSim`) restarts the day loop with each hospital's waiting list carried over; a small jump in waits remains in the year after a change.
+- NI mode runs 17 decision rounds in ten years with the default events (9 year ends and up to one major event a year); that may be too many.
+- The NI-mode option sizes (50 beds, 1,500 care packages, 40 GPs, 3 crisis teams) and the failing-service and call thresholds are grade D design choices (`v1_ni_*` rows).
+- COVID measures: the fade and cap are grade D; the effects of measures taken together multiply (a simplification); vaccines do not cut spread in the model, only admissions; the economic cost per lockdown week is derived from one figure (the circuit breaker, about £400m for four weeks) and the lighter-lockdown cost share (50%) is grade D.
+- The Daily puzzle scores straight-line travel and a simple capacity per A&E (NI people per type 1 A&E today); it is a puzzle about travel and flow, not a run of the model.
+- The Black Death 1348 novelty is entirely grade D and illustrative.
+
+### Checks
+All pass (see the end of this section for the run): bank check; build; layers 0-7; `v1/checks/ui.js` (menu, every mode back to the menu, clear/undo, alerts never over the controls, info cards, speeds, health bars, trust focus, save/resume, storage off; phone and desktop); `v1/checks/ni_mode.js` (rounds, options with costs/delays/sources, strategies, calls, the page, save and resume); `v1/checks/daily.js` (84 puzzles solved to 3 stars, difficulty by weekday, share line, facts, first answer counts); `v1/checks/outbreak.js` (COVID measures directions, ranges, scores, no deaths; 1348); `scripts/verify_v1.js`.
+
+### Decisions for Matt
+1. **Beds win in Northern Ireland mode.** The model says staffed beds cut deaths a lot in a system near 100% occupancy, so over ten years buying beds beats doing nothing every time, though no single strategy wins every year. Keep it (it follows the occupancy evidence), or make the downsides bite harder (for example, agency staff unavailable beyond a cap, or slower openings)?
+2. **How many rounds?** Up to one major-event round a year plus the year end gives about 17 rounds in ten years. Keep, or limit major-event rounds to, say, three a game?
+3. **COVID score weights.** COVID admissions count 40% and five costs 12% each. These are value judgements (grade D). Do you want different weights, or no single score at all (just the six ratios)?
+4. **COVID fade and cap.** A change in R fades with a 2-week half-life and admissions move at most 5 times either way (both grade D, because the model has no immunity). Acceptable for a Beta, or would you rather the game only changed the wave you act in?
+5. **Daily puzzle pieces.** A&E hospitals, one stroke unit and ambulance bases, scored by minutes to the right door, numbered from 1 December 2026. Is that the right puzzle, or should it use other pieces (for example GP surgeries or care packages)?
 
 ## Session 6 (2 Dec 2026): four fixes, one recalibration (now frozen), Layers 6 and 7, verification — v1 finish line
 
@@ -560,6 +621,7 @@ Layer 8 (mini or daily mode, and the visual redesign), Stormont, staff leaving a
 node v1/build.js                 # rebuild v1/index.html (open it in a browser to play)
 node v1/run.js v1/systems/ni_today.json
 for l in 0 1 2 3 4 5 6 7; do node v1/checks/layer$l.js || break; done
+for c in ui ni_mode daily outbreak; do node v1/checks/$c.js || break; done   # session 7 checks
 python3 scripts/check_bank.py
 node scripts/verify_v1.js        # verification run: sources, grades, working, links
 ```

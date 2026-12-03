@@ -2,7 +2,7 @@
 
 Every feature Matt is planning or considering for Catchment, in one place. Matt decides what gets built and when. Claude Code only builds an item from this list when Matt asks for it by name, then moves it to the build order in `CLAUDE.md`.
 
-**Status:** **Done** = built · **Building** = in the current build order in `CLAUDE.md` · **Partly in** = a simple version already exists in the game · **Idea** = being considered, not decided · **Later** = decided, but for after the core loop works.
+**Status:** **Done** = built · **Planned (design phase)** = Matt has decided to do it; design first, then build · **Building** = in the current build order in `CLAUDE.md` · **Partly in** = a simple version already exists in the game · **Idea** = being considered, not decided · **Later** = decided, but for after the core loop works.
 
 **Bank rules:** the rule ids from `bank/rules.csv` a feature would rest on. Anything new must follow the golden rules: evidence from the bank, modest effects for weak evidence, politically neutral.
 
@@ -231,3 +231,15 @@ Each item is from the playtest and genre review: `docs/reviews/2026-11-27-playte
 - J5: One-time "pinch to zoom into Belfast" hint when the player taps a crowded area · S/low · model: no · suggested
 
 Endorsed existing items (reprioritise, not new): Difficulty tiers (with "Workforce as the real limit" first), Competitive scoring (shared seeds plus a cohort code), Visible pressure on the map (catchment shading as paper-map hatching), More visual themes (Mini Metro brights first), Historical scenarios (start as small puzzle scenarios), Test squad (add the "modest overspend wins" case to the exploit bot), Better 12-hour-wait rule (before Reform leads with real comparisons).
+
+## 5. Planned (design phase): from the 3 Dec 2026 brief, Part B
+
+Matt's decision (3 Dec 2026): these are planned, to be designed before they are built. The session 7 build used plain, functional styling for all of them on purpose.
+
+- **B1 Queues drawn as people.** Show the A&E queue, the ambulances held and the patients moved as small figures and vans at each hospital instead of counts · planned (design phase)
+- **B2 Close-up of a struggling hospital.** Tap an overflowing hospital to see inside it: A&E, the wards, beds held by people waiting for care, the ambulances outside · planned (design phase)
+- **B3 Map crowding.** Zoom, grouping Belfast's hospitals, and nudging sites apart so marks and labels do not overlap (see J1 and J5 above) · planned (design phase)
+- **B4 Restyle the new screens.** Health bars, headlines, decision rounds, the opening menu and info cards, in the paper-map theme · planned (design phase)
+
+Built in session 7 from earlier ideas here: the Daily puzzle (I5, I6: date seed, one twist, share line, one attempt counts) and decision rounds in Northern Ireland mode (close to I4, but every year rather than real decision years).
+

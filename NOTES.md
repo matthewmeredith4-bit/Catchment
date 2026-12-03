@@ -1,5 +1,15 @@
 # Catchment notes
 
+## 3 Dec 2026: modes, decisions and fixes
+
+Built from Matt's brief (`docs/briefs/2026-12-03-modes-and-decisions.md`); the full record (what changed, how each new model works, the strategy test, known weaknesses and Decisions for Matt) is in `PROGRESS.md`, session 7. In short: the game opens on a menu (Design, Northern Ireland, Daily, Outbreak Beta). Northern Ireland mode starts from today's system and stops each year for a decision with a short report against last year and NI's real figures; headlines and tempting phone calls come more often as things get worse. The Daily puzzle is a five-minute, date-seeded placement puzzle scored instantly against a solver's best. COVID-19 in 2020 lets you choose the measures (published effect ranges, grades B and C) on top of NI's real weekly admissions, with costs to schools, the economy, planned care and cancer referrals; deaths are never counted, and there is no dedication (golden rule 4 updated). The Black Death in 1348 is a grade D novelty. Also: alerts never cover the controls, Clear asks first and Undo works, tap a trust to zoom in, one health bar per hospital, three-layer info cards with a What you've learned collection, 1x/2x/4x and Save. Visual design was out of scope; the restyle is planned in `docs/FEATURES.md` (Part B).
+
+**Model in plain English (new parts).** Northern Ireland mode pauses the same engine at each year end, applies your choice as a change to the system (beds, staff cohorts that arrive after training, care packages, GPs, crisis teams), and carries on. The COVID game turns each measure into a published cut in R, turns the difference from what really happened into faster or slower growth in admissions, and runs the hospitals through the result.
+
+**Back-test.** Unchanged for the main game (session 6). Northern Ireland mode with no decisions reproduces NI today exactly (grades CCCC); the COVID game with the real measures reproduces the real weekly admissions exactly.
+
+**Known weaknesses and questions for Matt:** see PROGRESS.md, session 7.
+
 ## 2 Dec 2026: v1 reaches its finish line
 
 v1 (`v1/`) is the game; its full record (what changed, the model in plain English, the back-test against the definition of done, known weaknesses, decisions for Matt to review and the v1.1 list) is in `PROGRESS.md`, session 6. In short: Layers 0 to 7 are built and pass their checks, a 10-year run ends in a report card with a legacy line, Outbreak mode covers COVID-19 in NI (with a content note and dedication), the Black Death today and West Nile virus, the calibration is frozen, and the verification run on sources and estimates is clean (`docs/verification.md`). The sections below are the archived v4.1 game's record.
