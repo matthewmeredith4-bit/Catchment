@@ -94,3 +94,7 @@ aside th { font-weight: 500; font-size: 13px; }
 .measure-select { max-width: 100%; }
 .measure-src { font-size: 13px; color: var(--soft); margin: 4px 0 0; }
 .not-modelled { color: var(--soft); }
+/* daily puzzle pieces: A&E (filled square), stroke unit (outlined), ambulance base (town ring) */
+.site.daily-ae { fill: var(--built); }
+.site.daily-stroke { stroke: var(--ink); stroke-width: 3; }
+.zone.daily-amb { fill: var(--ink); stroke: var(--paper); stroke-width: 2; }

@@ -8,6 +8,8 @@
 (function (C) {
 'use strict';
 C.FIGMAP = {
+  // Daily puzzle (grade D design choices)
+  daily_ae_easy: 'v1_daily_ae_easy', daily_ae_hard: 'v1_daily_ae_hard', daily_hard_from_day: 'v1_daily_hard_from_day', daily_amb: 'v1_daily_amb', daily_amb_extra_from_day: 'v1_daily_amb_extra_from_day', daily_tol3_monday: 'v1_daily_tol3_monday', daily_tol_step: 'v1_daily_tol_step', daily_tol2_mult: 'v1_daily_tol2_mult', daily_stroke_weight: 'v1_daily_stroke_weight', daily_cap_slack: 'v1_daily_cap_slack', daily_twist_winter: 'v1_daily_twist_winter', daily_twist_slow: 'v1_daily_twist_slow', daily_twist_old: 'v1_daily_twist_old',
   // Black Death 1348 novelty (grade D, separate from the calibration)
   bd_town_pop: 'v1_bd_town_pop', bd_country_pop: 'v1_bd_country_pop', bd_r_town: 'v1_bd_r_town', bd_r_country: 'v1_bd_r_country', bd_coupling: 'v1_bd_coupling', bd_seed: 'v1_bd_seed', bd_weeks: 'v1_bd_weeks', bd_port_delay_weeks: 'v1_bd_port_delay_weeks', bd_flee_share: 'v1_bd_flee_share', bd_flee_seed: 'v1_bd_flee_seed', bd_isolate_effect: 'v1_bd_isolate_effect', bd_pilgrim_effect: 'v1_bd_pilgrim_effect', bd_pilgrim_from_week: 'v1_bd_pilgrim_from_week', bd_pilgrim_to_week: 'v1_bd_pilgrim_to_week', bd_fires_effect: 'v1_bd_fires_effect',
   // COVID measures game (3 Dec 2026 brief, A6)
