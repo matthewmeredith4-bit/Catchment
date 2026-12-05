@@ -7,6 +7,28 @@ Build brief: `BRIEF.md` (also filed in `docs/briefs/2026-11-30-v1-core-build.md`
 
 **Read the newest numbers.** Where sessions disagree, the session 7 section (next) is current. Earlier sections are kept as a record of what was true then.
 
+## Session 8 (5 Dec 2026, overnight): running log (brief in `docs/briefs/2026-12-05-overnight.md`)
+
+Fully autonomous run on the branch `overnight-2026-12-05`. Roll back to the branch `pre-overnight-2026-12-05` (GitHub refused a tag push, so the rollback point is a branch at the same commit, `8977bc7`).
+
+**Resume here if the context is lost:** read this section and the brief, then carry on from the first unticked item.
+
+- [x] Safety net: rollback branch, working branch, brief saved, results guard (`v1/checks/guard.js`, baseline `v1/out/guard_baseline.json`, 2,201 values).
+- [x] Phase 1: baseline suite green; "before" screenshots (`docs/reviews/2026-12-05/before/`, `node v1/tools/shots.js`); break-it tests (`node v1/tools/breakit.js`); sweep list `docs/reviews/2026-12-05-test-sweep.md` (71 items).
+- [ ] Phase 2: fix the sweep list, P1 then P2 then P3 (tick items in the sweep document).
+- [ ] Phase 3: open decisions (beds' real costs, 4 major-event rounds, COVID score and immunity).
+- [ ] Phase 4: Daily rework (crisis response), solver, 400 puzzles.
+- [ ] Phase 5: visual Part B (B3, B4, B1, B2) and the starred quick wins.
+- [ ] Phase 6: ICU surge and staff absence; Western Trust data basis.
+- [ ] Phase 7: docs. Phase 8: final checks, after screenshots, report, merge to `main`.
+
+Research agents (results land in the session scratchpad, then the bank): beds' staffing and costs; crisis events; crisis measures; COVID immunity, ICU surge, staff absence and the Western Trust basis; blocked source links.
+
+### Session 8: decisions made without Matt
+- **Rollback point is a branch, not a tag.** GitHub refused the tag push (403) from this session, so `pre-overnight-2026-12-05` is a branch at the pre-run commit. Same use.
+- **Full suite cadence.** The full suite takes about 8 minutes and the guard 75 seconds. Every commit is covered by the guard and the checks for what it touched; the full suite runs after each batch of fixes and at the end of each phase, and nothing is merged unless it is green.
+- **Screenshots are JPEG** (quality 72; phone at 2x) to keep the repository small: about 13 MB a set.
+
 ## Session 7 (3 Dec 2026): modes, decisions and fixes (brief in `docs/briefs/2026-12-03-modes-and-decisions.md`)
 
 Matt's brief overrode three standing rules: build beyond Layer 7 for the listed items only, drop the dedication from the COVID note (golden rule 4 updated), and keep visual design out of scope (plain classes and CSS variables, no inline styling). Part B items went to `docs/FEATURES.md` as "planned (design phase)".
