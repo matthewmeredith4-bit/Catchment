@@ -21,7 +21,7 @@ Fully autonomous run on the branch `overnight-2026-12-05`. Roll back to the bran
 - [x] Phase 5: visual Part B (B3, B4, B1, B2) and the starred quick wins. Built: hospitals nudged apart with leader lines, screen-sized marks and labels (B3); the menu as a map cover, decision rounds as a memo with a phone-call slip, headlines as a newspaper strip, info cards as a legend (B4); queues as dots and held ambulances as vans, capped with a count (B1); a hospital cutaway with tappable numbers (B2); hatched health bars, one easing curve, a rolling number in Daily, buttons that sink, Barlow self-hosted. Left for Matt's visual run: a true Belfast inset, real Belfast geography, the undo eraser fade, rolling numbers elsewhere.
 - [x] Phase 6: staff absence and the real intensive care surge are in the COVID-19 model, with tests; Western Trust data basis checked and left as it is (see decisions). Not done from the v1.1 list: heatwave and major incident events in the 10-year run, social care by area, care staff as a staff group, theatre staff from the staff pool, real Belfast geography, the demand recalibration (each needs new data or would move the frozen calibration).
 - [x] Phase 7: docs (`docs/design/visual-ideas.md`, NOTES, FEATURES, CLAUDE.md, bank README).
-- [ ] Phase 8: final checks, after screenshots, report, merge to `main`.
+- [x] Phase 8: full suite, guard and verification green; after screenshots (`docs/reviews/2026-12-05/after/`), `compare.html`, report (`docs/reviews/2026-12-05-overnight-report.md`); merged to `main`.
 
 Research agents (results land in the session scratchpad, then the bank): beds' staffing and costs; crisis events; crisis measures; COVID immunity, ICU surge, staff absence and the Western Trust basis; blocked source links.
 
