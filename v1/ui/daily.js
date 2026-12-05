@@ -1,41 +1,113 @@
-// The Daily puzzle (A7): one trust area, a few pieces and one twist, scored instantly (engine/daily.js). The first submitted
-// answer each day counts; after that it is practice. No streaks. The share line gives the piece shapes and stars only.
+// The Daily crisis puzzle (brief 5 Dec 2026, Phase 4): one trust area, one 72-hour crisis, a hand of measure cards and four
+// turns. The model, the solver and the marks are in engine/daily.js; this file is the board. The first finished line each
+// day counts; after that it is practice. No streaks. The share line shows stars and one square a turn, never the cards.
 (function () {
 'use strict';
-const C = window.CatchmentV1, X = window.CatchmentV1UI, D = X.D, state = X.state, fmt = X.fmt, esc = X.esc, $ = id => document.getElementById(id), Y = C.Daily;
-const DAYS = ['', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
-let pz = null, place = null, best = null, done = null, last = null;
+const C = window.CatchmentV1, X = window.CatchmentV1UI, D = X.D, state = X.state, esc = X.esc, $ = id => document.getElementById(id), Y = C.Daily;
+const DAYS = ['', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'], MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+let pz = null, line = [], turn = 0, picked = [], done = null, result = null, practice = false, view = null, open = {}, timer = null;
 const today = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
-const name = id => (D.map.sites.find(s => s.id === id) || D.map.zones.find(z => z.id === id) || {}).name || id;
-function solved() { if (best) return best; const k = 'daily_best_' + pz.n, c = X.store.get(k); if (c && c.score) return (best = c); best = Y.solve(D, pz); X.store.set(k, { score: best.score, place: best.place }); return best; }
-function siteClick(id) { if (pz.sites.indexOf(id) < 0) return true; const i = place.ae.indexOf(id);
-  if (i < 0) { if (place.ae.length >= pz.ae) { X.say('All ' + pz.ae + ' A&E hospitals are placed. Tap one to move the stroke unit there; tap the stroke unit\'s hospital to remove it.'); return true; } place.ae.push(id); if (!place.stroke) place.stroke = id; }
-  else if (place.stroke !== id) place.stroke = id; else { place.ae.splice(i, 1); place.stroke = place.ae[0] || null; }
-  X.draw(); return true; }
-function zoneClick(id) { if (pz.zones.indexOf(id) < 0) return; const i = place.amb.indexOf(id);
-  if (i >= 0) place.amb.splice(i, 1); else if (place.amb.length < pz.amb) place.amb.push(id); else { X.say('All ' + pz.amb + ' ambulance base' + (pz.amb > 1 ? 's are' : ' is') + ' placed. Tap one to remove it.'); return; } X.draw(); }
-function panel(box) { const r = Y.score(D, pz, place), left = [pz.ae - place.ae.length, place.stroke ? 0 : 1, pz.amb - place.amb.length];
-  let h = '<h2>Daily #' + pz.n + '</h2><p class="soft">' + DAYS[pz.weekday] + ' ' + pz.iso + ' · ' + esc(X.TRUSTS[pz.trust]) + ' trust area · harder each day from Monday to Sunday</p>'
-    + '<p>Place <b>' + pz.ae + ' A&E hospitals</b> (●, tap a site), make one the <b>stroke unit</b> (▲, tap an A&E) and place <b>' + pz.amb + ' ambulance base' + (pz.amb > 1 ? 's' : '') + '</b> (■, tap a town). Get people to the right door fastest.</p>'
-    + '<p id="dailyTwist"><b>Today\'s twist.</b> ' + esc(pz.twist.text) + '</p>'
-    + '<p id="dailyPieces">To place: ' + (left[0] ? left[0] + ' ●  ' : '') + (left[1] ? '1 ▲  ' : '') + (left[2] ? left[2] + ' ■' : '') + (left.every(x => !x) ? 'nothing; submit when ready.' : '') + '</p>'
-    + '<p id="dailyScore">' + (r ? 'Average minutes from a 999 call to the right door: <b>' + r.score.toFixed(1) + '</b> (emergencies ' + r.emergency.toFixed(1) + ', stroke ' + r.stroke.toFixed(1) + (r.moved > 0.001 ? '; ' + Math.round(r.moved * 100) + '% moved on from a full A&E' : '') + ').' : 'Place every piece to see your score.') + '</p>';
-  if (done) { h += '<div id="dailyResult"><h3>' + '★'.repeat(done.stars) + '☆'.repeat(3 - done.stars) + ' today\'s answer</h3><p>You scored ' + done.score.toFixed(1) + ' minutes; the best possible is ' + done.best.toFixed(1) + '. 3 stars within ' + Math.round(pz.tol3 * 100) + '% of the best, 2 stars within ' + Math.round(pz.tol2 * 100) + '%.</p>'
-      + '<p>Share: <code id="dailyShare">' + esc(done.share) + '</code> <button class="small" id="btnCopyShare">Copy</button></p>'
-      + (last ? '<p id="dailyPractice">Practice: ' + last.score.toFixed(1) + ' minutes, ' + '★'.repeat(last.stars) + '☆'.repeat(3 - last.stars) + '. Practice does not change today\'s result.</p>' : '<p class="soft">Keep playing to practise: only your first answer counts. A new puzzle comes tomorrow.</p>') + '</div>'; }
-  const f = D.figures[pz.fact]; if (done && f) h += '<p id="dailyFact"><b>Today\'s fact.</b> ' + esc(f.label) + ': ' + esc(f.value) + ' ' + esc(f.unit) + ' (grade ' + esc(f.grade) + ', <a href="' + esc(f.source_url) + '" target="_blank" rel="noopener">' + esc(f.source_title) + '</a>).</p>';
-  box.innerHTML = h; const cp = $('btnCopyShare'); if (cp) cp.onclick = () => { try { navigator.clipboard.writeText(done.share).then(() => X.say('Copied.'), () => X.say('Select the line to copy it.')); } catch (e) { X.say('Select the line to copy it.'); } };
-  $('btnPlay').textContent = done ? 'Submit practice' : 'Submit'; }
-function submit() { const r = Y.score(D, pz, place); if (!r) { X.say('Place every piece first.'); return; } const b = solved(), stars = Y.stars(pz, r.score, b.score);
-  if (!done) { done = { n: pz.n, score: r.score, best: b.score, stars, share: Y.share(pz, stars) }; X.store.set('daily_' + pz.n, done); } else last = { score: r.score, stars };
-  X.draw(); }
+const TH = () => Y.turnHours(D), crew = () => pz.metric === 'crew', rd = Math.round, num = n => rd(n).toLocaleString('en-GB');
+const unit = n => crew() ? 'crew hour' + (n === 1 ? '' : 's') + ' lost' : (n === 1 ? 'patient waiting' : 'patients waiting') + ' over 12 hours';
+const what = () => crew() ? 'ambulance crew hours lost outside A&E' : 'patients waiting over 12 hours in A&E';
+const why = () => crew() ? 'Hours ambulance crews spend waiting outside A&E beyond the 15-minute standard, added up over the three days. The model scales this trust\'s real handover time by rule R20 as its A&E fills.' : 'People who wait over 12 hours in A&E, added up over the three days. The model takes this trust\'s real share of 12-hour waits and moves it by rule R13 as its beds fill.';
+const modelNum = n => X.figRule(crew() ? 'R20' : 'R13', num(n), why());
+// {key} in a card or lesson text becomes that bank figure, tappable; {key%} shows a share as a percentage
+const fill = t => esc(t).replace(/\{([a-z0-9_]+)(%?)\}/g, (m, k, pc) => { const s = D.source(k), v = Math.abs(parseFloat(s.value)); return X.fig(k, pc ? +(v * 100).toFixed(2) + '%' : v.toLocaleString('en-GB')); });
+const plainFill = t => esc(t).replace(/\{([a-z0-9_]+)(%?)\}/g, (m, k, pc) => { const v = Math.abs(parseFloat(D.source(k).value)); return pc ? +(v * 100).toFixed(2) + '%' : v.toLocaleString('en-GB'); }); // inside a button: plain numbers (the Evidence fold has the tappable ones)
+const dateText = iso => { const d = new Date(iso + 'T00:00:00Z'); return DAYS[d.getUTCDay() || 7] + ' ' + d.getUTCDate() + ' ' + MONTHS[d.getUTCMonth()]; };
+// what a card does here, in numbers (sizes worked out by the engine from bank rows)
+function face(id) { const z = Y.size(D, pz.trust, id), k = Y.card(D, id), f = (key, t) => X.fig(key, t);
+  if (id === 'escalation') return f('dly_escalation_share', z.beds + ' beds') + ', from ' + f('dly_escalation_lead_h', z.lead + ' hours') + ' after you play it.';
+  if (id === 'pause') return 'About ' + f('ev_strike_planned_cut', rd(z.per_day) + ' planned admissions') + ' put off, each freeing about ' + f('dly_pause_bed_days', z.bed_days + ' bed-days') + '. Play by Hour 12 for Day 2\'s lists; at Day 2 for Day 3\'s.';
+  if (id === 'divert') return 'About ' + f('dly_amb_admission_share', rd(z.per_day / 24 * z.hours) + ' admissions') + ' go elsewhere, starting at once.';
+  if (id === 'mutual') return f('dly_mutual_patients', z.patients + ' inpatients') + ' move, ' + f('dly_mutual_lead_h', z.lead + ' hours') + ' after you play it.';
+  if (id === 'agency') return 'Cover for up to ' + f('ni_agency_nurse_headroom', z.beds + ' beds') + ', from ' + f('dly_agency_lead_h', z.lead + ' hours') + ' after you play it.';
+  if (id === 'military') return 'Cover for ' + f('dly_medics', z.beds + ' beds') + ', from ' + f('dly_medics_lead_h', z.lead + ' hours') + ' after you play it.';
+  if (id === 'cohort') return 'Saves up to ' + f('dly_cohort_crews', z.crews + ' crew hours') + ' every hour for ' + f('dly_cohort_hours', z.hours + ' hours') + ', starting at once.';
+  if (id === 'release') return 'Caps every handover at ' + f('dly_release_cap_h', z.cap_min + ' minutes') + ' from when you play it.';
+  return fill(k.head || ''); }
+const plan = () => line.concat(picked.map(c => [c, turn]));
+const lesson = () => pz.effects.map(e => Y.crisis(D, e.crisis)).map(cr => '<p class="dly-lesson">' + fill(cr.lesson) + '</p>' + cr.keys.map(k => X.srcLine(k)).join('')).join('');
+function spark(mine, other, cursor) { // the hour-by-hour forecast: this plan (solid) against another line (dashed), with the turns marked
+  const key = crew() ? 'crew' : 'waits', W = 300, Hh = 64, n = mine.length, max = Math.max(1e-9, ...mine.map(p => p[key]), ...(other || []).map(p => p[key])) * 1.08, x = i => (i / (n - 1) * W).toFixed(1), y = v => (Hh - v / max * Hh).toFixed(1);
+  const path = s => 'M' + s.map((p, i) => x(i) + ',' + y(p[key])).join('L'), sc = Y.ctx(D, pz).sc;
+  return '<svg class="dly-spark" viewBox="0 -2 ' + W + ' ' + (Hh + 16) + '" role="img" aria-label="Forecast, hour by hour, over the three days">'
+    + sc.text.map(t => '<rect class="dly-threat" x="' + x(t.from) + '" y="0" width="' + (x(Math.min(n - 1, t.to)) - x(t.from)).toFixed(1) + '" height="' + Hh + '"/>').join('')
+    + TH().map((h, i) => '<line class="dly-turnline' + (i === turn && !result ? ' on' : '') + '" x1="' + x(h) + '" x2="' + x(h) + '" y1="0" y2="' + Hh + '"/><text class="dly-turntext" x="' + (+x(h) + 2) + '" y="' + (Hh + 12) + '">' + Y.TURNS[i] + '</text>').join('')
+    + (other ? '<path class="dly-line other" d="' + path(other) + '"/>' : '') + '<path class="dly-line" d="' + path(mine) + '"/>'
+    + (cursor != null ? '<line class="dly-cursor" x1="' + x(cursor) + '" x2="' + x(cursor) + '" y1="0" y2="' + Hh + '"/>' : '') + '</svg>'; }
+function cardHtml(id) { const k = Y.card(D, id), used = line.find(m => m[0] === id), on = picked.indexOf(id) >= 0, full = !on && (picked.length >= D.n('dly_turn_cards') || line.length + picked.length >= D.n('dly_max_cards'));
+  return '<div class="option-card dly-card' + (on ? ' on' : '') + (used ? ' used' : '') + '" data-card="' + id + '"><button type="button" class="option dly-pick" data-pick="' + id + '" aria-pressed="' + (on ? 'true' : 'false') + '"' + (used || (full && !on) ? ' disabled' : '') + '>'
+    + '<b>' + esc(k.name) + '</b>' + (used ? ' <span class="dly-played">played at ' + Y.TURNS[used[1]] + '</span>' : on ? ' <span class="dly-played">chosen for ' + Y.TURNS[turn] + '</span>' : '') + '<span class="dly-does">' + plainFill(k.does) + '</span></button>'
+    + '<p class="dly-size">' + face(id) + '</p><p class="dly-cost soft">Knock-on: ' + esc(k.cost) + '</p>'
+    + '<button type="button" class="quiet option-src-btn" data-ev="' + id + '" aria-expanded="' + (open[id] ? 'true' : 'false') + '">Evidence</button>'
+    + (open[id] ? '<div class="option-src">' + '<p>' + fill(k.ev) + '</p>' + k.keys.map(key => X.srcLine(key)).join('') + k.rows.map(r => X.srcLine(null, X.rowSource(r.replace('{trust}', pz.trust)))).join('') + '</div>' : '') + '</div>'; }
+function moveList(title, anns, total, id) { let h = '<div class="dly-col" id="' + id + '"><h3>' + title + ': ' + modelNum(total) + '</h3>';
+  [0, 1, 2, 3].forEach(t => { const ms = anns.filter(a => a.turn === t); h += '<div class="dly-turn"><span class="dly-turnname">' + Y.TURNS[t] + '</span>' + (ms.length ? ms.map(a => '<p class="dly-move"><b>' + esc(Y.card(D, a.card).name) + '</b>' + (a.mark ? ' <span class="dly-mark dly-mark-' + (a.mark[0] === '!' ? 'good' : 'bad') + '" title="' + ({ '!!': 'The key move', '!': 'A best move', '?': 'A weak move', '??': 'A wasted move' })[a.mark] + '">' + a.mark + '</span>' : '') + '<span class="dly-why">' + esc(a.why) + '</span></p>').join('') : '<p class="dly-move soft">Held.</p>') + '</div>'; });
+  return h + '</div>'; }
+function panel(box) { const b = Y.base(D, pz.trust), sc = Y.ctx(D, pz).sc, none = Y.sim(D, pz, [], true);
+  let h = '<p class="memo-kicker">Daily #' + pz.n + ' · ' + dateText(pz.iso) + (practice ? ' · practice' : '') + '</p><h2 id="dailyHead">' + esc(pz.effects.map(e => Y.crisis(D, e.crisis).open).join(' ')) + '</h2>'
+    + '<p class="soft">' + esc(X.TRUSTS[pz.trust]) + ' trust area, as it really is today, then three days of this:</p><ul id="dailyThreats" class="dly-threats">' + sc.text.map(t => '<li><b>' + esc(t.name) + '.</b> ' + esc(t.line) + '</li>').join('') + '</ul>';
+  if (!result) { const cur = Y.sim(D, pz, plan(), true), left = D.n('dly_max_cards') - line.length - picked.length;
+    h += '<p id="dailyTarget">Keep ' + what() + ' to <b>' + num(pz.target) + ' or fewer</b> over the three days.</p>'
+      + '<p id="dailyLive" class="dly-live' + (rd(cur.value) <= pz.target ? ' ok' : '') + '">On course for <b id="dailyNumber">' + modelNum(cur.value) + '</b>' + (rd(cur.value) <= pz.target ? ': on target.' : '.') + ' <span class="soft">Doing nothing: ' + num(none.value) + '.</span></p>'
+      + spark(cur.series, none.series)
+      + '<p id="dailyTurn"><b>' + Y.TURNS[turn] + '.</b> Turn ' + (turn + 1) + ' of 4. Play up to ' + Math.min(D.n('dly_turn_cards'), D.n('dly_max_cards') - line.length) + ' cards now, or hold. ' + X.count(left, 'card', 'cards') + ' left of ' + D.n('dly_max_cards') + '.</p>'
+      + '<div id="dailyHand">' + pz.hand.map(cardHtml).join('') + '</div><p><button type="button" class="main" id="btnTurn"></button></p>'; }
+  else { const mine = Y.annotate(D, pz, result.line), best = Y.annotate(D, pz, pz.lines[0]), ms = Y.sim(D, pz, result.line, true), bs = Y.sim(D, pz, pz.lines[0], true), stars = result.stars;
+    h += '<div id="dailyResult"><h3 class="dly-stars" aria-label="' + stars + ' of 3 stars">' + '★'.repeat(stars) + '☆'.repeat(3 - stars) + '</h3>'
+      + '<p id="dailyVerdict">' + (stars === 3 ? 'The best line.' : stars === 2 ? 'On target.' : 'Over the target.') + ' You: <b>' + num(result.value) + '</b> ' + unit(rd(result.value)) + '. Target: ' + num(pz.target) + '. Best possible: ' + num(pz.best) + '. Doing nothing: ' + num(none.value) + '.</p>'
+      + (practice && done ? '<p class="soft" id="dailyPractice">Practice. Today\'s counted answer stays ' + '★'.repeat(done.stars) + '☆'.repeat(3 - done.stars) + ' (' + num(done.value) + ').</p>' : '')
+      + spark(view && view.which === 'best' ? bs.series : ms.series, view && view.which === 'best' ? ms.series : bs.series, view ? view.h : null)
+      + '<p class="dly-replay"><button type="button" class="small" id="btnReplayMine">Replay your line</button> <button type="button" class="small" id="btnReplayBest">Replay the best line</button> <span class="soft" id="dailyClock">' + (view ? Y.clock(view.h) : '') + '</span></p>'
+      + '<div class="dly-lines">' + moveList('Your line', mine, result.value, 'dailyMine') + moveList('The best line', best, pz.best, 'dailyBest') + '</div>'
+      + (pz.lines.length > 1 ? '<p class="soft" id="dailyAlso">Just as good: ' + pz.lines.slice(1).map(l => l.map(m => esc(Y.card(D, m[0]).name) + ' at ' + Y.TURNS[m[1]]).join(', ')).join('; or ') + '.</p>' : '')
+      + (ms.postponed > 0.5 || ms.diverted > 0.5 ? '<p id="dailyKnock" class="soft">Knock-on of your line: ' + [ms.postponed > 0.5 ? X.count(rd(ms.postponed), 'planned operation', 'planned operations') + ' put off' : '', ms.diverted > 0.5 ? X.count(rd(ms.diverted), 'patient', 'patients') + ' taken to another trust' : ''].filter(Boolean).join(', ') + '.</p>' : '')
+      + '<h3>What really happened</h3><div id="dailyLesson">' + lesson() + '</div>'
+      + '<p>Share: <code id="dailyShare">' + esc((done || result).share) + '</code> <button type="button" class="small" id="btnCopyShare">Copy</button></p>'
+      + '<p class="soft">Only your first answer counts. A new puzzle comes tomorrow.</p></div>'; }
+  box.innerHTML = h;
+  box.querySelectorAll('[data-pick]').forEach(e => { e.onclick = () => { const id = e.dataset.pick, i = picked.indexOf(id); if (i >= 0) picked.splice(i, 1); else picked.push(id); X.draw(); }; });
+  box.querySelectorAll('[data-ev]').forEach(e => { e.onclick = () => { open[e.dataset.ev] = !open[e.dataset.ev]; X.draw(); }; });
+  const cp = $('btnCopyShare'); if (cp) cp.onclick = () => { const t = (done || result).share; try { navigator.clipboard.writeText(t).then(() => X.say('Copied.'), () => X.say('Select the line to copy it.')); } catch (e) { X.say('Select the line to copy it.'); } };
+  if ($('btnReplayMine')) { $('btnReplayMine').onclick = () => replay('mine'); $('btnReplayBest').onclick = () => replay('best'); }
+  if ($('btnTurn')) $('btnTurn').onclick = next;
+  const label = result ? 'Practise again' : turn === 3 ? (picked.length ? 'Play and finish' : 'Hold and finish') : (picked.length ? 'Play ' + X.count(picked.length, 'card', 'cards') : 'Hold') + ' · go to ' + Y.TURNS[turn + 1];
+  X.playLabel = label; $('btnPlay').textContent = label; if ($('btnTurn')) $('btnTurn').textContent = label; }
+// replay a line on the map, hour by hour: only the map marks, the cursor and the clock move (the panel is not rebuilt, so it keeps its place)
+function replay(which) { clearInterval(timer); view = { which, h: 0 }; X.draw(); const last = D.n('dly_hours') - 1;
+  timer = setInterval(() => { if (state.game !== 'daily' || !view) { clearInterval(timer); return; } view.h = Math.min(last, view.h + 1); if (view.h >= last) clearInterval(timer);
+    X.gOver.innerHTML = ''; drawMap(); const c = document.querySelector('.dly-cursor'), x = (view.h / last * 300).toFixed(1); if (c) { c.setAttribute('x1', x); c.setAttribute('x2', x); } if ($('dailyClock')) $('dailyClock').textContent = Y.clock(view.h); }, 110); }
+function next() { clearInterval(timer);
+  if (result) { document.body.classList.remove('tray-tall'); practice = true; line = []; picked = []; turn = 0; result = null; view = null; X.say('Practice: this does not change today\'s answer.'); X.draw(); return; }
+  picked.forEach(c => line.push([c, turn])); picked = [];
+  if (turn < 3) { turn++; X.say(''); X.draw(); return; }
+  const r = Y.sim(D, pz, line), stars = Y.stars(pz, r.value); result = { line: line.slice(), value: r.value, stars, share: Y.share(D, pz, line, stars) };
+  if (!done) { done = { n: pz.n, line: result.line, value: r.value, stars, share: result.share }; X.store.set('crisis_' + pz.n, done); }
+  view = null; X.draw(); document.body.classList.add('tray-tall'); $('side').scrollTop = 0; }
+// The map: the trust's A&E hospitals with a pressure ring, and the people or crews waiting as dots (capped, then a count).
+function sites() { return D.par.nodes.filter(nd => nd.type === 'hospital' && (nd.wards.ed || 0) > 0 && X.siteTrust(nd.site) === pz.trust).map(nd => ({ site: nd.site, att: (nd.real || []).reduce((a, h) => a + (D.figures['site_' + h + '_t1_att'] ? +D.figures['site_' + h + '_t1_att'].value : 0), 0) })); }
+function drawMap() { if (state.game !== 'daily' || !pz) return; const g = X.gOver, el = X.el, b = Y.base(D, pz.trust), S = sites(), tot = S.reduce((a, s) => a + s.att, 0) || 1;
+  const which = result ? (view && view.which === 'best' ? pz.lines[0] : result.line) : plan(), series = Y.sim(D, pz, which, true).series, h = result ? (view ? view.h : D.n('dly_hours') - 1) : Math.min(D.n('dly_hours') - 1, TH()[turn]), now = series[h], cap = 24;
+  let stock = 0; for (let t = Math.max(0, h - 11); t <= h; t++) stock += crew() ? 0 : series[t].waits; if (crew()) stock = now.crew; // people in A&E past 12 hours now, or crews waiting now
+  const vb = X.svg.viewBox.baseVal, box = X.svg.getBoundingClientRect(), u = 6.2 * Math.max(1, Math.min(1.6, Math.min(box.width, box.height) / 420)) * Math.max(vb.width / (box.width || 1), vb.height / (box.height || 1)); // marks are sized to the area in view, so they read the same in a small trust and a large one
+  // two hospitals close together on the map (Belfast) are nudged apart so both can be read
+  const P = S.map(s => { const st = D.map.sites.find(q => q.id === s.site), p = X.px(st.lon, st.lat); return { s, st, x: p[0], y: p[1] }; });
+  for (let i = 0; i < P.length; i++) for (let j = i + 1; j < P.length; j++) { const dx = P[j].x - P[i].x, dy = P[j].y - P[i].y, d = Math.hypot(dx, dy) || 1, need = 12 * u; if (d < need) { const k = (need - d) / 2 / d; P[i].x -= dx * k; P[i].y -= dy * k * .3; P[j].x += dx * k; P[j].y += dy * k * .3; } }
+  P.forEach(q => { const share = q.s.att / tot, n = rd(stock * share), level = now.share <= b.p12 * 1.05 ? 'calm' : now.share <= b.p12 * 1.5 ? 'amber' : 'red', x = q.x, y = q.y, shown = Math.min(n, cap), step = .8 * u;
+    el('circle', { cx: x, cy: y, r: 2.4 * u, 'stroke-width': (level === 'calm' ? .45 : level === 'amber' ? .7 : .9) * u, class: 'dly-ring ' + level }, g); el('rect', { x: x - 1.1 * u, y: y - 1.1 * u, width: 2.2 * u, height: 2.2 * u, 'stroke-width': .25 * u, class: 'dly-hosp' }, g);
+    const lab = el('text', { x, y: y - 3.4 * u, 'font-size': 1.7 * u, 'stroke-width': .5 * u, class: 'dly-label' }, g); lab.textContent = q.st.name;
+    for (let i = 0; i < shown; i++) { const col = i % 8, row = Math.floor(i / 8), cx = x - 3.5 * step + col * step, cy = y + 3.8 * u + row * step; el(crew() ? 'rect' : 'circle', crew() ? { x: cx - .3 * u, y: cy - .22 * u, width: .6 * u, height: .44 * u, class: 'dly-dot van' } : { cx, cy, r: .28 * u, class: 'dly-dot' }, g); }
+    const c = el('text', { x, y: y + 3.8 * u + Math.ceil(shown / 8) * step + 1.4 * u, 'font-size': 1.4 * u, 'stroke-width': .4 * u, class: 'dly-count' }, g); c.textContent = n + (crew() ? (n === 1 ? ' crew waiting' : ' crews waiting') : ' past 12 hours'); });
+}
 X.modes.daily = { start() {
-  const m = /[?&]n=(\d+)/.exec(location.search || ''); pz = Y.make(D, m ? +m[1] : Y.number(D, today())); place = { ae: [], stroke: null, amb: [] }; best = null; last = null; done = X.store.get('daily_' + pz.n);
-  ['btnToday', 'btnClear', 'btnUndo', 'budget', 'wages'].forEach(k => { $(k).hidden = true; });
-  X.planPanel = panel; X.noMoving = true; X.siteClick = siteClick; X.zoneClick = zoneClick; X.siteHidden = id => pz.sites.indexOf(id) < 0;
-  X.siteClass = id => place.ae.indexOf(id) >= 0 ? ' built daily-ae' + (place.stroke === id ? ' daily-stroke' : '') : '';
-  X.afterDraw = () => { Object.keys(X.zoneEls).forEach(z => X.zoneEls[z].classList.toggle('daily-amb', place.amb.indexOf(z) >= 0)); };
-  X.playMode = submit; X.playLabel = 'Submit'; X.saveState = () => ({ n: pz.n, place }); X.setFocus(pz.trust); },
-  resume(extra) { if (extra && extra.place && extra.n === pz.n) place = extra.place; } };
-X.daily = () => ({ pz, place, best: solved(), done });
+  const m = /[?&]n=(\d+)/.exec(location.search || ''); pz = Y.get(D, m ? +m[1] : Y.number(D, today())); line = []; picked = []; turn = 0; result = null; practice = false; view = null; open = {}; done = X.store.get('crisis_' + pz.n);
+  if (done) { result = { line: done.line, value: done.value, stars: done.stars, share: done.share }; }
+  ['btnToday', 'btnClear', 'btnUndo', 'budget', 'wages', 'btnSave'].forEach(k => { $(k).hidden = true; });
+  X.planPanel = panel; X.noMoving = true; X.siteClick = () => true; X.zoneClick = () => {}; X.siteHidden = () => true; X.afterDraw = drawMap; X.playMode = next; X.playLabel = 'Hold';
+  X.goal = 'Keep ' + what() + ' to ' + num(pz.target) + ' or fewer.'; $('goalText').textContent = X.goal; $('goalLine').hidden = false; X.setFocus(pz.trust); },
+  resume() {} };
+// for the checks: the puzzle, the line so far and helpers to drive the board
+X.daily = () => ({ pz, line: line.slice(), picked: picked.slice(), turn, result, done, practice });
 })();

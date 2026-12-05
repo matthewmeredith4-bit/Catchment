@@ -3,7 +3,7 @@
 // Styling lives in style.css as classes and variables (Matt restyles later); this file sets classes, never inline styles.
 (function () {
 'use strict';
-const C = window.CatchmentV1, E = window.CATCHMENT_V1_EMBED, D = C.loadData(E.figures, E.map, E.rules); D.par = E.par; D.templates = E.templates;
+const C = window.CatchmentV1, E = window.CATCHMENT_V1_EMBED, D = C.loadData(E.figures, E.map, E.rules); D.par = E.par; D.templates = E.templates; D.daily = E.daily;
 const $ = id => document.getElementById(id), svg = $('map'), NS = 'http://www.w3.org/2000/svg';
 const el = (tag, attrs, parent) => { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); (parent || svg).appendChild(e); return e; };
 const fmt = n => Math.round(n).toLocaleString('en-GB'), money = m => '£' + fmt(m) + 'm';
@@ -39,7 +39,7 @@ E.map.sites.forEach(s => { const p = px(s.lon, s.lat); const r = siteEls[s.id] =
   el('title', {}, r).textContent = s.name; r.addEventListener('pointerdown', ev => { ev.stopPropagation(); siteDown(s.id, ev); });
   // keyboard: Enter or Space chooses the site, as a tap does (no drag)
   r.addEventListener('keydown', ev => { if (ev.key !== 'Enter' && ev.key !== ' ') return; ev.preventDefault(); siteDown(s.id, ev); drag = null; const again = siteEls[s.id]; if (again && again.focus) again.focus(); }); });
-X.px = px; X.el = el; X.siteEls = siteEls; X.zoneEls = zoneEls; X.svg = svg;
+X.px = px; X.el = el; X.gOver = gOver; X.siteEls = siteEls; X.zoneEls = zoneEls; X.svg = svg;
 
 // ---- trust areas (A8): a hull round each trust's towns and sites, tappable to zoom in
 const TRUSTS = { belfast: 'Belfast', south_eastern: 'South Eastern', northern: 'Northern', southern: 'Southern', western: 'Western' };

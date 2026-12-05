@@ -51,7 +51,7 @@ const URL = 'file://' + path.join(__dirname, '../index.html');
     await step('ni-report', async () => { await skipToReport(); await shot('ni-final-report'); });
     // ---- Daily
     await step('daily', async () => { await menu(); await tap('[data-mode=daily]'); await page.waitForTimeout(600); await shot('daily-start'); });
-    await step('daily-play', async () => { await page.evaluate(() => { const U = window.CatchmentV1UI; if (!U.daily) return; const d = U.daily(); if (d.best && d.best.place && d.place && d.place.ae) { Object.assign(d.place, JSON.parse(JSON.stringify(d.best.place))); U.draw(); } }); await shot('daily-placed'); await tap('#btnPlay'); await page.waitForTimeout(800); await shot('daily-result'); });
+    await step('daily-play', async () => { await page.evaluate(() => { const b = document.querySelector('[data-pick]'); if (b) b.click(); }); await page.waitForTimeout(200); await shot('daily-card'); for (let t = 0; t < 4; t++) { await page.click('#btnPlay'); await page.waitForTimeout(150); } await page.waitForTimeout(400); await shot('daily-result'); });
     // ---- Outbreak
     await step('covid', async () => { await menu(); await tap('[data-mode=outbreak]'); await tap('[data-mode=covid]'); await page.waitForSelector('#covidPreview'); await shot('covid-measures'); await tap('.measure-ev'); await shot('covid-evidence');
       await tap('#btnPlay'); await page.waitForSelector('#replay:not([hidden])', { timeout: 120000 }); await page.waitForTimeout(3000); await shot('covid-replay'); await tap('#btnSkip'); await page.waitForSelector('#covidScore', { timeout: 30000 }); await shot('covid-report'); await tap('#btnCovidParts'); await shot('covid-report-parts'); });

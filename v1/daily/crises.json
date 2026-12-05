@@ -1,0 +1,29 @@
+{
+  "note": "The Daily's crisis library. Each effect's size is a bank row (engine key in 'key'); 'starts' are the hours an effect can begin (the puzzle's seed picks one, and the player is told at Hour 0). Real events are quoted only as the lesson, with their source rows.",
+  "crises": [
+    { "id": "flu", "name": "Flu peak", "open": "Flu is rising fast.",
+      "effects": [ { "kind": "surge", "adm": "flu", "att": "dly_ed_winter_rise", "starts": [0, 12, 24, 36], "to": 72 } ],
+      "lesson": "In the peak week of winter 2022/23, {dly_flu_peak_week_adm} people were admitted to Northern Ireland's hospitals as emergencies with flu, and A&E visits that December were {dly_ed_winter_rise}% up on the year before.", "keys": ["dly_flu_peak_week_adm", "dly_ed_winter_rise"] },
+    { "id": "noro", "name": "Norovirus", "open": "Norovirus is on the wards.",
+      "effects": [ { "kind": "beds", "n": "ev_noro_ward_beds", "staff": false, "starts": [12, 24, 36, 48], "to": 72 } ],
+      "lesson": "Wards closed by norovirus cost English hospitals {ev_noro_bed_days_share%} of their winter bed-days. A closed ward cannot be reopened by more staff: it has to be cleaned and clear of infection.", "keys": ["ev_noro_ward_beds", "ev_noro_bed_days_share"] },
+    { "id": "incident", "name": "Major incident", "open": "A major incident has been declared.",
+      "effects": [ { "kind": "burst", "n": "dly_mci_casualties", "share": "dly_mci_admit_share", "starts": [0], "to": 72 } ],
+      "lesson": "Planners expect {dly_mci_admit_share}% of the casualties in a major incident to need a hospital bed (Priority 1 and 2); the rest are walking wounded.", "keys": ["dly_mci_admit_share", "dly_mci_casualties"] },
+    { "id": "storm", "name": "Red-warning storm", "open": "A red wind warning has been issued.",
+      "effects": [ { "kind": "discharge", "cut": "dly_storm_discharge_cut", "roads": true, "starts": [12, 24, 36], "dur": 24 } ],
+      "lesson": "In Storm Eowyn (24 January 2025) most outpatient appointments and planned operations were postponed and {dly_eowyn_generators} hospitals ran on generators for a time. Services were largely back to normal that weekend.", "keys": ["dly_eowyn_generators", "dly_storm_discharge_cut"] },
+    { "id": "strike", "name": "Strike day", "open": "A one-day strike has been called.",
+      "effects": [ { "kind": "discharge", "cut": "dly_strike_discharge_cut", "starts": [24, 36, 48], "dur": 24 } ],
+      "lesson": "On the strike day of 20 December 2022 the trusts that reported cancelled {dly_strike_procedures} procedures between them. Emergency and critical services kept running.", "keys": ["dly_strike_procedures", "dly_strike_discharge_cut"] },
+    { "id": "cyber", "name": "Cyber attack", "open": "Hospital computer systems are down.",
+      "effects": [ { "kind": "discharge", "cut": "dly_cyber_discharge_cut", "starts": [0], "to": 72 } ],
+      "lesson": "In the 2021 attack on Ireland's health service, {dly_cyber_share_encrypted}% of its computer systems were encrypted and staff went back to pen and paper.", "keys": ["dly_cyber_share_encrypted", "dly_cyber_discharge_cut"] },
+    { "id": "sickness", "name": "Staff sickness", "open": "Staff sickness is climbing.",
+      "effects": [ { "kind": "beds", "share": "dly_sick_beds_share", "staff": true, "starts": [12, 24, 36, 48], "to": 72 } ],
+      "lesson": "Beds need nurses. Northern Ireland's nursing vacancy rate is {ni_nurse_vacancy_rate}%, and agency shifts fill part of the gap.", "keys": ["ni_nurse_vacancy_rate", "dly_sick_beds_share"] },
+    { "id": "flood", "name": "Flooded roads", "open": "Heavy rain has cut roads across the area.", "trusts": ["western"],
+      "effects": [ { "kind": "discharge", "cut": "dly_flood_discharge_cut", "roads": true, "starts": [0, 12], "dur": 48 } ],
+      "lesson": "In the North West floods of August 2017, {dly_flood_roads_cut} roads were cut off. No figure was published for the effect on hospitals.", "keys": ["dly_flood_roads_cut", "dly_flood_discharge_cut"] }
+  ]
+}

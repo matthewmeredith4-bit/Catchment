@@ -1,0 +1,176 @@
+{
+ "note": "The Daily's measure cards. Every number is a bank row, named here by its engine key (v1/engine/figmap.js); the sizes on a card are worked out by v1/engine/daily.js from those rows. {key} in a text is filled from the bank.",
+ "cards": [
+  {
+   "id": "escalation",
+   "name": "Open escalation beds",
+   "kind": "beds",
+   "tag": "beds",
+   "does": "Opens extra beds in day rooms and closed bays. The trust's own staff cover them on overtime for {dly_overtime_hours} hours; after that they stay open only while agency nurses or medics cover them.",
+   "cost": "Stretches the same nurses over more beds.",
+   "ev": "This trust already had escalation beds open in the Department of Health's published snapshot. How many more it could open is an assumption: half as many again.",
+   "keys": [
+    "dly_escalation_share",
+    "dly_escalation_lead_h",
+    "dly_overtime_hours"
+   ],
+   "rows": [
+    "ni_service_pressures_dashboard_snapshot_escalation_beds_above_funded_{trust}"
+   ]
+  },
+  {
+   "id": "pause",
+   "name": "Pause planned operations",
+   "kind": "pause",
+   "tag": "beds",
+   "does": "Stands down one day of non-urgent operating lists: the next morning's, given a night's notice. Cancer and urgent operations go ahead.",
+   "cost": "Every operation put off stays on the waiting list.",
+   "ev": "England put off {dly_pause_adm_england} planned admissions in January 2018 and estimated it freed {dly_pause_beds_england} beds: about {dly_pause_bed_days} bed-days each.",
+   "keys": [
+    "ev_strike_planned_cut",
+    "dly_pause_days",
+    "dly_pause_bed_days",
+    "dly_pause_adm_england",
+    "dly_pause_beds_england",
+    "dly_pause_notice_h"
+   ],
+   "rows": []
+  },
+  {
+   "id": "d2a",
+   "name": "Discharge push",
+   "kind": "d2a",
+   "tag": "discharge",
+   "does": "Discharge to assess: people fit to leave are assessed at home or in a care home, not on the ward.",
+   "cost": "Needs care places and staff outside hospital.",
+   "ev": "One English study cut the average stay before a care-home discharge from {dly_d2a_days_before} days to {dly_d2a_days_after}. That is a slow gain: little of it lands inside three days.",
+   "keys": [
+    "dly_d2a_days_before",
+    "dly_d2a_days_after",
+    "dly_d2a_lead_h"
+   ],
+   "rows": [
+    "ni_service_pressures_dashboard_snapshot_medically_optimised_complex_discharge_patients_{trust}"
+   ],
+   "head": "Cut stays before a care-home discharge from {dly_d2a_days_before} days to {dly_d2a_days_after} in one study."
+  },
+  {
+   "id": "divert",
+   "name": "Ambulance divert",
+   "kind": "divert",
+   "tag": "ambulances",
+   "does": "For {dly_divert_hours} hours, 999 ambulances take patients to neighbouring trusts, a major incident's casualties included. It cannot run while roads are closed.",
+   "cost": "The patients do not vanish: they wait at the next hospital, and the journey is longer.",
+   "ev": "Northern Ireland's escalation guidance allows a full redirection only in extreme circumstances and for a set time. A US study found no measured harm to heart-attack patients from diverts under {dly_divert_hours} hours, and worse outcomes beyond.",
+   "keys": [
+    "dly_divert_hours",
+    "dly_amb_admission_share",
+    "dly_amb_arrival_admitted",
+    "dly_ni_12h_share"
+   ],
+   "rows": []
+  },
+  {
+   "id": "mutual",
+   "name": "Mutual aid",
+   "kind": "mutual",
+   "tag": "beds",
+   "does": "Neighbouring trusts take a group of inpatients, once. The transfer waits if roads are closed.",
+   "cost": "Patients move further from home, and neighbours have less room.",
+   "ev": "The regional guidance sets out a call of the five trusts when one is at its limit. No numbers are published: the size here is an assumption.",
+   "keys": [
+    "dly_mutual_patients",
+    "dly_mutual_lead_h"
+   ],
+   "rows": []
+  },
+  {
+   "id": "agency",
+   "name": "Call in agency nurses",
+   "kind": "agency",
+   "tag": "staff",
+   "does": "Books agency nurses for {dly_agency_hours} hours to reopen beds closed for lack of staff, then to keep escalation beds open. With neither, they have nowhere to work. They cannot reopen a ward closed by infection.",
+   "cost": "Agency shifts cost more than the trust's own staff.",
+   "ev": "Agency nursing peaked at 3 points above today's share of nursing costs (NI Audit Office). The game lets it grow back to that peak and no further.",
+   "keys": [
+    "ni_agency_nurse_headroom",
+    "dly_agency_lead_h",
+    "dly_agency_hours"
+   ],
+   "rows": []
+  },
+  {
+   "id": "military",
+   "name": "Ask for military medics",
+   "kind": "military",
+   "tag": "staff",
+   "does": "Defence medics reopen beds closed for lack of staff, then keep escalation beds open, for the rest of the crisis.",
+   "cost": "Needs ministers' approval, and the medics come from the forces' own hospitals.",
+   "ev": "{dly_medics} defence medics were sent to Northern Ireland's hospitals in January 2022. Shared between five trusts and round the clock, that staffs only a few beds each.",
+   "keys": [
+    "dly_medics",
+    "dly_medics_lead_h",
+    "nurses_per_bed"
+   ],
+   "rows": []
+  },
+  {
+   "id": "gp",
+   "name": "Extra GP appointments",
+   "kind": "none",
+   "tag": "demand",
+   "does": "Evening and weekend GP appointments for minor problems.",
+   "cost": "GPs and money that could be used elsewhere.",
+   "ev": "In Greater Manchester it cut A&E visits for minor problems by {dly_gp_minor_change}% over a year, but all visits by {dly_gp_total_change}%, which is not a clear change. People stuck over 12 hours are waiting for a bed, so this card does not move today's number.",
+   "keys": [
+    "dly_gp_minor_change",
+    "dly_gp_total_change"
+   ],
+   "rows": [],
+   "head": "Cut A&E visits for minor problems by {dly_gp_minor_change}% in one study."
+  },
+  {
+   "id": "appeal",
+   "name": "Public appeal",
+   "kind": "none",
+   "tag": "demand",
+   "does": "Asks the public to use A&E for emergencies only.",
+   "cost": "Some people who need care may stay away.",
+   "ev": "No study was found that measured a fall in attendances after an appeal. Attendances were {dly_att_2016} in 2016 and {dly_att_2025} in 2025: the pressure comes from flow through the hospital, not from more people arriving.",
+   "keys": [
+    "dly_att_2016",
+    "dly_att_2025"
+   ],
+   "rows": [],
+   "head": "Used every winter. No cost in beds or staff."
+  },
+  {
+   "id": "cohort",
+   "name": "Ambulance cohorting",
+   "kind": "cohort",
+   "tag": "ambulances",
+   "does": "One crew looks after up to four waiting patients, so the other crews can leave.",
+   "cost": "Frees crews, not beds: the patients still wait.",
+   "ev": "The Department of Health's 2023 protocol: one crew can manage up to four patients, releasing {dly_cohort_crews} crews. The Audit Office was told it had not been used since 2020.",
+   "keys": [
+    "dly_cohort_crews",
+    "dly_cohort_hours"
+   ],
+   "rows": []
+  },
+  {
+   "id": "release",
+   "name": "Release to rescue",
+   "kind": "release",
+   "tag": "ambulances",
+   "does": "Every ambulance patient is handed over within {dly_release_cap_h} hours, whatever the room inside.",
+   "cost": "The wait moves from the ambulance into the department.",
+   "ev": "The Royal College of Emergency Medicine's survey: {dly_release_eds_crowded} of 9 departments said the rule had increased overcrowding, though handovers were quicker.",
+   "keys": [
+    "dly_release_cap_h",
+    "dly_release_eds_crowded"
+   ],
+   "rows": []
+  }
+ ]
+}

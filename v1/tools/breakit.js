@@ -41,7 +41,7 @@ const watch = (page, errs) => { page.on('pageerror', e => errs.push(String(e.mes
     await fresh('ni'); await page.dblclick('#btnPlay'); await page.waitForSelector('#btnSkip:not([hidden])', { timeout: 90000 }); await page.dblclick('#btnSkip'); await page.waitForSelector('#decision:not([hidden])', { timeout: 120000 });
     if (await page.isVisible('#callHold')) await page.click('#callHold'); await page.dblclick('#decision [data-option=nothing]').catch(e => errs.push('double option: ' + String(e.message).split('\n')[0])); await page.waitForTimeout(8000);
     R.double.niOption = await page.evaluate(() => ({ decisionHidden: document.getElementById('decision').hidden, day: window.catchmentState.day, mode: window.catchmentState.mode }));
-    await fresh('daily'); await page.dblclick('#btnPlay'); R.double.dailySubmitEmpty = await page.textContent('#msg').catch(() => '');
+    await fresh('daily'); await page.dblclick('#btnPlay'); R.double.dailyHoldTwice = await page.textContent('#msg').catch(() => '');
     await fresh('covid'); await page.dblclick('#btnPlay'); await page.waitForSelector('#replay:not([hidden])', { timeout: 120000 }).catch(() => errs.push('covid double play: no replay')); R.double.covid = await page.evaluate(() => window.catchmentState.mode);
     await fresh('plague1348'); await page.dblclick('#btnPlay'); R.double.plague = await page.isVisible('#bdReport');
     R.double.errors = errs; await ctx.close(); console.log('double taps: ' + errs.length + ' errors'); }

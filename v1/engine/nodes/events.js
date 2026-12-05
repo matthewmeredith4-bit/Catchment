@@ -11,6 +11,7 @@ C.EVENTS = {
   strike: { label: 'Industrial action', text: 'A strike day: emergency care is covered, but many planned operations are cancelled.' },
   cyber: { label: 'Cyber attack on hospital systems', text: 'Hospital computer systems are attacked: planned work runs at half speed for months while systems are rebuilt.' },
   storm: { label: 'Red-warning storm', text: 'A red-warning storm: one trust cancels its planned operations for the day.' },
+  pause: { label: 'Planned operations paused', text: 'Non-urgent planned operations are paused to free beds and staff. Every one put off stays on the waiting list.' },
   budget: { label: 'In-year cost pressures', text: 'Unfunded cost pressures appear mid-year: less money is left for escalation beds.' }
 };
 C.registerNode('events', {
@@ -33,6 +34,8 @@ C.registerNode('events', {
       if (rng.next() < D.n('ev_storm_per_year')) { const s = rng.next() < 0.5 ? between(DAY.oct1, Y - 1) : between(0, DAY.feb28); add('storm', y0 + s, D.n('ev_storm_days'), { pick: rng.next() }); }
       if (rng.next() < D.n('ev_budget_per_year')) add('budget', y0 + DAY.oct1, 1);
     }
+    // measures the player ordered (Northern Ireland mode): a pause in planned operations
+    (sim.spec.measures || []).forEach(m => add(m.type, m.start, m.days));
     node.list.sort((a, b) => a.start - b.start);
   },
   // Each day: start the events due today, end the ones that are over, and set what they do for the rest of the day.
@@ -52,6 +55,7 @@ C.registerNode('events', {
     node.active.forEach(e => {
       if (e.type === 'flu') { ['admit', 'icu'].forEach(s => { E.mult[s] = (E.mult[s] || 1) * (1 + D.n('ev_flu_admission_rise')); }); }
       if (e.type === 'norovirus' && e.at) closed[e.at] = (closed[e.at] || 0) + D.n('ev_noro_ward_beds');
+      if (e.type === 'pause') hs.forEach(h => { E.planned[h.id] = (E.planned[h.id] == null ? 1 : E.planned[h.id]) * (1 - D.n('ev_strike_planned_cut')); });
       if (e.type === 'strike') hs.forEach(h => { E.planned[h.id] = (E.planned[h.id] == null ? 1 : E.planned[h.id]) * (1 - D.n('ev_strike_planned_cut')); });
       if (e.type === 'cyber') hs.forEach(h => { E.planned[h.id] = (E.planned[h.id] == null ? 1 : E.planned[h.id]) * D.n('ev_cyber_planned_share'); });
       if (e.type === 'storm') hs.forEach(h => { if (h.trust === e.trust) E.planned[h.id] = 0; });

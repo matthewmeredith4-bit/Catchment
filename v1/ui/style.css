@@ -199,3 +199,24 @@ ul:has(> li > .src-line) { list-style: none; padding: 0; margin: 4px 0; }
 .report-kicker { margin: 0; color: var(--soft); font-size: 13px; }
 .report-head { font-size: 26px; line-height: 1.15; margin: 0 0 6px; }
 #cardLine { font-size: 16px; }
+
+/* ---- Daily crisis puzzle (5 Dec 2026) ---- */
+.dly-threats { margin: 4px 0 8px; padding-left: 18px; } .dly-threats li { margin: 2px 0; }
+.dly-live { font-size: 17px; margin: 4px 0; border-left: 4px solid var(--amber); padding-left: 8px; } .dly-live.ok { border-left-color: var(--ok); } .dly-live b { font-size: 22px; font-weight: 600; }
+.dly-spark { display: block; width: 100%; height: auto; max-height: 110px; margin: 4px 0 6px; }
+.dly-line { fill: none; stroke: var(--ink); stroke-width: 1.8; vector-effect: non-scaling-stroke; } .dly-line.other { stroke: var(--soft); stroke-dasharray: 3 3; stroke-width: 1.2; }
+.dly-threat { fill: var(--amber); opacity: .16; } .dly-turnline { stroke: var(--line); stroke-width: 1; vector-effect: non-scaling-stroke; } .dly-turnline.on { stroke: var(--ink); stroke-width: 1.5; }
+.dly-turntext { font-size: 8px; fill: var(--soft); } .dly-cursor { stroke: var(--red); stroke-width: 1.5; vector-effect: non-scaling-stroke; }
+.dly-card .option { display: block; width: 100%; text-align: left; border: 0; border-radius: 0; padding: 8px 12px 4px; background: transparent; }
+.dly-card.on { border-color: var(--built); box-shadow: inset 4px 0 0 var(--built); } .dly-card.used { border-style: dashed; border-color: var(--line); background: var(--paper); }
+.dly-does { display: block; font-weight: 400; margin-top: 2px; } .dly-played { font-size: 13px; color: var(--built); font-weight: 500; margin-left: 6px; }
+.dly-size, .dly-cost { margin: 0; padding: 0 12px 2px; font-size: 14px; } .dly-size { font-weight: 500; }
+.dly-stars { font-size: 30px; margin: 4px 0 0; letter-spacing: 4px; color: var(--ink); }
+.dly-lines { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 8px 0; } @media (max-width: 520px) { .dly-lines { grid-template-columns: 1fr; } }
+.dly-col h3 { margin: 0 0 4px; font-size: 16px; } .dly-turn { border-top: 1px solid var(--line); padding: 4px 0; } .dly-turnname { font-size: 13px; color: var(--soft); }
+.dly-move { margin: 2px 0 4px; } .dly-why { display: block; font-size: 13px; color: var(--soft); }
+.dly-mark { font-weight: 600; padding: 0 5px; border-radius: 3px; border: 1px solid var(--ink); margin-left: 4px; } .dly-mark-good { background: var(--built); color: #fff; border-color: var(--built); } .dly-mark-bad { background: var(--panel); color: var(--red); border-color: var(--red); }
+.dly-lesson { margin: 4px 0; } .dly-replay { margin: 4px 0; }
+.dly-ring { fill: none; stroke: var(--free); transition: stroke var(--quick) var(--ease); } .dly-ring.amber { stroke: var(--amber); } .dly-ring.red { stroke: var(--red); }
+.dly-hosp { fill: var(--built); stroke: var(--ink); } .dly-label { text-anchor: middle; fill: var(--ink); font-weight: 500; paint-order: stroke; stroke: var(--land); }
+.dly-dot { fill: var(--ink); } .dly-dot.van { fill: var(--built); } .dly-count { text-anchor: middle; fill: var(--ink); paint-order: stroke; stroke: var(--land); }
