@@ -7,6 +7,32 @@ Build brief: `BRIEF.md` (also filed in `docs/briefs/2026-11-30-v1-core-build.md`
 
 **Read the newest numbers.** Where sessions disagree, the session 7 section (next) is current. Earlier sections are kept as a record of what was true then.
 
+## Session 9 (design build, 5 Dec 2026): running log (brief in `docs/briefs/2026-12-05-design-build.md`)
+
+Fully autonomous run on the branch `design-2026-12-05`; each finished phase is merged into `main` when the full suite is green. Roll back to the branch `pre-design-2026-12-05` (GitHub refused the tag push again, so the rollback point is a branch at the same commit, `b7aa659`). The engine, the bank and the calibration are not touched: `node v1/checks/guard.js` passes after every change.
+
+**To resume after a stop:** read this section, then `docs/design/design-plan.md`. Phases run 1 → 3 → 4 → 6 → 5 → 2 if time is short; Phase 7 (checks, docs, going live) is always last.
+
+### Done
+- **Phase 1, the base (commit 1).** Tokens (`v1/ui/tokens.css`: two themes, type scale, 4 px spacing, radii, four timings, one curve); Fraunces and Inter served from `v1/fonts/`; `v1/ui/motion.js` (springs 400/30 and 200/24, the ease-out curve, number rolls, stagger, reduced motion); `v1/ui/icons.js` (the game's own 24 px icon set); `v1/ui/feel.js` (press on pointer down, cancel on drag-off, disabled taps shake and say why, tooltips, haptics, loading and success, slider bubble, remembered preferences); `v1/ui/sound.js` (all sounds made in code, off by default); `v1/ui/sheet.js` (the bottom sheet: peek, half, full, hidden; 1:1 drag; flick velocity; rubber band; dims the map when full; a side panel on wide screens); the top bar in one line with a budget bar; the action tray on the sheet's edge (tools while planning, the clock during a run); every panel, card, report, decision round, info card, confirmation and setting is now a layer in the sheet; Settings (`v1/ui/settings.js`) with sound, haptics, reduced motion, theme and a guided first minute.
+
+### Next
+- Phase 1: 2D map pan and zoom with the top bar hiding; `feel.js` and `a11y.js` checks; screenshots and a fresh-eyes review; merge.
+
+### Decisions made without Matt (one line each)
+1. **Type pair: Fraunces with Inter.** Compared the plan's three pairs on a 390 px phone screenshot at 12, 14 and 16 px: Inter has the largest x-height and the clearest figures at 12 px; Source Sans 3 reads a size smaller; Plex Sans is wider and Plex Serif heavier in titles. Fraunces is the most characterful serif for place names. Barlow removed.
+2. **Rollback point is a branch, not a tag** (`pre-design-2026-12-05`): the tag push was refused.
+3. **Three.js r160.1, the classic build** (`v1/vendor/three.min.js`, MIT): the module build cannot be loaded from a `file://` page, and the checks and "open `v1/index.html`" both need that.
+4. **Sounds are made in code, not files** (`v1/ui/sound.js`, recipes in `v1/audio/README.md`): nothing to download or license, 0 KB.
+5. **Numbers roll by counting, not by sliding digit columns:** the text stays readable to screen readers and to the checks at every frame.
+6. **The run's peek is 108 px, not 72:** it holds the date line and the scrub timeline, each a 44 px target. Planning's peek is 72 px.
+7. **On wide screens the three sheet states are widths:** a 44 px strip, the 380 px panel, a 560 px panel. The game never folds the panel by itself there.
+8. **The tools in the tray are the old tabs** (Hospitals, Ambulances, GPs, Staff, Social care, Mental health) as round buttons, so every existing flow and check still works.
+9. **An info card met while the clock is running arrives as a slip ("tap to read"),** and opens in the sheet only when the run has stopped for it (the first A&E overflow). A card never rises past half height by itself.
+10. **"Back to planning" is now "Edit plan"** so the one primary button keeps a fixed width on a phone.
+11. **The guided first minute is four short hints in Design mode** (load NI today, run it, tap a hospital, go back and change it), shown on a first visit and from Settings; the automated checks do not see it.
+12. **Checks changed to match the new behaviour (three lines in `v1/checks/ui.js`):** wait 600 ms for the rolling budget number before reading it; close the info card before reaching the panel under it.
+
 ## Session 8 (5 Dec 2026, overnight): running log (brief in `docs/briefs/2026-12-05-overnight.md`)
 
 Fully autonomous run on the branch `overnight-2026-12-05`. Roll back to the branch `pre-overnight-2026-12-05` (GitHub refused a tag push, so the rollback point is a branch at the same commit, `8977bc7`).

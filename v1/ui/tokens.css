@@ -1,0 +1,82 @@
+/* Catchment design tokens (design build, 5 Dec 2026). Every colour, size and timing in the game is named here, once.
+   A theme is one block of colour variables: "lowpoly" (the tabletop model, the main theme) and "paper" (the Ordnance
+   Survey paper map, also the 2D fallback). A third theme is one more block. Nothing else in the game hard-codes a colour
+   or a duration. */
+@font-face { font-family: 'Fraunces'; font-style: normal; font-weight: 300 800; font-display: swap; src: url('fonts/fraunces-var.woff2') format('woff2'); }
+@font-face { font-family: 'Fraunces'; font-style: italic; font-weight: 300 800; font-display: swap; src: url('fonts/fraunces-italic-var.woff2') format('woff2'); }
+@font-face { font-family: 'Inter'; font-style: normal; font-weight: 300 800; font-display: swap; src: url('fonts/inter-var.woff2') format('woff2'); }
+
+:root {
+  /* ---- type: one serif for titles, place names and letters; one sans for everything read in the interface */
+  --serif: 'Fraunces', Georgia, 'Times New Roman', serif;
+  --font: 'Inter', 'Segoe UI', Roboto, 'Helvetica Neue', sans-serif;
+  --font-map: var(--serif);
+  --t12: 12px; --t14: 14px; --t16: 16px; --t20: 20px; --t28: 28px; --t40: 40px;
+
+  /* ---- spacing on a 4 px grid */
+  --s1: 4px; --s2: 8px; --s3: 12px; --s4: 16px; --s5: 20px; --s6: 24px; --s8: 32px; --s10: 40px;
+
+  /* ---- shape */
+  --r-button: 12px; --r-card: 12px; --r-pill: 999px; --r-small: 6px;
+  --tap: 44px;
+
+  /* ---- motion: four timings, one easing curve; springs are in ui/motion.js */
+  --instant: 100ms; --quick: 220ms; --standard: 350ms; --scene: 600ms;
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+
+  /* ---- layout */
+  --bar: 44px;          /* the top bar */
+  --peek: 72px;         /* the sheet's slim state */
+  --side: 380px;        /* the sheet as a side panel on wide screens */
+  --side-wide: 560px;
+  --strip: 44px;        /* the side panel folded away */
+}
+
+/* ---- theme: the low-poly tabletop model (the design plan's palette) */
+:root, :root[data-theme='lowpoly'] {
+  --paper: #F3EEE3;      /* the table */
+  --panel: #FBF8F1;      /* sheets, cards, buttons */
+  --raised: #FFFFFF;     /* inputs, the thumb of a toggle */
+  --ink: #2A2A28;
+  --soft: #5E5B54;       /* secondary text */
+  --line: #D6CFBF;       /* hairlines, quiet edges */
+  --edge: #BDB5A3;       /* a button's inner edge */
+  --land: #CBD5B4; --land-high: #9DAE86; --water: #9EC3D3; --town: #E9E3D6; --road: #D8B98A;
+  --built: #2F7F7A;      /* capacity, calm; also the accent */
+  --accent: #2F7F7A; --on-accent: #FFFFFF;
+  --free: #8D968C;
+  --amber: #E0A019; --red: #C2412D; --hot: #7A1F1F; --ok: #2F7F7A;
+  --good: #24706B;       /* a number that moved the right way */
+  --bad: #8A5A00;        /* a number that moved the wrong way (amber, darkened to read as text) */
+  --landmark: #F2C230;
+  --focus: #2F7F7A;
+  --shade: rgba(42, 42, 40, .08);       /* the map dimming under a full sheet */
+  --shadow-card: 0 1px 2px rgba(42, 42, 40, .10), 0 2px 8px rgba(42, 42, 40, .06);
+  --shadow-lift: 0 2px 4px rgba(42, 42, 40, .12), 0 6px 16px rgba(42, 42, 40, .10);
+  --shadow-sheet: 0 -1px 0 var(--line), 0 -6px 24px rgba(42, 42, 40, .10);
+  --press: rgba(42, 42, 40, .06); --hover: rgba(255, 255, 255, .5);
+}
+
+/* ---- theme: the paper map (the look before the design build; also what a device without 3D gets) */
+:root[data-theme='paper'] {
+  --paper: #F7F4EA; --panel: #FFFFFF; --raised: #FFFFFF;
+  --ink: #22292E; --soft: #5F676B; --line: #C9C4B4; --edge: #A9A493;
+  --land: #FCFAF0; --land-high: #EFEBDA; --water: #CFE0E6; --town: #C9C4B4; --road: #C9C4B4;
+  --built: #2F5D62; --accent: #2F5D62; --on-accent: #FFFFFF; --free: #8F9895;
+  --amber: #E0A030; --red: #C8432B; --hot: #6E1423; --ok: #3F7A4C;
+  --good: #2F5D62; --bad: #8A5A00; --landmark: #E0A030; --focus: #2F5D62;
+  --shade: rgba(34, 41, 46, .08);
+  --shadow-card: 0 1px 2px rgba(34, 41, 46, .10), 0 2px 8px rgba(34, 41, 46, .06);
+  --shadow-lift: 0 2px 4px rgba(34, 41, 46, .12), 0 6px 16px rgba(34, 41, 46, .10);
+  --shadow-sheet: 0 -1px 0 var(--line), 0 -6px 24px rgba(34, 41, 46, .10);
+  --press: rgba(34, 41, 46, .06); --hover: rgba(255, 255, 255, .5);
+}
+
+/* ---- tints laid over a theme by a mode: Outbreak runs a little cooler; 1348 is a manuscript map */
+:root[data-tint='outbreak'] { --paper: #EEEDE6; --panel: #F8F8F4; --land: #C3D0BC; --land-high: #94A98F; --water: #96BBD2; }
+:root[data-tint='manuscript'] {
+  --paper: #E9DCBD; --panel: #F3E8CE; --raised: #F8F0DC; --ink: #3A2A1C; --soft: #5F4B36; --line: #C9B48A; --edge: #B09A6E;
+  --land: #E3D2A6; --land-high: #CDB884; --water: #B9C4B0; --town: #D9C59A; --road: #A98D5C;
+  --built: #6B3A2A; --accent: #6B3A2A; --focus: #6B3A2A; --good: #4C5A2A; --ok: #4C5A2A;
+  --font: var(--serif);
+}

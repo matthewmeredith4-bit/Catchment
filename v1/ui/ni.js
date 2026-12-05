@@ -31,8 +31,8 @@ function setup() {
 }
 // ---- running a year: the engine runs ahead to the next stop; the replay then plays it
 function segment() {
-  $('btnPlay').disabled = true; $('btnPlay').textContent = 'Running…';
-  G.busy = true; setTimeout(() => { const before = G.log.length, from = C.NI.day(G); G.stop = C.NI.run(G); G.busy = false; $('btnPlay').disabled = false;
+  X.playBusy(true);
+  G.busy = true; setTimeout(() => { const before = G.log.length, from = C.NI.day(G); G.stop = C.NI.run(G); G.busy = false; X.playBusy(false);
     if (!state.run || !G.logIndex) { G.logIndex = X.newLog(G.h.sim.days); }
     X.addToLog(G.logIndex, G.log.slice(before)); G.logIndex.until = Math.max(0, C.NI.day(G) - 1);
     if (!state.run) { state.day0 = 0; X.startReplay({ events: G.log, summary: null }, G.logIndex); }
@@ -87,7 +87,7 @@ function finishPlanning() { const s = X.spec(), before = G.planFrom || G.spec, e
   if (removed.length) { G.pendingCall = C.NI.call(G, removed); X.news.headline('closure', { hospital: X.siteName(removed[0].node.site) }, 'bad'); }
   X.playLabel = 'Start year 1'; state.mode = 'replay'; state.sel = null; next(); }
 // ---- the end: grades against NI today with no decisions, and the line on what really happened
-function finishGame() { $('btnPlay').disabled = true; setTimeout(() => { G.res = C.NI.finish(G); $('btnPlay').disabled = false; state.run.res = G.res; state.run.log = G.logIndex; G.logIndex.until = null; X.replayPanel = null; state.report = true; state.playing = false; state.sel = null; X.draw(); }, 30); }
+function finishGame() { X.playBusy(true); setTimeout(() => { G.res = C.NI.finish(G); X.playBusy(false); state.run.res = G.res; state.run.log = G.logIndex; G.logIndex.until = null; X.replayPanel = null; state.report = true; state.playing = false; state.sel = null; X.draw(); }, 30); }
 function realLine(R) { if (!G || !G.res) return ''; const s = R.res.summary, real = C.NI.real(D), y1 = C.NI.yearMetrics(G.h.sim, 0), y10 = C.NI.yearMetrics(G.h.sim, G.h.sim.years - 1), p10 = C.NI.yearMetrics(G.res.parSim, G.h.sim.years - 1);
   return '<p id="realLine"><b>Compared with what really happened:</b> in 2025/26 (year 1) ' + pc(real.long_wait_share) + ' of Northern Ireland\'s Type 1 A&E patients waited over 12 hours, the model ' + pc(y1.long_wait_share) + '. By year 10 your system had ' + pc(y10.long_wait_share) + ' (NI today with no decisions: ' + pc(p10.long_wait_share) + ') and a waiting list of ' + fmt(y10.list_end) + ' (' + fmt(p10.list_end) + '). Years 2 to 10 have not happened yet, so beyond year 1 the comparison is with the model\'s NI today, not with real figures.</p>'; }
 function decisionsSoFar() { if (!G) return ''; const ds = G.decisions.filter(d => d.id !== 'nothing'), gi = G.gaveIn;

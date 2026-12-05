@@ -36,13 +36,13 @@ async function noCover(page, label) {
       ok(vis && back, vp.name + ': ' + m + ' has a way back to the menu'); }
     // A3: clear with confirmation and full refund; undo the last change
     await page.goto(URL + '#design'); await page.click('#btnToday');
-    const spent = () => page.evaluate(() => document.getElementById('budget').textContent);
+    const spent = async () => { await page.waitForTimeout(600); /* the budget number rolls to its new value */ return page.evaluate(() => document.getElementById('budget').textContent); };
     const full = await spent(); await page.click('[data-site=ballymena]'); await page.click('#btnBuild');
     ok(await page.evaluate(() => !!window.catchmentState.hospitals.ballymena), vp.name + ': a hospital built at Ballymena');
     await page.click('#btnUndo'); ok(await page.evaluate(() => !window.catchmentState.hospitals.ballymena) && (await spent()) === full, vp.name + ': Undo takes back the last item placed (' + full + ')');
     await page.click('#btnClear'); const q = await page.textContent('#dialogText'); ok(/sure|Clear the board\?/.test(q), vp.name + ': Clear asks first: "' + q + '"');
     await page.click('#dialogNo'); ok(await page.evaluate(() => Object.keys(window.catchmentState.hospitals).length > 5), vp.name + ': and keeping it changes nothing');
-    await page.click('#btnClear'); await page.click('#dialogYes'); const cleared = await spent();
+    await page.click('#btnClear'); await page.click('#dialogYes'); await page.waitForTimeout(600); /* the budget number rolls to its new value */ const cleared = await spent();
     ok(await page.evaluate(() => Object.keys(window.catchmentState.hospitals).length === 0) && /£0m of/.test(cleared), vp.name + ': clearing removes everything with a full refund (' + cleared + ')');
     await page.click('#btnUndo'); ok(await page.evaluate(() => Object.keys(window.catchmentState.hospitals).length > 5), vp.name + ': and a clear can be undone');
     // A1: during a run, alerts sit in their own strip and never cover the controls
@@ -53,9 +53,9 @@ async function noCover(page, label) {
     // A10: the first overflow opens the A&E card above the map: in the game, then in real life and the evidence on tap
     ok(await page.isVisible('#infocard') && /A&E/.test(await page.textContent('#infocard h3')) && await page.isHidden('#cardReal'), vp.name + ': the first A&E overflow opens its info card, showing "In the game" first');
     await page.click('#cardShowReal'); await page.click('#cardShowEvidence'); ok(/grade [ABCD]/.test(await page.textContent('#cardEvidence')) && await page.isVisible('#cardReal'), vp.name + ': "In real life" and "The evidence" open on tap, with grades and sources');
-    await page.click('#btnLearned'); const learnedTxt = await page.textContent('#sheet');
+    await page.click('#cardClose'); /* the card is a layer in the sheet now: close it to reach the panel under it */ await page.click('#btnLearned'); const learnedTxt = await page.textContent('#sheet');
     ok(/What you've learned/.test(learnedTxt) && /A&E/.test(learnedTxt) && /grade [ABCD]/.test(learnedTxt) && /Not met yet/.test(learnedTxt), vp.name + ': "What you\'ve learned" collects the card with its sources');
-    await page.click('#sheetClose'); await page.click('#cardClose');
+    await page.click('#sheetClose');
     await page.click('#bannerOk'); await page.click('#btnPause'); ok(await page.evaluate(() => !window.catchmentState.playing), vp.name + ': Pause can be pressed while alerts are showing');
     // A11: 1x, 2x, 4x
     await page.click('.speed[data-speed="2"]'); const s2 = await page.evaluate(() => window.catchmentState.speed); await page.click('.speed[data-speed="4"]'); const s4 = await page.evaluate(() => window.catchmentState.speed); await page.click('.speed[data-speed="1"]'); const s1 = await page.evaluate(() => window.catchmentState.speed);

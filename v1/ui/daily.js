@@ -76,18 +76,18 @@ function panel(box) { const b = Y.base(D, pz.trust), sc = Y.ctx(D, pz).sc, none 
   if ($('btnReplayMine')) { $('btnReplayMine').onclick = () => replay('mine'); $('btnReplayBest').onclick = () => replay('best'); }
   if ($('btnTurn')) $('btnTurn').onclick = next;
   const label = result ? 'Practise again' : turn === 3 ? (picked.length ? 'Play and finish' : 'Hold and finish') : (picked.length ? 'Play ' + X.count(picked.length, 'card', 'cards') : 'Hold') + ' · go to ' + Y.TURNS[turn + 1];
-  X.playLabel = label; $('btnPlay').textContent = label; if ($('btnTurn')) $('btnTurn').textContent = label; }
+  X.playLabel = label; X.setPlay(label, 'play'); if ($('btnTurn')) $('btnTurn').textContent = label; }
 // replay a line on the map, hour by hour: only the map marks, the cursor and the clock move (the panel is not rebuilt, so it keeps its place)
 function replay(which) { clearInterval(timer); view = { which, h: 0 }; X.draw(); const last = D.n('dly_hours') - 1;
   timer = setInterval(() => { if (state.game !== 'daily' || !view) { clearInterval(timer); return; } view.h = Math.min(last, view.h + 1); if (view.h >= last) clearInterval(timer);
     X.gOver.innerHTML = ''; drawMap(); const c = document.querySelector('.dly-cursor'), x = (view.h / last * 300).toFixed(1); if (c) { c.setAttribute('x1', x); c.setAttribute('x2', x); } if ($('dailyClock')) $('dailyClock').textContent = Y.clock(view.h); }, 110); }
 function next() { clearInterval(timer);
-  if (result) { document.body.classList.remove('tray-tall'); practice = true; line = []; picked = []; turn = 0; result = null; view = null; X.say('Practice: this does not change today\'s answer.'); X.draw(); return; }
+  if (result) { X.sheet.set('half'); practice = true; line = []; picked = []; turn = 0; result = null; view = null; X.say('Practice: this does not change today\'s answer.'); X.draw(); return; }
   picked.forEach(c => line.push([c, turn])); picked = [];
   if (turn < 3) { turn++; X.say(''); X.draw(); return; }
   const r = Y.sim(D, pz, line), stars = Y.stars(pz, r.value); result = { line: line.slice(), value: r.value, stars, share: Y.share(D, pz, line, stars) };
   if (!done) { done = { n: pz.n, line: result.line, value: r.value, stars, share: result.share }; X.store.set('crisis_' + pz.n, done); }
-  view = null; X.draw(); document.body.classList.add('tray-tall'); $('side').scrollTop = 0; }
+  view = null; X.draw(); X.sheet.set('full'); $('sheetBody').scrollTop = 0; }
 // The map: the trust's A&E hospitals with a pressure ring, and the people or crews waiting as dots (capped, then a count).
 function sites() { return D.par.nodes.filter(nd => nd.type === 'hospital' && (nd.wards.ed || 0) > 0 && X.siteTrust(nd.site) === pz.trust).map(nd => ({ site: nd.site, att: (nd.real || []).reduce((a, h) => a + (D.figures['site_' + h + '_t1_att'] ? +D.figures['site_' + h + '_t1_att'].value : 0), 0) })); }
 function drawMap() { if (state.game !== 'daily' || !pz) return; const g = X.gOver, el = X.el, b = Y.base(D, pz.trust), S = sites(), tot = S.reduce((a, s) => a + s.att, 0) || 1;
@@ -108,7 +108,7 @@ X.modes.daily = { start() {
   if (done) { result = { line: done.line, value: done.value, stars: done.stars, share: done.share }; }
   ['btnToday', 'btnClear', 'btnUndo', 'budget', 'wages', 'btnSave'].forEach(k => { $(k).hidden = true; });
   X.planPanel = panel; X.noMoving = true; X.siteClick = () => true; X.zoneClick = () => {}; X.siteHidden = () => true; X.afterDraw = drawMap; X.playMode = next; X.playLabel = 'Hold';
-  X.goal = 'Keep ' + what() + ' to ' + num(pz.target) + ' or fewer.'; $('goalText').textContent = X.goal; $('goalLine').hidden = false; X.setFocus(pz.trust); document.body.classList.add('tray-tall'); },
+  X.goal = 'Keep ' + what() + ' to ' + num(pz.target) + ' or fewer.'; $('goalText').textContent = X.goal; $('goalLine').hidden = false; X.setFocus(pz.trust); if (result) setTimeout(() => X.sheet.set('full'), 0); },
   resume() {} };
 // for the checks: the puzzle, the line so far and helpers to drive the board
 X.daily = () => ({ pz, line: line.slice(), picked: picked.slice(), turn, result, done, practice });

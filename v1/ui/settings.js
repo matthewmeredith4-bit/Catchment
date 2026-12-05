@@ -1,0 +1,64 @@
+// Settings, the menu cards' small pictures, the guided first minute, and waking the page up.
+// Settings is one small sheet: sound, haptics, reduced motion, theme, and "how to play".
+(function () {
+'use strict';
+const X = window.CatchmentV1UI, state = X.state, $ = id => document.getElementById(id), Feel = window.CatchmentFeel, M = window.CatchmentMotion, I = window.CatchmentIcons, Snd = window.CatchmentSound, P = Feel.prefs;
+const THEMES = [['lowpoly', 'Low poly'], ['paper', 'Paper map']];
+const theme = () => P.get('theme') || document.documentElement.dataset.theme || 'lowpoly';
+const row = (id, name, note, on) => '<label class="set-row" for="' + id + '"><span class="set-name">' + name + (note ? '<span class="set-note">' + note + '</span>' : '') + '</span><input type="checkbox" id="' + id + '"' + (on ? ' checked' : '') + '></label>';
+function render() { const box = $('settings'), canBuzz = !!navigator.vibrate;
+  box.innerHTML = '<h2>Settings</h2>'
+    + row('setSound', 'Sound', 'Soft taps and a quiet background. Off unless you turn it on.', P.get('sound') === true)
+    + row('setHaptics', 'Haptics', canBuzz ? 'A light tick for moments that matter.' : 'Not available in this browser (Android phones only).', canBuzz && P.get('haptics') !== false)
+    + row('setMotion', 'Reduce motion', 'Glides become cuts; pulses and springs stop.', P.get('reducedMotion') === true || M.reduced())
+    + '<div class="set-row"><span class="set-name">Theme<span class="set-note">The low-poly model, or the paper map.</span></span><span class="seg" role="group" aria-label="Theme">' + THEMES.map(t => '<button type="button" data-theme-pick="' + t[0] + '" class="' + (theme() === t[0] ? 'on' : '') + '" aria-pressed="' + (theme() === t[0]) + '">' + t[1] + '</button>').join('') + '</span></div>'
+    + '<div class="set-foot"><button type="button" id="setHow">' + I.label('help', 'How to play') + '</button><button type="button" id="setClose" class="main" data-close>Done</button></div>';
+  $('setHaptics').disabled = !canBuzz;
+  $('setSound').onchange = e => { P.set('sound', e.target.checked); if (e.target.checked) { Snd.play('click'); if (state.mode === 'replay' && state.playing) Snd.ambience(true); } else Snd.ambience(false); };
+  $('setHaptics').onchange = e => { P.set('haptics', e.target.checked); if (e.target.checked) Feel.haptic('bump'); };
+  $('setMotion').onchange = e => { P.set('reducedMotion', e.target.checked); M.setReduced(e.target.checked); };
+  box.querySelectorAll('[data-theme-pick]').forEach(b => { b.onclick = () => { X.setTheme(b.dataset.themePick); render(); }; });
+  $('setHow').onclick = () => { box.hidden = true; X.guide.start(true); };
+  $('setClose').onclick = () => { box.hidden = true; }; }
+X.setTheme = function (t) { P.set('theme', t); document.documentElement.dataset.theme = t; if (X.onTheme) X.onTheme(t); if (state.game !== 'menu') X.draw(); };
+X.settings = { open() { render(); $('settings').hidden = false; }, close() { $('settings').hidden = true; } };
+if (!document.documentElement.dataset.theme) document.documentElement.dataset.theme = theme();
+
+// ---- the menu cards' pictures: small drawings in the icon set's line, one per mode
+const V = (inner) => '<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">' + inner + '</svg>';
+const VIG = {
+  design: V('<path d="M6 34 24 43 42 34 24 25Z"/><path d="M15 31V19l9-4.500 9 4.500v12"/><path d="M15 19l9 4.500 9-4.500M24 23.500V36"/><path d="M24 8v6M21 11h6"/>'), // a hospital block on its tile
+  ni: V('<path d="M9 22c2-5 6-9 12-9l3-4 7 2 5-3 3 5-2 6 2 5-4 7-6 1-3 5-7-2-6 1-3-6Z"/><path d="M22 23a3.500 2.500 0 1 0 6 2 3.500 2.500 0 0 0-6-2Z"/><path d="M33 19h.01M17 30h.01M30 31h.01"/>'), // the outline of NI with Lough Neagh
+  daily: V('<path d="M6 33c3-2.500 6-2.500 9 0s6 2.500 9 0 6-2.500 9 0 6 2.500 9 0"/><path d="M6 40c3-2.500 6-2.500 9 0s6 2.500 9 0 6-2.500 9 0 6 2.500 9 0"/><path d="M14 27 20 9h8l6 18"/><path d="M24 12v3M24 19v3"/>'), // a road running into flood water
+  outbreak: V('<circle cx="24" cy="24" r="9"/><path d="M24 15V8M24 40v-7M15 24H8M40 24h-7M17.600 17.600l-5-5M35.400 35.400l-5-5M30.400 17.600l5-5M12.600 35.400l5-5"/><path d="M21 22h.01M27 26h.01"/>') // a virus-shaped marker
+};
+X.vignette = id => VIG[id] || '';
+
+// ---- the guided first minute (Design mode, first visit; replayed from Settings): one action, see its effect, a second
+// action, then let go. One short line at a time beside the thing to press; it never blocks anything.
+const STEPS = [
+  { at: '#btnToday', text: 'Start here: load Northern Ireland as it is today.', done: () => Object.keys(state.hospitals).length > 0 },
+  { at: '#btnPlay', text: 'Now run it for 10 years and watch what happens.', done: () => state.mode === 'replay' },
+  { at: '#statusKey', text: 'This line is how the system is doing today. Tap a hospital on the map to see inside it.', done: () => !!state.sel || state.report, wait: 2500 },
+  { at: '#btnPlay', text: 'Go back, change the plan (tap a hospital or a square), and run it again. That is the game.', done: () => state.mode === 'plan', wait: 600 }
+];
+let step = -1, coach = null, poll = null;
+function place() { if (step < 0 || !coach) return; const s = STEPS[step], e = document.querySelector(s.at); if (!e || !e.getBoundingClientRect().width) { coach.hidden = true; return; } coach.hidden = false;
+  const r = e.getBoundingClientRect(), w = coach.offsetWidth, h = coach.offsetHeight, below = r.bottom + h + 14 < window.innerHeight && r.top < 120;
+  // where the hint sits is data (beside the control it points at), not styling
+  coach.style.left = Math.max(8, Math.min(window.innerWidth - w - 8, r.left + r.width / 2 - w / 2)) + 'px'; coach.style.top = (below ? r.bottom + 10 : r.top - h - 10) + 'px'; coach.classList.toggle('below', below); }
+function show(i) { step = i; if (i >= STEPS.length) return stop(true); if (!coach) { coach = document.createElement('div'); coach.id = 'coach'; coach.className = 'coach'; coach.setAttribute('role', 'status'); document.body.appendChild(coach); }
+  coach.innerHTML = '<span>' + STEPS[i].text + '</span><button type="button" class="quiet" id="coachSkip">Skip</button>'; $('coachSkip').onclick = () => stop(true); coach.classList.remove('on'); void coach.offsetWidth; coach.classList.add('on'); place(); }
+function stop(seen) { step = -1; clearInterval(poll); poll = null; if (coach) { coach.remove(); coach = null; } if (seen) P.set('guided', true); }
+function tickGuide() { if (step < 0) return; if (state.game !== 'design') { stop(false); return; } const s = STEPS[step]; if (s.done()) { const n = step + 1; step = -2; setTimeout(() => { if (step === -2) show(n); }, STEPS[n] && STEPS[n].wait || 350); } else place(); }
+// (the automated checks drive the page without the first-visit hints: navigator.webdriver)
+X.guide = { start(force) { if (force) { P.set('guided', false); if (state.game !== 'design') X.enterMode('design'); else if (state.mode !== 'plan') X.backToPlan(); if (Object.keys(state.hospitals).length) X.load({ nodes: [] }); }
+    if (!force && (P.get('guided') === true || navigator.webdriver || /[?&]noguide/.test(location.search))) return; if (state.game !== 'design') return; show(0); clearInterval(poll); poll = setInterval(tickGuide, 250); }, stop, get step() { return step; } };
+const enter = X.enterMode; X.enterMode = function (id) { stop(false); enter(id); if (id === 'design') setTimeout(() => X.guide.start(false), 400); };
+const menu = X.showMenu; X.showMenu = function () { stop(false); menu(); };
+
+// ---- waking up: the board fades up from the paper table (no blank screen), sound follows the run
+window.addEventListener('load', () => { requestAnimationFrame(() => document.body.classList.remove('booting')); });
+setInterval(() => { const on = P.get('sound') === true && state.mode === 'replay' && state.playing && state.game !== 'menu'; if (on !== Snd.running) Snd.ambience(on);
+  if (on && state.run) { const W = state.run.log.ward[Math.min(state.day, state.run.log.days - 1)] || {}, ids = Object.keys(W); let lv = 0; ids.forEach(id => { lv += X.healthOf(W[id]).value; }); Snd.pressure(ids.length ? lv / ids.length : 0); } }, 700);
+})();

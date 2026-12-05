@@ -46,8 +46,8 @@ X.modes.covid = { start() {
   // real dates: day covid_start_day of the run is the first week of the real data
   const t0 = Date.parse(D.figures[C.FIGMAP.cv_replay_week1].value + 'T00:00:00Z'), d0 = D.n('covid_start_day');
   X.dateLabel = d => new Date(t0 + (d - d0) * 864e5).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
-  X.playMode = () => { $('btnPlay').disabled = true; $('btnPlay').textContent = 'Running…';
-    setTimeout(() => { result = M.play(D, choice, { seed: state.seed, keep: e => e.t !== 'grp' }); $('btnPlay').disabled = false;
+  X.playMode = () => { X.playBusy(true);
+    setTimeout(() => { result = M.play(D, choice, { seed: state.seed, keep: e => e.t !== 'grp' }); X.playBusy(false);
       const log = X.addToLog(X.newLog(result.res.summary.years * 365), result.res.events); state.day0 = Math.max(0, D.n('covid_start_day') - 28); X.startReplay(result.res, log); }, 30); };
   X.replayPanel = box => { if (state.sel && !state.report) { X.dayPanel(box); const b = document.createElement('button'); b.textContent = 'Show report'; b.onclick = () => { state.sel = null; state.report = true; X.draw(); }; box.appendChild(b); return; }
     if (state.report) return report(box); box.innerHTML = '<h2>' + X.dateLabel(state.day) + '</h2><p>The pandemic under your measures. Tap a hospital to see its day; Skip to end shows the report.</p>'; };

@@ -36,12 +36,9 @@ X.enterMode = function (id) { const was = state.game;
   try { if ((location.hash || '').slice(1) !== id) { if (was === 'menu' && history.pushState) history.pushState(null, '', '#' + id); else if (history.replaceState) history.replaceState(null, '', '#' + id); } } catch (e) { /* file:// pages may refuse */ }
   (X.modes[id] && X.modes[id].start || (() => {}))(); X.draw();
 };
-X.showMenu = function () { clearTimeout(X._t); document.body.classList.remove('replaying', 'tray-tall'); document.title = 'Catchment'; state.playing = false; state.game = 'menu'; $('menu').hidden = false; $('decision').hidden = true; $('menuOutbreaks').hidden = true;
+X.showMenu = function () { clearTimeout(X._t); if (X.sheet) X.sheet.resetWant(); document.body.classList.remove('replaying'); document.title = 'Catchment'; state.playing = false; state.game = 'menu'; $('menu').hidden = false; $('decision').hidden = true; $('menuOutbreaks').hidden = true;
   const cards = $('menuCards'); cards.innerHTML = '';
-  const cm = $('coverMap'); if (cm && !cm.firstChild) { const c = X.cover(), NS = 'http://www.w3.org/2000/svg', add = (tag, at) => { const e = document.createElementNS(NS, tag); Object.keys(at).forEach(k => e.setAttribute(k, at[k])); cm.appendChild(e); return e; };
-    cm.setAttribute('viewBox', c.view); add('path', { d: c.land, class: 'cover-land' }); c.lakes.forEach(d => add('path', { d, class: 'cover-water' })); c.roads.forEach(d => add('path', { d, class: 'cover-road' }));
-    c.sites.forEach(p => add('rect', { x: p[0] - 7, y: p[1] - 7, width: 14, height: 14, class: 'cover-site' })); }
-  CARDS.forEach(c => { const b = document.createElement('button'); b.className = 'menu-card'; b.dataset.mode = c.id; b.innerHTML = '<span class="name">' + c.name + (c.beta ? ' <span class="beta">Beta</span>' : '') + '</span><span class="line">' + c.line + '</span>';
+  CARDS.forEach(c => { const b = document.createElement('button'); b.className = 'menu-card'; b.dataset.mode = c.id; b.innerHTML = '<span class="name">' + c.name + (c.beta ? ' <span class="beta">Beta</span>' : '') + '</span><span class="line">' + c.line + '</span>'; b.insertAdjacentHTML('beforeend', '<span class="vignette" aria-hidden="true">' + (X.vignette ? X.vignette(c.id) : '') + '</span>');
     b.onclick = () => { if (c.id === 'outbreak') { $('menuOutbreaks').hidden = !$('menuOutbreaks').hidden; } else X.enterMode(c.id); }; cards.appendChild(b); });
   const sub = $('menuOutbreaks'); sub.innerHTML = '';
   OUTBREAKS.forEach(o => { const b = document.createElement('button'); b.className = 'menu-card'; b.dataset.mode = o.id; b.innerHTML = '<span class="name">' + o.name + ' <span class="beta">Beta</span></span><span class="line">' + o.line + '</span>'; b.onclick = () => X.enterMode(o.id); sub.appendChild(b); });
@@ -53,7 +50,8 @@ X.save = function () { const data = { game: state.game, when: new Date().toLocal
   X.say(X.store.set('save', data) ? 'Saved on this device. Resume it from the menu.' : 'This browser will not let the game save (storage is switched off), but you can carry on playing.'); return data; };
 X.resume = function (saved) { X.enterMode(saved.game); X.load(saved.spec, true); state.history = []; if (X.modes[saved.game] && X.modes[saved.game].resume && saved.extra) X.modes[saved.game].resume(saved.extra); X.draw(); };
 $('btnMenu').onclick = () => { X.showMenu(); try { if (history.replaceState) history.replaceState(null, '', location.pathname + location.search); } catch (e) { /* file:// pages may refuse */ } };
-$('btnSave').onclick = () => X.save();
+$('btnSave').onclick = () => { X.save(); window.CatchmentFeel.done($('btnSave')); };
+$('menuSettings').onclick = $('btnSettings').onclick = () => X.settings && X.settings.open();
 const route = () => { const h = (location.hash || '').slice(1); if (!h) { if (state.game !== 'menu') X.showMenu(); } else if (h !== state.game && (X.modes[h] || h === 'design')) X.enterMode(h); };
 window.addEventListener('hashchange', route); window.addEventListener('popstate', route);
 X.boot = function () { const h = (location.hash || '').slice(1); if (h && (X.modes[h] || h === 'design')) X.enterMode(h); else X.showMenu(); };
