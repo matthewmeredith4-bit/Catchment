@@ -6,7 +6,7 @@
 'use strict';
 const X = window.CatchmentV1UI, state = X.state, svg = X.svg, V = X.view, M = window.CatchmentMotion, I = window.CatchmentIcons, $ = id => document.getElementById(id);
 const FULL = V.full, MAX_ZOOM = 6;
-const live = () => state.game !== 'menu' && !$('map').hidden;
+const live = () => state.game !== 'menu' && !$('map').hidden && !(X.board && X.board.active);
 // clamp a view inside the whole map (no smaller than 1/6 of it, no larger than all of it)
 function clamp(b) { const w = Math.max(FULL.width / MAX_ZOOM, Math.min(FULL.width, b.width)), h = w * FULL.height / FULL.width; if (w >= FULL.width - 0.5) return FULL;
   return { x: Math.max(FULL.x - w * 0.15, Math.min(FULL.x + FULL.width - w * 0.85, b.x)), y: Math.max(FULL.y - h * 0.15, Math.min(FULL.y + FULL.height - h * 0.85, b.y)), width: w, height: h }; }

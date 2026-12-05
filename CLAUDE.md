@@ -30,7 +30,7 @@ python3 scripts/check_bank.py
 node v1/build.js
 for l in 0 1 2 3 4 5 6 7; do node v1/checks/layer$l.js || break; done   # layers 1+ drive the page with Playwright
 for c in ui layout ni_mode daily outbreak guard; do node v1/checks/$c.js || break; done   # menu and UI, layout and access, Northern Ireland mode, Daily, Outbreak, results guard
-for c in feel a11y; do node v1/checks/$c.js || break; done   # how it feels (run on its own: it measures real timings) and accessibility
+for c in feel a11y board3d perf; do node v1/checks/$c.js || break; done   # one at a time (they measure real timings): feel, accessibility, the 3D board, performance
 node scripts/verify_v1.js   # verification run on sources, grades and links (writes docs/verification.md)
 ```
 
@@ -62,6 +62,7 @@ The wider redesign (Survival, Design, Outbreak, Daily modes) lives in the Claude
 - [x] v1 session 6 (2 Dec 2026), see PROGRESS.md: deprivation raises emergency demand; real complex-case roles; mental health floor below the 12-hour average; hub list effect grade C; calibration frozen; Layer 6 events and report card; Layer 7 Outbreak mode (COVID-19, plague, West Nile virus); verification run clean.
 - [x] v1 session 7 (3 Dec 2026, brief in `docs/briefs/2026-12-03-modes-and-decisions.md`), see PROGRESS.md: alerts never over the controls; opening menu (Design, Northern Ireland, Daily, Outbreak Beta); Clear with confirm and Undo; Northern Ireland mode with yearly decision rounds, headlines and calls; COVID-19 measures game and the Black Death 1348 novelty; Daily puzzle; trust-area focus; hospital health bars; three-layer info cards and What you've learned; speeds, save/resume and the "compared with what really happened" line. Part B (visual work) is in `docs/FEATURES.md` as planned (design phase).
 - [x] v1 session 8 (5 Dec 2026, overnight run, brief in `docs/briefs/2026-12-05-overnight.md`), see PROGRESS.md and `docs/reviews/2026-12-05-overnight-report.md`: test sweep of 71 faults with 41 fixed (all P1); layout check and results guard (`v1/checks/layout.js`, `v1/checks/guard.js`; after a deliberate engine change run `node v1/checks/guard.js --update` and log why); Northern Ireland mode options sized by real staff limits and decision rounds at major events; COVID-19 shows no deaths, has one score, an immunity term, staff absence and the real intensive care surge; Daily reworked as a crisis-response puzzle with a solver (`v1/engine/daily.js`, `v1/daily/`, old one in `archive/daily-v1/`); visual Part B first version (`docs/design/visual-ideas.md`); font served from `v1/fonts/`.
+- [x] v1 session 9 (5 Dec 2026, design build, brief in `docs/briefs/2026-12-05-design-build.md`), see PROGRESS.md and `docs/reviews/2026-12-05-design-report.md`: display layer only, engine results unchanged (guard). Feel first in 2D (tokens, fonts, bottom sheet, gestures, motion, `feel.js`, `a11y.js`); the 3D board (`v1/ui/board3d/`, terrain in `v1/terrain.json`, Three.js in `v1/vendor/`) with pressure on the model, landmarks and a once-a-session opening; `board3d.js` and `perf.js` checks; screens (`v1/ui/screens.js`: grade stamps, memo cards, Outbreak tints) and slips as one system (`X.slip`); style frames in `docs/design/style-frames/`.
 
 ## Current fix list
 - [ ] **Five rough prototypes of the core** (Matt asked, 29 Nov 2026): brief in `docs/briefs/2026-11-30-four-prototypes.md`. Built on the `prototypes` branch by five scheduled runs; throwaway tests, not the game. Don't touch the main game for this.
@@ -80,12 +81,13 @@ Matt adds items after playtesting; new ideas go in `docs/FEATURES.md` first.
 - One clear headline goal and score. Secondary measures stay minimal and appear on tap.
 
 ## Visual standard
-- Current theme: **Ordnance Survey paper-map look**. Build themes so more can be added later (Mini Metro brights, data journalism, cosy toy model).
+- Main theme: **a low-poly tabletop model of Northern Ireland** (`v1/ui/board3d/`, Three.js kept in `v1/vendor/`): a raised tile on a paper table, hospitals as storeys by beds, pressure shown on the model. The source of truth for the look is `docs/design/design-plan.md`. The **Ordnance Survey paper map** stays as the second theme and as the 2D fallback for devices that cannot run the model (chosen automatically; `?board=2d` or `?board=3d` forces one). Build themes as blocks of colour variables (`v1/ui/tokens.css`) so more can be added later.
 - **Never** use the dark night-time heat-map style. Matt hated it.
 - Simple but not overly simplistic. The map fills the screen, with one slim top bar and one action tray.
 - Banned: dashboard layouts, stat panels, meter grids, card grids, uppercase micro-labels, generic system fonts, emoji/clip-art icons, decorative gradients, heavy shadows.
+- Shadows: only soft, short shadows inside the 3D scene, and subtle shadows on buttons, cards and the sheet.
 - Small palette defined as named hex variables per theme. Amber and red reserved for pressure. Check for colour blindness.
-- One good typeface, tabular numbers, simple geometric marks.
+- One type pair (Fraunces for titles and place names, Inter for everything else, both in `v1/fonts/`), tabular numbers for figures, simple geometric marks.
 - Smooth eased motion at 60fps on a phone. Motion explains what's happening; text explains only on tap.
 - Inspired by Mini Metro / Mini Motorways / Islanders / Dorfromantik, but never a copy (no transit lines or Underground styling).
 

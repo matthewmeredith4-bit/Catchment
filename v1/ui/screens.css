@@ -1,0 +1,35 @@
+/* Screens (design build, Phase 6). Display only. */
+
+/* Outbreak: the board is a little cooler; 1348 is drawn like an old manuscript, in sepia with italic lettering */
+body[data-game=covid] #board canvas, body[data-game=wnv] #board canvas { filter: saturate(.8) hue-rotate(-8deg); }
+body[data-game=covid][data-board='2d'] #map, body[data-game=wnv][data-board='2d'] #map { filter: saturate(.85) hue-rotate(-8deg); }
+body[data-game=plague1348] #board canvas { filter: sepia(.6) saturate(.75) contrast(.95); }
+body[data-game=plague1348][data-board='2d'] #map { filter: sepia(.5) saturate(.8); }
+body[data-game=plague1348] .board-label { font-family: var(--serif); font-style: italic; letter-spacing: 0.02em; }
+body[data-game=plague1348] .board-label.county { font-style: normal; }
+body[data-game=plague1348] #map .map-road { display: none; }
+
+/* the report reads as a letter: a ruled head, and each grade an inked stamp */
+.report-kicker { border-bottom: 3px double var(--ink); padding-bottom: 6px; margin-bottom: var(--s3); }
+.report-head { margin-top: var(--s2); }
+td.grade { text-decoration: none; }
+.stamp { display: inline-grid; place-items: center; width: 40px; height: 40px; border: 2.5px solid currentColor; border-radius: 50%; font-family: var(--serif); font-size: var(--t20, 20px); font-weight: 650; line-height: 1; color: var(--ink); transform: rotate(calc(-9deg + var(--i, 0) * 5deg)); box-shadow: inset 0 0 0 2px var(--panel), inset 0 0 0 3px currentColor; }
+.stamp.gA, .stamp.gB { color: var(--accent); } .stamp.gD, .stamp.gE { color: var(--soft); }
+td.grade.tappable .stamp { outline: 1px dotted var(--soft); outline-offset: 3px; }
+.stamp.land { animation: stamp-land 320ms var(--ease) both; animation-delay: calc(var(--i, 0) * 140ms + 150ms); }
+@keyframes stamp-land { from { opacity: 0; transform: rotate(calc(-9deg + var(--i, 0) * 5deg)) scale(1.7); } to { opacity: 1; transform: rotate(calc(-9deg + var(--i, 0) * 5deg)) scale(1); } }
+@media (prefers-reduced-motion: reduce) { .stamp.land { animation: none; } }
+
+/* decisions are memos: a ruled head on each card; on a phone they sit side by side and swipe */
+.option-card { border-top: 3px double var(--ink); border-radius: 2px 2px var(--r-card) var(--r-card); }
+.option-card.off { border-top-color: var(--line); }
+@media (max-width: 699px) {
+  #options { display: flex; gap: var(--s2); overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; margin: 0 calc(-1 * var(--s3)); padding: 0 var(--s3) var(--s2); scroll-padding: 0 var(--s3); }
+  #options::-webkit-scrollbar { display: none; }
+  #options > .option-card { flex: 0 0 86%; scroll-snap-align: start; margin-top: var(--s2); }
+  #options > .option-card:only-child { flex-basis: 100%; }
+}
+/* the approval stamp: a slip like any other, with the word set as a stamp */
+.news-item.stamp { border-top: 0; border-radius: var(--r-small); font-family: var(--font); font-weight: 500; font-size: var(--t14); display: flex; align-items: center; gap: var(--s2); }
+.news-item.stamp .news-paper { flex: none; font-family: var(--serif); font-weight: 700; font-size: var(--t14); letter-spacing: 0.08em; font-variant-caps: all-small-caps; color: var(--accent); border: 2px solid var(--accent); border-radius: 3px; padding: 1px 6px; transform: rotate(-4deg); margin: 0; }
+.news-item.stamp .news-paper::before { content: none; }

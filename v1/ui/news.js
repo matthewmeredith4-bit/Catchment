@@ -6,11 +6,16 @@ const X = window.CatchmentV1UI, E = X.E, N = E.news, state = X.state, $ = id => 
 const pick = (arr, seed) => arr[Math.abs(Math.floor(seed)) % arr.length];
 const fill = (t, v) => t.replace(/\{(\w+)\}/g, (m, k) => v[k] != null ? v[k] : m);
 let n = 0, last = -1e9;
+// Slips: every short message over the map (a headline, a call, a new card, an approval stamp, and any later kind) is one
+// slip in the alerts strip, made by X.slip({ kind, paper, text, ms, onTap }). `kind` is only a style name (see
+// .news-item.<kind> in the CSS), so a new kind of message needs a style and nothing else. At most two show at once.
+X.slip = item => X.news.show(item);
 X.news = {
   on: false, data: N, fill, pick,
   // kind: good | bad | call | (none); paper: who says it; text: the headline
   show(item) { const box = $('news'); while (box.children.length >= 2) box.removeChild(box.firstChild);
     const d = document.createElement('div'); d.className = 'news-item ' + (item.kind || ''); d.innerHTML = '<span class="news-paper">' + X.esc(item.paper || pick(N.papers, n)) + '</span>' + X.esc(item.text); box.appendChild(d); n++;
+    if (item.onTap) { d.setAttribute('role', 'button'); d.tabIndex = 0; const go = () => { d.remove(); item.onTap(); }; d.onclick = go; d.onkeydown = ev => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); go(); } }; }
     setTimeout(() => { if (d.parentNode) d.parentNode.removeChild(d); }, item.ms || 7000); return d; },
   headline(key, vars, kind) { const list = N.headlines[key]; if (!list) return null; return this.show({ kind: kind || 'bad', paper: pick(N.papers, n * 7 + key.length), text: fill(pick(list, n * 3 + (vars && vars.seed || 0)), vars || {}) }); },
   clear() { $('news').innerHTML = ''; last = -1e9; }
