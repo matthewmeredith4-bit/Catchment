@@ -176,8 +176,10 @@ Restyle every screen in the plan's "Screen by screen" section:
 - info cards in three swipe layers;
 - the report card (a typed letter, with grades as stamps);
 - the Outbreak modes (a cooler tint; the 1348 manuscript-map restyle);
-- the Daily (Beta; restyle only, without changing its rules);
+- the Daily (restyle only, without changing its rules). It keeps its Beta label on the menu card and in the top bar. Matt will redesign the Daily in a separate session;
 - settings.
+
+Build the alert slips as one general system that can take more message types later (emails, texts, briefings, social posts), each with its own look, sound and urgency level, so a later immersion pass (`docs/FEATURES.md` section 6) can add content without rebuilding the interface. Don't build that pass now.
 
 ## Phase 7: Checks, docs and going live
 

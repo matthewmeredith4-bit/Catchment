@@ -245,3 +245,18 @@ Also built on 5 Dec 2026: **Daily, crisis response** (replaces the session 7 Dai
 
 Built in session 7 from earlier ideas here: the Daily puzzle (I5, I6: date seed, one twist, share line, one attempt counts) and decision rounds in Northern Ireland mode (close to I4, but every year rather than real decision years).
 
+
+## 6. Next after the design build: immersion pass (Matt, 5 Dec 2026): planned
+
+Matt's decision: this comes after the design build (`docs/briefs/2026-12-05-design-build.md`), as its own run. The design build only makes the alert system ready for it.
+
+- **P1 You are the person in charge.** The game opens from the point of view of whoever runs the system: they open their laptop, and the screen zooms to fill the display, becoming the game. The laptop is the frame for everything that follows (inbox, calls, briefings) · planned
+- **P2 An inbox that fills up.** Emails from invented Department officials, trust chief executives, journalists and campaigners. Some need a reply by a deadline, some are noise, and ignoring them has a cost · planned
+- **P3 Pressure that escalates.** Quiet at first, then more frequent messages, the phone buzzing, overlapping demands and shorter deadlines as the system gets worse · planned
+- **P4 Tempting traps.** A local campaign or an angry councillor (invented) pushes a choice that feels right but makes outcomes worse; giving in shows in the results · planned
+- **P5 Pressure you can feel.** The ambient sound tightens, a faint tick near deadlines, the light cools slightly in a bad winter; subtle, never the dark style · planned
+- **P6 Relief.** When things improve, messages calm down and praise arrives, so the turnaround is felt · planned
+
+Rules: invented names only, no deaths as drama, and every pressure tied to a real figure in the bank.
+
+Daily: marked Beta on the menu and top bar (5 Dec 2026). Matt wants a separate session to redesign each puzzle type deliberately (a recent puzzle gave no move to make).
