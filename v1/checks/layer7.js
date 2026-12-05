@@ -48,7 +48,7 @@ const peakIn = (r, a, b) => r.ob.filter(e => e.d >= a && e.d < b).reduce((m, e) 
     const st = await page.textContent('#status'); ok(!/died|deaths/i.test(st), 'the replay shows outbreak patients in hospital, and never a count of deaths: "' + st.split(' · ').find(x => /outbreak/.test(x)) + '"');
     fs.mkdirSync(path.join(__dirname, '../out'), { recursive: true }); await page.screenshot({ path: path.join(__dirname, '../out/layer7-covid.png') });
     await page.click('#btnSkip'); await page.waitForSelector('#outbreakReport', { timeout: 400000 }); const rep = await page.textContent('#outbreakReport');
-    ok(/we coped, but only just/.test(rep) && /NISRA/.test(rep) && /UK COVID-19 Inquiry/.test(rep), 'the report states the real deaths once with their source and quotes the Inquiry as its own: "' + (await page.textContent('#covidFacts')).trim().slice(0, 160) + '..."');
+    ok(/we coped, but only just/.test(rep) && /UK COVID-19 Inquiry/.test(rep) && !/\b(deaths?|died)\b/i.test(rep), 'the report quotes the Inquiry as its own and shows no deaths (brief of 5 Dec 2026): "' + (await page.textContent('#covidFacts')).trim().slice(0, 160) + '..."');
     ok(!/death/i.test(await page.textContent('#covidParts')), 'COVID-19 deaths are not part of the score');
     await page.screenshot({ path: path.join(__dirname, '../out/layer7-report.png') });
     ok(errors.length === 0, 'no errors in the browser console' + (errors.length ? ': ' + errors.join(' | ') : '')); await browser.close();

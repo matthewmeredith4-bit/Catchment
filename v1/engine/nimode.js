@@ -21,12 +21,18 @@ C.NI.start = function (D, opts) {
     if (e.t === 'event' && (e.name === 'cyber' || e.name === 'budget') && !g.major) g.major = { kind: e.name, d: e.d, label: e.label, text: e.text };
     if (e.t === 'first' && e.what === 'outbreak_patients' && !g.major) g.major = { kind: 'outbreak', d: e.d }; };
   g.h = C.startSim(spec, D, { sink, keep: () => true, onDay: sim => g.major ? 'pause' : null });
-  g.fund = C.NI.capitalFund(D); g.capitalSpent = 0;
+  g.fund = C.NI.capitalFund(D); g.capitalSpent = 0; g.eventYears = C.NI.eventYears(D, spec.seed, g.years);
   return g;
 };
+// The years in which a major event may stop the game for a decision: at most ni_major_rounds_max of them, never two years
+// running, chosen by the game's seed (so the same seed always stops in the same places). Major events in other years still
+// happen and are listed in that year's report.
+C.NI.eventYears = function (D, seed, years) { const rng = C.makeRng(((seed || 1) * 7919 + 13) >>> 0), left = []; for (let y = 0; y < years; y++) left.push(y); const out = [];
+  while (out.length < D.n('ni_major_rounds_max') && left.length) { const y = left[Math.floor(rng.next() * left.length)]; out.push(y); [y - 1, y, y + 1].forEach(k => { const i = left.indexOf(k); if (i >= 0) left.splice(i, 1); }); }
+  return out.sort((a, b) => a - b); };
 C.NI.day = g => g.h.sim.next;
 C.NI.done = g => C.NI.day(g) >= g.h.sim.days;
-// Run to the next year end, stopping early for a major event (at most one mid-year round a year, never in a year's last month)
+// Run to the next year end, stopping early for a major event (only in the seed's event years, at most one a year, never in a year's last month)
 // and for changes that were waiting for their staff to arrive.
 C.NI.run = function (g) {
   const D = g.D, end = (Math.floor(C.NI.day(g) / Y) + 1) * Y;
@@ -35,7 +41,7 @@ C.NI.run = function (g) {
     const next = Math.min(end, ...g.pending.map(p => Math.max(p.day, now + 1)));
     g.major = null; g.h.runTo(next);
     if (g.major) { const y = Math.floor(g.major.d / Y), m = g.major; g.major = null; const left = end - C.NI.day(g);
-      if (!g.midYear[y] && left > D.n('ni_min_days_before_year_end')) { g.midYear[y] = m; g.lastStop = { kind: 'event', event: m, d: C.NI.day(g) }; return g.lastStop; }
+      if (!g.midYear[y] && g.eventYears.indexOf(y) >= 0 && left > D.n('ni_min_days_before_year_end')) { g.midYear[y] = m; g.lastStop = { kind: 'event', event: m, d: C.NI.day(g) }; return g.lastStop; }
       (g.minor = g.minor || []).push(m); } }
   g.lastStop = { kind: C.NI.done(g) ? 'end' : 'year', d: C.NI.day(g) }; return g.lastStop;
 };
@@ -54,28 +60,36 @@ C.NI.stretched = function (g, y) { const rows = Object.values(g.hosp).filter(a =
 const siteName = (D, id) => (D.map.sites.find(s => s.id === id) || { name: id }).name;
 function bedsNeed(D, beds) { return { nurses: Math.round(beds * D.n('nurses_per_bed')), doctors: Math.round(beds * D.n('doctors_per_bed')) }; }
 const addBeds = (site, beds) => spec => { const h = hospitals(spec).find(n => n.site === site); if (h) h.wards.general += beds; return spec; };
+// Nurses still to be found from agencies if every change on the way arrives: the posts the system will need, less the staff
+// who exist today and every intake already trained or recruited. Quick beds are limited by what the agency market can supply.
+C.NI.agencyRoom = function (g, spec) { const D = g.D; let s = clone(spec || g.spec); g.pending.forEach(p => { s = p.apply(s); });
+  const need = C.staffNeed(s, D).nurses, own = C.staffExisting(D).nurses + ((s.staff || {}).cohorts || []).reduce((a, c) => a + (c.group === 'nurses' ? c.n : 0), 0);
+  return { used: Math.max(0, need - own), room: D.n('ni_agency_nurse_headroom') * C.staffExisting(D).nurses }; };
 C.NI.options = function (g) {
   const D = g.D, day = C.NI.day(g), y = Math.max(0, Math.floor((day - 1) / Y)), worst = C.NI.stretched(g, y), at = worst.length ? worst[0].at : 'portadown', name = siteName(D, at), beds = D.n('ni_option_beds');
   const need = bedsNeed(D, beds), round = g.rounds, opts = [];
-  const capBeds = beds * D.n('cap_bed');
-  // 1. beds now, staffed by agency (quick, dear)
-  opts.push({ id: 'beds_agency', kind: 'beds', name: 'Open ' + beds + ' beds at ' + name + ', staffed by agency', line: 'The ward takes about ' + D.n('build_weeks_minor') + ' weeks to open. Agency staff fill the gap at a premium of ' + Math.round(D.n('agency_premium_nurses') * 100) + '% on nurses\' pay; the agency can cover at most ' + Math.round(D.n('agency_cap') * 100) + '% of posts.',
-    delay: D.n('build_weeks_minor') + ' weeks', keys: ['cap_bed', 'build_weeks_minor', 'agency_premium_nurses', 'agency_cap', 'nurses_per_bed'], rules: ['R13'], capital: capBeds,
+  const capBeds = beds * D.n('cap_bed'), fill = worst.length ? worst[0].fill : 1, safe = D.n('occ_bagust_safe') / 100, AR = C.NI.agencyRoom(g);
+  // a hospital that is not very full gains little from more beds (the engine's own curve; the line says so)
+  const quiet = fill < safe ? ' ' + name + ' averaged ' + Math.round(fill * 100) + '% full this year: below about ' + D.n('occ_bagust_safe') + '% extra beds change little.' : '';
+  // 1. beds now, staffed by agency (quick, dear, and only while agencies have nurses to give)
+  opts.push({ id: 'beds_agency', kind: 'beds', name: 'Open ' + beds + ' beds at ' + name + ', staffed by agency', line: 'The ward takes about ' + D.n('build_weeks_minor') + ' weeks to open and needs ' + need.nurses + ' nurses. There is no spare pool (' + D.n('ni_nurse_vacancy_rate') + '% of nurse posts are vacant), so agency staff fill the gap at ' + Math.round(D.n('agency_premium_nurses') * 100) + '% more an hour. Agencies can supply about ' + fmtK(AR.room) + ' more nurses in all; ' + fmtK(Math.min(AR.room, AR.used)) + ' are already taken.' + quiet,
+    delay: D.n('build_weeks_minor') + ' weeks', keys: ['cap_bed', 'build_weeks_minor', 'ni_bed_open_months_england', 'agency_premium_nurses', 'ni_agency_nurse_headroom', 'ni_nurse_vacancy_rate', 'nurses_per_bed', 'occ_bagust_safe', 'occ_madsen_hr_110'], rules: ['R13'], capital: capBeds, agencyNurses: need.nurses,
     later: { days: D.n('build_weeks_minor') * 7, label: beds + ' beds open at ' + name + ' (agency staff)', change: spec => { addBeds(at, beds)(spec); spec.staff = Object.assign({}, spec.staff, { agency: true, fund_need: true }); return spec; } } });
   // 2. staff: train or recruit, beds open when the staff arrive (alternating each year)
-  if (round % 2 === 0) opts.push({ id: 'staff_train', kind: 'staff', name: 'Train ' + need.nurses + ' more nurses: ' + beds + ' beds open at ' + name + ' when they qualify', line: 'One extra intake. Nurses take ' + D.n('train_years_nurses') + ' years to train; the beds open then, with ' + need.doctors + ' doctors recruited from abroad in the meantime.',
-    delay: D.n('train_years_nurses') + ' years', keys: ['train_years_nurses', 'train_cost_place_year', 'intl_cost', 'intl_delay_days', 'cap_bed'], rules: ['R13'], capital: capBeds,
+  if (round % 2 === 0) opts.push({ id: 'staff_train', kind: 'staff', name: 'Train ' + need.nurses + ' more nurses: ' + beds + ' beds open at ' + name + ' when they qualify', line: 'One extra intake. Nurses take ' + D.n('train_years_nurses') + ' years to train; the beds open then, with ' + need.doctors + ' doctors recruited from abroad in the meantime. No agency premium.' + quiet,
+    delay: D.n('train_years_nurses') + ' years', keys: ['train_years_nurses', 'train_cost_place_year', 'intl_cost', 'intl_delay_days', 'cap_bed', 'occ_bagust_safe'], rules: ['R13'], capital: capBeds,
     oneOffRunning: need.nurses * D.n('train_cost_place_year') * D.n('train_years_nurses') / 1e6 + need.doctors * D.n('intl_cost') / 1e6,
     cohorts: [{ group: 'nurses', kind: 'train', n: need.nurses }, { group: 'doctors', kind: 'intl', n: need.doctors }], later: { days: D.n('train_years_nurses') * Y, label: beds + ' beds open at ' + name + ' (trained nurses qualified)', change: addBeds(at, beds) } });
-  else opts.push({ id: 'staff_abroad', kind: 'staff', name: 'Recruit ' + need.nurses + ' nurses and ' + need.doctors + ' doctors from abroad: ' + beds + ' beds open at ' + name + ' when they arrive', line: 'Recruits arrive after about ' + Math.round(D.n('intl_delay_days') / 30) + ' months, at a one-off cost of £' + fmtK(D.n('intl_cost')) + ' each; then they are paid like everyone else.',
-    delay: Math.round(D.n('intl_delay_days') / 30) + ' months', keys: ['intl_cost', 'intl_delay_days', 'intl_max_nurses', 'cap_bed'], rules: ['R13'], capital: capBeds,
-    oneOffRunning: (need.nurses + need.doctors) * D.n('intl_cost') / 1e6,
-    cohorts: [{ group: 'nurses', kind: 'intl', n: need.nurses }, { group: 'doctors', kind: 'intl', n: need.doctors }], later: { days: D.n('intl_delay_days'), label: beds + ' beds open at ' + name + ' (recruits arrived)', change: addBeds(at, beds) } });
-  // 3. one of social care, GP capacity, crisis teams (in turn)
-  const pk = D.n('ni_option_packages'), third = round % 3;
-  if (third === 0) opts.push({ id: 'care', kind: 'care', name: 'Fund ' + fmtK(pk) + ' more home care packages', line: 'Patients well enough to leave hospital wait less for care (rule R24, kept within its published bounds). Paid every year from now on.', delay: 'next year',
+  else { const n = Math.min(need.nurses, D.n('ni_intl_nurses_per_year')); opts.push({ id: 'staff_abroad', kind: 'staff', name: 'Recruit ' + n + ' nurses and ' + need.doctors + ' doctors from abroad: ' + beds + ' beds open at ' + name + ' when they arrive', line: 'Recruits arrive after about ' + Math.round(D.n('intl_delay_days') / 30) + ' months, at a one-off cost of £' + fmtK(D.n('intl_cost')) + ' each; then they are paid like everyone else. Northern Ireland has recruited about ' + D.n('ni_intl_nurses_per_year') + ' nurses a year this way.' + quiet,
+    delay: Math.round(D.n('intl_delay_days') / 30) + ' months', keys: ['intl_cost', 'intl_delay_days', 'ni_intl_nurses_per_year', 'cap_bed', 'occ_bagust_safe'], rules: ['R13'], capital: capBeds,
+    oneOffRunning: (n + need.doctors) * D.n('intl_cost') / 1e6,
+    cohorts: [{ group: 'nurses', kind: 'intl', n }, { group: 'doctors', kind: 'intl', n: need.doctors }], later: { days: D.n('intl_delay_days'), label: beds + ' beds open at ' + name + ' (recruits arrived)', change: addBeds(at, beds) } }); }
+  // 3. social care, every round
+  const pk = D.n('ni_option_packages');
+  opts.push({ id: 'care', kind: 'care', name: 'Fund ' + fmtK(pk) + ' more home care packages', line: 'Patients well enough to leave hospital wait less for care, which frees beds without building any (rule R24, kept within its published bounds). Paid every year from now on.', delay: 'next year',
     keys: ['cost_home_care_hour', 'home_care_elasticity'], rules: ['R24'], change: spec => { spec.social_care = Object.assign({}, spec.social_care); spec.social_care.home_care_packages = (+spec.social_care.home_care_packages || C.careToday(D).home_care_packages) + pk; return spec; } });
-  else if (third === 1) { const gps = D.n('ni_option_gps'), zones = C.NI.gpShort(g); opts.push({ id: 'gps', kind: 'gp', name: 'Train ' + gps + ' more GPs for the areas with the fewest', line: 'GPs take ' + D.n('train_years_gps') + ' years to train. More GP capacity trims A&E visits a little (rule R17, capped).', delay: D.n('train_years_gps') + ' years',
+  // 4. care outside hospital: GPs and mental health crisis teams in turn
+  if (round % 2 === 0) { const gps = D.n('ni_option_gps'), zones = C.NI.gpShort(g); opts.push({ id: 'gps', kind: 'gp', name: 'Train ' + gps + ' more GPs for the areas with the fewest', line: 'GPs take ' + D.n('train_years_gps') + ' years to train. More GP capacity trims A&E visits a little (rule R17, capped).', delay: D.n('train_years_gps') + ' years',
     keys: ['train_years_gps', 'train_cost_place_year', 'wage_gps', 'gp_effect_cap'], rules: ['R17'], oneOffRunning: gps * D.n('train_cost_place_year') * D.n('train_years_gps') / 1e6, cohorts: [{ group: 'gps', kind: 'train', n: gps }],
     later: { days: D.n('train_years_gps') * Y, label: gps + ' new GPs start work', change: spec => { const each = gps / zones.length; zones.forEach(z => { const n = spec.nodes.find(q => q.type === 'gp_practice' && q.zone === z); if (n) n.gps = +n.gps + each; else spec.nodes.push({ type: 'gp_practice', zone: z, gps: each }); }); return spec; } } }); }
   else { const teams = D.n('ni_option_mh_teams'), nurses = Math.round(teams * D.n('mh_team_nurses')), z = C.NI.mhShort(g); opts.push({ id: 'mh', kind: 'mh', name: 'Set up ' + teams + ' more mental health crisis teams in ' + z.name, line: 'Crisis teams treat people at home, so fewer wait in A&E for a psychiatric bed. ' + nurses + ' nurses recruited from abroad; the teams start when they arrive.', delay: Math.round(D.n('intl_delay_days') / 30) + ' months',
@@ -87,8 +101,9 @@ C.NI.options = function (g) {
   opts.forEach(o => { if (o.kind === 'plan' || o.kind === 'nothing') { o.capital = 0; o.yearly = 0; o.oneOffRunning = 0; o.ok = true; return; }
     const after = C.NI.preview(g, o), R0 = C.runningPlan(g.spec, D, day + Y * 5), R1 = C.runningPlan(after, D, day + Y * 5);
     o.capital = o.capital || 0; o.oneOffRunning = o.oneOffRunning || 0; o.yearly = Math.max(0, R1.cost - R0.cost);
-    o.ok = o.capital <= g.fund - g.capitalSpent + 1e-6 && R1.cost <= R1.budget + 1e-6;
-    o.why = o.ok ? '' : o.capital > g.fund - g.capitalSpent ? 'Not enough left in the capital fund.' : 'The running budget is fully committed.'; });
+    const noAgency = o.agencyNurses && AR.used + o.agencyNurses > AR.room + 1e-6;
+    o.ok = o.capital <= g.fund - g.capitalSpent + 1e-6 && R1.cost <= R1.budget + 1e-6 && !noAgency;
+    o.why = o.ok ? '' : noAgency ? 'Agencies have no more nurses to give: train or recruit instead.' : o.capital > g.fund - g.capitalSpent ? 'Not enough left in the capital fund.' : 'The running budget is fully committed.'; });
   return opts;
 };
 const fmtK = v => Math.round(v).toLocaleString('en-GB');

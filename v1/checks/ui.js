@@ -9,7 +9,9 @@ const CONTROLS = ['#btnPause', '#scrub', '.speed[data-speed="1"]', '.speed[data-
 // every alert box against every control: no overlap, and the control is the element actually under its own centre
 async function noCover(page, label) {
   const r = await page.evaluate(sel => { const box = e => { const b = e.getBoundingClientRect(); return { x: b.left, y: b.top, w: b.width, h: b.height }; };
-    const alerts = Array.from(document.querySelectorAll('#alerts .alert:not([hidden]), #alerts .news-item, #strip:not([hidden]), #infocard:not([hidden])')).map(box).filter(b => b.w > 0 && b.h > 0);
+    // an alert's box is the part of it that shows: the alerts scroll inside their own area over the map, which clips them
+    const clip = document.getElementById('alerts').getBoundingClientRect(), vis = e => { const b = box(e); if (!e.closest('#alerts')) return b; const y0 = Math.max(b.y, clip.top), y1 = Math.min(b.y + b.h, clip.bottom); return { x: b.x, y: y0, w: b.w, h: Math.max(0, y1 - y0) }; };
+    const alerts = Array.from(document.querySelectorAll('#alerts .alert:not([hidden]), #alerts .news-item, #strip:not([hidden]), #infocard:not([hidden])')).map(vis).filter(b => b.w > 0 && b.h > 0);
     const out = []; sel.forEach(s => { const e = document.querySelector(s); if (!e) { out.push({ s, missing: true }); return; } const c = box(e); if (!c.w) return;
       const hit = alerts.some(a => a.x < c.x + c.w && c.x < a.x + a.w && a.y < c.y + c.h && c.y < a.y + a.h);
       const top = document.elementFromPoint(c.x + c.w / 2, c.y + c.h / 2); out.push({ s, hit, reachable: !!top && (top === e || e.contains(top)) }); });

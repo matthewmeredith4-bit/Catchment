@@ -24,7 +24,7 @@ const URL = 'file://' + path.join(__dirname, '../index.html');
         const sideways = document.documentElement.scrollWidth > vw + 1 ? document.documentElement.scrollWidth - vw : 0; return { small, sideways }; }); };
     const step = async (name, fn) => { try { await fn(); } catch (e) { A.unreached.push(name + ': ' + String(e.message).split('\n')[0]); } };
     const menu = async () => { await page.goto(URL + '#'); await page.reload(); await page.waitForSelector('#menu:not([hidden])'); };
-    const skipToReport = async () => { for (let i = 0; i < 400; i++) { if (await page.evaluate(() => !!document.getElementById('cardLine') || !!document.getElementById('covidParts'))) return;
+    const skipToReport = async () => { for (let i = 0; i < 400; i++) { if (await page.evaluate(() => !!document.getElementById('cardLine') || !!document.getElementById('covidScore'))) return;
       if (await page.isVisible('#bannerOk')) await tap('#bannerOk'); else if (await page.isVisible('#decision')) { if (await page.isVisible('#callHold')) await tap('#callHold'); await tap('#decision [data-option=nothing]'); } else if (await page.isVisible('#btnSkip')) await tap('#btnSkip'); await page.waitForTimeout(250); } throw new Error('no report'); };
 
     await step('menu', async () => { await menu(); await shot('menu'); await tap('[data-mode=outbreak]'); await shot('menu-outbreak'); });
@@ -54,7 +54,7 @@ const URL = 'file://' + path.join(__dirname, '../index.html');
     await step('daily-play', async () => { await page.evaluate(() => { const U = window.CatchmentV1UI; if (!U.daily) return; const d = U.daily(); if (d.best && d.best.place && d.place && d.place.ae) { Object.assign(d.place, JSON.parse(JSON.stringify(d.best.place))); U.draw(); } }); await shot('daily-placed'); await tap('#btnPlay'); await page.waitForTimeout(800); await shot('daily-result'); });
     // ---- Outbreak
     await step('covid', async () => { await menu(); await tap('[data-mode=outbreak]'); await tap('[data-mode=covid]'); await page.waitForSelector('#covidPreview'); await shot('covid-measures'); await tap('.measure-ev'); await shot('covid-evidence');
-      await tap('#btnPlay'); await page.waitForSelector('#replay:not([hidden])', { timeout: 120000 }); await page.waitForTimeout(3000); await shot('covid-replay'); await tap('#btnSkip'); await page.waitForSelector('#covidParts', { timeout: 30000 }); await shot('covid-report'); });
+      await tap('#btnPlay'); await page.waitForSelector('#replay:not([hidden])', { timeout: 120000 }); await page.waitForTimeout(3000); await shot('covid-replay'); await tap('#btnSkip'); await page.waitForSelector('#covidScore', { timeout: 30000 }); await shot('covid-report'); await tap('#btnCovidParts'); await shot('covid-report-parts'); });
     await step('wnv', async () => { await menu(); await tap('[data-mode=outbreak]'); await tap('[data-mode=wnv]'); await page.waitForTimeout(500); await shot('mosquito-virus-start'); });
     await step('plague', async () => { await menu(); await tap('[data-mode=outbreak]'); await tap('[data-mode=plague1348]'); await page.waitForTimeout(400); await shot('plague-1348-start'); await tap('.bd-method'); await tap('#btnPlay'); await page.waitForTimeout(500); await shot('plague-1348-result'); });
     await ctx.close(); console.log(vp.name + ': ' + n + ' screens, ' + A.errors.length + ' console errors, ' + A.unreached.length + ' steps not reached' + (A.unreached.length ? '\n  ' + A.unreached.join('\n  ') : ''));

@@ -1,6 +1,6 @@
 // Northern Ireland mode check (A4, A5): yearly decision rounds, options with costs, delays and sources, and scripted strategies.
-// Strategies: always do nothing, always the most expensive option, always staff, random. No single strategy should be best in
-// every year. Each year is scored against NI today with no decisions (same seed, same events) on four ratios, lower better:
+// Strategies (v1/tools/ni_strategies.js): always do nothing, always beds, always staff, always social care, always GPs and
+// community, balanced, random. No single strategy should be best in every year. Each year is scored against NI today with no decisions (same seed, same events) on four ratios, lower better:
 // deaths the game counts, the share of A&E patients over 12 hours, the planned waiting list, and money spent that year
 // (running costs plus capital and one-off costs). The index is their plain mean, a grade D weighting stated here.
 // Then the page: a decision round, the report against last year and NI's real figures, a call, and the final report line.
@@ -8,46 +8,38 @@
 const fs = require('fs'), path = require('path'), C = require('../engine'), D = C.loadDataFromDisk();
 let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS  ' : 'FAIL  ') + m); if (!c) fails++; };
 const OUT = path.join(__dirname, '../out'); fs.mkdirSync(OUT, { recursive: true });
-const rng = C.makeRng(20261203);
-const STRATS = {
-  nothing: o => o.find(x => x.kind === 'nothing'),
-  expensive: o => o.filter(x => x.ok && x.kind !== 'plan' && x.kind !== 'nothing').sort((a, b) => (b.capital + b.oneOffRunning + b.yearly) - (a.capital + a.oneOffRunning + a.yearly))[0] || o.find(x => x.kind === 'nothing'),
-  staff: o => o.find(x => x.ok && x.kind === 'staff') || o.find(x => x.kind === 'nothing'),
-  random: o => { const ok = o.filter(x => x.ok && x.kind !== 'plan'); return ok[Math.floor(rng.next() * ok.length)]; }
-};
-function playStrategy(name, seed) {
-  const g = C.NI.start(D, { seed }); let rounds = 0, optCounts = [];
-  while (!C.NI.done(g)) { C.NI.run(g); if (C.NI.done(g)) break; const o = C.NI.options(g); optCounts.push(o.length); rounds++;
-    const call = C.NI.call(g); if (call) C.NI.answerCall(g, call, name === 'random' ? rng.next() < 0.5 : false);
-    C.NI.choose(g, STRATS[name](o)); }
-  const res = C.NI.finish(g); return { g, res, rounds, optCounts };
-}
-const index = (g, parSim, y) => { const a = C.NI.yearMetrics(g.h.sim, y), b = C.NI.yearMetrics(parSim, y), r = (x, z) => z > 0 ? x / z : 1;
-  return (r(a.deaths, b.deaths) + r(a.long_wait_share, b.long_wait_share) + r(a.list_end, b.list_end) + r(a.running_cost_m + (g.capitalByYear[y] || 0), b.running_cost_m)) / 4; };
+const S = require('../tools/ni_strategies');
 (async () => {
-  // 1. one game: rounds every year, 3-5 options each, every option with its cost, delay and source
+  // 1. one game: a round at every year end, 4-6 options each, every option with its cost, delay and source
   const g = C.NI.start(D, { seed: 1 }); const st = C.NI.run(g), o = C.NI.options(g);
   ok(st.d <= 365 && C.NI.day(g) > 0, 'the run pauses for a decision (first stop: ' + st.kind + ' on day ' + st.d + ')');
   const shortcuts = o.filter(x => x.kind !== 'plan' && x.kind !== 'nothing');
-  ok(o.length >= 3 && o.length <= 5 && o.some(x => x.kind === 'nothing') && o.some(x => x.kind === 'plan') && o.some(x => x.kind === 'staff'), o.length + ' options: ' + o.map(x => x.id).join(', '));
+  ok(o.length >= 4 && o.length <= 6 && ['nothing', 'plan', 'staff', 'beds', 'care'].every(k => o.some(x => x.kind === k)) && o.some(x => x.kind === 'gp' || x.kind === 'mh'), o.length + ' options every round: ' + o.map(x => x.id).join(', '));
   ok(shortcuts.every(x => x.keys.length && x.keys.every(k => D.source(k).grade) && x.delay && (x.capital + x.oneOffRunning + x.yearly) > 0), 'every shortcut has a real cost, a delay and bank sources with grades: ' + shortcuts.map(x => x.id + ' £' + Math.round(x.capital) + 'm capital + £' + Math.round(x.oneOffRunning) + 'm once + £' + Math.round(x.yearly) + 'm a year, ' + x.delay + ' [' + x.keys.map(k => D.source(k).grade).join('') + ']').join('; '));
   const tr = shortcuts.find(x => x.id === 'staff_train'); ok(!tr || (tr.later && tr.later.days >= 3 * 365), 'training pays off only after a realistic delay (nurses: ' + D.n('train_years_nurses') + ' years, bank ' + D.source('train_years_nurses').id + ')');
-  // 2. scripted strategies over two seeds
-  const rows = [], perYear = {}; let par = {};
-  for (const seed of [1, 2]) { for (const name of Object.keys(STRATS)) { const t0 = Date.now(), r = playStrategy(name, seed); par[seed] = r.res.parSim;
-    const idx = []; for (let y = 0; y < 10; y++) idx.push(+index(r.g, r.res.parSim, y).toFixed(3)); (perYear[seed] = perYear[seed] || {})[name] = idx;
-    rows.push({ seed, name, rank: r.res.score.rank, grades: Object.values(r.res.score.grades).map(x => x.grade).join(''), rounds: r.rounds, decisions: r.g.decisions.filter(d => d.id !== 'nothing').length, gaveIn: r.g.gaveIn.length, idx, secs: (Date.now() - t0) / 1000 });
-    if (name === 'nothing') ok(r.g.decisions.length >= 10 && r.optCounts.every(n => n >= 3 && n <= 5), 'seed ' + seed + ': ' + r.rounds + ' decision rounds (10 year ends less the last, plus major events), each with 3-5 options'); } }
-  console.log('\nStrategy results (index: mean of ratios to NI today with no decisions, lower is better)');
-  rows.forEach(r => console.log('  seed ' + r.seed + ' ' + r.name.padEnd(9) + ' ' + r.rank.padEnd(22) + ' grades ' + r.grades + ' · ' + r.decisions + ' decisions, ' + r.gaveIn + ' calls given in to · years: ' + r.idx.join(' ') + ' (' + r.secs.toFixed(1) + 's)'));
-  const winners = {}; Object.keys(perYear).forEach(seed => { winners[seed] = []; for (let y = 0; y < 10; y++) { const best = Object.keys(STRATS).map(n => [n, perYear[seed][n][y]]).sort((a, b) => a[1] - b[1]); winners[seed].push(best[0][1] < best[1][1] - 1e-9 ? best[0][0] : 'tie'); } });
-  Object.keys(winners).forEach(seed => console.log('  seed ' + seed + ' best each year: ' + winners[seed].join(', ')));
-  Object.keys(winners).forEach(seed => { const w = winners[seed], dom = Object.keys(STRATS).filter(n => w.every(x => x === n));
-    ok(dom.length === 0, 'seed ' + seed + ': no single strategy is best in every year (' + Object.keys(STRATS).map(n => n + ' ' + w.filter(x => x === n).length).join(', ') + ', ties ' + w.filter(x => x === 'tie').length + ')'); });
-  const nothingWins = Object.keys(winners).some(s => winners[s].includes('nothing'));
-  ok(nothingWins, 'doing nothing is the best choice in at least one year');
+  // 1b. beds have real costs (brief of 5 Dec 2026): a lead time, the agency premium, and a limit on agency nurses
+  const bedsOpt = o.find(x => x.id === 'beds_agency'), room = C.NI.agencyRoom(g);
+  ok(bedsOpt.later.days >= 20 * 7 && bedsOpt.yearly > 0 && room.room > 0 && room.room < 0.1 * C.staffExisting(D).nurses, 'quick beds take ' + Math.round(bedsOpt.later.days / 7) + ' weeks, cost £' + Math.round(bedsOpt.yearly) + 'm a year with the agency premium, and agencies can supply ' + Math.round(room.room) + ' more nurses (' + D.source('ni_agency_nurse_headroom').id + ', grade ' + D.source('ni_agency_nurse_headroom').grade + ')');
+  { const gb = C.NI.start(D, { seed: 1 }); let taken = 0, refused = null; while (!C.NI.done(gb) && !refused) { C.NI.run(gb); if (C.NI.done(gb)) break; const b = C.NI.options(gb).find(x => x.id === 'beds_agency'); if (b.ok) { C.NI.choose(gb, b); taken++; } else refused = b; }
+    ok(refused && /agenc/i.test(refused.why) && taken >= 1 && taken <= 4, 'always buying quick beds runs out of agency nurses after ' + taken + ' rounds: "' + (refused || {}).why + '"'); }
+  // 1c. diminishing returns: 50 beds at the fullest hospital do more than 50 at the emptiest (the engine's own occupancy curve)
+  { const yr = spec => C.simulate(spec, D, { years: 1, keep: () => false }).summary.waits.long_wait_share, base = JSON.parse(JSON.stringify(D.par)); base.seed = 1;
+    const g1 = C.NI.start(D, { seed: 1 }); C.NI.run(g1); const stt = C.NI.stretched(g1, 0), full = stt[0], quiet = stt.slice().sort((a, b) => a.fill - b.fill)[0];
+    const plus = at => { const s = JSON.parse(JSON.stringify(base)); s.nodes.find(n => n.type === 'hospital' && n.site === at).wards.general += D.n('ni_option_beds'); s.staff = Object.assign({}, s.staff, { agency: true, fund_need: true }); return s; };
+    const b0 = yr(base), bf = yr(plus(full.at)), bq = yr(plus(quiet.at));
+    ok(b0 - bf > (b0 - bq) * 1.5 && b0 - bf > 0, 'diminishing returns: ' + D.n('ni_option_beds') + ' beds at the fullest hospital (' + full.at + ', ' + Math.round(full.fill * 100) + '% full) cut long A&E waits by ' + ((b0 - bf) * 100).toFixed(2) + ' points; at the emptiest (' + quiet.at + ', ' + Math.round(quiet.fill * 100) + '%) by ' + ((b0 - bq) * 100).toFixed(2)); }
+  // 2. scripted strategies over two seeds (v1/tools/ni_strategies.js runs the same over more seeds for the report)
+  const R = S.runAll(D, [1, 2]), rows = R.rows, names = Object.keys(S.STRATS); S.print(R);
+  rows.filter(r => r.name === 'nothing').forEach(r => ok(r.rounds >= 9 && r.events <= D.n('ni_major_rounds_max') && r.rounds === 9 + r.events && r.optCounts.every(n => n >= 4 && n <= 6), 'seed ' + r.seed + ': ' + r.rounds + ' decision rounds: one at each of nine year ends plus ' + r.events + ' major events (at most ' + D.n('ni_major_rounds_max') + ')'));
+  [1, 2, 3, 4, 5, 6].forEach(seed => { const ys = C.NI.eventYears(D, seed, 10); if (ys.length !== D.n('ni_major_rounds_max') || ys.some((y, i) => i && y - ys[i - 1] < 2)) ok(false, 'seed ' + seed + ': major-event years are spread out (' + ys.join(', ') + ')'); });
+  ok(true, 'major-event years are spread out by seed, never two years running (seed 1: years ' + C.NI.eventYears(D, 1, 10).map(y => y + 1).join(', ') + '; seed 2: ' + C.NI.eventYears(D, 2, 10).map(y => y + 1).join(', ') + ')');
+  R.seeds.forEach(seed => { const rs = rows.filter(r => r.seed === seed), wins = {}; names.forEach(n => { wins[n] = 0; }); for (let y = 0; y < 10; y++) { const srt = rs.slice().sort((a, b) => a.idx[y] - b.idx[y]); if (srt[0].idx[y] < srt[1].idx[y] - 1e-9) wins[srt[0].name]++; }
+    ok(names.every(n => wins[n] < 10), 'seed ' + seed + ': no single strategy is best in every year (' + names.filter(n => wins[n]).map(n => n + ' ' + wins[n]).join(', ') + ')'); });
+  const yearWinners = names.filter(n => R.yearWins[n] > 0);
+  ok(yearWinners.length >= 3, yearWinners.length + ' different strategies are best in at least one year (' + yearWinners.join(', ') + '); best over ten years by seed: ' + names.filter(n => R.seedWins[n]).map(n => n + ' ' + R.seedWins[n]).join(', '));
+  ok(rows.filter(r => r.name === 'beds').every(r => r.mean < 1) && !rows.some(r => r.name === 'beds' && rows.filter(q => q.seed === r.seed).every(q => q.mean >= r.mean)), 'beds still help (index below 1) but always buying beds is not the best ten-year strategy');
   ok(rows.filter(r => r.name === 'nothing').every(r => r.grades === 'CCCC'), 'doing nothing every year is NI today (grades CCCC)');
-  fs.writeFileSync(path.join(OUT, 'ni_strategies.json'), JSON.stringify({ rows, winners }, null, 1));
+  fs.writeFileSync(path.join(OUT, 'ni_strategies.json'), JSON.stringify(R, null, 1));
   // 3. a call that tempts: giving in is an ordinary change and shows in the results
   const g2 = C.NI.start(D, { seed: 1 }); C.NI.run(g2); const removed = [{ node: g2.spec.nodes.find(n => n.type === 'hospital' && n.site === 'newry') }];
   const call = C.NI.call(g2, removed); ok(call && call.id === 'keep_open', 'closing a hospital brings a call to keep it open');

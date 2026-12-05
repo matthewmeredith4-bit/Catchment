@@ -64,15 +64,24 @@ function reduction(D, s, t) { const lw = inWin(s.win, t), rs = [];
 function coverage(D, t) { const adults = D.map.zones.reduce((a, z) => a + z.pop, 0) * D.n('cv_vax_adult_share');
   const pts = [[rel(D, 'cv_vax_first_date'), 0], [rel(D, 'cv_vax_800k_date'), Math.min(1, D.n('cv_vax_first_800k') / adults)], [rel(D, 'cv_vax_70pct_date'), D.n('cv_vax_two_70pct') / 100], [rel(D, 'cv_vax_90pct_date'), D.n('cv_vax_adults_90pct') / 100]];
   if (t <= pts[0][0]) return 0; for (let i = 1; i < pts.length; i++) if (t <= pts[i][0]) return pts[i - 1][1] + (pts[i][1] - pts[i - 1][1]) * (t - pts[i - 1][0]) / (pts[i][0] - pts[i - 1][0]); return pts[pts.length - 1][1]; }
+// share of people already infected in the real pandemic, from NI's three seroprevalence rounds (straight lines between
+// them, from zero at the start, and held level after the last round: there is no later NI figure for infection alone)
+function infected(D, t) { const pts = [[0, 0], [rel(D, 'cv_seroprev_1_date'), D.n('cv_seroprev_1') / 100], [rel(D, 'cv_seroprev_2_date'), D.n('cv_seroprev_2') / 100], [rel(D, 'cv_seroprev_3_date'), D.n('cv_seroprev_3') / 100]];
+  if (t <= 0) return 0; for (let i = 1; i < pts.length; i++) if (t <= pts[i][0]) return pts[i - 1][1] + (pts[i][1] - pts[i - 1][1]) * (t - pts[i - 1][0]) / (pts[i][0] - pts[i - 1][0]); return pts[pts.length - 1][1]; }
 // qualitative bank rows (no number) shown beside a measure's sources: each measure's refs list holds their ids
 // The projection: weekly admissions under the player's measures, against the real ones
-M.project = function (D, c, band) {
+// Immunity (5 Dec 2026): if the player's measures mean fewer or more people were infected than really were, fewer or more
+// are immune later. The share infected follows the real one, scaled by the player's infections so far against the real
+// ones; an earlier infection protects by cv_reinfection_protection. opts.noImmunity switches the term off (for the check).
+M.project = function (D, c, band, opts) {
   const s = setting(D, c, band), r = setting(D, M.REAL(), band), Tg = D.n('cv_generation_days'), lag = Math.round(D.n('cv_lag_days')), decay = Math.pow(0.5, 1 / (D.n('cv_effect_halflife_weeks') * 7)), cap = Math.log(D.n('cv_max_ratio'));
   const ve = (D.n('cv_ve_hosp_pfizer2') + D.n('cv_ve_hosp_az2')) / 200;
   const ids = Object.keys(D.figures).filter(id => /^v1_covid_adm_week_/.test(id)).sort().slice(0, s.W), real = ids.map(id => D.row(id));
   const delta = []; for (let t = 0; t < s.T; t++) delta.push(Math.log((1 - reduction(D, s, t)) / (1 - reduction(D, r, t))) / Tg);
-  let lm = 0; const mult = [], adm = [];
-  for (let w = 0; w < s.W; w++) { let sum = 0; for (let k = 0; k < 7; k++) { const t = w * 7 + k; lm = Math.max(-cap, Math.min(cap, lm * decay + (t - lag >= 0 ? delta[t - lag] : 0)));
+  const prot = opts && opts.noImmunity ? 0 : D.n('cv_reinfection_protection') / 100; let lm = 0, cumYou = 0, cumReal = 0; const mult = [], adm = [];
+  for (let w = 0; w < s.W; w++) { let sum = 0; for (let k = 0; k < 7; k++) { const t = w * 7 + k, iReal = infected(D, t - lag), iYou = Math.min(0.9, iReal * (cumReal > 0 ? cumYou / cumReal : 1));
+      const imm = prot ? Math.log((1 - prot * iYou) / (1 - prot * iReal)) / Tg : 0;
+      lm = Math.max(-cap, Math.min(cap, lm * decay + (t - lag >= 0 ? delta[t - lag] : 0) + imm)); cumYou += real[w] / 7 * Math.exp(lm); cumReal += real[w] / 7;
       const v = (1 - ve * coverage(D, t - lag - s.vshift)) / (1 - ve * coverage(D, t - lag)); sum += Math.exp(lm) * v; }
     mult.push(sum / 7); adm.push(real[w] * sum / 7); }
   return { real, adm, mult, total: adm.reduce((a, b) => a + b, 0), realTotal: real.reduce((a, b) => a + b, 0), peak: Math.max(...adm), realPeak: Math.max(...real), s };

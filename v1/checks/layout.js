@@ -74,7 +74,7 @@ const mapBox = page => page.evaluate(() => { const r = document.getElementById('
   // COVID-19 shows no deaths anywhere (brief of 5 Dec 2026)
   { const page = await open({ name: 'desktop', width: 1280, height: 800 }, '#covid'); await page.waitForSelector('#covidPreview'); let text = await page.evaluate(() => document.body.innerText);
     await page.evaluate(() => document.querySelectorAll('.measure-ev').forEach(b => b.click())); text += await page.evaluate(() => document.body.innerText);
-    await page.click('#btnPlay'); await page.waitForSelector('#replay:not([hidden])', { timeout: 120000 }); await page.click('#btnSkip'); await page.waitForSelector('#covidParts', { timeout: 30000 }); text += await page.evaluate(() => document.body.innerText);
+    await page.click('#btnPlay'); await page.waitForSelector('#replay:not([hidden])', { timeout: 120000 }); await page.click('#btnSkip'); await page.waitForSelector('#covidScore', { timeout: 30000 }); await page.click('#btnCovidParts'); text += await page.evaluate(() => document.body.innerText);
     const hit = (text.match(/[^.\n]*\b(deaths?|died|mortality)\b[^.\n]*/gi) || []);
     ok(!hit.length, 'COVID-19: the measures, evidence and report mention no deaths' + (hit.length ? ' ("' + hit[0].trim().slice(0, 120) + '")' : ''));
     await page.context().close(); }

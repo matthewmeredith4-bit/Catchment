@@ -19,7 +19,7 @@ X.cardButton = id => { const b = document.createElement('button'); b.className =
 // first-time problems open their card
 const prevFirst = X.onFirst; X.onFirst = f => { if (prevFirst) prevFirst(f); const c = CARDS.find(k => k.first.indexOf(f.what) >= 0); if (c) X.showCard(c.id, true); };
 // the first report: the specialist services behind the lives grade
-const prevExtra = X.reportExtra; X.reportExtra = R => { const next = ['stroke', 'heart', 'trauma'].find(id => learned().indexOf(id) < 0); if (next) setTimeout(() => X.showCard(next, true), 0); return prevExtra ? prevExtra(R) : ''; };
+const prevExtra = X.reportExtra; X.reportExtra = R => { const next = ['stroke', 'heart', 'trauma'].find(id => learned().indexOf(id) < 0); if (next && X.state.report) setTimeout(() => X.showCard(next, true), 0); /* only on the report itself, not while the run is still playing */ return prevExtra ? prevExtra(R) : ''; };
 // What you've learned: every card met so far with its three layers and sources; the rest listed as not met yet
 $('btnLearned').onclick = () => { const box = $('sheet'), l = learned(), met = CARDS.filter(c => l.indexOf(c.id) >= 0), rest = CARDS.filter(c => l.indexOf(c.id) < 0);
   box.hidden = false; box.innerHTML = '<button class="small close" id="sheetClose">Close</button><h2>What you\'ve learned</h2><p class="soft">Cards open the first time each problem appears in a run. Each lists the figures behind it, so this page is also a source list.</p>'
