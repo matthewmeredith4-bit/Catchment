@@ -61,8 +61,10 @@ C.registerNode('events', {
       if (e.type === 'storm') hs.forEach(h => { if (h.trust === e.trust) E.planned[h.id] = 0; });
     });
     // ward closures: beds closed to new patients (the patients already there stay until they go home)
+    const absent = (sim.ob && sim.ob.absent) || 0; let away = 0; if (absent > 0) hs.forEach(h => { const k = Math.round(h.general.beds * absent); closed[h.id] = (closed[h.id] || 0) + k; away += k; }); // staff absence in a COVID-19 wave (outbreak.js)
+    if (away) sim.tally('absence_closed_bed_days', away);
     hs.forEach(h => { const was = h.closedBeds || 0, now = Math.min(closed[h.id] || 0, h.general.beds); if (now !== was) { h.general.staffed = Math.max(0, h.general.staffed + was - now); h.closedBeds = now; } });
-    E.closedTotal = hs.reduce((a, h) => a + (h.closedBeds || 0), 0); if (E.closedTotal) sim.tally('noro_closed_bed_days', E.closedTotal);
+    E.closedTotal = hs.reduce((a, h) => a + (h.closedBeds || 0), 0); if (E.closedTotal - away > 0) sim.tally('noro_closed_bed_days', E.closedTotal - away);
   }
 });
 })(typeof module !== 'undefined' ? require('../ns') : window.CatchmentV1);

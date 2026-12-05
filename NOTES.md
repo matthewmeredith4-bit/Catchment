@@ -1,5 +1,24 @@
 # Catchment notes
 
+## 5 Dec 2026: overnight run (test sweep, fixes, Daily rework, visual pass)
+
+Built from Matt's brief (`docs/briefs/2026-12-05-overnight.md`) without stopping to ask. The full record, with every decision made for Matt, is in `PROGRESS.md` (session 8); the report to read first is `docs/reviews/2026-12-05-overnight-report.md`.
+
+**What changed.**
+- A test sweep of every screen on phone, tablet and desktop found 71 faults (`docs/reviews/2026-12-05-test-sweep.md`); 41 are fixed, including all 9 that broke the game (controls off screen on small phones, results not visible, a thumbnail map on tablets, clipped numbers, small tap targets). A layout check and a results guard now run with the suite.
+- Northern Ireland mode: quick beds are limited by agency nurses and recruiting abroad by the real yearly intake; every round offers beds, staff, social care and one community option; up to four decision rounds open at major events, where planned operations can be paused.
+- COVID-19: no deaths are shown anywhere; one score with six parts on tap; an immunity term from the ONS antibody survey; staff absence in the three quarters with a published rate; the real intensive care surge is part of "as happened".
+- Daily is now a crisis-response puzzle: one trust as it really is, 72 hours, four cards from a hand of six to eight over four turns, a solver that proves a best answer exists and that the obvious line misses it, a move-by-move review and a share line. 400 puzzles are published; the old Daily is in `archive/daily-v1/`.
+- Visual pass: hospitals nudged apart, queues as dots and vans, a cutaway of each hospital's day, hatched health bars, the menu as a map cover, decision rounds as memos, headlines as a newspaper strip, the font served from the repo.
+
+**Model in plain English (new parts).** The Daily runs one trust hour by hour as a stock of patients needing beds: arrivals and discharges from the trust's real figures, with the crisis changing them (more arrivals, closed beds, fewer discharges, blocked roads). The 12-hour-wait number comes from the same occupancy curve as the main game (rule R13), anchored so that a quiet day gives the trust's real figure. Cards add beds, staff or discharges, or send patients elsewhere; staff are the shared limit (overtime lasts a day, agency nurses a day, medics arrive on day three), which is what makes the order matter. In the COVID-19 model, the gap between a pandemic quarter's staff absence and a normal year closes a small share of beds (a quarter of the gap, grade D).
+
+**Back-test.** The main game's back-test is unchanged: the results guard holds 2,231 values from the engine and none moved through the fixes and the visual pass (it was regenerated twice, on purpose, when Phases 3 and 4 added options). The Daily with no crisis reproduces each trust's real 12-hour waits. COVID-19 with the real measures still reproduces the real weekly admissions exactly.
+
+**Known weaknesses.** Most Daily crisis sizes and the staff-cover rules are grade D assumptions and say so on tap. The intensive care surge is open for the whole COVID-19 run, not wave by wave. Belfast is still crowded on a phone and has no inset. The phone header is up to three rows. 30 sweep items are open (none break the game); they are listed in the report.
+
+**Questions for Matt:** in the report, under "Top things for Matt".
+
 ## 3 Dec 2026: modes, decisions and fixes
 
 Built from Matt's brief (`docs/briefs/2026-12-03-modes-and-decisions.md`); the full record (what changed, how each new model works, the strategy test, known weaknesses and Decisions for Matt) is in `PROGRESS.md`, session 7. In short: the game opens on a menu (Design, Northern Ireland, Daily, Outbreak Beta). Northern Ireland mode starts from today's system and stops each year for a decision with a short report against last year and NI's real figures; headlines and tempting phone calls come more often as things get worse. The Daily puzzle is a five-minute, date-seeded placement puzzle scored instantly against a solver's best. COVID-19 in 2020 lets you choose the measures (published effect ranges, grades B and C) on top of NI's real weekly admissions, with costs to schools, the economy, planned care and cancer referrals; deaths are never counted, and there is no dedication (golden rule 4 updated). The Black Death in 1348 is a grade D novelty. Also: alerts never cover the controls, Clear asks first and Undo works, tap a trust to zoom in, one health bar per hospital, three-layer info cards with a What you've learned collection, 1x/2x/4x and Save. Visual design was out of scope; the restyle is planned in `docs/FEATURES.md` (Part B).

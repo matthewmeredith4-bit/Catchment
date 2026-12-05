@@ -24,7 +24,7 @@ M.MEASURES = [
   { id: 'masks', name: 'Face coverings', keys: ['cv_mask_mandate_effect'], refs: ['v1_cv_mask_mandate'], options: [['real', 'As happened: required from July 2020'], ['early', 'Required from the first lockdown (March 2020)'], ['none', 'Never required']] },
   { id: 'trace', name: 'Test and trace', keys: ['cv_app_uptake', 'cv_app_extra_uptake'], refs: ['v1_cv_haug_tracing'], options: [['real', 'As happened'], ['strong', 'Stronger: more people use the contact-tracing app']] },
   { id: 'border', name: 'Border controls', keys: ['cv_border_effect', 'cv_border_crossings', 'cv_border_commuters'], refs: ['v1_cv_cta'], options: [['real', 'As happened'], ['restrict', 'Restrict arrivals by sea and air (the land border stays open)']] },
-  { id: 'icu', name: 'Extra intensive care and a field hospital', keys: ['cv_icu_surge_w1', 'cv_nightingale_beds'], options: [['real', 'Hospitals as built (the game does not add the real surge on its own)'], ['surge', 'Surge intensive care to the first-wave peak'], ['field', 'Surge intensive care and open a field hospital']] },
+  { id: 'icu', name: 'Extra intensive care and a field hospital', keys: ['covid_icu_beds_peak', 'cv_icu_surge_w1', 'cv_nightingale_beds'], options: [['real', 'As happened: intensive care grew to the most beds NI had open on one day'], ['surge', 'Surge intensive care to the full first-wave plan'], ['field', 'Surge intensive care to the full plan and open a field hospital']] },
   { id: 'planned', name: 'Planned surgery', keys: ['covid_planned_change', 'cv_adm_fall_2021'], options: [['real', 'As happened: cut sharply in the first pandemic year'], ['longer', 'Cut for two years instead of one']] },
   { id: 'vaccine', name: 'Vaccine roll-out', keys: ['cv_vax_first_date', 'cv_vax_first_800k', 'cv_vax_two_70pct', 'cv_ve_hosp_pfizer2', 'cv_ve_hosp_az2', 'cv_vax_shift_days'], options: [['real', 'As happened (first dose 8 December 2020)'], ['faster', 'Four weeks faster (a what-if: supply set the real pace)'], ['slower', 'Four weeks slower']] }
 ];
@@ -94,7 +94,8 @@ M.costs = function (D, c) { const s = setting(D, c);
 // The hospital side: NI's 2020 network, with the projected admissions, planned surgery and any extra beds, run through the engine
 M.spec = function (D, c, seed, mult) { const spec = clone(D.par); spec.name = 'COVID-19 measures'; spec.seed = seed || 1; spec.outbreak = 'covid'; spec.covid = { mult: mult || null, planned: c.planned || 'real' };
   const H = spec.nodes.filter(n => n.type === 'hospital');
-  if (c.icu === 'surge' || c.icu === 'field') { const now = H.reduce((a, h) => a + (h.wards.icu || 0), 0), extra = Math.max(0, D.n('cv_icu_surge_w1') - now); let left = extra;
+  // intensive care: as happened it grew to the most beds open on one day (DoH dashboard); the full plan went further
+  { const now = H.reduce((a, h) => a + (h.wards.icu || 0), 0), extra = Math.max(0, D.n(c.icu === 'surge' || c.icu === 'field' ? 'cv_icu_surge_w1' : 'covid_icu_beds_peak') - now); let left = extra;
     H.filter(h => h.wards.icu > 0).forEach((h, i, arr) => { const add = i === arr.length - 1 ? left : Math.round(extra * h.wards.icu / now); h.wards.icu += add; left -= add; }); }
   if (c.icu === 'field') { const big = H.slice().sort((a, b) => b.wards.general - a.wards.general)[0]; big.wards.general += D.n('cv_nightingale_beds'); }
   spec.staff = Object.assign({}, spec.staff, { agency: true, fund_need: true }); return spec; };

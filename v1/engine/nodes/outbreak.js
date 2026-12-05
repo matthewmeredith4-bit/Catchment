@@ -20,6 +20,14 @@ C.outbreakOf = spec => C.OUTBREAKS[spec.outbreak] ? spec.outbreak : null;
 C.outbreakCare = (D, k) => k === 'covid' ? { icu: D.n('covid_icu_share'), los: D.n('covid_los_days'), losIcu: D.n('covid_icu_los_days') }
   : k === 'plague' ? { icu: D.n('plague_icu_share'), los: D.n('plague_los_days'), losIcu: D.n('plague_los_days') }
   : { icu: D.n('wnv_icu_share'), los: D.n('wnv_los_days'), losIcu: D.n('wnv_los_days') };
+// Staff absence in the real COVID-19 waves (overnight run, 5 Dec 2026): the three quarters DoH NI gave the Inquiry, as the gap
+// over a normal year. A modest share of that gap (grade D) becomes general beds that cannot be staffed; the rest was covered
+// by redeployment, extra shifts and stopping planned work. Quarters with no published figure add nothing.
+const ABSENCE = [['cv_absence_q2_2020', '2020-04-01', '2020-07-01'], ['cv_absence_q4_2020', '2020-10-01', '2021-01-01'], ['cv_absence_q1_2021', '2021-01-01', '2021-04-01']];
+C.covidAbsence = function (D, t) { // t = days since the first week of the replay; returns the share of general beds closed
+  const day0 = Date.parse(D.figures[C.FIGMAP.cv_replay_week1].value + 'T00:00:00Z'), now = day0 + t * 864e5;
+  for (const q of ABSENCE) if (now >= Date.parse(q[1] + 'T00:00:00Z') && now < Date.parse(q[2] + 'T00:00:00Z')) return Math.max(0, D.n(q[0]) - D.n('cv_absence_normal')) / 100 * D.n('cv_absence_bed_share');
+  return 0; };
 C.registerNode('outbreak', {
   auto: true,
   create(cfg, sim) { const k = C.outbreakOf(sim.spec); sim.ob = { kind: k, mult: {}, planned: 1 }; if (!k) return { kind: null };
@@ -44,7 +52,10 @@ C.registerNode('outbreak', {
     return 0; },
   calendar(node, sim) { if (!node.kind || sim.warm) return; const D = sim.D, t = sim.day - node.start;
     // the real first pandemic year: fewer A&E visits (in the measures game planned surgery can be kept going, or cut for two years), much less planned work (rule R35)
-    const pl = (sim.spec.covid && sim.spec.covid.planned) || 'real', cut = node.kind === 'covid' && t >= 0 && t < C.UNITS.daysPerYear * (pl === 'longer' ? 2 : 1), firstYear = node.kind === 'covid' && t >= 0 && t < C.UNITS.daysPerYear; sim.ob.mult = firstYear ? { minor: D.n('covid_ed_change'), admit: D.n('covid_admit_change') } : {}; sim.ob.planned = cut && pl !== 'kept' ? D.n('covid_planned_change') : 1; },
+    const pl = (sim.spec.covid && sim.spec.covid.planned) || 'real', cut = node.kind === 'covid' && t >= 0 && t < C.UNITS.daysPerYear * (pl === 'longer' ? 2 : 1), firstYear = node.kind === 'covid' && t >= 0 && t < C.UNITS.daysPerYear; sim.ob.mult = firstYear ? { minor: D.n('covid_ed_change'), admit: D.n('covid_admit_change') } : {}; sim.ob.planned = cut && pl !== 'kept' ? D.n('covid_planned_change') : 1;
+    // staff absence: in the measures game it rises and falls with that week's admissions against the real ones
+    let ab = 0; if (node.kind === 'covid' && t >= 0) { const w = Math.floor(t / C.UNITS.daysPerWeek), m = sim.spec.covid && sim.spec.covid.mult && sim.spec.covid.mult[w] != null ? sim.spec.covid.mult[w] : 1; ab = C.covidAbsence(D, t) * m; }
+    sim.ob.absent = ab; },
   demand(node, sim) { if (!node.kind || sim.warm) return; const mean = this.today(node, sim); let n = node.kind === 'plague' ? mean : sim.rng.poisson(mean);
     if (n > 0) { sim.tally('outbreak_admissions', n); const per = node.share.map(s => s * n); // to the A&E people would use
       per.forEach((m, zi) => { const k = Math.floor(m) + (sim.rng.next() < m % 1 ? 1 : 0); if (k > 0) sim.sendSplit('ed', { s: 'outbreak', n: k, z: zi }); }); } },

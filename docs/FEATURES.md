@@ -89,7 +89,7 @@ Suggested on 27 Nov 2026 to add depth through real NI constraints rather than mo
 | **Historical scenarios** | Now part of the planned Outbreak mode (redesign, 29 Nov 2026): COVID-19 in NI as the flagship (Matt decided to include it), 1918 flu in Belfast, Belfast cholera, 1950s polio, plague, and labelled fictional diseases |
 | **Sandbox mode** | Free play with no score |
 | **Competitive scoring** | For uni students and young people. Cheap first step: shareable seeds, so everyone plays the same 10 years and compares scores, before any leaderboard |
-| **Daily challenge** | A daily ~5-minute puzzle, Wordle / LinkedIn games style |
+| **Daily challenge** | Done (5 Dec 2026): a daily crisis-response puzzle, the same for everyone, with a share line. First version (a design puzzle) was session 7 |
 | **More visual themes** | Mini Metro brights, data journalism, cosy toy model. Never the dark night-time heat-map look |
 | **Test squad** | Matt's 27 Nov idea, scaled down. Run in this order and stop when the answer is clear: (1) **exploit bot**, scripted strategies (spam hospitals, max overspend, do nothing, one giant, even spread) many times across versions, to check lazy play scores worse than thoughtful play; (2) **design critic**, one pass scoring meaningful trade-offs, feedback after each action, rising pressure, mastery and replay, naming the weakest; (3) **bug hunter** in a headless browser (edge cases, moving/removing, zero budget, phone sizes); (4) **accuracy auditor** (figures against the bank and grades, levers in the evidence's direction, Reform back-test); (5) **first-minute tester** (a fresh agent's first 60 seconds); (6) **aesthetics check** against the visual standard. AI testers can't judge fun; Matt stays the judge |
 | **Proper playtests** | Real or persona playtests once the core loop is stable (dropped for now; Matt playtests himself) |
@@ -232,14 +232,16 @@ Each item is from the playtest and genre review: `docs/reviews/2026-11-27-playte
 
 Endorsed existing items (reprioritise, not new): Difficulty tiers (with "Workforce as the real limit" first), Competitive scoring (shared seeds plus a cohort code), Visible pressure on the map (catchment shading as paper-map hatching), More visual themes (Mini Metro brights first), Historical scenarios (start as small puzzle scenarios), Test squad (add the "modest overspend wins" case to the exploit bot), Better 12-hour-wait rule (before Reform leads with real comparisons).
 
-## 5. Planned (design phase): from the 3 Dec 2026 brief, Part B
+## 5. Part B (visual work): first version built 5 Dec 2026, overnight run
 
-Matt's decision (3 Dec 2026): these are planned, to be designed before they are built. The session 7 build used plain, functional styling for all of them on purpose.
+Built in the paper-map theme from the 5 Dec 2026 brief; the standing reference, with what is left for Matt's visual run, is `docs/design/visual-ideas.md`.
 
-- **B1 Queues drawn as people.** Show the A&E queue, the ambulances held and the patients moved as small figures and vans at each hospital instead of counts · planned (design phase)
-- **B2 Close-up of a struggling hospital.** Tap an overflowing hospital to see inside it: A&E, the wards, beds held by people waiting for care, the ambulances outside · planned (design phase)
-- **B3 Map crowding.** Zoom, grouping Belfast's hospitals, and nudging sites apart so marks and labels do not overlap (see J1 and J5 above) · planned (design phase)
-- **B4 Restyle the new screens.** Health bars, headlines, decision rounds, the opening menu and info cards, in the paper-map theme · planned (design phase)
+- **B1 Queues drawn as marks.** Ambulances held are small vans and A&E queues are dots at each hospital, capped with a count · done (first version)
+- **B2 Close-up of a struggling hospital.** Tap a hospital during a run for a cutaway of its day: A&E, wards, beds held by people waiting for care, intensive care, maternity and the vans outside, with tappable numbers · done (first version)
+- **B3 Map crowding.** Hospitals nudged apart with leader lines, marks and labels in screen units, stations fade during a run · partly in (a true Belfast inset and real Belfast geography are left for the visual run)
+- **B4 Restyle the new screens.** Menu as a map cover, decision round as a memo, headlines as a newspaper strip, info cards, hatched health bars · done (first version)
+
+Also built on 5 Dec 2026: **Daily, crisis response** (replaces the session 7 Daily, which is in `archive/daily-v1/`): one trust, 72 hours, four cards from a hand of six to eight, a solver behind every puzzle, a move-by-move review and a share line; **decision rounds at major events** in Northern Ireland mode (at most four a game); **staff absence and the real intensive care surge** in the COVID-19 model.
 
 Built in session 7 from earlier ideas here: the Daily puzzle (I5, I6: date seed, one twist, share line, one attempt counts) and decision rounds in Northern Ireland mode (close to I4, but every year rather than real decision years).
 

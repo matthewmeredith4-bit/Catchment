@@ -1,11 +1,11 @@
 # v1 verification run
 
-Run 2026-12-05 by `node scripts/verify_v1.js`. It checks every bank row the game reads (788 rows: 352 grade A, 88 grade B, 204 grade C, 144 grade D).
+Run 2026-12-05 by `node scripts/verify_v1.js`. It checks every bank row the game reads (856 rows: 368 grade A, 99 grade B, 207 grade C, 182 grade D).
 
 ## Result: clean
 
 - Every row has a source title, a link and a grade; grade C rows show their working; grade D rows say they are assumptions; no placeholders: yes.
-- Source links: 155 distinct, 135 open, 20 refuse automated access (403, 503; open in a browser to check), 0 broken (links into this project's own repository, 4, are checked against the working tree).
+- Source links: 175 distinct, 154 open, 21 refuse automated access (403, 503; open in a browser to check), 0 broken (links into this project's own repository, 4, are checked against the working tree).
 - Rows whose notes ask for a manual check (secondary sources or pages that refused automated access): 12. These are estimates or figures read through a secondary source; each says so in the bank and none is grade A without a primary source.
 
 ## Rows flagged for a manual check
@@ -33,6 +33,7 @@ Run 2026-12-05 by `node scripts/verify_v1.js`. It checks every bank row the game
 - 403 https://doi.org/10.1001/jama.288.16.1987
 - 403 https://doi.org/10.1136/bmj.m1985
 - 403 https://www.covid19.public-inquiry.uk/chair-statements/module-3-report-chairs-statement/
+- 403 https://covid19.public-inquiry.uk/wp-content/uploads/2024/11/26175504/INQ000421800.pdf
 - 403 https://www.thelancet.com/journals/lanpub/article/PIIS2468-2667(20)30263-2/fulltext
 - 503 https://itv.com/news/utv/2020-11-12/stormont-ministers-in-new-talks-to-break-deadlock-on-coronavirus-restrictions
 - 503 https://itv.com/news/utv/2021-03-22/all-primary-pupils-and-years-12-14-return-to-classroom

@@ -15,6 +15,12 @@ ok(none.mult.every(m => m <= cap * 1.0001), 'no week moves more than ' + cap + '
 ok(M.MEASURES.every(m => m.keys.length && m.keys.every(k => /^[ABCD]$/.test(D.source(k).grade) && D.source(k).link)) && M.NOT_MODELLED.length >= 2, 'every measure lists bank sources with grades and links; ' + M.NOT_MODELLED.map(x => x.name.toLowerCase()).join(', ') + ' are shown as not modelled, with the reason');
 const lo = M.project(D, w({ lockdown: 'none' }), 'low'), hi = M.project(D, w({ lockdown: 'none' }), 'high');
 ok(lo.total !== hi.total, 'effects are ranges: no lockdowns gives ' + n(Math.min(lo.total, hi.total)) + ' to ' + n(Math.max(lo.total, hi.total)) + ' admissions at the ends of the evidence');
+// intensive care surge and staff absence (overnight run, 5 Dec 2026)
+{ const icu = c => M.spec(D, w(c)).nodes.filter(x => x.type === 'hospital').reduce((a, h) => a + (h.wards.icu || 0), 0);
+  ok(icu({}) === D.n('covid_icu_beds_peak') && icu({ icu: 'surge' }) === D.n('cv_icu_surge_w1') && icu({}) > D.n('par_icu_beds'), 'intensive care: as happened it grows from ' + D.n('par_icu_beds') + ' to the ' + icu({}) + ' beds NI had open at the peak; the full plan goes to ' + icu({ icu: 'surge' }));
+  const days = [...Array(D.n('covid_weeks') * 7).keys()], sh = days.map(t => C.covidAbsence(D, t)), peak = Math.max(...sh), on = sh.filter(x => x > 0).length;
+  ok(peak > 0 && peak <= 0.03 && on > 250 && on < 290 && C.covidAbsence(D, 150) === 0, 'staff absence: closes at most ' + (peak * 100).toFixed(1) + '% of general beds, in the three quarters with a published figure (' + on + ' days), and nothing in the others');
+  ok(D.source('cv_absence_bed_share').grade === 'D' && D.source('cv_absence_q2_2020').grade === 'A', 'staff absence: the published rates are grade A; the share passed through to beds is grade D'); }
 // scores: lock everything down must not be best
 const tries = { 'as happened': {}, 'lock everything down': { lockdown: 'always', schools: 'every', masks: 'early', border: 'restrict', trace: 'strong' }, 'no lockdowns': { lockdown: 'none' }, 'a week earlier': { timing: '-1' }, 'lighter lockdowns': { lockdown: 'light' }, 'schools open': { schools: 'open' }, 'field hospital': { icu: 'field' } };
 const sc = {}; let t0 = Date.now(); Object.keys(tries).forEach(k => { const r = M.play(D, w(tries[k])); sc[k] = r; console.log('      ' + k.padEnd(22) + ' score ' + r.index.toFixed(2) + ' · ' + r.verdict + ' · ' + Object.keys(r.parts).map(p => p + ' x' + r.parts[p].ratio.toFixed(2)).join(', ')); });
