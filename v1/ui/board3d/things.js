@@ -33,7 +33,7 @@ B.buildThings = function (THREE, X, S, C, board) {
   const m4 = new THREE.Matrix4(), q0 = new THREE.Quaternion(), v1 = new THREE.Vector3(), v2 = new THREE.Vector3(), tmp = new THREE.Color();
   const put = (mesh, i, x, y, z, sx, sy, sz, colour) => { m4.compose(v1.set(x, y, z), q0, v2.set(sx, sy, sz)); mesh.setMatrixAt(i, m4); if (colour) mesh.setColorAt(i, colour); };
   const done = mesh => { mesh.instanceMatrix.needsUpdate = true; if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true; };
-  const cBody = col(C.panel), cCool = col('#9FB2B8'), cWarm = col('#F6C668'), cRoof = [col(C.accent), col(C.amber), col(C.red), col(C.hot)], cPlate = col(C.panel), cTop = col(C.accent).lerp(col(C.panel), 0.12), cHint = col(C.accent), cDim = col(C.paper), deptCol = B.DEPTS.map(d => col(d[2]).lerp(col(C.panel), 0.22));
+  const cBody = col(C.panel), cCool = col('#9FB2B8'), cWarm = col('#F6C668'), cRoof = [col(C.accent), col(C.amber), col(C.red), col(C.hot)], cPlate = col(C.panel), cCalm = col(C.panel).lerp(col(C.accent), 0.25), cTop = col(C.accent).lerp(col(C.panel), 0.12), cHint = col(C.accent), cDim = col(C.paper), deptCol = B.DEPTS.map(d => col(d[2]).lerp(col(C.panel), 0.22));
   const ease = t => 1 - Math.pow(1 - Math.max(0, Math.min(1, t)), 3);
 
   let drawn = {}, shown = {}, plan = true, rising = false, pulsing = false, hinting = false, proxies = [], lastMarks = {}, flows = [], flowKey = '', flowOn = false;
@@ -64,7 +64,7 @@ B.buildThings = function (THREE, X, S, C, board) {
       for (let k = 0; k < Math.ceil(hNow - 1e-6); k++) { const part = Math.min(1, hNow - k), y0 = s.y + k * STOREY, hh = STOREY * part; put(bodies, nb++, s.x, y0 + hh / 2, s.z, f, hh, f, tmp.copy(cBody).lerp(cDim, fade));
         if (part > 0.6) put(bands, nw++, s.x, y0 + STOREY * 0.56, s.z, f * 1.014, STOREY * 0.34, f * 1.014, tmp.copy(cCool).lerp(cWarm, warm).lerp(cDim, fade)); }
       let rs = 1; if (b.pulse) { const t = (now - b.pulse) / 700; if (t < 1) { rs = 1 + 0.22 * Math.sin(t * Math.PI); pulsing = true; } else b.pulse = 0; }
-      put(rims, nr, s.x, s.y + top + 0.25 * K, s.z, f * 1.2 * rs, 0.5 * K, f * 1.2 * rs, tmp.copy(cRoof[Math.min(2, lvl)]).lerp(cDim, fade)); put(roofs, nr++, s.x, s.y + top + 0.4 * K, s.z, f * 0.92 * rs, 0.6 * K, f * 0.92 * rs, tmp.copy(lvl >= 3 ? cRoof[2] : cTop).lerp(cDim, fade));
+      put(rims, nr, s.x, s.y + top + 0.25 * K, s.z, f * 1.2 * rs, 0.5 * K, f * 1.2 * rs, tmp.copy(lvl ? cRoof[Math.min(2, lvl)] : cCalm).lerp(cDim, fade)); put(roofs, nr++, s.x, s.y + top + 0.4 * K, s.z, f * 0.92 * rs, 0.6 * K, f * 0.92 * rs, tmp.copy(lvl >= 3 ? cRoof[2] : cTop).lerp(cDim, fade));
       if (hNow >= b.storeys) { const have = B.DEPTS.map((d, i) => sh.w[d[0]] > 0 ? i : -1).filter(i => i >= 0), side = f * 0.3; have.forEach((di, k) => { const ox = (k % 2 ? 1 : -1) * f * 0.22, oz = (k < 2 ? -1 : 1) * f * 0.22; put(depts, nd++, s.x + ox, s.y + top + 1.15 * K, s.z + oz, side, 1.1 * K, side, tmp.copy(deptCol[di]).lerp(cDim, fade)); }); }
       proxies.push({ id: st.id, x: s.x, y: s.y, z: s.z, f: f * 1.2, h: top + 1.6 * K }); s.top = top + 1.7 * K; drawn[st.id] = { storeys: b.storeys, level: lvl, warmth: warm, vans: 0, queue: 0, figures: 0 };
       // pressure outside the doors: held ambulances in a row to the west, people waiting to the east; capped, the count is in the label

@@ -19,7 +19,7 @@ body[data-layer=menu] #map .trust-area { display: none; }
 .board-labels { position: absolute; inset: 0; overflow: hidden; pointer-events: none; z-index: 2; }
 .board-label { position: absolute; left: 0; top: 0; white-space: nowrap; opacity: 0; transition: opacity var(--quick) var(--ease); color: var(--ink); font-size: var(--t12); line-height: 1.25; text-shadow: 0 0 3px var(--paper), 0 0 3px var(--paper), 0 0 2px var(--paper); will-change: transform; }
 .board-label.on { opacity: 1; }
-.board-label.county { font-family: var(--serif); font-variant-caps: all-small-caps; letter-spacing: 0.22em; font-size: var(--t14); color: color-mix(in srgb, var(--ink) 62%, transparent); }
+.board-label.county { font-family: var(--serif); font-variant-caps: all-small-caps; letter-spacing: 0.22em; font-size: var(--t14); color: color-mix(in srgb, var(--ink) 80%, transparent); }
 .board-label.water { font-family: var(--serif); font-style: italic; color: color-mix(in srgb, var(--ink) 70%, var(--water)); }
 .board-label.town { color: color-mix(in srgb, var(--ink) 80%, transparent); } .board-label.town.big { font-size: var(--t14); font-weight: 550; }
 .board-label.hospital { font-weight: 600; }

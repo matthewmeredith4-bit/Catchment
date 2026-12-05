@@ -2,11 +2,15 @@
 
 Run 2026-12-05 by `node scripts/verify_v1.js`. It checks every bank row the game reads (856 rows: 368 grade A, 99 grade B, 207 grade C, 182 grade D).
 
-## Result: clean
+## Result: 1 problem(s) to fix
 
 - Every row has a source title, a link and a grade; grade C rows show their working; grade D rows say they are assumptions; no placeholders: yes.
-- Source links: 175 distinct, 154 open, 21 refuse automated access (403, 503; open in a browser to check), 0 broken (links into this project's own repository, 4, are checked against the working tree).
+- Source links: 175 distinct, 154 open, 20 refuse automated access (403, 503; open in a browser to check), 1 broken (links into this project's own repository, 4, are checked against the working tree).
 - Rows whose notes ask for a manual check (secondary sources or pages that refused automated access): 12. These are estimates or figures read through a secondary source; each says so in the bank and none is grade A without a primary source.
+
+## Problems
+
+- `v1_train_years_paramedic`: source link fails (404): https://www.ulster.ac.uk/courses/202627/paramedic-science-39187
 
 ## Rows flagged for a manual check
 
@@ -40,7 +44,6 @@ Run 2026-12-05 by `node scripts/verify_v1.js`. It checks every bank row the game
 - 403 https://doi.org/10.1377/hlthaff.2013.1303
 - 403 https://doi.org/10.1093/fampra/cmv003
 - 403 https://www.historytoday.com/archive/black-death-greatest-catastrophe-ever
-- 403 https://www.ulster.ac.uk/courses/202627/paramedic-science-39187
 - 403 https://doi.org/10.1093/geront/gnae154
 - 403 https://ifs.org.uk/publications/long-term-care-spending-and-hospital-use-among-older-population-england
 - 403 https://doi.org/10.1002/gps.5101

@@ -1,5 +1,24 @@
 # Catchment notes
 
+## 5 Dec 2026: design build (the 3D board and the feel)
+
+Built from `docs/briefs/2026-12-05-design-build.md` against `docs/design/design-plan.md`, without stopping to ask. The record is `PROGRESS.md` (session 9, 43 decisions); the report to read first is `docs/reviews/2026-12-05-design-report.md`, which ends with a ten-minute "Try this first" list.
+
+**What changed.** Only how the game looks and feels. The main theme is now a low-poly tabletop model of Northern Ireland (`v1/ui/board3d/`): hospitals are storeys by beds, pressure shows as warm windows, an amber then red roof rim, figures waiting and ambulances held, and there are ten landmarks and a short opening. The paper map is the second theme and the automatic fallback. Under it: design tokens, two served fonts, a bottom sheet, touch gestures, one motion curve, grade stamps, memo cards, tints for Outbreak, and one system for slips.
+
+**Model in plain English.** Unchanged. The board reads the same event log and the same daily marks as the 2D map; a check compares them on six days of a run.
+
+**Back-test.** Unchanged: the results guard's 2,231 engine values did not move and the guard was not regenerated.
+
+**Known weaknesses.** The 3D frame rate was never measured on graphics hardware (this machine draws WebGL in software). Belfast's hospitals overlap from far away on a phone. In 3D, pressure levels differ by colour and label, not shape. Not built: the 3D hospital cutaway, time of day, menu vignettes, info cards as swipe layers.
+
+**Questions for Matt.**
+1. Does the 3D board run smoothly on your phone, and does it ever fall back to the paper map when it should not?
+2. Style frames: keep A (the plan's sage) or take C (cooler, pressure stands out more)? See `docs/design/style-frames/`.
+3. Should Belfast become one cluster when zoomed out, opening on tap?
+4. Is a grey stamp right for a D or E grade, given red is reserved for pressure?
+5. Which of the unbuilt items matters most: the 3D cutaway, menu vignettes or time of day?
+
 ## 5 Dec 2026: overnight run (test sweep, fixes, Daily rework, visual pass)
 
 Built from Matt's brief (`docs/briefs/2026-12-05-overnight.md`) without stopping to ask. The full record, with every decision made for Matt, is in `PROGRESS.md` (session 8); the report to read first is `docs/reviews/2026-12-05-overnight-report.md`.

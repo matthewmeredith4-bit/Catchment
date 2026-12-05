@@ -34,7 +34,7 @@ board.wanted = function () { const q = query(), theme = document.documentElement
 // ---- colours come from the theme's variables, so a new theme recolours the model too
 function colours() { const mix = (a, b, t) => { const A = new THREE.Color(a), Bc = new THREE.Color(b); return '#' + A.lerp(Bc, t).getHexString(); }, paper = css('--paper'), land = css('--land'), water = css('--water'), ink = css('--ink');
   return { paper, land, high: css('--land-high'), water, waterDeep: mix(water, ink, 0.18), town: css('--town'), road: css('--road'), ink, accent: css('--accent'), amber: css('--amber'), red: css('--red'), hot: css('--hot'), landmark: css('--landmark'), panel: css('--panel'),
-    rock1: mix(land, '#8A7A5C', 0.55), rock2: mix(land, '#8A7A5C', 0.75), rock3: mix(land, '#6E6048', 0.85), neighbour: mix(mix(paper, land, 0.5), '#A3A294', 0.3), border: mix(ink, land, 0.25), sky: '#FFFBF2', ground: mix(paper, '#B9B09C', 0.5), sun: '#FFF4E0' }; }
+    rock1: mix(land, '#8A7A5C', 0.55), rock2: mix(land, '#8A7A5C', 0.75), rock3: mix(land, '#6E6048', 0.85), neighbour: mix(paper, mix(land, '#A3A294', 0.4), 0.38), border: mix(ink, land, 0.25), sky: '#FFFBF2', ground: mix(paper, '#B9B09C', 0.5), sun: '#FFF4E0' }; }
 
 // ---- start and stop
 function loadThree() { return new Promise((ok, no) => { if (window.THREE) return ok(window.THREE); const s = document.createElement('script'); s.src = (window.CatchmentBase || '') + 'vendor/three.min.js'; s.onload = () => ok(window.THREE); s.onerror = () => no(new Error('three.js did not load')); document.head.appendChild(s); }); }
