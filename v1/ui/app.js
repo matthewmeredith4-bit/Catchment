@@ -31,7 +31,7 @@ const defs = el('defs', {}); const mk = el('marker', { id: 'arrow', viewBox: '0 
 const hatch = (id, cls, step) => { const pt = el('pattern', { id, width: step, height: step, patternUnits: 'userSpaceOnUse', patternTransform: 'rotate(45)' }, defs); el('rect', { width: step, height: step, class: 'hatch-bg' }, pt); el('rect', { width: step / 2, height: step, class: cls }, pt); return pt; };
 const HATCH = [hatch('hatchAmber', 'hatch-amber', 3), hatch('hatchHeld', 'hatch-held', 3)];
 const land = el('path', { d: path(pts), class: 'map-land' });
-land.addEventListener('click', () => { if (state.focus) X.setFocus(null); });
+land.addEventListener('dblclick', () => { if (state.focus) X.setFocus(null); });
 E.map.lakes.forEach(l => el('path', { d: path(l), class: 'map-water' }));
 E.map.roads.forEach(r => el('path', { d: path(r).slice(0, -1), class: 'map-road' }));
 const gTrust = el('g', {}), gZones = el('g', {}), gSites = el('g', {}), gOver = el('g', {});
@@ -46,7 +46,7 @@ E.map.sites.forEach(s => { const p = px(s.lon, s.lat); const r = siteEls[s.id] =
   r.addEventListener('keydown', ev => { if (ev.key !== 'Enter' && ev.key !== ' ') return; ev.preventDefault(); siteDown(s.id, ev); drag = null; const again = siteEls[s.id]; if (again && again.focus) again.focus(); }); });
 // ---- B3: marks are sized for the screen (not the map), and hospitals too close to read are nudged apart with a leader line
 let U = 1;
-const unit = () => { const vb = svg.viewBox.baseVal, r = svg.getBoundingClientRect(); const u = r.width > 1 && r.height > 1 ? Math.max(vb.width / r.width, vb.height / r.height) : 0; return u > 0 && isFinite(u) ? u : (U || 1); };
+const unit = () => { const vb = X.view ? X.view.target() : svg.viewBox.baseVal, r = svg.getBoundingClientRect(); const u = r.width > 1 && r.height > 1 ? Math.max(vb.width / r.width, vb.height / r.height) : 0; return u > 0 && isFinite(u) ? u : (U || 1); };
 let POS = {};
 function layout(ids) { U = unit(); POS = {}; HATCH.forEach(h => h.setAttribute('patternTransform', 'rotate(45) scale(' + U.toFixed(3) + ')'));
   const P = ids.map(id => { const s = E.map.sites.find(k => k.id === id), p = px(s.lon, s.lat); return { id, x0: p[0], y0: p[1], x: p[0], y: p[1] }; }), need = 36 * U, max = 64 * U;
@@ -69,12 +69,19 @@ const trustBox = {}, trustEls = {};
 Object.keys(TRUSTS).forEach(t => { const P = []; E.map.zones.filter(z => z.trust === t).forEach(z => { const p = px(z.lon, z.lat), r = 10 + Math.max(3, Math.sqrt(z.pop) / 22); [[r, 0], [-r, 0], [0, r], [0, -r], [r * .7, r * .7], [-r * .7, r * .7], [r * .7, -r * .7], [-r * .7, -r * .7]].forEach(o => P.push([p[0] + o[0], p[1] + o[1]])); });
   E.map.sites.filter(s => s.trust === t).forEach(s => { const p = px(s.lon, s.lat); P.push([p[0] - 14, p[1] - 14], [p[0] + 14, p[1] + 14], [p[0] - 14, p[1] + 14], [p[0] + 14, p[1] - 14]); });
   const H = hull(P), xs = P.map(p => p[0]), ys = P.map(p => p[1]); trustBox[t] = [Math.min(...xs) - 20, Math.min(...ys) - 20, Math.max(...xs) + 20, Math.max(...ys) + 20];
-  const e = trustEls[t] = el('path', { d: 'M' + H.map(p => p.map(v => v.toFixed(1)).join(',')).join('L') + 'Z', class: 'trust-area', 'data-trust': t }, gTrust); el('title', {}, e).textContent = TRUSTS[t] + ' trust area: tap to zoom in';
-  e.addEventListener('click', ev => { ev.stopPropagation(); X.setFocus(state.focus === t ? null : t); }); });
+  const e = trustEls[t] = el('path', { d: 'M' + H.map(p => p.map(v => v.toFixed(1)).join(',')).join('L') + 'Z', class: 'trust-area', 'data-trust': t }, gTrust); el('title', {}, e).textContent = TRUSTS[t] + ' trust area: double-tap to zoom in';
+  e.addEventListener('dblclick', ev => { ev.stopPropagation(); ev.preventDefault(); X.setFocus(state.focus === t ? null : t); }); });
 X.inFocus = (trust) => !state.focus || trust === state.focus;
+// the 2D camera: the map's viewBox glides to where it is sent (about 500 ms, one curve); marks are sized for where it is going
+const FULL_BOX = { x: 0, y: 0, width: W, height: Math.round(Hh) };
+X.view = (function () { let target = FULL_BOX, cur = FULL_BOX, anim = null; const write = b => { cur = b; svg.setAttribute('viewBox', b === FULL_BOX ? FULL_VIEW : [b.x, b.y, b.width, b.height].map(v => +v.toFixed(2)).join(' ')); };
+  return { full: FULL_BOX, target: () => target, current: () => cur, isFull: () => target === FULL_BOX,
+    to(b, instant) { b = b || FULL_BOX; if (anim) anim.stop(); anim = null; const from = cur; target = b; if (instant || M.reduced() || document.hidden) { write(b); return; }
+      anim = M.tween(500, e => write(e >= 1 ? b : { x: from.x + (b.x - from.x) * e, y: from.y + (b.y - from.y) * e, width: from.width + (b.width - from.width) * e, height: from.height + (b.height - from.height) * e })); },
+    set(b) { if (anim) anim.stop(); anim = null; target = b; write(b); } }; })();
 X.setFocus = function (t) { state.focus = t || null; const b = t && trustBox[t];
-  svg.setAttribute('viewBox', b ? b[0] + ' ' + b[1] + ' ' + (b[2] - b[0]) + ' ' + (b[3] - b[1]) : FULL_VIEW);
-  $('focusName').hidden = !t; $('focusName').textContent = t ? TRUSTS[t] + ' trust area (tap outside it to see all of NI)' : ''; $('goalLine').hidden = !t && !X.goal;
+  X.view.to(b ? { x: b[0], y: b[1], width: b[2] - b[0], height: b[3] - b[1] } : null);
+  $('focusName').hidden = !t; $('focusName').textContent = t ? TRUSTS[t] + ' trust area (tap the compass to see all of NI)' : ''; $('goalLine').hidden = !t && !X.goal;
   Object.keys(trustEls).forEach(k => trustEls[k].setAttribute('class', 'trust-area' + (k === t ? ' on' : ''))); draw(); };
 
 // ---- the design, as a system file the engine can run
@@ -107,7 +114,8 @@ X.confirm = function (text, yes, no, onYes) { const d = $('dialog'); $('dialogTe
   const y = document.createElement('button'); y.id = 'dialogYes'; y.className = 'main'; y.textContent = yes; y.onclick = () => { d.hidden = true; onYes(); };
   b.appendChild(n); b.appendChild(y); d.hidden = false; };
 // tapping the bare map lets go of what was selected and drops the sheet to its slim state
-svg.addEventListener('click', ev => { if (ev.target !== svg && ev.target !== land) return; if (state.game === 'menu') return; if (state.sel && !state.moving) { state.sel = null; draw(); } if (Sheet.mode === 'bottom' && (Sheet.state === 'half' || Sheet.state === 'full') && !Sheet.layer) Sheet.set('peek', { user: true }); });
+function nearestSite(ev) { if (!ev.clientX && !ev.clientY) return null; let best = null, bd = 22; E.map.sites.forEach(st => { const e = siteEls[st.id]; if (!e || e.style.display === 'none') return; const r = e.getBoundingClientRect(), d = Math.hypot(r.left + r.width / 2 - ev.clientX, r.top + r.height / 2 - ev.clientY); if (d < bd) { bd = d; best = st.id; } }); return best; }
+svg.addEventListener('click', ev => { if (ev.target !== svg && ev.target !== land && !(ev.target.classList && ev.target.classList.contains('trust-area'))) return; if (X.view.dragged && X.view.dragged()) return; if (state.game === 'menu') return; const nearSite = nearestSite(ev); if (nearSite) { siteDown(nearSite, ev); drag = null; return; } if (state.sel && !state.moving) { state.sel = null; draw(); } if (Sheet.mode === 'bottom' && (Sheet.state === 'half' || Sheet.state === 'full') && !Sheet.layer) Sheet.set('peek', { user: true }); });
 
 // ---- moving a hospital before play: drag it to another site, or use the Move button and tap a site
 let drag = null;
@@ -163,13 +171,13 @@ function drawTray(plan) { const box = $('trayTools'), show = plan && !X.planPane
   X.tabs.forEach(t => { const b = document.createElement('button'); b.innerHTML = I.label(TAB_ICON[t[0]] || 'info', t[1]); b.className = state.tab === t[0] ? 'on' : ''; b.dataset.tab = t[0]; b.setAttribute('aria-pressed', state.tab === t[0] ? 'true' : 'false');
     b.onclick = () => { state.tab = t[0]; state.sel = null; state.moving = false; if (Sheet.state === 'hidden' || Sheet.state === 'peek') Sheet.set('half'); draw(); }; box.appendChild(b); }); }
 // the one primary button: its label and icon change, its width does not (the width is fixed in the stylesheet)
-function setPlay(label, icon) { const b = $('btnPlay'), key = icon + '|' + label; if (b.dataset.key === key) return; b.dataset.key = key; b.classList.remove('busy', 'done'); delete b.dataset.icon; b.innerHTML = I.label(icon, label); }
+function setPlay(label, icon) { const b = $('btnPlay'), key = icon + '|' + label; if (b.dataset.key === key) return; b.dataset.key = key; b.classList.remove('busy', 'done'); delete b.dataset.icon; b.innerHTML = I.label(icon, label); b.classList.toggle('long', label.length > 14); b.classList.toggle('back', icon === 'back'); }
 X.setPlay = setPlay;
 X.playBusy = on => { const b = $('btnPlay'); b.disabled = !!on; b.dataset.why = 'Working it out…'; Feel.busy(b, !!on); };
 // the budget as one bar in the top bar: it fills as you build, amber near the limit, red over it (how full it is, is data)
 function budgetBar(s, budget) { const bar = $('budgetBar'); if (!bar) return; const k = budget > 0 ? s / budget : 0; bar.hidden = state.mode !== 'plan' || !!X.planPanel || $('budget').hidden; bar.firstChild.style.transform = 'scaleX(' + Math.max(0, Math.min(1, k)).toFixed(3) + ')'; bar.className = 'budget-bar' + (k > 1 ? ' over' : k > 0.95 ? ' near' : ''); bar.setAttribute('aria-label', 'Build budget ' + Math.round(k * 100) + '% used'); }
 // a number inside a line of text rolls to its new value: the text node holding show(to) is found and rolled
-let lastSpent = null;
+let lastSpent = null, lastBudgetHtml = null;
 function rollIn(node, from, to, show) { const want = show(to), w = document.createTreeWalker(node, NodeFilter.SHOW_TEXT); let t; while ((t = w.nextNode())) { const i = t.nodeValue.indexOf(want); if (i < 0) continue;
     const r = document.createRange(); r.setStart(t, i); r.setEnd(t, i + want.length); const sp = document.createElement('span'); sp.className = 'roll'; r.surroundContents(sp); M.forget('spent'); M.number(sp, 'spent', from, show, { quiet: true }); M.number(sp, 'spent', to, show, { quiet: true }); return; } }
 X.rollIn = rollIn;
@@ -184,8 +192,8 @@ X.siteName = siteName; X.siteTrust = siteTrust;
 function draw() {
   if (state.game === 'menu') return;
   const plan = state.mode === 'plan'; if (plan) preview();
-  const s = spent(), budget = X.budgetFor(), budgetWas = $('budget').textContent; $('budget').innerHTML = (X.budgetLabel || 'Build budget') + ': ' + (X.budgetText ? X.budgetText() : X.figRule ? X.figRule('', money(s) + ' of ' + money(budget), X.budgetWhy || 'The build budget is what it would cost to build Northern Ireland\'s hospitals and ambulance stations as they are today, plus a little headroom. Each thing you build is priced from published Northern Ireland building costs.') : money(s) + ' of ' + money(budget)) + (X.budgetText ? '' : ' spent'); $('budget').className = 'ledger-item' + (s > budget ? ' over' : '');
-  budgetBar(s, budget); if (plan && lastSpent != null && lastSpent !== s && budgetWas) rollIn($('budget'), lastSpent, s, money); lastSpent = s;
+  const s = spent(), budget = X.budgetFor(), budgetHtml = (X.budgetLabel || 'Build budget') + ': ' + (X.budgetText ? X.budgetText() : X.figRule ? X.figRule('', money(s) + ' of ' + money(budget), X.budgetWhy || 'The build budget is what it would cost to build Northern Ireland\'s hospitals and ambulance stations as they are today, plus a little headroom. Each thing you build is priced from published Northern Ireland building costs.') : money(s) + ' of ' + money(budget)) + (X.budgetText ? '' : ' spent'); const budgetNew = budgetHtml !== lastBudgetHtml; if (budgetNew) { $('budget').innerHTML = budgetHtml; lastBudgetHtml = budgetHtml; } $('budget').className = 'ledger-item' + (s > budget ? ' over' : '');
+  budgetBar(s, budget); if (budgetNew && plan && lastSpent != null && lastSpent !== s) rollIn($('budget'), lastSpent, s, money); lastSpent = s;
   X.headerExtra.forEach(f => f());
   layout(Object.keys(state.hospitals).filter(id => X.inFocus(siteTrust(id)) && !(X.siteHidden && X.siteHidden(id))));
   E.map.sites.forEach(st => { const e = siteEls[st.id], w = state.hospitals[st.id], size = markSize(w), p = pos(st.id);
@@ -216,9 +224,18 @@ function draw() {
   $('planTools').hidden = !plan || ['btnToday', 'btnUndo', 'btnClear'].every(k => $(k).hidden);
   document.body.classList.toggle('replaying', !plan && !!state.run);
   sheetWant(plan);
+  summary(plan);
   if (X.afterDraw) X.afterDraw();
 }
 
+// the map in words, for a screen reader: each trust area, its hospitals and how many are over capacity today
+let summaryText = '';
+function summary(plan) { const day = !plan && state.run ? (state.run.log.ward[Math.min(state.day, state.run.log.days - 1)] || {}) : null, ids = day ? Object.keys(day) : Object.keys(state.hospitals);
+  const parts = Object.keys(TRUSTS).map(t => { const mine = ids.filter(id => siteTrust(id) === t); if (!mine.length) return ''; const over = day ? mine.filter(id => X.healthOf(day[id]).level === 2).length : 0;
+    return TRUSTS[t] + ' Trust: ' + X.count(mine.length, 'hospital') + (day ? ', ' + (over ? over + ' over capacity' : 'none over capacity') : ''); }).filter(Boolean);
+  const text = parts.length ? (day ? dateOf(Math.min(state.day, state.run.log.days - 1)) + '. ' : 'Planning. ') + parts.join('. ') + '.' : 'Northern Ireland, with no hospitals placed yet. ' + E.map.sites.length + ' sites are available.';
+  if (text !== summaryText && (plan || !state.playing || state.day % 30 === 0)) { summaryText = text; $('mapSummary').textContent = text; } }
+X.summary = () => summaryText;
 // ---- replay: everything below reads the log
 const dateOf = d => { const y = Math.floor(d / 365), doy = d % 365, m = Math.min(11, Math.floor(doy / 30.42)); return (Math.floor(doy - m * 30.42) + 1) + ' ' + MONTHS[m] + ', year ' + (y + 1); };
 X.dateOf = dateOf;
@@ -360,7 +377,7 @@ $('speed').onchange = e => { state.speed = +e.target.value; };
 // the sheet's height by hand for the modes that ask (kept from the old tray): tall = full
 X.tray = function (tall) { if (tall) Sheet.set('full'); else if (Sheet.state === 'full') Sheet.set('half'); };
 X.sheet = Sheet;
-Sheet.on(() => { if (state.game !== 'menu' && Sheet.mode === 'side') { clearTimeout(rz); rz = setTimeout(draw, 60); } }); // the map's room changed
+Sheet.on((st, was, resized) => { if (resized && state.game !== 'menu' && Sheet.mode === 'side') { clearTimeout(rz); rz = setTimeout(draw, 60); } }); // the map's room changed
 $('btnSkip').innerHTML = I.label('skip', 'Skip to end', true); $('btnMenu').innerHTML = I.label('menu', 'Menu', true); $('btnSettings').innerHTML = I.label('settings', 'Settings', true);
 $('scrub')._bubble = d => (X.dateLabel ? X.dateLabel(d) : dateOf(d));
 $('statusKey').onclick = () => { const s = $('status'); s.hidden = !s.hidden; $('statusKey').setAttribute('aria-expanded', s.hidden ? 'false' : 'true'); };

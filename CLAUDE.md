@@ -30,6 +30,7 @@ python3 scripts/check_bank.py
 node v1/build.js
 for l in 0 1 2 3 4 5 6 7; do node v1/checks/layer$l.js || break; done   # layers 1+ drive the page with Playwright
 for c in ui layout ni_mode daily outbreak guard; do node v1/checks/$c.js || break; done   # menu and UI, layout and access, Northern Ireland mode, Daily, Outbreak, results guard
+for c in feel a11y; do node v1/checks/$c.js || break; done   # how it feels (run on its own: it measures real timings) and accessibility
 node scripts/verify_v1.js   # verification run on sources, grades and links (writes docs/verification.md)
 ```
 

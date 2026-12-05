@@ -16,6 +16,7 @@ X.closeTop = function () { if (window.CatchmentFeel) window.CatchmentFeel.hideTi
   for (const id of ['dialog', 'settings', 'sheet', 'infocard']) if (shown(id)) { closeLayer(id); return true; }
   if (shown('decision') || shown('menu')) return false;
   if (X.state.focus) { X.setFocus(null); return true; }
+  if (X.resetView && X.resetView()) return true;
   if (X.sheet.mode === 'bottom' && (X.sheet.state === 'full' || X.sheet.state === 'half')) { X.sheet.set('peek', { user: true }); return true; }
   return false; };
 document.addEventListener('keydown', ev => { if (ev.key === 'Escape') X.closeTop(); });

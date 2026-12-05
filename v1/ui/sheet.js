@@ -16,7 +16,7 @@ const LAYERS = [
   { id: 'decision', modal: true, state: 'full' }, { id: 'menu', modal: true, state: 'half', min: 'half' }, { id: 'infocard', modal: false, state: 'fit' }
 ];
 const S = { state: 'half', mode: 'bottom', size: 0, layer: null, base: 'half', listeners: [], dragging: false };
-let anim = null, fitSize = 0;
+let anim = null, fitSize = 0, lastSettled = -1;
 
 const vw = () => window.innerWidth, vh = () => window.innerHeight;
 const cssPx = name => parseFloat(getComputedStyle(document.documentElement).getPropertyValue(name)) || 0;
@@ -47,7 +47,8 @@ function settle(state, opts) {
   el.dataset.state = state; document.body.dataset.sheet = state; handle.setAttribute('aria-expanded', state === 'hidden' || state === 'peek' ? 'false' : 'true');
   scrim.classList.toggle('on', (state === 'full' && S.mode !== 'side') || !!(S.layer && S.layer.modal && S.layer.id !== 'menu'));
   if (anim) anim.stop(); anim = null;
-  const done = () => { anim = null; S.size = target; clip(target); if (state !== 'full' && S.mode !== 'side') body.scrollTop = 0; S.listeners.forEach(f => f(state, was)); };
+  if (S.mode !== 'side') document.documentElement.style.setProperty('--map-b', (Math.min(target, sizes().half) + (S.layer && (S.layer.id === 'menu' || S.layer.id === 'decision') ? 0 : 84)) + 'px');
+  const done = () => { anim = null; S.size = target; clip(target); if (state !== 'full' && S.mode !== 'side') body.scrollTop = 0; S.listeners.forEach(f => f(state, was, target !== lastSettled)); lastSettled = target; };
   if (opts.instant || Math.abs(target - S.size) < 1) { done(); return; }
   if (S.mode !== 'side') clip(Math.max(target, S.size));
   anim = M.spring({ from: S.size, to: target, velocity: opts.velocity || 0, spring: M.SOFT, rest: 0.5, onUpdate: apply, onDone: done });
@@ -95,9 +96,11 @@ new MutationObserver(layers).observe(el, { attributes: true, attributeFilter: ['
 const drag = { on: false, id: null, x0: 0, y0: 0, size0: 0, state0: 'half', samples: [], scroller: null };
 const interactive = t => t.closest && t.closest('input, select, textarea, [contenteditable], .no-sheet-drag');
 function scrollerOf(t) { for (let n = t; n && n !== el; n = n.parentNode) { if (n.nodeType === 1 && n.scrollHeight > n.clientHeight + 1 && /auto|scroll/.test(getComputedStyle(n).overflowY)) return n; } return null; }
-function start(x, y, target) {
+// times come from the input events themselves, so a flick is read correctly even if the page was busy when it arrived
+const stamp = ev => (ev && ev.timeStamp) || performance.now();
+function start(x, y, target, ev) {
   if (interactive(target)) return false;
-  drag.on = false; drag.armed = true; drag.x0 = x; drag.y0 = y; drag.size0 = S.size; drag.state0 = S.state === 'fit' ? nearest(S.size) : S.state; drag.samples = [[performance.now(), S.mode === 'side' ? x : y]]; drag.scroller = scrollerOf(target); return true;
+  drag.on = false; drag.armed = true; drag.x0 = x; drag.y0 = y; drag.size0 = S.size; drag.state0 = S.state === 'fit' ? nearest(S.size) : S.state; drag.samples = [[stamp(ev), S.mode === 'side' ? x : y]]; drag.scroller = scrollerOf(target); return true;
 }
 function move(x, y, ev) {
   if (!drag.armed) return;
@@ -113,12 +116,14 @@ function move(x, y, ev) {
   const z = sizes(), lo = S.layer && S.layer.min ? z[S.layer.min] : z.hidden, hi = z.full; let size = drag.size0 + d;
   const band = over => 60 * (1 - Math.exp(-over / 90)); // rubber band: follows less and less, 60 px at most
   if (size > hi) size = hi + band(size - hi); else if (size < lo) size = lo - band(lo - size);
-  apply(size); drag.samples.push([performance.now(), S.mode === 'side' ? x : y]); if (drag.samples.length > 6) drag.samples.shift();
+  apply(size); drag.samples.push([stamp(ev), S.mode === 'side' ? x : y]); if (drag.samples.length > 6) drag.samples.shift();
 }
 const nearest = size => { const z = sizes(); return ORDER.slice(1).reduce((a, b) => Math.abs(z[b] - size) < Math.abs(z[a] - size) ? b : a, 'hidden'); };
-function end() {
+function end(ev) {
   if (!drag.armed) return; drag.armed = false; if (!drag.on) return; drag.on = false; S.dragging = false; el.classList.remove('dragging'); swallowClick = performance.now();
-  const s = drag.samples, a = s[0], b = s[s.length - 1], dt = Math.max(1, b[0] - a[0]), v = performance.now() - b[0] > 80 ? 0 : -(b[1] - a[1]) / dt * 1000; // px a second, positive = opening
+  const s = drag.samples, b = s[s.length - 1], recent = s.filter(q => b[0] - q[0] <= 100), a = recent.length > 1 ? recent[0] : s[Math.max(0, s.length - 2)], dt = Math.max(8, b[0] - a[0]), v = stamp(ev) - b[0] > 80 ? 0 : -(b[1] - a[1]) / dt * 1000; // px a second, positive = opening
+  // a layer that can be closed (a confirmation, settings, a long page, a card) closes on a swipe down
+  if (S.layer && S.layer.id !== 'menu' && S.layer.id !== 'decision' && (v < -450 || S.size < drag.size0 * 0.6)) { const n = $(S.layer.id), c = n.querySelector('[data-close], .close, #dialogNo, #cardClose, #sheetClose'); swallowClick = -1e9; if (c) c.click(); else n.hidden = true; swallowClick = performance.now(); if (S.layer) settle(S.state); return; }
   let to;
   if (Math.abs(v) > 450) { const i = ORDER.indexOf(drag.state0), j = Math.max(0, Math.min(ORDER.length - 1, i + (v > 0 ? 1 : -1))); to = ORDER[j]; if (S.mode === 'side' && to === 'hidden') to = 'peek'; }
   else to = nearest(S.size);
@@ -126,11 +131,11 @@ function end() {
   set(to, { velocity: v, user: true });
 }
 let handleHit = false, swallowClick = -1e9;
-el.addEventListener('touchstart', ev => { if (ev.touches.length !== 1) return; const t = ev.touches[0]; handleHit = !!ev.target.closest('#trayHandle'); start(t.clientX, t.clientY, ev.target); }, { passive: true });
+el.addEventListener('touchstart', ev => { if (ev.touches.length !== 1) return; const t = ev.touches[0]; handleHit = !!ev.target.closest('#trayHandle'); start(t.clientX, t.clientY, ev.target, ev); }, { passive: true });
 el.addEventListener('touchmove', ev => { const t = ev.touches[0]; move(t.clientX, t.clientY, ev); }, { passive: false });
 el.addEventListener('touchend', end); el.addEventListener('touchcancel', end);
 el.addEventListener('pointerdown', ev => { if (ev.pointerType === 'touch' || ev.button !== 0) return; handleHit = !!ev.target.closest('#trayHandle'); if (S.mode !== 'side' && !handleHit && !ev.target.closest('#sheetHead')) return; // with a mouse, drag by the grip or the head (the body keeps text selection and its own scroll bar)
-  if (start(ev.clientX, ev.clientY, ev.target)) drag.id = ev.pointerId; });
+  if (start(ev.clientX, ev.clientY, ev.target, ev)) drag.id = ev.pointerId; });
 window.addEventListener('pointermove', ev => { if (ev.pointerType === 'touch' || ev.pointerId !== drag.id) return; move(ev.clientX, ev.clientY, ev); });
 window.addEventListener('pointerup', ev => { if (ev.pointerType === 'touch' || ev.pointerId !== drag.id) return; drag.id = null; end(); });
 // a drag that ends on a button must not press it
@@ -155,6 +160,6 @@ function relayout() {
 window.addEventListener('resize', relayout);
 S.mode = null; relayout(); layers();
 
-window.CatchmentSheet = { el, set, want, get state() { return S.state; }, get mode() { return S.mode; }, get size() { return S.size; }, get layer() { return S.layer && S.layer.id; }, sizes, relayout, remembered,
+window.CatchmentSheet = { el, set, want, get state() { return S.state; }, get mode() { return S.mode; }, get size() { return S.size; }, get layer() { return S.layer && S.layer.id; }, get moving() { return !!anim || drag.on; }, sizes, relayout, remembered,
   on(f) { S.listeners.push(f); }, refit: layers, resetWant() { lastKey = null; } };
 })();

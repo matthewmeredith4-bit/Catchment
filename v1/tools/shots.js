@@ -22,10 +22,10 @@ const URL = 'file://' + path.join(__dirname, '../index.html');
           const top = document.elementFromPoint(Math.min(vw - 1, Math.max(0, r.left + r.width / 2)), Math.min(vh - 1, Math.max(0, r.top + r.height / 2))); if (top && top !== e && !e.contains(top) && !top.contains(e)) return;
           if (r.height < 43.5 || r.width < 43.5) { const k = (e.id || e.textContent.trim().slice(0, 24) || e.tagName) + ' ' + Math.round(r.width) + 'x' + Math.round(r.height); if (!seen.has(k)) { seen.add(k); small.push(k); } } });
         const sideways = document.documentElement.scrollWidth > vw + 1 ? document.documentElement.scrollWidth - vw : 0; return { small, sideways }; }); };
-    const step = async (name, fn) => { try { await fn(); } catch (e) { A.unreached.push(name + ': ' + String(e.message).split('\n')[0]); } };
+    const step = async (name, fn) => { try { await fn(); } catch (e) { A.unreached.push(name + ': ' + String(e.message).split('\n').slice(0, 12).join(' | ').slice(0, 900)); } };
     const menu = async () => { await page.goto(URL + '#'); await page.reload(); await page.waitForSelector('#menu:not([hidden])'); };
     const skipToReport = async () => { for (let i = 0; i < 400; i++) { if (await page.evaluate(() => !!document.getElementById('cardLine') || !!document.getElementById('covidScore'))) return;
-      if (await page.isVisible('#bannerOk')) await tap('#bannerOk'); else if (await page.isVisible('#decision')) { if (await page.isVisible('#callHold')) await tap('#callHold'); await tap('#decision [data-option=nothing]'); } else if (await page.isVisible('#btnSkip')) await tap('#btnSkip'); await page.waitForTimeout(250); } throw new Error('no report'); };
+      if (await page.isVisible('#bannerOk')) await tap('#bannerOk'); else if (await page.isVisible('#decision')) { if (await page.isVisible('#callHold')) await tap('#callHold'); await tap('#decision [data-option=nothing]'); } else if (await page.isVisible('#btnSkip')) await page.tap('#btnSkip', { timeout: 1500 }).catch(() => {}); await page.waitForTimeout(250); } throw new Error('no report'); }; // (a decision round can open between the look and the tap: the next turn of the loop answers it)
 
     await step('menu', async () => { await menu(); await shot('menu'); await tap('[data-mode=outbreak]'); await shot('menu-outbreak'); });
     // ---- Design

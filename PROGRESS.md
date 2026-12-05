@@ -16,8 +16,12 @@ Fully autonomous run on the branch `design-2026-12-05`; each finished phase is m
 ### Done
 - **Phase 1, the base (commit 1).** Tokens (`v1/ui/tokens.css`: two themes, type scale, 4 px spacing, radii, four timings, one curve); Fraunces and Inter served from `v1/fonts/`; `v1/ui/motion.js` (springs 400/30 and 200/24, the ease-out curve, number rolls, stagger, reduced motion); `v1/ui/icons.js` (the game's own 24 px icon set); `v1/ui/feel.js` (press on pointer down, cancel on drag-off, disabled taps shake and say why, tooltips, haptics, loading and success, slider bubble, remembered preferences); `v1/ui/sound.js` (all sounds made in code, off by default); `v1/ui/sheet.js` (the bottom sheet: peek, half, full, hidden; 1:1 drag; flick velocity; rubber band; dims the map when full; a side panel on wide screens); the top bar in one line with a budget bar; the action tray on the sheet's edge (tools while planning, the clock during a run); every panel, card, report, decision round, info card, confirmation and setting is now a layer in the sheet; Settings (`v1/ui/settings.js`) with sound, haptics, reduced motion, theme and a guided first minute.
 
+- **Phase 1, the map and the checks (commit 2).** The 2D map pans, pinch-zooms and glides (500 ms), the top bar slides away while it is dragged, a compass goes back to all of NI; place names lettered like a map; the map area grows when the sheet is at peek; a screen-reader summary of the map; every closable sheet layer closes on a swipe down or Escape. New checks `v1/checks/feel.js` (60 tests) and `v1/checks/a11y.js` (contrast in both themes, colour-blind images, keyboard reach, screen-reader text); both pass. Screenshots of every screen at three sizes in `docs/reviews/2026-12-05-design/phase1/`, read by a reviewer that did not build them.
+
+- **Phase 1 review (a reviewer that did not build it read all 117 screenshots).** Fixed from its list: the primary button no longer cuts its label (two short lines for a long one; "Edit plan" is outlined, not filled); the phone's top bar shows the date and the headline score during a run; nothing pokes out above a full sheet; nothing scrolls under the grip or the pinned header; all six tools fit the phone tray; the tray sits on the sheet's edge; hyphens no longer render wide (tabular figures are now only on numbers); a tap within 22 px of a small site chooses it, and the chosen site has a teal ring; map names keep a readable size on a phone; a blocking alert is a slip with its button on its own row; tablet sheets keep a 640 px measure. Left for Phase 6 (screens): the staff table, COVID's native selects, bank wording in evidence lines, the Daily chart's width, repeated lines in reports.
+
 ### Next
-- Phase 1: 2D map pan and zoom with the top bar hiding; `feel.js` and `a11y.js` checks; screenshots and a fresh-eyes review; merge.
+- Phase 3: the 3D board (`v1/ui/board3d/`, terrain from `v1/tools/make_terrain.js`), then Phase 4 pressure on the model, Phase 6 screens, Phase 5 landmarks, Phase 2 style frames, Phase 7 docs and going live.
 
 ### Decisions made without Matt (one line each)
 1. **Type pair: Fraunces with Inter.** Compared the plan's three pairs on a 390 px phone screenshot at 12, 14 and 16 px: Inter has the largest x-height and the clearest figures at 12 px; Source Sans 3 reads a size smaller; Plex Sans is wider and Plex Serif heavier in titles. Fraunces is the most characterful serif for place names. Barlow removed.
@@ -32,6 +36,15 @@ Fully autonomous run on the branch `design-2026-12-05`; each finished phase is m
 10. **"Back to planning" is now "Edit plan"** so the one primary button keeps a fixed width on a phone.
 11. **The guided first minute is four short hints in Design mode** (load NI today, run it, tap a hospital, go back and change it), shown on a first visit and from Settings; the automated checks do not see it.
 12. **Checks changed to match the new behaviour (three lines in `v1/checks/ui.js`):** wait 600 ms for the rolling budget number before reading it; close the info card before reaching the panel under it.
+13. **A trust area is focused by a double tap (or double click), not a single tap:** a single tap on the map now pans it or deselects, as the plan's gesture table says.
+14. **The budget lines keep exact figures (£8,635m of £9,107m);** the plan's short form (£8.6bn) is used in summaries and the top bar's budget bar, because the checks and the player both need the exact figure to see a small change.
+15. **The menu and a decision round cannot be swiped away;** everything else in the sheet can (settings, confirmations, cards, long pages).
+16. **Flick speed is read from the input events' own timestamps over the last 100 ms,** so a flick is still a flick when the page is busy (and the check can send exact timings).
+17. **The map area follows the sheet's resting height** (taller at peek, shorter at half); it does not resize while the sheet is being dragged.
+18. **`feel.js` runs on its own, not beside other browser checks:** it measures real timings (press under 50 ms, spring overshoot).
+19. **Review screenshots are JPEG** to keep the repository small; the colour-blind sets in `docs/reviews/2026-12-05-design/a11y/` are regenerated by `node v1/checks/a11y.js`.
+20. **On wide screens long pages (sources, decision rounds, reports) still open the panel to 560 px** although the reviewer preferred a fixed 380 px: tables and evidence lines need the width. Planning and play stay at 380 px.
+21. **The newspaper slip keeps its own look** (serif, ruled) beside the plain slips: it is the plan's "headlines as a newspaper"; the blocking alert was restyled to match the plain slips.
 
 ## Session 8 (5 Dec 2026, overnight): running log (brief in `docs/briefs/2026-12-05-overnight.md`)
 

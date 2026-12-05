@@ -11,7 +11,7 @@ D.bankIds().forEach(id => { figures[id] = D.figures[id]; });
 const rules = D.rules; // every rule, so a tapped number can show the rule behind it
 const embed = { daily, news: JSON.parse(r('news.json')), cards: JSON.parse(r('cards.json')), map: D.map, par: D.par, templates: D.templates, figures, rules, built: new Date().toISOString().slice(0, 10) };
 const pre = ['ui/motion.js', 'ui/icons.js', 'ui/feel.js', 'ui/sound.js', 'ui/sheet.js'];
-const ui = pre.concat(['ui/app.js', 'ui/fig.js', 'ui/menu.js', 'ui/staff.js', 'ui/care.js', 'ui/mental.js', 'ui/method.js', 'ui/outbreak.js', 'ui/covid.js', 'ui/plague1348.js', 'ui/daily.js', 'ui/cards.js', 'ui/news.js', 'ui/ni.js', 'ui/keys.js', 'ui/settings.js']);
+const ui = pre.concat(['ui/app.js', 'ui/map2d.js', 'ui/fig.js', 'ui/menu.js', 'ui/staff.js', 'ui/care.js', 'ui/mental.js', 'ui/method.js', 'ui/outbreak.js', 'ui/covid.js', 'ui/plague1348.js', 'ui/daily.js', 'ui/cards.js', 'ui/news.js', 'ui/ni.js', 'ui/keys.js', 'ui/settings.js']);
 const scripts = C.FILES.map(f => 'engine/' + f).map(f => '<script>\n' + r(f) + '</script>').join('\n') + '\n<script>window.CATCHMENT_V1_EMBED=' + JSON.stringify(embed).replace(/</g, '\\u003c') + ';</script>\n' + ui.map(f => '<script>\n' + r(f) + '</script>').join('\n');
 const page = '<!doctype html>\n<html lang="en-GB">\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">\n<meta name="theme-color" content="#F3EEE3">\n<title>Catchment</title>\n<link rel="icon" href="data:,">\n<style>\n' + r('ui/tokens.css') + r('ui/style.css') + '</style>\n</head>\n<body class="booting">\n' + r('ui/body.html') + scripts + '\n</body>\n</html>\n';
 fs.writeFileSync(path.join(__dirname, 'index.html'), page);

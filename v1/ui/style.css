@@ -5,7 +5,7 @@
 * { box-sizing: border-box; }
 html, body { height: 100%; }
 html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
-body { margin: 0; font-family: var(--font); font-size: var(--t16); line-height: 1.4; color: var(--ink); background: var(--paper); font-variant-numeric: tabular-nums; font-feature-settings: 'tnum' 1, 'cv11' 1; display: flex; flex-direction: column; height: 100vh; height: 100dvh; overflow: hidden; overscroll-behavior: none; touch-action: pan-x pan-y; -webkit-tap-highlight-color: transparent; }
+body { margin: 0; font-family: var(--font); font-size: var(--t16); line-height: 1.4; color: var(--ink); background: var(--paper); font-feature-settings: 'cv11' 1; display: flex; flex-direction: column; height: 100vh; height: 100dvh; overflow: hidden; overscroll-behavior: none; touch-action: pan-x pan-y; -webkit-tap-highlight-color: transparent; }
 [hidden] { display: none !important; }
 .soft { color: var(--soft); }
 .spacer { flex: 1; }
@@ -83,7 +83,7 @@ main { position: relative; flex: 1; min-height: 0; }
 #mapwrap { position: absolute; inset: 0; overflow: hidden; }
 #mapstage { position: absolute; inset: 0; }
 .board { position: absolute; inset: 0; } .board canvas { display: block; width: 100%; height: 100%; touch-action: none; }
-#map { position: absolute; left: 0; top: 0; width: 100%; height: calc(100% - var(--half, 45%)); display: block; touch-action: none; padding: var(--s2); }
+#map { position: absolute; left: 0; top: 0; width: 100%; height: calc(100% - var(--map-b, var(--half, 45%))); display: block; touch-action: none; padding: var(--s2); transition: height var(--standard) var(--ease); }
 body[data-sheet-mode=side] #map { width: calc(100% - var(--sheet-w, var(--side))); height: 100%; padding: var(--s4) var(--s4) 88px; }
 body[data-sheet-mode=side] .alerts, body[data-sheet-mode=side] .menu-title-block { right: var(--sheet-w, var(--side)); } body[data-sheet-mode=side] .alerts { bottom: 84px; }
 .compass { position: absolute; right: var(--s2); top: var(--s2); background: var(--panel); box-shadow: var(--shadow-card); border-radius: var(--r-pill); z-index: 4; }
@@ -164,7 +164,7 @@ th { font-weight: 550; font-size: var(--t12); color: var(--soft); }
 body.replaying .ledger, body.replaying .goal-line:not(:has(.focus-name:not([hidden]))) { display: none; }
 
 /* ---- alerts: slips under the top bar, never over the controls */
-.alerts { position: absolute; top: 0; left: 0; right: 0; bottom: calc(var(--half, 45%) + 92px); overflow-y: auto; scrollbar-width: none; z-index: 5; display: flex; flex-direction: column; align-items: flex-start; gap: var(--s1); padding: var(--s2) var(--s2) 0; pointer-events: none; }
+.alerts { position: absolute; top: 0; left: 0; right: 0; bottom: calc(var(--map-b, var(--half, 45%)) + 8px); overflow-y: auto; scrollbar-width: none; z-index: 5; display: flex; flex-direction: column; align-items: flex-start; gap: var(--s1); padding: var(--s2) var(--s2) 0; pointer-events: none; }
 .alerts > *, .news > * { pointer-events: auto; max-width: min(100%, 420px); flex: none; }
 .alert, .news-item { background: var(--panel); border-radius: var(--r-card); padding: var(--s2) var(--s3); font-size: var(--t14); box-shadow: var(--shadow-lift); }
 .alert-banner { border-left: 4px solid var(--ink); } .alert-banner button { margin: var(--s1) 0 0; }
@@ -331,3 +331,35 @@ body.booting #mapwrap, body.booting .sheet, body.booting .tray { opacity: 0; } #
 .coach { pointer-events: none; position: fixed; z-index: 55; max-width: min(280px, calc(100vw - 16px)); background: var(--ink); color: var(--paper); border-radius: var(--r-card); padding: var(--s2) var(--s2) var(--s2) var(--s3); font-size: var(--t14); font-weight: 500; display: flex; align-items: center; gap: var(--s1); box-shadow: var(--shadow-lift); }
 .coach.on { animation: tip-in var(--standard) var(--ease); }
   .coach button.quiet { pointer-events: auto; color: var(--paper); text-decoration-color: currentColor; min-height: var(--tap); flex: none; }
+.places { transition: opacity var(--standard) var(--ease); } body.replaying .places { opacity: .45; }
+
+/* ---- after the first fresh-eyes review (5 Dec 2026) */
+/* figures line up in columns; ordinary text keeps its own spacing (tabular figures were widening every hyphen) */
+table, td, th, input, .ledger, .top-run, .status-date, .status-key, .fig, .budget, .row, .grade, .board-label.pressure, .bubble, .daily-score, #topScore, #topDate { font-variant-numeric: tabular-nums; }
+/* the one primary button: a long label takes two short lines instead of being cut off; "Edit plan" is not a filled button */
+#btnPlay .btn-label { white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-height: 1.1; text-align: left; }
+#btnPlay.long { font-size: var(--t12); } #btnPlay.long svg { display: none; }
+#btnPlay.back { background: var(--panel); color: var(--ink); box-shadow: inset 0 0 0 1px var(--edge); background-clip: padding-box; }
+@media (min-width: 700px) { #btnPlay { width: 208px; } #btnPlay.long { font-size: var(--t14); } }
+@media (max-width: 480px) {
+  .tray .tabs button { min-width: 44px; padding: 2px 2px 0; flex: 0 0 auto; letter-spacing: -0.01em; } .tray .tabs { gap: 0; }
+  #top .title { font-size: var(--t14); white-space: normal; line-height: 1.1; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+  #btnPlay { width: 132px; font-size: var(--t14); } #btnPlay .btn-label { white-space: nowrap; } #btnPlay.long .btn-label { white-space: normal; }
+  body.replaying #top .title, body.replaying .budget-bar { display: none; }
+  body.replaying .top-run { display: flex; flex-direction: column; gap: 0; line-height: 1.15; margin-left: 0; min-width: 0; } .top-score { font-size: var(--t12); overflow: hidden; text-overflow: ellipsis; }
+  .ledger { font-size: var(--t12); gap: 0 var(--s3); } .goal-line { font-size: var(--t12); display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+}
+/* the date is in the top bar during a run; the sheet keeps the tappable summary */
+body.replaying .status-date { display: none; }
+/* the tray rides on the sheet's edge */
+.tray { bottom: 10px; }
+/* nothing pokes out above a full sheet, and nothing scrolls under the grip */
+body[data-sheet=full]:not([data-sheet-mode=side]) .news, body[data-sheet=full]:not([data-sheet-mode=side]) .alert-flash, body[data-sheet=fit]:not([data-sheet-mode=side])[data-layer] .news { visibility: hidden; }
+body:not([data-sheet-mode=side]) .sheet::before { content: ''; position: absolute; left: 0; right: 0; top: 0; height: 18px; background: var(--panel); border-radius: 16px 16px 0 0; z-index: 5; pointer-events: none; }
+body:not([data-sheet-mode=side]) .sheet-layer { padding-top: 26px; } body:not([data-sheet-mode=side]) .sheet-head { padding-top: 20px; position: relative; z-index: 3; background: var(--panel); }
+/* the selected site is unmistakable */
+.site.sel { stroke: var(--accent); stroke-width: 4; paint-order: stroke; }
+/* a blocking alert reads as a slip: text, then its button on its own row */
+.alert-banner { border-left: 0; } .alert-banner button { display: block; margin: var(--s2) 0 0 auto; }
+/* on a tablet the sheet's content keeps a readable measure */
+@media (min-width: 700px) { body:not([data-sheet-mode=side]) .sheet-head > *, body:not([data-sheet-mode=side]) .sheet-body > *, body:not([data-sheet-mode=side]) .sheet-layer > * { max-width: 640px; margin-left: auto; margin-right: auto; } }

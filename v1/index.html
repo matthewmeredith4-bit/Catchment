@@ -96,7 +96,7 @@
 * { box-sizing: border-box; }
 html, body { height: 100%; }
 html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
-body { margin: 0; font-family: var(--font); font-size: var(--t16); line-height: 1.4; color: var(--ink); background: var(--paper); font-variant-numeric: tabular-nums; font-feature-settings: 'tnum' 1, 'cv11' 1; display: flex; flex-direction: column; height: 100vh; height: 100dvh; overflow: hidden; overscroll-behavior: none; touch-action: pan-x pan-y; -webkit-tap-highlight-color: transparent; }
+body { margin: 0; font-family: var(--font); font-size: var(--t16); line-height: 1.4; color: var(--ink); background: var(--paper); font-feature-settings: 'cv11' 1; display: flex; flex-direction: column; height: 100vh; height: 100dvh; overflow: hidden; overscroll-behavior: none; touch-action: pan-x pan-y; -webkit-tap-highlight-color: transparent; }
 [hidden] { display: none !important; }
 .soft { color: var(--soft); }
 .spacer { flex: 1; }
@@ -174,7 +174,7 @@ main { position: relative; flex: 1; min-height: 0; }
 #mapwrap { position: absolute; inset: 0; overflow: hidden; }
 #mapstage { position: absolute; inset: 0; }
 .board { position: absolute; inset: 0; } .board canvas { display: block; width: 100%; height: 100%; touch-action: none; }
-#map { position: absolute; left: 0; top: 0; width: 100%; height: calc(100% - var(--half, 45%)); display: block; touch-action: none; padding: var(--s2); }
+#map { position: absolute; left: 0; top: 0; width: 100%; height: calc(100% - var(--map-b, var(--half, 45%))); display: block; touch-action: none; padding: var(--s2); transition: height var(--standard) var(--ease); }
 body[data-sheet-mode=side] #map { width: calc(100% - var(--sheet-w, var(--side))); height: 100%; padding: var(--s4) var(--s4) 88px; }
 body[data-sheet-mode=side] .alerts, body[data-sheet-mode=side] .menu-title-block { right: var(--sheet-w, var(--side)); } body[data-sheet-mode=side] .alerts { bottom: 84px; }
 .compass { position: absolute; right: var(--s2); top: var(--s2); background: var(--panel); box-shadow: var(--shadow-card); border-radius: var(--r-pill); z-index: 4; }
@@ -255,7 +255,7 @@ th { font-weight: 550; font-size: var(--t12); color: var(--soft); }
 body.replaying .ledger, body.replaying .goal-line:not(:has(.focus-name:not([hidden]))) { display: none; }
 
 /* ---- alerts: slips under the top bar, never over the controls */
-.alerts { position: absolute; top: 0; left: 0; right: 0; bottom: calc(var(--half, 45%) + 92px); overflow-y: auto; scrollbar-width: none; z-index: 5; display: flex; flex-direction: column; align-items: flex-start; gap: var(--s1); padding: var(--s2) var(--s2) 0; pointer-events: none; }
+.alerts { position: absolute; top: 0; left: 0; right: 0; bottom: calc(var(--map-b, var(--half, 45%)) + 8px); overflow-y: auto; scrollbar-width: none; z-index: 5; display: flex; flex-direction: column; align-items: flex-start; gap: var(--s1); padding: var(--s2) var(--s2) 0; pointer-events: none; }
 .alerts > *, .news > * { pointer-events: auto; max-width: min(100%, 420px); flex: none; }
 .alert, .news-item { background: var(--panel); border-radius: var(--r-card); padding: var(--s2) var(--s3); font-size: var(--t14); box-shadow: var(--shadow-lift); }
 .alert-banner { border-left: 4px solid var(--ink); } .alert-banner button { margin: var(--s1) 0 0; }
@@ -422,6 +422,38 @@ body.booting #mapwrap, body.booting .sheet, body.booting .tray { opacity: 0; } #
 .coach { pointer-events: none; position: fixed; z-index: 55; max-width: min(280px, calc(100vw - 16px)); background: var(--ink); color: var(--paper); border-radius: var(--r-card); padding: var(--s2) var(--s2) var(--s2) var(--s3); font-size: var(--t14); font-weight: 500; display: flex; align-items: center; gap: var(--s1); box-shadow: var(--shadow-lift); }
 .coach.on { animation: tip-in var(--standard) var(--ease); }
   .coach button.quiet { pointer-events: auto; color: var(--paper); text-decoration-color: currentColor; min-height: var(--tap); flex: none; }
+.places { transition: opacity var(--standard) var(--ease); } body.replaying .places { opacity: .45; }
+
+/* ---- after the first fresh-eyes review (5 Dec 2026) */
+/* figures line up in columns; ordinary text keeps its own spacing (tabular figures were widening every hyphen) */
+table, td, th, input, .ledger, .top-run, .status-date, .status-key, .fig, .budget, .row, .grade, .board-label.pressure, .bubble, .daily-score, #topScore, #topDate { font-variant-numeric: tabular-nums; }
+/* the one primary button: a long label takes two short lines instead of being cut off; "Edit plan" is not a filled button */
+#btnPlay .btn-label { white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-height: 1.1; text-align: left; }
+#btnPlay.long { font-size: var(--t12); } #btnPlay.long svg { display: none; }
+#btnPlay.back { background: var(--panel); color: var(--ink); box-shadow: inset 0 0 0 1px var(--edge); background-clip: padding-box; }
+@media (min-width: 700px) { #btnPlay { width: 208px; } #btnPlay.long { font-size: var(--t14); } }
+@media (max-width: 480px) {
+  .tray .tabs button { min-width: 44px; padding: 2px 2px 0; flex: 0 0 auto; letter-spacing: -0.01em; } .tray .tabs { gap: 0; }
+  #top .title { font-size: var(--t14); white-space: normal; line-height: 1.1; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+  #btnPlay { width: 132px; font-size: var(--t14); } #btnPlay .btn-label { white-space: nowrap; } #btnPlay.long .btn-label { white-space: normal; }
+  body.replaying #top .title, body.replaying .budget-bar { display: none; }
+  body.replaying .top-run { display: flex; flex-direction: column; gap: 0; line-height: 1.15; margin-left: 0; min-width: 0; } .top-score { font-size: var(--t12); overflow: hidden; text-overflow: ellipsis; }
+  .ledger { font-size: var(--t12); gap: 0 var(--s3); } .goal-line { font-size: var(--t12); display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+}
+/* the date is in the top bar during a run; the sheet keeps the tappable summary */
+body.replaying .status-date { display: none; }
+/* the tray rides on the sheet's edge */
+.tray { bottom: 10px; }
+/* nothing pokes out above a full sheet, and nothing scrolls under the grip */
+body[data-sheet=full]:not([data-sheet-mode=side]) .news, body[data-sheet=full]:not([data-sheet-mode=side]) .alert-flash, body[data-sheet=fit]:not([data-sheet-mode=side])[data-layer] .news { visibility: hidden; }
+body:not([data-sheet-mode=side]) .sheet::before { content: ''; position: absolute; left: 0; right: 0; top: 0; height: 18px; background: var(--panel); border-radius: 16px 16px 0 0; z-index: 5; pointer-events: none; }
+body:not([data-sheet-mode=side]) .sheet-layer { padding-top: 26px; } body:not([data-sheet-mode=side]) .sheet-head { padding-top: 20px; position: relative; z-index: 3; background: var(--panel); }
+/* the selected site is unmistakable */
+.site.sel { stroke: var(--accent); stroke-width: 4; paint-order: stroke; }
+/* a blocking alert reads as a slip: text, then its button on its own row */
+.alert-banner { border-left: 0; } .alert-banner button { display: block; margin: var(--s2) 0 0 auto; }
+/* on a tablet the sheet's content keeps a readable measure */
+@media (min-width: 700px) { body:not([data-sheet-mode=side]) .sheet-head > *, body:not([data-sheet-mode=side]) .sheet-body > *, body:not([data-sheet-mode=side]) .sheet-layer > * { max-width: 640px; margin-left: auto; margin-right: auto; } }
 </style>
 </head>
 <body class="booting">
@@ -2813,7 +2845,7 @@ const LAYERS = [
   { id: 'decision', modal: true, state: 'full' }, { id: 'menu', modal: true, state: 'half', min: 'half' }, { id: 'infocard', modal: false, state: 'fit' }
 ];
 const S = { state: 'half', mode: 'bottom', size: 0, layer: null, base: 'half', listeners: [], dragging: false };
-let anim = null, fitSize = 0;
+let anim = null, fitSize = 0, lastSettled = -1;
 
 const vw = () => window.innerWidth, vh = () => window.innerHeight;
 const cssPx = name => parseFloat(getComputedStyle(document.documentElement).getPropertyValue(name)) || 0;
@@ -2844,7 +2876,8 @@ function settle(state, opts) {
   el.dataset.state = state; document.body.dataset.sheet = state; handle.setAttribute('aria-expanded', state === 'hidden' || state === 'peek' ? 'false' : 'true');
   scrim.classList.toggle('on', (state === 'full' && S.mode !== 'side') || !!(S.layer && S.layer.modal && S.layer.id !== 'menu'));
   if (anim) anim.stop(); anim = null;
-  const done = () => { anim = null; S.size = target; clip(target); if (state !== 'full' && S.mode !== 'side') body.scrollTop = 0; S.listeners.forEach(f => f(state, was)); };
+  if (S.mode !== 'side') document.documentElement.style.setProperty('--map-b', (Math.min(target, sizes().half) + (S.layer && (S.layer.id === 'menu' || S.layer.id === 'decision') ? 0 : 84)) + 'px');
+  const done = () => { anim = null; S.size = target; clip(target); if (state !== 'full' && S.mode !== 'side') body.scrollTop = 0; S.listeners.forEach(f => f(state, was, target !== lastSettled)); lastSettled = target; };
   if (opts.instant || Math.abs(target - S.size) < 1) { done(); return; }
   if (S.mode !== 'side') clip(Math.max(target, S.size));
   anim = M.spring({ from: S.size, to: target, velocity: opts.velocity || 0, spring: M.SOFT, rest: 0.5, onUpdate: apply, onDone: done });
@@ -2892,9 +2925,11 @@ new MutationObserver(layers).observe(el, { attributes: true, attributeFilter: ['
 const drag = { on: false, id: null, x0: 0, y0: 0, size0: 0, state0: 'half', samples: [], scroller: null };
 const interactive = t => t.closest && t.closest('input, select, textarea, [contenteditable], .no-sheet-drag');
 function scrollerOf(t) { for (let n = t; n && n !== el; n = n.parentNode) { if (n.nodeType === 1 && n.scrollHeight > n.clientHeight + 1 && /auto|scroll/.test(getComputedStyle(n).overflowY)) return n; } return null; }
-function start(x, y, target) {
+// times come from the input events themselves, so a flick is read correctly even if the page was busy when it arrived
+const stamp = ev => (ev && ev.timeStamp) || performance.now();
+function start(x, y, target, ev) {
   if (interactive(target)) return false;
-  drag.on = false; drag.armed = true; drag.x0 = x; drag.y0 = y; drag.size0 = S.size; drag.state0 = S.state === 'fit' ? nearest(S.size) : S.state; drag.samples = [[performance.now(), S.mode === 'side' ? x : y]]; drag.scroller = scrollerOf(target); return true;
+  drag.on = false; drag.armed = true; drag.x0 = x; drag.y0 = y; drag.size0 = S.size; drag.state0 = S.state === 'fit' ? nearest(S.size) : S.state; drag.samples = [[stamp(ev), S.mode === 'side' ? x : y]]; drag.scroller = scrollerOf(target); return true;
 }
 function move(x, y, ev) {
   if (!drag.armed) return;
@@ -2910,12 +2945,14 @@ function move(x, y, ev) {
   const z = sizes(), lo = S.layer && S.layer.min ? z[S.layer.min] : z.hidden, hi = z.full; let size = drag.size0 + d;
   const band = over => 60 * (1 - Math.exp(-over / 90)); // rubber band: follows less and less, 60 px at most
   if (size > hi) size = hi + band(size - hi); else if (size < lo) size = lo - band(lo - size);
-  apply(size); drag.samples.push([performance.now(), S.mode === 'side' ? x : y]); if (drag.samples.length > 6) drag.samples.shift();
+  apply(size); drag.samples.push([stamp(ev), S.mode === 'side' ? x : y]); if (drag.samples.length > 6) drag.samples.shift();
 }
 const nearest = size => { const z = sizes(); return ORDER.slice(1).reduce((a, b) => Math.abs(z[b] - size) < Math.abs(z[a] - size) ? b : a, 'hidden'); };
-function end() {
+function end(ev) {
   if (!drag.armed) return; drag.armed = false; if (!drag.on) return; drag.on = false; S.dragging = false; el.classList.remove('dragging'); swallowClick = performance.now();
-  const s = drag.samples, a = s[0], b = s[s.length - 1], dt = Math.max(1, b[0] - a[0]), v = performance.now() - b[0] > 80 ? 0 : -(b[1] - a[1]) / dt * 1000; // px a second, positive = opening
+  const s = drag.samples, b = s[s.length - 1], recent = s.filter(q => b[0] - q[0] <= 100), a = recent.length > 1 ? recent[0] : s[Math.max(0, s.length - 2)], dt = Math.max(8, b[0] - a[0]), v = stamp(ev) - b[0] > 80 ? 0 : -(b[1] - a[1]) / dt * 1000; // px a second, positive = opening
+  // a layer that can be closed (a confirmation, settings, a long page, a card) closes on a swipe down
+  if (S.layer && S.layer.id !== 'menu' && S.layer.id !== 'decision' && (v < -450 || S.size < drag.size0 * 0.6)) { const n = $(S.layer.id), c = n.querySelector('[data-close], .close, #dialogNo, #cardClose, #sheetClose'); swallowClick = -1e9; if (c) c.click(); else n.hidden = true; swallowClick = performance.now(); if (S.layer) settle(S.state); return; }
   let to;
   if (Math.abs(v) > 450) { const i = ORDER.indexOf(drag.state0), j = Math.max(0, Math.min(ORDER.length - 1, i + (v > 0 ? 1 : -1))); to = ORDER[j]; if (S.mode === 'side' && to === 'hidden') to = 'peek'; }
   else to = nearest(S.size);
@@ -2923,11 +2960,11 @@ function end() {
   set(to, { velocity: v, user: true });
 }
 let handleHit = false, swallowClick = -1e9;
-el.addEventListener('touchstart', ev => { if (ev.touches.length !== 1) return; const t = ev.touches[0]; handleHit = !!ev.target.closest('#trayHandle'); start(t.clientX, t.clientY, ev.target); }, { passive: true });
+el.addEventListener('touchstart', ev => { if (ev.touches.length !== 1) return; const t = ev.touches[0]; handleHit = !!ev.target.closest('#trayHandle'); start(t.clientX, t.clientY, ev.target, ev); }, { passive: true });
 el.addEventListener('touchmove', ev => { const t = ev.touches[0]; move(t.clientX, t.clientY, ev); }, { passive: false });
 el.addEventListener('touchend', end); el.addEventListener('touchcancel', end);
 el.addEventListener('pointerdown', ev => { if (ev.pointerType === 'touch' || ev.button !== 0) return; handleHit = !!ev.target.closest('#trayHandle'); if (S.mode !== 'side' && !handleHit && !ev.target.closest('#sheetHead')) return; // with a mouse, drag by the grip or the head (the body keeps text selection and its own scroll bar)
-  if (start(ev.clientX, ev.clientY, ev.target)) drag.id = ev.pointerId; });
+  if (start(ev.clientX, ev.clientY, ev.target, ev)) drag.id = ev.pointerId; });
 window.addEventListener('pointermove', ev => { if (ev.pointerType === 'touch' || ev.pointerId !== drag.id) return; move(ev.clientX, ev.clientY, ev); });
 window.addEventListener('pointerup', ev => { if (ev.pointerType === 'touch' || ev.pointerId !== drag.id) return; drag.id = null; end(); });
 // a drag that ends on a button must not press it
@@ -2952,7 +2989,7 @@ function relayout() {
 window.addEventListener('resize', relayout);
 S.mode = null; relayout(); layers();
 
-window.CatchmentSheet = { el, set, want, get state() { return S.state; }, get mode() { return S.mode; }, get size() { return S.size; }, get layer() { return S.layer && S.layer.id; }, sizes, relayout, remembered,
+window.CatchmentSheet = { el, set, want, get state() { return S.state; }, get mode() { return S.mode; }, get size() { return S.size; }, get layer() { return S.layer && S.layer.id; }, get moving() { return !!anim || drag.on; }, sizes, relayout, remembered,
   on(f) { S.listeners.push(f); }, refit: layers, resetWant() { lastKey = null; } };
 })();
 </script>
@@ -2990,7 +3027,7 @@ const defs = el('defs', {}); const mk = el('marker', { id: 'arrow', viewBox: '0 
 const hatch = (id, cls, step) => { const pt = el('pattern', { id, width: step, height: step, patternUnits: 'userSpaceOnUse', patternTransform: 'rotate(45)' }, defs); el('rect', { width: step, height: step, class: 'hatch-bg' }, pt); el('rect', { width: step / 2, height: step, class: cls }, pt); return pt; };
 const HATCH = [hatch('hatchAmber', 'hatch-amber', 3), hatch('hatchHeld', 'hatch-held', 3)];
 const land = el('path', { d: path(pts), class: 'map-land' });
-land.addEventListener('click', () => { if (state.focus) X.setFocus(null); });
+land.addEventListener('dblclick', () => { if (state.focus) X.setFocus(null); });
 E.map.lakes.forEach(l => el('path', { d: path(l), class: 'map-water' }));
 E.map.roads.forEach(r => el('path', { d: path(r).slice(0, -1), class: 'map-road' }));
 const gTrust = el('g', {}), gZones = el('g', {}), gSites = el('g', {}), gOver = el('g', {});
@@ -3005,7 +3042,7 @@ E.map.sites.forEach(s => { const p = px(s.lon, s.lat); const r = siteEls[s.id] =
   r.addEventListener('keydown', ev => { if (ev.key !== 'Enter' && ev.key !== ' ') return; ev.preventDefault(); siteDown(s.id, ev); drag = null; const again = siteEls[s.id]; if (again && again.focus) again.focus(); }); });
 // ---- B3: marks are sized for the screen (not the map), and hospitals too close to read are nudged apart with a leader line
 let U = 1;
-const unit = () => { const vb = svg.viewBox.baseVal, r = svg.getBoundingClientRect(); const u = r.width > 1 && r.height > 1 ? Math.max(vb.width / r.width, vb.height / r.height) : 0; return u > 0 && isFinite(u) ? u : (U || 1); };
+const unit = () => { const vb = X.view ? X.view.target() : svg.viewBox.baseVal, r = svg.getBoundingClientRect(); const u = r.width > 1 && r.height > 1 ? Math.max(vb.width / r.width, vb.height / r.height) : 0; return u > 0 && isFinite(u) ? u : (U || 1); };
 let POS = {};
 function layout(ids) { U = unit(); POS = {}; HATCH.forEach(h => h.setAttribute('patternTransform', 'rotate(45) scale(' + U.toFixed(3) + ')'));
   const P = ids.map(id => { const s = E.map.sites.find(k => k.id === id), p = px(s.lon, s.lat); return { id, x0: p[0], y0: p[1], x: p[0], y: p[1] }; }), need = 36 * U, max = 64 * U;
@@ -3028,12 +3065,19 @@ const trustBox = {}, trustEls = {};
 Object.keys(TRUSTS).forEach(t => { const P = []; E.map.zones.filter(z => z.trust === t).forEach(z => { const p = px(z.lon, z.lat), r = 10 + Math.max(3, Math.sqrt(z.pop) / 22); [[r, 0], [-r, 0], [0, r], [0, -r], [r * .7, r * .7], [-r * .7, r * .7], [r * .7, -r * .7], [-r * .7, -r * .7]].forEach(o => P.push([p[0] + o[0], p[1] + o[1]])); });
   E.map.sites.filter(s => s.trust === t).forEach(s => { const p = px(s.lon, s.lat); P.push([p[0] - 14, p[1] - 14], [p[0] + 14, p[1] + 14], [p[0] - 14, p[1] + 14], [p[0] + 14, p[1] - 14]); });
   const H = hull(P), xs = P.map(p => p[0]), ys = P.map(p => p[1]); trustBox[t] = [Math.min(...xs) - 20, Math.min(...ys) - 20, Math.max(...xs) + 20, Math.max(...ys) + 20];
-  const e = trustEls[t] = el('path', { d: 'M' + H.map(p => p.map(v => v.toFixed(1)).join(',')).join('L') + 'Z', class: 'trust-area', 'data-trust': t }, gTrust); el('title', {}, e).textContent = TRUSTS[t] + ' trust area: tap to zoom in';
-  e.addEventListener('click', ev => { ev.stopPropagation(); X.setFocus(state.focus === t ? null : t); }); });
+  const e = trustEls[t] = el('path', { d: 'M' + H.map(p => p.map(v => v.toFixed(1)).join(',')).join('L') + 'Z', class: 'trust-area', 'data-trust': t }, gTrust); el('title', {}, e).textContent = TRUSTS[t] + ' trust area: double-tap to zoom in';
+  e.addEventListener('dblclick', ev => { ev.stopPropagation(); ev.preventDefault(); X.setFocus(state.focus === t ? null : t); }); });
 X.inFocus = (trust) => !state.focus || trust === state.focus;
+// the 2D camera: the map's viewBox glides to where it is sent (about 500 ms, one curve); marks are sized for where it is going
+const FULL_BOX = { x: 0, y: 0, width: W, height: Math.round(Hh) };
+X.view = (function () { let target = FULL_BOX, cur = FULL_BOX, anim = null; const write = b => { cur = b; svg.setAttribute('viewBox', b === FULL_BOX ? FULL_VIEW : [b.x, b.y, b.width, b.height].map(v => +v.toFixed(2)).join(' ')); };
+  return { full: FULL_BOX, target: () => target, current: () => cur, isFull: () => target === FULL_BOX,
+    to(b, instant) { b = b || FULL_BOX; if (anim) anim.stop(); anim = null; const from = cur; target = b; if (instant || M.reduced() || document.hidden) { write(b); return; }
+      anim = M.tween(500, e => write(e >= 1 ? b : { x: from.x + (b.x - from.x) * e, y: from.y + (b.y - from.y) * e, width: from.width + (b.width - from.width) * e, height: from.height + (b.height - from.height) * e })); },
+    set(b) { if (anim) anim.stop(); anim = null; target = b; write(b); } }; })();
 X.setFocus = function (t) { state.focus = t || null; const b = t && trustBox[t];
-  svg.setAttribute('viewBox', b ? b[0] + ' ' + b[1] + ' ' + (b[2] - b[0]) + ' ' + (b[3] - b[1]) : FULL_VIEW);
-  $('focusName').hidden = !t; $('focusName').textContent = t ? TRUSTS[t] + ' trust area (tap outside it to see all of NI)' : ''; $('goalLine').hidden = !t && !X.goal;
+  X.view.to(b ? { x: b[0], y: b[1], width: b[2] - b[0], height: b[3] - b[1] } : null);
+  $('focusName').hidden = !t; $('focusName').textContent = t ? TRUSTS[t] + ' trust area (tap the compass to see all of NI)' : ''; $('goalLine').hidden = !t && !X.goal;
   Object.keys(trustEls).forEach(k => trustEls[k].setAttribute('class', 'trust-area' + (k === t ? ' on' : ''))); draw(); };
 
 // ---- the design, as a system file the engine can run
@@ -3066,7 +3110,8 @@ X.confirm = function (text, yes, no, onYes) { const d = $('dialog'); $('dialogTe
   const y = document.createElement('button'); y.id = 'dialogYes'; y.className = 'main'; y.textContent = yes; y.onclick = () => { d.hidden = true; onYes(); };
   b.appendChild(n); b.appendChild(y); d.hidden = false; };
 // tapping the bare map lets go of what was selected and drops the sheet to its slim state
-svg.addEventListener('click', ev => { if (ev.target !== svg && ev.target !== land) return; if (state.game === 'menu') return; if (state.sel && !state.moving) { state.sel = null; draw(); } if (Sheet.mode === 'bottom' && (Sheet.state === 'half' || Sheet.state === 'full') && !Sheet.layer) Sheet.set('peek', { user: true }); });
+function nearestSite(ev) { if (!ev.clientX && !ev.clientY) return null; let best = null, bd = 22; E.map.sites.forEach(st => { const e = siteEls[st.id]; if (!e || e.style.display === 'none') return; const r = e.getBoundingClientRect(), d = Math.hypot(r.left + r.width / 2 - ev.clientX, r.top + r.height / 2 - ev.clientY); if (d < bd) { bd = d; best = st.id; } }); return best; }
+svg.addEventListener('click', ev => { if (ev.target !== svg && ev.target !== land && !(ev.target.classList && ev.target.classList.contains('trust-area'))) return; if (X.view.dragged && X.view.dragged()) return; if (state.game === 'menu') return; const nearSite = nearestSite(ev); if (nearSite) { siteDown(nearSite, ev); drag = null; return; } if (state.sel && !state.moving) { state.sel = null; draw(); } if (Sheet.mode === 'bottom' && (Sheet.state === 'half' || Sheet.state === 'full') && !Sheet.layer) Sheet.set('peek', { user: true }); });
 
 // ---- moving a hospital before play: drag it to another site, or use the Move button and tap a site
 let drag = null;
@@ -3122,13 +3167,13 @@ function drawTray(plan) { const box = $('trayTools'), show = plan && !X.planPane
   X.tabs.forEach(t => { const b = document.createElement('button'); b.innerHTML = I.label(TAB_ICON[t[0]] || 'info', t[1]); b.className = state.tab === t[0] ? 'on' : ''; b.dataset.tab = t[0]; b.setAttribute('aria-pressed', state.tab === t[0] ? 'true' : 'false');
     b.onclick = () => { state.tab = t[0]; state.sel = null; state.moving = false; if (Sheet.state === 'hidden' || Sheet.state === 'peek') Sheet.set('half'); draw(); }; box.appendChild(b); }); }
 // the one primary button: its label and icon change, its width does not (the width is fixed in the stylesheet)
-function setPlay(label, icon) { const b = $('btnPlay'), key = icon + '|' + label; if (b.dataset.key === key) return; b.dataset.key = key; b.classList.remove('busy', 'done'); delete b.dataset.icon; b.innerHTML = I.label(icon, label); }
+function setPlay(label, icon) { const b = $('btnPlay'), key = icon + '|' + label; if (b.dataset.key === key) return; b.dataset.key = key; b.classList.remove('busy', 'done'); delete b.dataset.icon; b.innerHTML = I.label(icon, label); b.classList.toggle('long', label.length > 14); b.classList.toggle('back', icon === 'back'); }
 X.setPlay = setPlay;
 X.playBusy = on => { const b = $('btnPlay'); b.disabled = !!on; b.dataset.why = 'Working it out…'; Feel.busy(b, !!on); };
 // the budget as one bar in the top bar: it fills as you build, amber near the limit, red over it (how full it is, is data)
 function budgetBar(s, budget) { const bar = $('budgetBar'); if (!bar) return; const k = budget > 0 ? s / budget : 0; bar.hidden = state.mode !== 'plan' || !!X.planPanel || $('budget').hidden; bar.firstChild.style.transform = 'scaleX(' + Math.max(0, Math.min(1, k)).toFixed(3) + ')'; bar.className = 'budget-bar' + (k > 1 ? ' over' : k > 0.95 ? ' near' : ''); bar.setAttribute('aria-label', 'Build budget ' + Math.round(k * 100) + '% used'); }
 // a number inside a line of text rolls to its new value: the text node holding show(to) is found and rolled
-let lastSpent = null;
+let lastSpent = null, lastBudgetHtml = null;
 function rollIn(node, from, to, show) { const want = show(to), w = document.createTreeWalker(node, NodeFilter.SHOW_TEXT); let t; while ((t = w.nextNode())) { const i = t.nodeValue.indexOf(want); if (i < 0) continue;
     const r = document.createRange(); r.setStart(t, i); r.setEnd(t, i + want.length); const sp = document.createElement('span'); sp.className = 'roll'; r.surroundContents(sp); M.forget('spent'); M.number(sp, 'spent', from, show, { quiet: true }); M.number(sp, 'spent', to, show, { quiet: true }); return; } }
 X.rollIn = rollIn;
@@ -3143,8 +3188,8 @@ X.siteName = siteName; X.siteTrust = siteTrust;
 function draw() {
   if (state.game === 'menu') return;
   const plan = state.mode === 'plan'; if (plan) preview();
-  const s = spent(), budget = X.budgetFor(), budgetWas = $('budget').textContent; $('budget').innerHTML = (X.budgetLabel || 'Build budget') + ': ' + (X.budgetText ? X.budgetText() : X.figRule ? X.figRule('', money(s) + ' of ' + money(budget), X.budgetWhy || 'The build budget is what it would cost to build Northern Ireland\'s hospitals and ambulance stations as they are today, plus a little headroom. Each thing you build is priced from published Northern Ireland building costs.') : money(s) + ' of ' + money(budget)) + (X.budgetText ? '' : ' spent'); $('budget').className = 'ledger-item' + (s > budget ? ' over' : '');
-  budgetBar(s, budget); if (plan && lastSpent != null && lastSpent !== s && budgetWas) rollIn($('budget'), lastSpent, s, money); lastSpent = s;
+  const s = spent(), budget = X.budgetFor(), budgetHtml = (X.budgetLabel || 'Build budget') + ': ' + (X.budgetText ? X.budgetText() : X.figRule ? X.figRule('', money(s) + ' of ' + money(budget), X.budgetWhy || 'The build budget is what it would cost to build Northern Ireland\'s hospitals and ambulance stations as they are today, plus a little headroom. Each thing you build is priced from published Northern Ireland building costs.') : money(s) + ' of ' + money(budget)) + (X.budgetText ? '' : ' spent'); const budgetNew = budgetHtml !== lastBudgetHtml; if (budgetNew) { $('budget').innerHTML = budgetHtml; lastBudgetHtml = budgetHtml; } $('budget').className = 'ledger-item' + (s > budget ? ' over' : '');
+  budgetBar(s, budget); if (budgetNew && plan && lastSpent != null && lastSpent !== s) rollIn($('budget'), lastSpent, s, money); lastSpent = s;
   X.headerExtra.forEach(f => f());
   layout(Object.keys(state.hospitals).filter(id => X.inFocus(siteTrust(id)) && !(X.siteHidden && X.siteHidden(id))));
   E.map.sites.forEach(st => { const e = siteEls[st.id], w = state.hospitals[st.id], size = markSize(w), p = pos(st.id);
@@ -3175,9 +3220,18 @@ function draw() {
   $('planTools').hidden = !plan || ['btnToday', 'btnUndo', 'btnClear'].every(k => $(k).hidden);
   document.body.classList.toggle('replaying', !plan && !!state.run);
   sheetWant(plan);
+  summary(plan);
   if (X.afterDraw) X.afterDraw();
 }
 
+// the map in words, for a screen reader: each trust area, its hospitals and how many are over capacity today
+let summaryText = '';
+function summary(plan) { const day = !plan && state.run ? (state.run.log.ward[Math.min(state.day, state.run.log.days - 1)] || {}) : null, ids = day ? Object.keys(day) : Object.keys(state.hospitals);
+  const parts = Object.keys(TRUSTS).map(t => { const mine = ids.filter(id => siteTrust(id) === t); if (!mine.length) return ''; const over = day ? mine.filter(id => X.healthOf(day[id]).level === 2).length : 0;
+    return TRUSTS[t] + ' Trust: ' + X.count(mine.length, 'hospital') + (day ? ', ' + (over ? over + ' over capacity' : 'none over capacity') : ''); }).filter(Boolean);
+  const text = parts.length ? (day ? dateOf(Math.min(state.day, state.run.log.days - 1)) + '. ' : 'Planning. ') + parts.join('. ') + '.' : 'Northern Ireland, with no hospitals placed yet. ' + E.map.sites.length + ' sites are available.';
+  if (text !== summaryText && (plan || !state.playing || state.day % 30 === 0)) { summaryText = text; $('mapSummary').textContent = text; } }
+X.summary = () => summaryText;
 // ---- replay: everything below reads the log
 const dateOf = d => { const y = Math.floor(d / 365), doy = d % 365, m = Math.min(11, Math.floor(doy / 30.42)); return (Math.floor(doy - m * 30.42) + 1) + ' ' + MONTHS[m] + ', year ' + (y + 1); };
 X.dateOf = dateOf;
@@ -3319,12 +3373,77 @@ $('speed').onchange = e => { state.speed = +e.target.value; };
 // the sheet's height by hand for the modes that ask (kept from the old tray): tall = full
 X.tray = function (tall) { if (tall) Sheet.set('full'); else if (Sheet.state === 'full') Sheet.set('half'); };
 X.sheet = Sheet;
-Sheet.on(() => { if (state.game !== 'menu' && Sheet.mode === 'side') { clearTimeout(rz); rz = setTimeout(draw, 60); } }); // the map's room changed
+Sheet.on((st, was, resized) => { if (resized && state.game !== 'menu' && Sheet.mode === 'side') { clearTimeout(rz); rz = setTimeout(draw, 60); } }); // the map's room changed
 $('btnSkip').innerHTML = I.label('skip', 'Skip to end', true); $('btnMenu').innerHTML = I.label('menu', 'Menu', true); $('btnSettings').innerHTML = I.label('settings', 'Settings', true);
 $('scrub')._bubble = d => (X.dateLabel ? X.dateLabel(d) : dateOf(d));
 $('statusKey').onclick = () => { const s = $('status'); s.hidden = !s.hidden; $('statusKey').setAttribute('aria-expanded', s.hidden ? 'false' : 'true'); };
 X.draw = draw; X.play = play; X.D = D; X.E = E; X.fmt = fmt; X.money = money; X.EMPTY = EMPTY;
 window.addEventListener('load', () => { if (X.boot) X.boot(); else { state.game = 'design'; draw(); } });
+})();
+</script>
+<script>
+// The 2D map's camera (the paper-map theme and the fallback when a device cannot run the 3D board): pan with one finger
+// or the mouse, zoom with a pinch, the wheel or + and −, a flicked pan glides on and slows; the compass (or Escape, or
+// pinching right out) goes back to all of Northern Ireland. On a phone the top bar hides while the map is dragged.
+// Place names are lettered like a map: counties in spaced small capitals, water in italics, towns sized by population.
+(function () {
+'use strict';
+const X = window.CatchmentV1UI, state = X.state, svg = X.svg, V = X.view, M = window.CatchmentMotion, I = window.CatchmentIcons, $ = id => document.getElementById(id);
+const FULL = V.full, MAX_ZOOM = 6;
+const live = () => state.game !== 'menu' && !$('map').hidden;
+// clamp a view inside the whole map (no smaller than 1/6 of it, no larger than all of it)
+function clamp(b) { const w = Math.max(FULL.width / MAX_ZOOM, Math.min(FULL.width, b.width)), h = w * FULL.height / FULL.width; if (w >= FULL.width - 0.5) return FULL;
+  return { x: Math.max(FULL.x - w * 0.15, Math.min(FULL.x + FULL.width - w * 0.85, b.x)), y: Math.max(FULL.y - h * 0.15, Math.min(FULL.y + FULL.height - h * 0.85, b.y)), width: w, height: h }; }
+const scale = () => { const r = svg.getBoundingClientRect(), c = V.current(); return Math.max(c.width / Math.max(1, r.width), c.height / Math.max(1, r.height)); }; // map units per screen pixel
+const toMap = (cx, cy) => { const p = svg.createSVGPoint(); p.x = cx; p.y = cy; return p.matrixTransform(svg.getScreenCTM().inverse()); };
+let redrawT = null;
+const settle = () => { clearTimeout(redrawT); redrawT = setTimeout(() => { compass(); if (live()) X.draw(); }, 140); }; // marks are sized for the screen, so they are redrawn once the camera rests
+function zoomAt(cx, cy, factor) { const c = V.current(), p = toMap(cx, cy), w = c.width / factor, k = w / c.width; V.set(clamp({ x: p.x - (p.x - c.x) * k, y: p.y - (p.y - c.y) * k, width: w, height: c.height * k })); settle(); }
+function compass() { const b = $('btnCompass'); if (!b) return; const show = live() && (!V.isFull() || !!state.focus) && !(X.board && X.board.active); if (!(X.board && X.board.active)) b.hidden = !show; }
+
+// ---- pointers: one finger pans, two pinch
+const pts = new Map(); let pan = null, pinch = null, moved = 0, glide = null, lastDrag = -1e9;
+V.dragged = () => performance.now() - lastDrag < 300;
+svg.addEventListener('pointerdown', ev => { if (!live() || ev.button > 0) return; pts.set(ev.pointerId, { x: ev.clientX, y: ev.clientY }); if (glide) { glide.stop = true; glide = null; }
+  if (pts.size === 1) { pan = { x: ev.clientX, y: ev.clientY, samples: [[performance.now(), ev.clientX, ev.clientY]], on: false }; moved = 0; }
+  else if (pts.size === 2) { const a = Array.from(pts.values()); pinch = { d: Math.hypot(a[0].x - a[1].x, a[0].y - a[1].y) }; pan = null; } });
+window.addEventListener('pointermove', ev => { if (!pts.has(ev.pointerId)) return; const was = pts.get(ev.pointerId); pts.set(ev.pointerId, { x: ev.clientX, y: ev.clientY });
+  if (pinch && pts.size === 2) { const a = Array.from(pts.values()), d = Math.hypot(a[0].x - a[1].x, a[0].y - a[1].y); if (pinch.d > 0 && d > 0) zoomAt((a[0].x + a[1].x) / 2, (a[0].y + a[1].y) / 2, d / pinch.d); pinch.d = d; lastDrag = performance.now(); return; }
+  if (!pan) return; moved += Math.hypot(ev.clientX - was.x, ev.clientY - was.y); if (!pan.on) { if (moved < 6 || V.isFull()) return; pan.on = true; document.body.classList.add('bar-away', 'map-moving'); }
+  const s = scale(), c = V.current(); V.set(clamp({ x: c.x - (ev.clientX - was.x) * s, y: c.y - (ev.clientY - was.y) * s, width: c.width, height: c.height })); pan.samples.push([performance.now(), ev.clientX, ev.clientY]); if (pan.samples.length > 5) pan.samples.shift(); lastDrag = performance.now(); });
+function up(ev) { if (!pts.has(ev.pointerId)) return; pts.delete(ev.pointerId); if (pts.size < 2) pinch = null;
+  if (pan && pan.on && pts.size === 0) { const a = pan.samples[0], b = pan.samples[pan.samples.length - 1], dt = Math.max(1, b[0] - a[0]); let vx = (b[1] - a[1]) / dt, vy = (b[2] - a[2]) / dt; // px a ms
+    if (performance.now() - b[0] < 80 && Math.hypot(vx, vy) > 0.25 && !M.reduced()) { const g = glide = { stop: false }; let last = performance.now(); // momentum: the pan glides on and slows down
+      const step = t => { if (g.stop) return; const dt2 = Math.min(40, t - last); last = t; const s = scale(), c = V.current(); V.set(clamp({ x: c.x - vx * dt2 * s, y: c.y - vy * dt2 * s, width: c.width, height: c.height })); const k = Math.exp(-dt2 / 220); vx *= k; vy *= k; if (Math.hypot(vx, vy) > 0.02) requestAnimationFrame(step); else { glide = null; settle(); } }; requestAnimationFrame(step); }
+    else settle(); }
+  if (pts.size === 0) { pan = null; setTimeout(() => document.body.classList.remove('bar-away', 'map-moving'), 250); } }
+window.addEventListener('pointerup', up); window.addEventListener('pointercancel', up);
+svg.addEventListener('wheel', ev => { if (!live()) return; ev.preventDefault(); zoomAt(ev.clientX, ev.clientY, Math.exp(-ev.deltaY * (ev.ctrlKey ? 0.01 : 0.0018))); }, { passive: false });
+
+// ---- keys: arrows pan, + and − zoom (when nothing that takes typing has the focus)
+document.addEventListener('keydown', ev => { if (!live() || (X.board && X.board.active) || ev.altKey || ev.ctrlKey || ev.metaKey) return; const t = ev.target; if (t && t.closest && t.closest('input, select, textarea, [contenteditable]')) return; if (document.body.dataset.layer) return;
+  const c = V.current(), r = svg.getBoundingClientRect(), step = c.width * 0.12;
+  if (ev.key === '+' || ev.key === '=') zoomAt(r.left + r.width / 2, r.top + r.height / 2, 1.25);
+  else if (ev.key === '-' || ev.key === '_') zoomAt(r.left + r.width / 2, r.top + r.height / 2, 0.8);
+  else if (ev.key.indexOf('Arrow') === 0 && !V.isFull() && !(t && t.closest && t.closest('button, [role=button], [tabindex]'))) { const dx = ev.key === 'ArrowLeft' ? -step : ev.key === 'ArrowRight' ? step : 0, dy = ev.key === 'ArrowUp' ? -step : ev.key === 'ArrowDown' ? step : 0; V.to(clamp({ x: c.x + dx, y: c.y + dy, width: c.width, height: c.height })); settle(); ev.preventDefault(); } });
+
+// ---- the compass: back to all of Northern Ireland
+const cb = $('btnCompass'); cb.innerHTML = I.label('compass', 'All of Northern Ireland', true);
+cb.addEventListener('click', () => { if (X.board && X.board.active) return; if (state.focus) X.setFocus(null); else { V.to(null); settle(); } setTimeout(compass, 600); });
+const setFocus = X.setFocus; X.setFocus = function (t) { setFocus(t); compass(); };
+const esc = X.closeTop; // (keys.js loads later and takes Escape; a zoomed 2D map resets after the layers and the focus)
+X.resetView = () => { if (!V.isFull() && !state.focus) { V.to(null); settle(); return true; } return false; };
+
+// ---- place names, lettered like a map. Positions are longitude and latitude; they sit under the marks.
+const NAMES = [
+  { t: 'Lough Neagh', lon: -6.42, lat: 54.615, k: 'water', s: 11 }, { t: 'Lower Lough Erne', lon: -7.83, lat: 54.5, k: 'water', s: 9 }, { t: 'Strangford Lough', lon: -5.6, lat: 54.47, k: 'water', s: 9 },
+  { t: 'Antrim', lon: -6.15, lat: 54.98, k: 'county', s: 13 }, { t: 'Down', lon: -5.98, lat: 54.31, k: 'county', s: 13 }, { t: 'Armagh', lon: -6.63, lat: 54.25, k: 'county', s: 13 }, { t: 'Tyrone', lon: -7.12, lat: 54.62, k: 'county', s: 13 }, { t: 'Fermanagh', lon: -7.62, lat: 54.3, k: 'county', s: 13 }, { t: 'Londonderry', lon: -6.82, lat: 54.92, k: 'county', s: 13 }
+];
+const g = X.el('g', { class: 'places', 'aria-hidden': 'true' }); svg.insertBefore(g, svg.querySelector('g')); // above the land, water and roads; under every mark
+NAMES.forEach(n => { const p = X.px(n.lon, n.lat), t = X.el('text', { x: p[0].toFixed(1), y: p[1].toFixed(1), 'text-anchor': 'middle', 'font-size': n.s, 'stroke-width': 2.5, class: 'place ' + n.k }, g); t.textContent = n.t; t.dataset.size = n.s; });
+// names never fall below about 9 px on the screen (any larger and they collide on a phone): they grow in map units as the map gets smaller
+function sizeNames() { const u = X.unit(); g.querySelectorAll('text').forEach(t => { const s = Math.max(+t.dataset.size, 8.5 * u); t.setAttribute('font-size', s.toFixed(1)); t.setAttribute('stroke-width', (s * 0.2).toFixed(1)); }); }
+const draw0 = X.draw; X.draw = function () { draw0.apply(this, arguments); sizeNames(); };
 })();
 </script>
 <script>
@@ -3817,7 +3936,7 @@ function sites() { return D.par.nodes.filter(nd => nd.type === 'hospital' && (nd
 function drawMap() { if (state.game !== 'daily' || !pz) return; const g = X.gOver, el = X.el, b = Y.base(D, pz.trust), S = sites(), tot = S.reduce((a, s) => a + s.att, 0) || 1;
   const which = result ? (view && view.which === 'best' ? pz.lines[0] : result.line) : plan(), series = Y.sim(D, pz, which, true).series, h = result ? (view ? view.h : D.n('dly_hours') - 1) : Math.min(D.n('dly_hours') - 1, TH()[turn]), now = series[h], cap = 24;
   let stock = 0; for (let t = Math.max(0, h - 11); t <= h; t++) stock += crew() ? 0 : series[t].waits; if (crew()) stock = now.crew; // people in A&E past 12 hours now, or crews waiting now
-  const vb = X.svg.viewBox.baseVal, box = X.svg.getBoundingClientRect(), u = 6.2 * Math.max(1, Math.min(1.6, Math.min(box.width, box.height) / 420)) * Math.max(vb.width / (box.width || 1), vb.height / (box.height || 1)); // marks are sized to the area in view, so they read the same in a small trust and a large one
+  const vb = X.view.target(), box = X.svg.getBoundingClientRect(), u = 6.2 * Math.max(1, Math.min(1.6, Math.min(box.width, box.height) / 420)) * Math.max(vb.width / (box.width || 1), vb.height / (box.height || 1)); // marks are sized to the area in view, so they read the same in a small trust and a large one
   // two hospitals close together on the map (Belfast) are nudged apart so both can be read
   const P = S.map(s => { const st = D.map.sites.find(q => q.id === s.site), p = X.px(st.lon, st.lat); return { s, st, x: p[0], y: p[1] }; });
   for (let i = 0; i < P.length; i++) for (let j = i + 1; j < P.length; j++) { const dx = P[j].x - P[i].x, dy = P[j].y - P[i].y, d = Math.hypot(dx, dy) || 1, need = 12 * u; if (d < need) { const k = (need - d) / 2 / d; P[i].x -= dx * k; P[i].y -= dy * k * .3; P[j].x += dx * k; P[j].y += dy * k * .3; } }
@@ -4021,6 +4140,7 @@ X.closeTop = function () { if (window.CatchmentFeel) window.CatchmentFeel.hideTi
   for (const id of ['dialog', 'settings', 'sheet', 'infocard']) if (shown(id)) { closeLayer(id); return true; }
   if (shown('decision') || shown('menu')) return false;
   if (X.state.focus) { X.setFocus(null); return true; }
+  if (X.resetView && X.resetView()) return true;
   if (X.sheet.mode === 'bottom' && (X.sheet.state === 'full' || X.sheet.state === 'half')) { X.sheet.set('peek', { user: true }); return true; }
   return false; };
 document.addEventListener('keydown', ev => { if (ev.key === 'Escape') X.closeTop(); });

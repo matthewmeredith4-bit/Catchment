@@ -68,11 +68,11 @@ async function noCover(page, label) {
     await page.waitForSelector('#healthWhy:not([hidden])'); const why = await page.textContent('#healthWhy');
     ok(/Comfortable/.test(why) && /Stretched/.test(why) && /Overflowing/.test(why) && /queue/.test(why) && /ambulances are held/.test(why) && /moved to the next hospital/.test(why), vp.name + ': tapping a health bar explains comfortable, stretched and overflowing, and where an overflowing hospital\'s patients go');
     // A8: focus on a trust area
-    await page.evaluate(() => window.CatchmentV1UI.setFocus('western')); const vb = await page.getAttribute('#map', 'viewBox'), st = await page.textContent('#status');
+    await page.evaluate(() => window.CatchmentV1UI.setFocus('western')); await page.waitForTimeout(700); /* the map glides there */ const vb = await page.getAttribute('#map', 'viewBox'), st = await page.textContent('#status');
     ok(vb !== null && !/^0 0 1000/.test(vb) && /^Western trust area/.test(st), vp.name + ': focusing on the Western trust zooms the map (' + vb.split(' ').map(Number).map(Math.round).join(' ') + ') and the status shows only that area');
     await page.click('#btnSkip'); await page.waitForSelector('#grade_lives'); ok(!!(await page.$('#areaReport')), vp.name + ': the report shows the focused area first');
     await page.screenshot({ path: path.join(OUT, 'ui-focus-report-' + vp.name + '.png') });
-    await page.evaluate(() => window.CatchmentV1UI.setFocus(null)); ok((await page.getAttribute('#map', 'viewBox')).startsWith('0 0 1000'), vp.name + ': tapping outside goes back to the whole of NI');
+    await page.evaluate(() => window.CatchmentV1UI.setFocus(null)); await page.waitForTimeout(700); ok((await page.getAttribute('#map', 'viewBox')).startsWith('0 0 1000'), vp.name + ': tapping outside goes back to the whole of NI');
     // A11: save and resume, and the game still works if storage is switched off
     await page.click('#btnPlay'); await page.click('#btnSave'); const msg = await page.textContent('#msg'); await page.click('#btnMenu');
     ok(/Saved/.test(msg) && await page.isVisible('#btnResume'), vp.name + ': a design can be saved and the menu offers to resume it');
