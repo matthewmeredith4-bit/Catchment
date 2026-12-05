@@ -7,7 +7,7 @@ const X = window.CatchmentV1UI, state = X.state, $ = id => document.getElementBy
 const CARDS = [
   { id: 'design', name: 'Design', line: 'Build NI\'s health system from scratch and run it for 10 years.', goal: 'Goal: beat Northern Ireland today on lives, waiting times, cost and fairness over 10 years.' },
   { id: 'ni', name: 'Northern Ireland', line: 'Take charge of today\'s real system. Make a decision each year and deal with the fallout.', goal: 'Goal: leave Northern Ireland better than it would be with no decisions. Run a year, then decide.' },
-  { id: 'daily', name: 'Daily', line: 'One crisis, three days, four cards. The same puzzle for everyone, new each day.', goal: '' },
+  { id: 'daily', name: 'Daily', beta: true, line: 'One crisis, three days, four cards. The same puzzle for everyone, new each day.', goal: '' },
   { id: 'outbreak', name: 'Outbreak', beta: true, line: 'Three scenarios: COVID-19, a mosquito-borne virus, the Black Death.' }
 ];
 const OUTBREAKS = [
