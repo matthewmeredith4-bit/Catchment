@@ -5,9 +5,9 @@ const fs = require('fs'), path = require('path'), C = require('./engine'), r = f
 const D = C.loadDataFromDisk(), figures = {}; D.bankIds().forEach(id => { figures[id] = D.figures[id]; });
 // text rows the page quotes directly (not numbers, so the engine never reads them)
 ['v1_covid_inquiry_quote', 'v1_plague_black_death_mortality', 'v1_wnv_ukhsa_detection', 'v1_cv_bd_clyn', 'v1_cv_bd_mortality', 'v1_cv_mask_mandate', 'v1_cv_cta', 'v1_cv_haug_tracing', 'v1_cv_replay_week1', 'v1_daily_epoch'].forEach(id => { figures[id] = D.figures[id]; });
-const rules = {}; ['R01', 'R13', 'R14', 'R15', 'R16', 'R20', 'R21', 'R24'].forEach(id => { rules[id] = D.rules[id]; });
+const rules = D.rules; // every rule, so a tapped number can show the rule behind it
 const embed = { news: JSON.parse(r('news.json')), cards: JSON.parse(r('cards.json')), map: D.map, par: D.par, templates: D.templates, figures, rules, built: new Date().toISOString().slice(0, 10) };
-const ui = ['ui/app.js', 'ui/menu.js', 'ui/staff.js', 'ui/care.js', 'ui/mental.js', 'ui/method.js', 'ui/outbreak.js', 'ui/covid.js', 'ui/plague1348.js', 'ui/daily.js', 'ui/cards.js', 'ui/news.js', 'ui/ni.js'];
+const ui = ['ui/app.js', 'ui/fig.js', 'ui/menu.js', 'ui/staff.js', 'ui/care.js', 'ui/mental.js', 'ui/method.js', 'ui/outbreak.js', 'ui/covid.js', 'ui/plague1348.js', 'ui/daily.js', 'ui/cards.js', 'ui/news.js', 'ui/ni.js', 'ui/keys.js'];
 const scripts = C.FILES.map(f => 'engine/' + f).map(f => '<script>\n' + r(f) + '</script>').join('\n') + '\n<script>window.CATCHMENT_V1_EMBED=' + JSON.stringify(embed).replace(/</g, '\\u003c') + ';</script>\n' + ui.map(f => '<script>\n' + r(f) + '</script>').join('\n');
 const page = '<!doctype html>\n<html lang="en-GB">\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width,initial-scale=1">\n<title>Catchment</title>\n<link rel="icon" href="data:,">\n<link rel="preconnect" href="https://fonts.googleapis.com">\n<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&display=swap">\n<style>\n' + r('ui/style.css') + '</style>\n</head>\n<body>\n' + r('ui/body.html') + scripts + '\n</body>\n</html>\n';
 fs.writeFileSync(path.join(__dirname, 'index.html'), page);

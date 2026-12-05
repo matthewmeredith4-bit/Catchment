@@ -8,13 +8,13 @@ const byId = id => CARDS.find(c => c.id === (id === 'hospital' ? 'hospitals' : i
 let mem = []; // used when the browser will not store anything
 const learned = () => X.store.get('learned') || mem;
 function learn(id) { const l = learned(); if (l.indexOf(id) < 0) { l.push(id); mem = l; X.store.set('learned', l); } }
-function evidence(c) { return c.evidence.map(k => { const s = D.source(k); return '<li>' + esc(s.label) + ': <b>' + esc(s.value) + '</b> ' + esc(s.unit || '') + ' · grade ' + esc(s.grade) + ' · <a href="' + esc(s.link) + '" target="_blank" rel="noopener">' + esc(s.source) + '</a></li>'; }).join(''); }
+function evidence(c) { return c.evidence.map(k => '<li>' + X.srcLine(k) + '</li>').join(''); }
 X.showCard = function (id, auto) { const c = byId(id); if (!c) return; if (auto && learned().indexOf(c.id) >= 0) return; learn(c.id);
   const box = $('infocard'); box.hidden = false; box.dataset.card = c.id;
   box.innerHTML = '<h3>' + esc(c.title) + '</h3><div class="card-layer"><h4>In the game</h4><p>' + esc(c.game) + '</p></div>'
     + '<div class="card-layer" id="cardReal" hidden><h4>In real life</h4><p>' + esc(c.real) + '</p></div><div class="card-layer" id="cardEvidence" hidden><h4>The evidence</h4><ul>' + evidence(c) + '</ul></div>'
     + '<button class="small" id="cardShowReal">In real life</button> <button class="small" id="cardShowEvidence">The evidence</button> <button class="small" id="cardClose">Close</button>';
-  $('cardShowReal').onclick = () => { $('cardReal').hidden = false; }; $('cardShowEvidence').onclick = () => { $('cardEvidence').hidden = false; }; $('cardClose').onclick = () => { box.hidden = true; }; };
+  box.classList.remove('open'); $('cardShowReal').onclick = () => { $('cardReal').hidden = false; box.classList.add('open'); }; $('cardShowEvidence').onclick = () => { $('cardEvidence').hidden = false; box.classList.add('open'); }; $('cardClose').onclick = () => { box.hidden = true; }; };
 X.cardButton = id => { const b = document.createElement('button'); b.className = 'small card-btn'; b.textContent = 'About ' + byId(id).title.toLowerCase(); b.onclick = () => X.showCard(id); return b; };
 // first-time problems open their card
 const prevFirst = X.onFirst; X.onFirst = f => { if (prevFirst) prevFirst(f); const c = CARDS.find(k => k.first.indexOf(f.what) >= 0); if (c) X.showCard(c.id, true); };

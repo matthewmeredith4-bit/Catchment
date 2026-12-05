@@ -6,8 +6,8 @@
 const C = window.CatchmentV1, X = window.CatchmentV1UI, D = X.D, state = X.state, fmt = X.fmt, money = X.money, esc = X.esc, $ = id => document.getElementById(id), M = C.CovidMeasures;
 let choice = null, open = {}, result = null;
 const pc = v => Math.round(v * 100) + '%';
-function srcLine(key) { const s = D.source(key); return '<div>' + esc(s.label) + ': <b>' + esc(s.value) + '</b> ' + esc(s.unit || '') + ' · grade ' + esc(s.grade) + (/^[CD]$/.test(s.grade) ? ' (speculative)' : '') + ' · <a href="' + esc(s.link) + '" target="_blank" rel="noopener">' + esc(s.source) + '</a></div>'; }
-function refLine(id) { const r = D.figures[id]; return r ? '<div>' + esc(r.label) + ': <b>' + esc(r.value) + '</b> · grade ' + esc(r.grade) + ' · <a href="' + esc(r.source_url) + '" target="_blank" rel="noopener">' + esc(r.source_title) + '</a></div>' : ''; }
+function srcLine(key) { return X.srcLine(key); }
+function refLine(id) { return D.figures[id] ? X.srcLine(null, X.rowSource(id)) : ''; }
 function evidence(m) { return '<div class="measure-src" id="ev_' + m.id + '"' + (open[m.id] ? '' : ' hidden') + '>' + m.keys.map(srcLine).join('') + (m.refs || []).map(refLine).join('') + '</div>'; }
 function preview() { const P = M.project(D, choice), lo = M.project(D, choice, 'low'), hi = M.project(D, choice, 'high'), cs = M.costs(D, choice), cr = M.costs(D, M.REAL());
   const a = Math.min(lo.total, hi.total), b = Math.max(lo.total, hi.total);
@@ -17,7 +17,7 @@ function preview() { const P = M.project(D, choice), lo = M.project(D, choice, '
 function panel(box) {
   box.innerHTML = '<h2>Your measures</h2><p class="soft">The hospitals are fixed as they were in 2020. Choose the measures, then Play: the game projects COVID-19 admissions from the real weekly figures and runs the hospitals through them. Tap Evidence to see each effect, its range and grade.</p>'
     + preview() + M.MEASURES.map(m => '<div class="measure"><label for="m_' + m.id + '">' + esc(m.name) + '</label><select id="m_' + m.id + '" class="measure-select" data-measure="' + m.id + '">' + m.options.map(o => '<option value="' + o[0] + '"' + (choice[m.id] === o[0] ? ' selected' : '') + '>' + esc(o[1]) + '</option>').join('') + '</select> <button class="small measure-ev" data-ev="' + m.id + '">Evidence</button>' + evidence(m) + '</div>').join('')
-    + '<h3>Not modelled</h3>' + M.NOT_MODELLED.map(m => '<div class="measure not-modelled" id="nm_' + m.id + '"><b>' + esc(m.name) + '.</b> ' + esc(m.why) + ' <button class="small measure-ev" data-ev="' + m.id + '">Evidence</button>' + evidence(m) + '</div>').join('')
+    + '<h3>Not modelled</h3>' + M.NOT_MODELLED.map(m => '<div class="measure not-modelled" id="nm_' + m.id + '"><b>' + esc(m.name) + '.</b> ' + esc(m.why) + (m.keys.length ? ' <button class="small measure-ev" data-ev="' + m.id + '">Evidence</button>' + evidence(m) : '') + '</div>').join('')
     + '<p class="soft">How the model works: each measure cuts R by a published share; the change in R grows or shrinks admissions over the generation time, reaching hospital about ' + D.n('cv_lag_days') + ' days later, and fades with a half-life of ' + D.n('cv_effect_halflife_weeks') + ' weeks (an assumption, grade D). Admissions can move at most ' + D.n('cv_max_ratio') + ' times either way, because the model has no immunity. Costs of test and trace and of border controls are not counted: there is no NI figure.</p>';
   box.querySelectorAll('.measure-select').forEach(s => { s.onchange = () => { choice[s.dataset.measure] = s.value; X.draw(); }; });
   box.querySelectorAll('.measure-ev').forEach(b => { b.onclick = () => { open[b.dataset.ev] = !open[b.dataset.ev]; $('ev_' + b.dataset.ev).hidden = !open[b.dataset.ev]; }; });
@@ -30,15 +30,15 @@ function quarters(P) { const t0 = Date.parse(D.figures[C.FIGMAP.cv_replay_week1]
 function report(box) { const R = result, w = { admissions: D.n('cv_w_admissions') };
   box.innerHTML = (state.focus ? X.areaReport(state.focus) : '') + '<h2>Report: ' + esc(R.verdict) + '</h2><p class="soft" id="outbreakLine">' + esc(X.outbreakNote.covid) + '</p>'
     + '<table id="covidParts"><tr><th></th><th>Yours</th><th>As happened</th><th>Ratio</th><th>Weight</th></tr>' + PARTS.map(p => { const q = R.parts[p[0]]; return '<tr><td>' + p[1] + (p[0] === 'admissions' ? '<br><span class="soft">range ' + fmt(q.low) + ' to ' + fmt(q.high) + '</span>' : '') + '</td><td>' + p[2](q.you) + '</td><td>' + p[2](q.real) + '</td><td>x' + q.ratio.toFixed(2) + '</td><td>' + pc(w[p[0]] || D.n('cv_w_other')) + '</td></tr>'; }).join('') + '</table>'
-    + '<p class="soft">Score: the weighted ratios add to ' + R.index.toFixed(2) + ' (what happened scores 1.00; lower is a better balance). The weights are a value judgement, grade D, not evidence. COVID-19 deaths are not modelled or counted.</p>'
+    + '<p class="soft">Score: the weighted ratios add to ' + R.index.toFixed(2) + ' (what happened scores 1.00; lower is a better balance). The weights are a value judgement, grade D, not evidence.</p>'
     + quarters(R.P) + '<div id="outbreakReport">' + X.covidFacts() + '</div>'
-    + '<p class="soft">Tap a hospital to see its day. Press Back to planning to change the measures.</p>'; }
+    + '<p class="soft">Tap a hospital to see its day. Press Change the measures to try again.</p>'; }
 X.modes.covid = { start() {
   X.load(D.par, true); state.history = []; state.outbreak = 'covid'; choice = M.REAL(); result = null; open = {};
   X.showStrip('<span id="outbreakNote">' + esc(X.outbreakNote.covid) + '</span>');
   ['btnToday', 'btnClear', 'btnUndo', 'budget', 'wages'].forEach(k => { $(k).hidden = true; });
   X.planPanel = panel; X.noMoving = true; X.siteClick = () => { X.say('The hospitals are fixed as they were in 2020 in this mode. Choose the measures instead.'); return true; };
-  X.playLabel = 'Play the pandemic'; X.noFirstStop = true;
+  X.playLabel = 'Run these measures'; X.backLabel = 'Change the measures'; X.noFirstStop = true;
   X.saveState = () => ({ choice });
   X.playMode = () => { $('btnPlay').disabled = true; $('btnPlay').textContent = 'Running…';
     setTimeout(() => { result = M.play(D, choice, { seed: state.seed, keep: e => e.t !== 'grp' }); $('btnPlay').disabled = false;

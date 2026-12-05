@@ -28,6 +28,11 @@ Research agents (results land in the session scratchpad, then the bank): beds' s
 - **Rollback point is a branch, not a tag.** GitHub refused the tag push (403) from this session, so `pre-overnight-2026-12-05` is a branch at the pre-run commit. Same use.
 - **Full suite cadence.** The full suite takes about 8 minutes and the guard 75 seconds. Every commit is covered by the guard and the checks for what it touched; the full suite runs after each batch of fixes and at the end of each phase, and nothing is merged unless it is green.
 - **Screenshots are JPEG** (quality 72; phone at 2x) to keep the repository small: about 13 MB a set.
+- **Commits group related fixes, not one commit per fix.** The P1 layout faults (#1–6, #9) share one cause (the page's structure), so they were fixed by one rebuild of `body.html` and `style.css`; splitting it would leave broken states in between. Each commit message lists the fix numbers.
+- **COVID-19 mode shows no deaths anywhere** (this brief, Phase 3 item 3 and golden rule 4): the sentence giving registered deaths and the care-home deaths source were removed from the screen. The bank rows stay. `v1/checks/layout.js` tests it.
+- **Politicians' names removed from three source titles** shown in the game (golden rule 4). The links are unchanged, so the source is still traceable; the changelog records the old titles.
+- **"Play the pandemic" is now "Run these measures"** (respectful wording, golden rule 4).
+- **Numbers inside sentences are not held to the 44 px tap size.** They are inline targets, which WCAG 2.5.8 exempts; making them 44 px tall would break every paragraph. Buttons, tabs, steppers and form controls are all 44 px on touch screens.
 
 ## Session 7 (3 Dec 2026): modes, decisions and fixes (brief in `docs/briefs/2026-12-03-modes-and-decisions.md`)
 

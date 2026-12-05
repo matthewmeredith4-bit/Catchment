@@ -1,0 +1,261 @@
+[
+ {
+  "url": "https://dx.doi.org/10.1136/emermed-2021-211572",
+  "status": "valid_doi_blocked",
+  "confirmed_title": "Association between delays to patient admission from the emergency department and all-cause 30-day mortality (Jones et al., Emerg Med J 2022;39(3):168-173, PMID 35042695)",
+  "alternative_url": "https://www.ebi.ac.uk/europepmc/webservices/rest/search?query=EXT_ID:35042695&format=json&resultType=core",
+  "bank_ids": [
+   "curve_deaths_from_long_ed_waits_nnh",
+   "curve_deaths_from_long_ed_waits_delay_definition",
+   "curve_deaths_from_long_ed_waits_admitted_share_of_type1_attendances"
+  ],
+  "title_matches_bank": true,
+  "note": "Crossref and Europe PMC confirm. Abstract confirms 1 extra death per 82 delayed beyond 6-8 h. Not open access (no PMC copy); human-readable page is https://pubmed.ncbi.nlm.nih.gov/35042695/ (PubMed shows a cookie wall to bots, not opened). Same paper as the doi.org form; the bank could use one form of the DOI."
+ },
+ {
+  "url": "https://doi.org/10.1136/bmj.319.7203.155",
+  "status": "valid_doi_blocked",
+  "confirmed_title": "Dynamics of bed use in accommodating emergency admissions: stochastic simulation model (Bagust, Place, Posnett, BMJ 1999;319(7203):155-158, PMID 10406748)",
+  "alternative_url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC28163/",
+  "bank_ids": [
+   "curve_ed_12h_share_vs_occupancy_occ0",
+   "curve_ed_12h_share_vs_occupancy_p0",
+   "curve_ed_12h_share_vs_occupancy_k",
+   "curve_ed_12h_share_vs_occupancy_p_max",
+   "curve_ed_12h_share_vs_occupancy_calibration",
+   "curve_ed_12h_share_vs_occupancy_lookup_0_85",
+   "curve_ed_12h_share_vs_occupancy_lookup_0_88",
+   "curve_ed_12h_share_vs_occupancy_lookup_0_9",
+   "curve_ed_12h_share_vs_occupancy_lookup_0_92",
+   "curve_ed_12h_share_vs_occupancy_lookup_0_94",
+   "curve_ed_12h_share_vs_occupancy_lookup_0_957",
+   "curve_ed_12h_share_vs_occupancy_lookup_0_97",
+   "curve_ed_12h_share_vs_occupancy_lookup_0_98",
+   "curve_ed_12h_share_vs_occupancy_lookup_1_0",
+   "curve_ed_12h_share_vs_occupancy_alternative_k_if_93pct"
+  ],
+  "title_matches_bank": true,
+  "note": "Free full text on PMC opened; abstract confirms risks discernible above about 85% occupancy (bank occ0 = 0.85)."
+ },
+ {
+  "url": "https://www.qub.ac.uk/courses/undergraduate/medicine-mb-a100",
+  "status": "live_blocks_bots",
+  "confirmed_title": "Queen's University Belfast course page: Medicine MB (A100)",
+  "alternative_url": "https://discoveruni.gov.uk/course-details/10005343/MED-MBCH-S/FullTime/",
+  "bank_ids": [
+   "train_medicine_qub"
+  ],
+  "title_matches_bank": true,
+  "note": "Not one of the four requested statuses: page is live (indexed by search under this URL; Wayback availability API reports a 200 snapshot at http://web.archive.org/web/20260316012332/https://www.qub.ac.uk/courses/undergraduate/medicine-mb-a100/) but qub.ac.uk returns 403 to automated clients, so I could not open it. Official Discover Uni page (opened) confirms QUB Medicine is 5 years full-time."
+ },
+ {
+  "url": "https://www.ulster.ac.uk/courses/202526/nursing-adult-35865",
+  "status": "live_blocks_bots",
+  "confirmed_title": "Ulster University course page: Nursing (Adult) BSc (Hons)",
+  "alternative_url": "https://discoveruni.gov.uk/course-details/10007807/3005/FullTime/",
+  "bank_ids": [
+   "train_nursing_degree_ulster"
+  ],
+  "title_matches_bank": true,
+  "note": "Not one of the four requested statuses: live but ulster.ac.uk returns 403 to bots. Indexed by search under this URL; Wayback API reports a 200 snapshot at http://web.archive.org/web/20250516173757/https://www.ulster.ac.uk/courses/202526/nursing-adult-35865. This is a 2025/26 entry-year page and will age; search shows a 2027/28 page at https://www.ulster.ac.uk/courses/202728/nursing-adult-45449 (not opened). Discover Uni (opened) confirms 3 years full-time."
+ },
+ {
+  "url": "https://doi.org/10.1136/emermed-2021-211572",
+  "status": "valid_doi_blocked",
+  "confirmed_title": "Association between delays to patient admission from the emergency department and all-cause 30-day mortality (Jones et al., Emerg Med J 2022;39(3):168-173, PMID 35042695)",
+  "alternative_url": "https://www.ebi.ac.uk/europepmc/webservices/rest/search?query=EXT_ID:35042695&format=json&resultType=core",
+  "bank_ids": [
+   "v1_admitted_mortality_30d"
+  ],
+  "title_matches_bank": true,
+  "note": "Abstract confirms crude 30-day mortality 8.71% (bank 0.0871). The three curve_deaths_from_long_ed_waits_* rows match this fragment only because they use the dx.doi.org form."
+ },
+ {
+  "url": "https://doi.org/10.1001/jama.288.16.1987",
+  "status": "valid_doi_blocked",
+  "confirmed_title": "Hospital Nurse Staffing and Patient Mortality, Nurse Burnout, and Job Dissatisfaction (Aiken et al., JAMA 2002;288(16):1987-1993, PMID 12387650)",
+  "alternative_url": "https://www.ebi.ac.uk/europepmc/webservices/rest/search?query=EXT_ID:12387650&format=json&resultType=core",
+  "bank_ids": [
+   "v1_burnout_or_per_patient"
+  ],
+  "title_matches_bank": true,
+  "note": "Abstract confirms burnout OR 1.23 (95% CI 1.13-1.34) per extra patient per nurse. No PMC copy; human page https://pubmed.ncbi.nlm.nih.gov/12387650/ (not opened, cookie wall)."
+ },
+ {
+  "url": "https://doi.org/10.1136/bmj.m1985",
+  "status": "valid_doi_blocked",
+  "confirmed_title": "Features of 20 133 UK patients in hospital with covid-19 using the ISARIC WHO Clinical Characterisation Protocol: prospective observational cohort study (Docherty et al., BMJ 2020;369:m1985, PMID 32444460)",
+  "alternative_url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC7243036/",
+  "bank_ids": [
+   "v1_covid_icu_share"
+  ],
+  "title_matches_bank": true,
+  "note": "Open access on PMC, opened; confirms 17% admitted to high dependency or intensive care."
+ },
+ {
+  "url": "https://www.covid19.public-inquiry.uk/chair-statements/module-3-report-chairs-statement/",
+  "status": "live_blocks_bots",
+  "confirmed_title": "Module 3 Report - Chair's Statement (UK Covid-19 Inquiry, report published 19 March 2026)",
+  "alternative_url": "https://www.bma.org.uk/news-and-opinion/almost-superhuman-staff-saved-nhs-from-covid-disaster-inquiry-finds",
+  "bank_ids": [
+   "v1_covid_inquiry_quote"
+  ],
+  "title_matches_bank": true,
+  "note": "Not one of the four requested statuses: live (search indexes it with this exact title, with and without www) but the Inquiry site returns 403 to bots on every page tried; no Wayback snapshot. The only page I could open that carries the quote is the BMA news report, which quotes the Chair: 'I can summarise that impact as: we coped, but only just.' That is a secondary source, not an official mirror; keep the Inquiry URL as the citation."
+ },
+ {
+  "url": "https://www.thelancet.com/journals/lanpub/article/PIIS2468-2667(20)30263-2/fulltext",
+  "status": "valid_doi_blocked",
+  "confirmed_title": "Effect of internationally imported cases on internal spread of COVID-19: a mathematical modelling study (Russell et al., Lancet Public Health 2021;6(1):e12-e20, DOI 10.1016/S2468-2667(20)30263-2, PMID 33301722)",
+  "alternative_url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC7801817/",
+  "bank_ids": [
+   "v1_cv_border_effect",
+   "v1_cv_border_effect_low",
+   "v1_cv_border_effect_high"
+  ],
+  "title_matches_bank": true,
+  "note": "Not a DOI link but the PII maps to a valid DOI; Lancet blocks bots. Open access on PMC, opened: imported cases were 10% or less of incidence in 106 of 162 countries in Sep 2020 at 2019 travel volumes (125 at 2020 volumes), consistent with the bank's 'most countries'."
+ },
+ {
+  "url": "https://www.bmj.com/content/369/bmj.m1985",
+  "status": "valid_doi_blocked",
+  "confirmed_title": "Features of 20 133 UK patients in hospital with covid-19 using the ISARIC WHO Clinical Characterisation Protocol (Docherty et al., BMJ 2020;369:m1985)",
+  "alternative_url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC7243036/",
+  "bank_ids": [
+   "v1_cv_lag_days"
+  ],
+  "title_matches_bank": true,
+  "note": "Publisher page for the same paper as doi.org/10.1136/bmj.m1985. PMC copy confirms median 4 days from symptom onset to admission. The Lauer et al. half of this bank row's citation is not covered by this link and was not checked."
+ },
+ {
+  "url": "https://itv.com/news/utv/2020-11-12/stormont-ministers-in-new-talks-to-break-deadlock-on-coronavirus-restrictions",
+  "status": "live_blocks_bots",
+  "confirmed_title": "NI's coronavirus restrictions to be extended by one week (ITV News / UTV, 12 Nov 2020)",
+  "alternative_url": "https://www.legislation.gov.uk/nisr/2020/256/made",
+  "bank_ids": [
+   "v1_cv_tl_circuit_end"
+  ],
+  "title_matches_bank": true,
+  "note": "Not one of the four requested statuses: live (search indexes it under this URL with the bank's headline; Wayback API reports a 200 snapshot at http://web.archive.org/web/20201113073124/https://www.itv.com/news/utv/2020-11-12/stormont-ministers-in-new-talks-to-break-deadlock-on-coronavirus-restrictions) but itv.com returns 503 to bots. Official alternative opened: S.R. 2020 No. 256, which bans close-contact services until 23:59 on 19 Nov 2020 (so reopening 20 Nov, the bank's date) and extends the remaining restrictions to 23:59 on 26 Nov. RTE report also opened and agrees: https://www.rte.ie/news/ulster/2020/1112/1177614-stormont-covid-talks"
+ },
+ {
+  "url": "https://itv.com/news/utv/2021-03-22/all-primary-pupils-and-years-12-14-return-to-classroom",
+  "status": "live_blocks_bots",
+  "confirmed_title": "All primary pupils and years 12-14 return to classroom (ITV News / UTV, 22 Mar 2021)",
+  "alternative_url": "https://www.education-ni.gov.uk/news/all-primary-school-pupils-return-next-week",
+  "bank_ids": [
+   "v1_cv_tl_schools2_end"
+  ],
+  "title_matches_bank": true,
+  "note": "Not one of the four requested statuses: live (search indexes it with this headline; Wayback API reports a 200 snapshot at http://web.archive.org/web/20210322070009/https://www.itv.com/news/utv/2021-03-22/all-primary-pupils-and-years-12-14-return-to-classroom) but itv.com returns 503 to bots. Official alternative opened: Department of Education NI news release of 16 Mar 2021 confirms P4-P7 and Years 12-14 return on 22 March 2021."
+ },
+ {
+  "url": "https://doi.org/10.1377/hlthaff.2013.1303",
+  "status": "valid_doi_blocked",
+  "confirmed_title": "High Levels Of Bed Occupancy Associated With Increased Inpatient And Thirty-Day Hospital Mortality In Denmark (Madsen, Ladelund, Linneberg, Health Affairs 2014;33(7):1236-1244, PMID 25006151)",
+  "alternative_url": "https://www.ebi.ac.uk/europepmc/webservices/rest/search?query=EXT_ID:25006151&format=json&resultType=core",
+  "bank_ids": [
+   "v1_hot_mortality_rise"
+  ],
+  "title_matches_bank": true,
+  "note": "Abstract confirms a 9% rise in in-hospital and 30-day mortality at high occupancy. No PMC copy; human page https://pubmed.ncbi.nlm.nih.gov/25006151/ (not opened, cookie wall)."
+ },
+ {
+  "url": "https://doi.org/10.1093/fampra/cmv003",
+  "status": "valid_doi_blocked",
+  "confirmed_title": "Estimating the burden of minor ailment consultations in general practices and emergency departments through retrospective review of routine data in North East Scotland (Fielding et al., Family Practice 2015;32(2):165-172, PMID 25742695)",
+  "alternative_url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC4371893/",
+  "bank_ids": [
+   "v1_pharmacy_gp_ceiling"
+  ],
+  "title_matches_bank": true,
+  "note": "Open access on PMC, opened; confirms 13.2% (65/494) of in-hours adult GP consultations were minor ailments manageable in a community pharmacy. Bank title is a shortened form of the same title."
+ },
+ {
+  "url": "https://www.historytoday.com/archive/black-death-greatest-catastrophe-ever",
+  "status": "live_blocks_bots",
+  "confirmed_title": "The Black Death: The Greatest Catastrophe Ever (Ole J. Benedictow, History Today 55(3), March 2005, pp. 42-49)",
+  "alternative_url": "https://www.michaeljournal.no/article/2005/07/Book-review-Black-Death-and-hard-facts",
+  "bank_ids": [
+   "v1_plague_black_death_mortality"
+  ],
+  "title_matches_bank": true,
+  "note": "Not one of the four requested statuses: live (search indexes it under this URL and title; Wayback API reports a 200 snapshot dated 3 Nov 2026 at http://web.archive.org/web/20261103131206/https://www.historytoday.com/archive/black-death-greatest-catastrophe-ever) but historytoday.com returns 403 to bots. The alternative I opened is a 2005 journal review that cites the article and its ~60% (about 50 of 80 million) estimate; it is a third-party corroboration, not a mirror. The low end of the bank's range ('about a third') is the traditional estimate and is not from this article's own claim."
+ },
+ {
+  "url": "https://www.ulster.ac.uk/courses/202627/paramedic-science-39187",
+  "status": "live_blocks_bots",
+  "confirmed_title": "Ulster University, BSc (Hons) Paramedic Science",
+  "alternative_url": "https://discoveruni.gov.uk/course-details/10007807/8164/FullTime",
+  "bank_ids": [
+   "v1_train_years_paramedic"
+  ],
+  "title_matches_bank": true,
+  "note": "UNVERIFIED and possibly stale. ulster.ac.uk returns 403 to bots, the Wayback Machine has no snapshot of this exact URL, and search did not return it; search instead shows the 2026/27 paramedic page at https://www.ulster.ac.uk/courses/202627/paramedic-science-41392 (and 2025/26 at .../202526/paramedic-science-36007), neither of which I could open. Worth a manual browser check of the 39187 id. Discover Uni (official, opened) confirms BSc (Hons) Paramedic Science at Ulster is 3 years full-time."
+ },
+ {
+  "url": "https://doi.org/10.1093/geront/gnae154",
+  "status": "valid_doi_blocked",
+  "confirmed_title": "Risks and Outcomes of New Onset of Unmet Need for Mobility and Self-Care Daily Activities (Sands, Lee, Zhu, Khan, Du, The Gerontologist 65(2):gnae154; online 30 Oct 2024, PMID 39478331)",
+  "alternative_url": "https://www.ebi.ac.uk/europepmc/webservices/rest/search?query=EXT_ID:39478331&format=json&resultType=core",
+  "bank_ids": [
+   "v1_unmet_admission_rr",
+   "v1_unmet_mortality_or",
+   "v1_unmet_placement_or",
+   "v1_unmet_admission_rr_uk",
+   "v1_unmet_admission_rr_us",
+   "v1_unmet_mortality_or_uk",
+   "v1_unmet_mortality_or_us",
+   "v1_unmet_placement_or_uk",
+   "v1_unmet_placement_or_us"
+  ],
+  "title_matches_bank": true,
+  "note": "Authors, journal, volume and article number match the bank (the bank gives no title, only authors and journal). Issue is Feb 2025; Crossref and Europe PMC date it 2024 (online). The abstract gives no numbers for death, admission or placement, so the bank's Table 5 values (1.62, 2.11, 1.63) could not be checked without the paywalled full text. No PMC copy; human page https://pubmed.ncbi.nlm.nih.gov/39478331/ (not opened)."
+ },
+ {
+  "url": "https://ifs.org.uk/publications/long-term-care-spending-and-hospital-use-among-older-population-england",
+  "status": "live_blocks_bots",
+  "confirmed_title": "Long-term care spending and hospital use among the older population in England (Crawford, Stoye, Zaranko, IFS Working Paper W20/40, 7 Dec 2020)",
+  "alternative_url": "https://econpapers.repec.org/RePEc:ifs:ifsewp:20/40",
+  "bank_ids": [
+   "v1_unmet_ae_rise",
+   "v1_unmet_ae_cut_ref"
+  ],
+  "title_matches_bank": true,
+  "note": "Not one of the four requested statuses: live (Wayback API reports a 200 snapshot at http://web.archive.org/web/20250624123752/https://ifs.org.uk/publications/long-term-care-spending-and-hospital-use-among-older-population-england) but the IFS HTML pages return 403 to bots. The IFS's own PDF does download to automated clients (HTTP 200, 897 KB, but WebFetch could not read its text): https://ifs.org.uk/sites/default/files/output_url_files/WP202040-Long-term-care-spending-and-hospital-use-among-the-older-population-in-England.pdf . EconPapers record (opened) confirms title, authors, date and the 31% fall in per-person spending (bank 0.31). The 18% A&E figure (v1_unmet_ae_rise) is not in the abstract and was not confirmed."
+ },
+ {
+  "url": "https://doi.org/10.1002/gps.5101",
+  "status": "valid_doi_blocked",
+  "confirmed_title": "Predicting admission to long-term care and mortality among community-based, dependent older people in Ireland (Aspell et al., Int J Geriatr Psychiatry 2019;34(7):999-1007, PMID 30901483)",
+  "alternative_url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC6619240/",
+  "bank_ids": [
+   "v1_unmet_base_mortality_home_care",
+   "v1_unmet_base_placement"
+  ],
+  "title_matches_bank": true,
+  "note": "Open access on PMC, opened; confirms 8% admitted to long-term care and 9% died over 12 months."
+ },
+ {
+  "url": "https://doi.org/10.1002/ana.27237",
+  "status": "valid_doi_blocked",
+  "confirmed_title": "WRONG DOI. 10.1002/ana.27237 is 'Neuroimaging Biomarkers for Friedreich Ataxia: A Cross-Sectional Analysis of the TRACK-FA Study' (Georgiou-Karistianis et al., Ann Neurol 2025;98(2):386-397). The paper the bank means is 'Clinical, Prognostic, and Longitudinal Functional and Neuropsychological Features of West Nile Virus Neuroinvasive Disease in the United States: A Systematic Review and Meta-Analysis' (Roberts et al., Ann Neurol 2025;98(1):93-106, DOI 10.1002/ana.27220, PMID 40008684)",
+  "alternative_url": "https://www.ebi.ac.uk/europepmc/webservices/rest/search?query=EXT_ID:40008684&format=json&resultType=core",
+  "bank_ids": [
+   "v1_wnv_icu_share"
+  ],
+  "title_matches_bank": false,
+  "note": "Wrong citation link: the DOI in the bank is valid but points to an unrelated Friedreich ataxia paper in the same journal. The correct link is https://doi.org/10.1002/ana.27220. The figure itself is right: the Roberts abstract gives 42.1% needing ICU admission (bank 0.421), and the bank's volume and pages (98:93-106) match the Roberts paper. Only source_url needs correcting. Human page https://pubmed.ncbi.nlm.nih.gov/40008684/ (not opened)."
+ },
+ {
+  "url": "https://academic.oup.com/cid/article/73/3/441/5859568",
+  "status": "valid_doi_blocked",
+  "confirmed_title": "West Nile Virus-Associated Hospitalizations, California, 2004-2017 (Snyder, Cooksey, Kramer, Jain, Vugia, Clin Infect Dis 2021;73(3):441-447, DOI 10.1093/cid/ciaa749, PMID 32525967)",
+  "alternative_url": "https://www.ebi.ac.uk/europepmc/webservices/rest/search?query=EXT_ID:32525967&format=json&resultType=core",
+  "bank_ids": [
+   "v1_wnv_los_days"
+  ],
+  "title_matches_bank": true,
+  "note": "Not a DOI link; OUP blocks bots and there is no Wayback snapshot. Journal, volume, issue and first page match DOI 10.1093/cid/ciaa749; abstract confirms median stay 12 days (IQR 6-23). Bank title is a paraphrase ('hospitalisations in California') of the real title and names no authors. Stable link: https://doi.org/10.1093/cid/ciaa749 ; human page https://pubmed.ncbi.nlm.nih.gov/32525967/ (neither opened)."
+ }
+]

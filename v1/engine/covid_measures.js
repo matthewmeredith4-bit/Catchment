@@ -29,7 +29,7 @@ M.MEASURES = [
   { id: 'vaccine', name: 'Vaccine roll-out', keys: ['cv_vax_first_date', 'cv_vax_first_800k', 'cv_vax_two_70pct', 'cv_ve_hosp_pfizer2', 'cv_ve_hosp_az2', 'cv_vax_shift_days'], options: [['real', 'As happened (first dose 8 December 2020)'], ['faster', 'Four weeks faster (a what-if: supply set the real pace)'], ['slower', 'Four weeks slower']] }
 ];
 M.NOT_MODELLED = [
-  { id: 'carehomes', name: 'Care homes', keys: ['cv_covid_deaths_place'], why: 'Care homes carried a large share of the pandemic\'s harm, but no published figure says how much protecting them changed hospital admissions, so the game cannot model it.' },
+  { id: 'carehomes', name: 'Care homes', keys: [], why: 'Care homes were hit hard by the pandemic, but no published figure says how much protecting them changed hospital admissions, so the game cannot model it.' },
   { id: 'kept', name: 'Keeping planned surgery going', keys: ['cv_adm_fall_2021'], why: 'In 2020 planned work stopped partly because theatre and recovery staff were moved to intensive care, and to cut the risk of infection in hospital. The game models neither, so keeping planned surgery going would look free when it was not. It is left out.' },
   { id: 'shielding', name: 'Shielding', keys: ['cv_shield_n'], why: 'About 80,000 people were advised to shield. No published figure gives the effect of shielding on admissions, so the game cannot model it.' }
 ];

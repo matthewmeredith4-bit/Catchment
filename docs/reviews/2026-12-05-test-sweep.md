@@ -24,19 +24,19 @@ Screenshots are named `before/<viewport>-NN-<screen>.jpg`. "Fixed" boxes are tic
 
 ## P1: crash or broken
 
-1. [ ] **Phone, landscape or a small phone (320 px): the replay controls leave the screen.** Start a run on a phone, rotate to landscape (844×390): the map's height falls to 0 and Pause, Skip and the scrub bar are below the fold. Same at 320×568. `before/breakit/rotate-landscape-replay.jpg`, `small-320-replay.jpg`.
-2. [ ] **Phone: the result of a run is not on screen.** After Skip to end (Design, Northern Ireland, COVID-19), after Submit (Daily) and after Play 1348, the screen looks the same as before: the report is below the fold with nothing pointing to it. `phone-20-report-card`, `phone-28`, `phone-31`, `phone-35`, `phone-38`.
-3. [ ] **Phone: the top bar takes five rows (about 200 px, a quarter of the screen)** and up to 325 px in the mosquito-virus mode, where it pushes the panel's tabs half off the bottom. `phone-03`, `phone-36`.
-4. [ ] **Phone: the action panel shows two or three lines and cuts its content mid-sentence**, including the first instruction ("Tap Load NI today to…") and the Build button. `phone-03` to `phone-07`, `phone-10`, `phone-12`, `phone-29`.
-5. [ ] **Tablet: the map is a thumbnail.** The side panel takes 440 of 820 px, so the map is drawn about 360 px wide with empty paper above and below, and site squares are about 6 px. `tablet-03` to `tablet-12`.
-6. [ ] **Replay: the map shrinks to a small inset on every viewport.** Alerts and the info card sit above the map and take up to 210 px; the status paragraph takes the bottom. On phone the map is about 230 px wide. `desktop-17`, `phone-15` to `phone-21`.
+1. [x] **Phone, landscape or a small phone (320 px): the replay controls leave the screen.** Start a run on a phone, rotate to landscape (844×390): the map's height falls to 0 and Pause, Skip and the scrub bar are below the fold. Same at 320×568. `before/breakit/rotate-landscape-replay.jpg`, `small-320-replay.jpg`. **Fixed:** layout rebuilt: the page never scrolls, the map fills its pane, the panel is a tray on phone and tablet; check `layout.js`.
+2. [x] **Phone: the result of a run is not on screen.** After Skip to end (Design, Northern Ireland, COVID-19), after Submit (Daily) and after Play 1348, the screen looks the same as before: the report is below the fold with nothing pointing to it. `phone-20-report-card`, `phone-28`, `phone-31`, `phone-35`, `phone-38`. **Fixed:** the tray rises for a report; check `layout.js`.
+3. [x] **Phone: the top bar takes five rows (about 200 px, a quarter of the screen)** and up to 325 px in the mosquito-virus mode, where it pushes the panel's tabs half off the bottom. `phone-03`, `phone-36`. **Fixed:** top bar is one row plus a goal line.
+4. [x] **Phone: the action panel shows two or three lines and cuts its content mid-sentence**, including the first instruction ("Tap Load NI today to…") and the Build button. `phone-03` to `phone-07`, `phone-10`, `phone-12`, `phone-29`. **Fixed:** tray is 40% of the screen and scrolls.
+5. [x] **Tablet: the map is a thumbnail.** The side panel takes 440 of 820 px, so the map is drawn about 360 px wide with empty paper above and below, and site squares are about 6 px. `tablet-03` to `tablet-12`. **Fixed:** tablet uses the tray layout, map full width.
+6. [x] **Replay: the map shrinks to a small inset on every viewport.** Alerts and the info card sit above the map and take up to 210 px; the status paragraph takes the bottom. On phone the map is about 230 px wide. `desktop-17`, `phone-15` to `phone-21`. **Fixed:** alerts overlay the top of the map; the status is one line with detail on tap.
 7. [ ] **Map marks collide in Belfast** on every viewport: five site squares, ambulance triangles and town circles stack within 50 px; in the replay the health bars, arrows and labels print over each other. `desktop-07`, `desktop-17`. *(Phase 5, B3.)*
-8. [ ] **Staff tab: the "Funded" number is cut off**: 10,894 nurses shows as "1089". `desktop-10`, `tablet-10`.
-9. [ ] **Tap targets: almost every control is under 44 px** on phone and tablet: header buttons 25 px high, tabs 25 px, bed steppers 28×25, speed buttons 35×25, "Carry on" 71×23, checkboxes 13×13, the COVID selects 19 px, source links 16 to 32 px. Site squares on the map are about 6 px on a phone. `before/audit.json`.
+8. [x] **Staff tab: the "Funded" number is cut off**: 10,894 nurses shows as "1089". `desktop-10`, `tablet-10`. **Fixed:** number boxes sized to their content.
+9. [x] **Tap targets: almost every control is under 44 px** on phone and tablet: header buttons 25 px high, tabs 25 px, bed steppers 28×25, speed buttons 35×25, "Carry on" 71×23, checkboxes 13×13, the COVID selects 19 px, source links 16 to 32 px. Site squares on the map are about 6 px on a phone. `before/audit.json`. **Fixed:** 44 px controls on touch screens; inline numbers exempt.
 
 ## P2: wrong or confusing
 
-10. [ ] **No goal or score on any planning screen.** The top bar shows two budgets; the four grades against NI today first appear after ten years. Fails "one clear headline goal". `desktop-03`, `desktop-23`, `desktop-36`.
+10. [ ] **No goal or score on any planning screen.** The top bar shows two budgets; the four grades against NI today first appear after ten years. Fails "one clear headline goal". `desktop-03`, `desktop-23`, `desktop-36`. **Part fixed:** a goal line under the top bar in every mode; a live score is still to come.
 11. [ ] **Design, empty board: nothing invites the first tap.** The instruction sits in a column of grey text, the empty sites are faint, and the one dark button is "Play 10 years", which works on an empty map. `desktop-03`, `phone-03`.
 12. [ ] **Budgets unexplained.** "Running budget: £1,001m of £3,336m a year" on an empty map (it is social care, already committed); "£X of £Y spent" needs subtraction. `desktop-03`.
 13. [ ] **No place names and no key on the map.** Not one town is labelled; squares, triangles, circles and rings are never explained. `desktop-03` and every map screen.
@@ -46,31 +46,31 @@ Screenshots are named `before/<viewport>-NN-<screen>.jpg`. "Fixed" boxes are tic
 17. [ ] **Decision round: the decision is below the fold.** A seven-row table and three paragraphs come first; on desktop 1.3 options are visible, on phone none. The "Sources" buttons sit between cards and read as belonging to the card below. `desktop-25`, `phone-25`, `desktop-26`.
 18. [ ] **Decision round table.** "Coloured: better or worse than last year" but nothing is coloured in year 1, and colour is the only signal later; the list (88,879) is compared with "+9,636 a year"; running costs £3,675m sit above a running budget of £3,336m with no explanation; "Deaths the game counts" is the first row. `desktop-25`.
 19. [ ] **Northern Ireland mode, double tap on an option:** double-tap "Do nothing this year": eight seconds later the decision screen is showing again on day 364 (`v1/out/breakit.json`, `double.niOption`). To investigate: the second tap lands on the controls underneath.
-20. [ ] **Replay status line is a paragraph of ten or more statistics** that re-wraps every tick (four lines on desktop, nine on phone). No headline measure; nothing is "on tap". `desktop-17`, `phone-15`.
+20. [ ] **Replay status line is a paragraph of ten or more statistics** that re-wraps every tick (four lines on desktop, nine on phone). No headline measure; nothing is "on tap". `desktop-17`, `phone-15`. **Part fixed:** one headline figure with the rest on tap.
 21. [ ] **Map labels in the replay are illegible**: "14 waiting, 1 ambulances held" is 8 to 9 px on desktop and 3 to 4 px on phone, sometimes clipped. `desktop-17`. *(Phase 5, B1.)*
 22. [ ] **"Health" runs backwards**: "Overflowing (health 70 of 100, where 100 is overflowing)"; a higher health is worse. `desktop-18`.
 23. [ ] **Hospital state leans on colour alone** (teal, amber, red fills at 14 px); weak for red-green colour blindness (`before/breakit/vision-deuteranopia-replay.jpg`). *(Phase 5: hatching and ring weight.)*
 24. [ ] **Info cards take over and go stale.** A full-width card opens above the map, stays through later phases ("Ambulances" still up in planning, "Major trauma" over the final report), and on phone its text is cut by the box. `desktop-17`, `phone-17`, `phone-28`.
 25. [ ] **Old alerts stay up.** "In-year cost pressures…" from year 1 is still showing in year 10; year-1 headlines persist into planning. `phone-20`, `phone-27`.
 26. [ ] **Report card is squeezed into the side panel with no headline.** "Report: About as good as today" is the same size as any heading; four small grade letters; then a wall of prose. "Lives C 3,945" is a death count under "You" with no "lower is better"; "Fairness 0.92" has no unit. `desktop-20`.
-27. [ ] **"Jump to first A&E overflow" is cut off** at the bottom of the phone screen, and shown disabled without a reason in Northern Ireland mode and COVID-19. `phone-15`, `phone-24`.
-28. [ ] **The back button does nothing.** Menu → Design → browser Back: the page stays in Design (the address loses its `#design`). It should return to the menu.
+27. [ ] **"Jump to first A&E overflow" is cut off** at the bottom of the phone screen, and shown disabled without a reason in Northern Ireland mode and COVID-19. `phone-15`, `phone-24`. **Part fixed:** no longer cut off; hidden where it does not apply.
+28. [x] **The back button does nothing.** Menu → Design → browser Back: the page stays in Design (the address loses its `#design`). It should return to the menu. **Fixed:** Back returns to the menu.
 29. [ ] **Reloading mid-run loses everything without warning.** Design: reload during a replay returns an empty board. Northern Ireland: reload at a decision round returns to "Start year 1" unless Save was pressed. No autosave.
-30. [ ] **Keyboard: hospital sites and towns cannot be reached.** The map's squares and circles are not focusable, so building needs a pointer. Tab also reaches the header buttons hidden behind the open menu, and Escape does not close the confirmation dialog. The focus ring is the browser's 1 px default.
-31. [ ] **Real politicians are named in source titles shown in the game**: "(via SDLP MLA Daniel McCrossan)", "Minister Swann opens…", "stroke action plan - Swann". These are citations, but golden rule 4 says never to name politicians. `desktop-22`, `desktop-26`.
-32. [ ] **Developer text reaches players** in Sources lists and What you've learned: "Curve parameter: … occ0: 0.85 parameter (see notes for the formula)", "v1: running cost…", "NIAO, as in cost_agency_vs_bank_nurse_hour_agency", "ED over 12h type1 per cent", "WTE", "GBP million", "1500000" with no separators, "bank/figures.csv", "reduction in R: 42 % reduction in R". `desktop-22`, `desktop-26`, `phone-33`.
-33. [ ] **Not every number can be tapped.** Budgets, the status line, the day panel, the report and the decision table are plain text; only some screens (options, measures, info cards) show value, source and grade. The data-bank rule says every number is tappable.
-34. [ ] **COVID-19 mode states deaths.** The report gives the number of deaths registered with COVID-19 on the certificate (once, with its NISRA source) and the "care homes: not modelled" note cites a deaths-by-place figure. The brief for this run says the COVID mode shows no deaths anywhere.
+30. [x] **Keyboard: hospital sites and towns cannot be reached.** The map's squares and circles are not focusable, so building needs a pointer. Tab also reaches the header buttons hidden behind the open menu, and Escape does not close the confirmation dialog. The focus ring is the browser's 1 px default. **Fixed:** sites and towns take Tab and Enter; Escape closes the top layer; the screen behind a menu or round is inert.
+31. [x] **Real politicians are named in source titles shown in the game**: "(via SDLP MLA Daniel McCrossan)", "Minister Swann opens…", "stroke action plan - Swann". These are citations, but golden rule 4 says never to name politicians. `desktop-22`, `desktop-26`. **Fixed:** three source titles reworded in the bank.
+32. [ ] **Developer text reaches players** in Sources lists and What you've learned: "Curve parameter: … occ0: 0.85 parameter (see notes for the formula)", "v1: running cost…", "NIAO, as in cost_agency_vs_bank_nurse_hour_agency", "ED over 12h type1 per cent", "WTE", "GBP million", "1500000" with no separators, "bank/figures.csv", "reduction in R: 42 % reduction in R". `desktop-22`, `desktop-26`, `phone-33`. **Part fixed:** plain labels and units through one shared source line; more to tidy.
+33. [ ] **Not every number can be tapped.** Budgets, the status line, the day panel, the report and the decision table are plain text; only some screens (options, measures, info cards) show value, source and grade. The data-bank rule says every number is tappable. **Part fixed:** budgets, report, day panel and decision table now open a tag; status line still plain.
+34. [x] **COVID-19 mode states deaths.** The report gives the number of deaths registered with COVID-19 on the certificate (once, with its NISRA source) and the "care homes: not modelled" note cites a deaths-by-place figure. The brief for this run says the COVID mode shows no deaths anywhere. **Fixed:** the sentence and the care-home deaths source are removed.
 35. [ ] **COVID-19: wrong dates and reused labels.** The replay says "12 Feb, year 2" for a run described as February 2020 to May 2022; "Jump to first A&E overflow" and "Back to planning" are Design's labels; "1 outbreak patients in hospital". `desktop-34`.
 36. [ ] **COVID-19: the goal is hidden and the measures are a form.** Nine native drop-downs in the system font, several cut off ("…lighter in th"); nothing says what "better" means until the report; the preview reads "20,504 (what happened: 20,504; … 20,504 to 20,504)". On phone every measure is below the fold under a map that cannot be used. `desktop-32`, `phone-32`, `phone-33`.
-37. [ ] **"Play the pandemic"** is a flippant label for a mode handled with respect. `desktop-32`.
+37. [x] **"Play the pandemic"** is a flippant label for a mode handled with respect. `desktop-32`. **Fixed:** now "Run these measures".
 38. [ ] **Mosquito virus is indistinguishable from Design**: one small grey line mentions West Nile virus; no goal or first action. `desktop-36`.
 39. [ ] **1348: the map plays no part** (a modern map, nothing marked, nothing changes on Play); checkboxes are 13 px; the result is only a table. `desktop-37`, `desktop-38`.
 40. [ ] **Daily: the key contradicts the map and the rest of the game** (● A&E, ▲ stroke unit, ■ ambulance base, but hospitals are drawn as squares and ▲ is an ambulance station elsewhere); placed pieces cannot be told apart; Submit looks ready before anything is placed; ISO date "Saturday 2026-12-05". `desktop-29` to `desktop-31`. *(Phase 4 replaces this Daily.)*
 41. [ ] **Daily on a phone: result not visible, twist cut off.** `phone-29`, `phone-31`. *(Phase 4.)*
-42. [ ] **Red and amber used for things that are not pressure**: red instruction text ("Change the map, then press Finish planning"), red ticks on the timeline, the amber call box, the amber bar on neutral notices. `desktop-27`, `desktop-25`, `desktop-34`.
+42. [x] **Red and amber used for things that are not pressure**: red instruction text ("Change the map, then press Finish planning"), red ticks on the timeline, the amber call box, the amber bar on neutral notices. `desktop-27`, `desktop-25`, `desktop-34`. **Fixed:** red and amber kept for pressure.
 43. [ ] **Native controls break the palette and the one-typeface rule**: the blue scrub slider, blue checkboxes, blue underlined links, drop-downs in Arial. Every replay screen, `desktop-33`.
-44. [ ] **Top bar reflows**: the trust-focus hint is injected into the bar and pushes buttons into a new order (Play jumps); rarely used buttons (What you've learned, Sources and method, Save) have the same weight as the core actions. `desktop-14`, `tablet-14`.
+44. [ ] **Top bar reflows**: the trust-focus hint is injected into the bar and pushes buttons into a new order (Play jumps); rarely used buttons (What you've learned, Sources and method, Save) have the same weight as the core actions. `desktop-14`, `tablet-14`. **Part fixed:** rarely used buttons moved to the panel foot.
 45. [ ] **Northern Ireland mode, year running: blank panel and no next action shown.** `desktop-24`.
 46. [ ] **Menu wastes the screen and hides the map**: four rows then 55% empty paper; the Outbreak sub-list uses the same cards with no grouping, so it reads as seven modes. `desktop-01`, `desktop-02`. *(Phase 5, B4.)*
 47. [ ] **Side panels are walls of text**, worst on Staff (a five-column table, then four sentences repeating it) and GPs ("1,505" five times). `desktop-09`, `desktop-10`.
@@ -92,7 +92,7 @@ Screenshots are named `before/<viewport>-NN-<screen>.jpg`. "Fixed" boxes are tic
 60. [ ] Tables are cramped at 390 px: Sources and method's Note column wraps to nine lines; the COVID report's five columns are cut. `phone-13`, `phone-35`.
 61. [ ] COVID-19 report: a single weighted score from grade D weights. (Decided in Phase 3: keep the single score, with the six parts on tap and the weights labelled as a value judgement.)
 62. [ ] 1348: "Play 1348" stays the primary button after the result with no "try again" cue; five Evidence buttons stack under the options.
-63. [ ] Escape does not close sheets (Sources and method, What you've learned).
+63. [x] Escape does not close sheets (Sources and method, What you've learned). **Fixed.**
 64. [ ] The scrub bar's red ticks are unlabelled and bunch at the far left.
 65. [ ] The share line is in a system monospace font.
 66. [ ] The timeline hint "harder each day from Monday to Sunday" is unexplained. *(Phase 4.)*
@@ -100,7 +100,7 @@ Screenshots are named `before/<viewport>-NN-<screen>.jpg`. "Fixed" boxes are tic
 68. [ ] Number inputs accept any size; typing a huge number is refused with the budget message, which is right, but the box keeps the refused number until redrawn.
 69. [ ] The first-overflow banner pauses the run and needs "Carry on" (71×23 px) each time a new run starts.
 70. [ ] The Sources and method sheet opens scrolled to the top but its Close button floats over the first heading on phone.
-71. [ ] The page title is "Catchment" in every mode (no mode name), and there is no favicon.
+71. [x] The page title is "Catchment" in every mode (no mode name), and there is no favicon. **Fixed:** title names the mode.
 
 ## First 30 seconds, by mode
 
@@ -115,8 +115,8 @@ Screenshots are named `before/<viewport>-NN-<screen>.jpg`. "Fixed" boxes are tic
 
 ## Monkey test
 
-*(Results added below when the run finishes.)*
+`node v1/tools/breakit.js` made 2,000 random taps, drags, key presses and scrolls in each of six modes (Design, Northern Ireland, Daily, COVID-19, mosquito virus, 1348) on a phone and on a desktop: 24,000 actions. Result: no console errors, no hangs, and every mode was still usable afterwards (the Menu button worked and a new run could be started). Results are in `v1/out/breakit.json`.
 
 ## Source links
 
-*(Results added below when the link check finishes.)*
+The verification run could not open 21 source links (mostly journal DOIs that refuse automated requests). A research pass opened each one by another route (publisher page, PubMed, or the DOI resolver's record): all 21 exist and none is dead. One was wrong: the DOI on `v1_wnv_icu_share` pointed at a different paper and is corrected in the bank (changelog, 5 Dec 2026). The list is in `docs/research/2026-12-05/links_resolved.json`.

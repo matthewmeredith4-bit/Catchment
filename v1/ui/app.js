@@ -32,10 +32,13 @@ E.map.roads.forEach(r => el('path', { d: path(r).slice(0, -1), fill: 'none', str
 const gTrust = el('g', {}), gZones = el('g', {}), gSites = el('g', {}), gOver = el('g', {});
 const tags = {}; C.siteTags(D).forEach(t => { tags[t.id] = t; });
 const zoneEls = {}, siteEls = {};
-E.map.zones.forEach(z => { const p = px(z.lon, z.lat); const c = zoneEls[z.id] = el('circle', { cx: p[0], cy: p[1], r: Math.max(3, Math.sqrt(z.pop) / 22), class: 'zone' }, gZones);
+E.map.zones.forEach(z => { const p = px(z.lon, z.lat); const c = zoneEls[z.id] = el('circle', { cx: p[0], cy: p[1], r: Math.max(3, Math.sqrt(z.pop) / 22), class: 'zone', tabindex: 0, role: 'button', 'aria-label': z.name + ', ' + fmt(z.pop) + ' people' }, gZones);
+  c.addEventListener('keydown', ev => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); c.dispatchEvent(new MouseEvent('click', { bubbles: true })); } });
   c.addEventListener('click', ev => { if (state.mode === 'plan' && state.tab !== 'hospitals') { state.sel = z.id; draw(); ev.stopPropagation(); } else if (X.zoneClick) { X.zoneClick(z.id); ev.stopPropagation(); } }); el('title', {}, c).textContent = z.name + ': ' + fmt(z.pop) + ' people'; });
-E.map.sites.forEach(s => { const p = px(s.lon, s.lat); const r = siteEls[s.id] = el('rect', { x: p[0] - 8, y: p[1] - 8, width: 16, height: 16, class: 'site', 'data-site': s.id }, gSites);
-  el('title', {}, r).textContent = s.name; r.addEventListener('pointerdown', ev => { ev.stopPropagation(); siteDown(s.id, ev); }); });
+E.map.sites.forEach(s => { const p = px(s.lon, s.lat); const r = siteEls[s.id] = el('rect', { x: p[0] - 8, y: p[1] - 8, width: 16, height: 16, class: 'site', 'data-site': s.id, tabindex: 0, role: 'button', 'aria-label': 'Hospital site: ' + s.name }, gSites);
+  el('title', {}, r).textContent = s.name; r.addEventListener('pointerdown', ev => { ev.stopPropagation(); siteDown(s.id, ev); });
+  // keyboard: Enter or Space chooses the site, as a tap does (no drag)
+  r.addEventListener('keydown', ev => { if (ev.key !== 'Enter' && ev.key !== ' ') return; ev.preventDefault(); siteDown(s.id, ev); drag = null; const again = siteEls[s.id]; if (again && again.focus) again.focus(); }); });
 X.px = px; X.el = el; X.siteEls = siteEls; X.zoneEls = zoneEls; X.svg = svg;
 
 // ---- trust areas (A8): a hull round each trust's towns and sites, tappable to zoom in
@@ -53,7 +56,7 @@ Object.keys(TRUSTS).forEach(t => { const P = []; E.map.zones.filter(z => z.trust
 X.inFocus = (trust) => !state.focus || trust === state.focus;
 X.setFocus = function (t) { state.focus = t || null; const b = t && trustBox[t];
   svg.setAttribute('viewBox', b ? b[0] + ' ' + b[1] + ' ' + (b[2] - b[0]) + ' ' + (b[3] - b[1]) : FULL_VIEW);
-  $('focusName').hidden = !t; $('focusName').textContent = t ? TRUSTS[t] + ' trust area (tap outside it to see all of NI)' : '';
+  $('focusName').hidden = !t; $('focusName').textContent = t ? TRUSTS[t] + ' trust area (tap outside it to see all of NI)' : ''; $('goalLine').hidden = !t && !X.goal;
   Object.keys(trustEls).forEach(k => trustEls[k].setAttribute('class', 'trust-area' + (k === t ? ' on' : ''))); draw(); };
 
 // ---- the design, as a system file the engine can run
@@ -91,7 +94,7 @@ function siteDown(id, ev) {
   state.tab = 'hospitals'; state.sel = id; state.moving = false; if (state.hospitals[id] && !X.noMoving) drag = { from: id, moved: false }; draw();
 }
 function moveHospital(from, to) { const w = state.hospitals[from], r = state.real[from]; X.tryChange(() => { delete state.hospitals[from]; delete state.real[from]; state.hospitals[to] = w; if (r) state.real[to] = r; state.sel = to; state.moving = false; }, () => { delete state.hospitals[to]; delete state.real[to]; state.hospitals[from] = w; if (r) state.real[from] = r; state.sel = from; }); }
-svg.addEventListener('pointermove', ev => { if (!drag) return; drag.moved = true; const pt = svgPoint(ev); let g = $('ghost'); if (!g) g = el('rect', { id: 'ghost', width: 16, height: 16, fill: 'var(--built)', opacity: .5, 'pointer-events': 'none' }, gOver); g.setAttribute('x', pt.x - 8); g.setAttribute('y', pt.y - 8); });
+svg.addEventListener('pointermove', ev => { if (!drag) return; drag.moved = true; const pt = svgPoint(ev); let g = $('ghost'); if (!g) g = el('rect', { id: 'ghost', width: 16, height: 16, class: 'ghost' }, gOver); g.setAttribute('x', pt.x - 8); g.setAttribute('y', pt.y - 8); });
 window.addEventListener('pointerup', ev => { if (!drag) return; const d = drag; drag = null; const g = $('ghost'); if (g) g.remove(); if (!d.moved) return;
   const pt = svgPoint(ev); let best = null, bd = 30; E.map.sites.forEach(s => { const p = px(s.lon, s.lat), dd = Math.hypot(p[0] - pt.x, p[1] - pt.y); if (dd < bd) { bd = dd; best = s.id; } });
   if (best && best !== d.from) { if (state.hospitals[best]) X.say('There is already a hospital on that site.'); else moveHospital(d.from, best); } else if (!best) X.say('Hospitals can only go on the marked sites.'); });
@@ -113,14 +116,14 @@ X.panels.hospitals = function (box) {
   const p = document.createElement('p'); p.id = 'includes'; p.innerHTML = '<b>' + d.kind + '.</b> ' + (d.parts.length ? 'Includes ' + d.parts.join(', ') + '.' : 'Nothing built yet.') + (w.ed && !w.icu ? ' Complex cases bypass it for a hospital with intensive care.' : '') + (function () { const r = state.real[id], t = r && w.ed && w.icu ? C.takesComplex(D, r, w) : null; if (!t) return ''; const no = Object.keys(t).filter(k => !t[k]).map(k => ({ stroke: 'strokes', stemi: 'heart attacks', trauma: 'major trauma' })[k]); return no.length ? ' Like the real hospital here, it does not take ' + no.join(' or ') + '.' : ''; })(); box.appendChild(p);
   Object.keys(WARD).forEach(k => { const set = v => { const old = w[k]; X.tryChange(() => { w[k] = v; }, () => { w[k] = old; }); }; box.appendChild(row(WARD[k], w[k], () => set(Math.max(0, w[k] - STEP[k])), () => set(w[k] + STEP[k]), set)); });
   const cost = C.capital({ nodes: [{ type: 'hospital', site: id, wards: w }] }, D).total, v = volumes[id];
-  const info = document.createElement('p'); info.innerHTML = 'Cost to build: <b>' + money(cost) + '</b>' + (v ? '<br>Expected cases a year: stroke ' + fmt(v.stroke) + ' (safe volume ' + D.n('stroke_min_volume') + '), heart attack ' + fmt(v.stemi) + ' (' + D.n('stemi_min_volume') + '), major trauma ' + fmt(v.trauma) + ' (' + D.n('trauma_volume') + '), intensive care ' + fmt(v.icu) + ' (' + D.n('icu_volume_high') + ')' : ''); box.appendChild(info);
+  const info = document.createElement('p'); info.innerHTML = 'Cost to build: <b>' + money(cost) + '</b>' + (v ? '<br>Expected cases a year: stroke ' + fmt(v.stroke) + ' (safe volume ' + X.fig('stroke_min_volume', D.n('stroke_min_volume')) + '), heart attack ' + fmt(v.stemi) + ' (' + X.fig('stemi_min_volume', D.n('stemi_min_volume')) + '), major trauma ' + fmt(v.trauma) + ' (' + X.fig('trauma_volume', D.n('trauma_volume')) + '), intensive care ' + fmt(v.icu) + ' (' + X.fig('icu_volume_high', D.n('icu_volume_high')) + ')' : ''); box.appendChild(info);
   const bar = document.createElement('div'); bar.className = 'control-row'; box.appendChild(bar);
   if (!X.noMoving) { const mv = document.createElement('button'); mv.textContent = state.moving ? 'Now tap an empty site…' : 'Move to another site'; mv.className = state.moving ? 'on' : ''; mv.onclick = () => { state.moving = !state.moving; draw(); }; bar.appendChild(mv); }
   const rm = document.createElement('button'); rm.id = 'btnRemove'; rm.textContent = X.removeLabel || 'Remove (full refund)'; rm.onclick = () => { const was = w, r = state.real[id]; X.tryChange(() => { delete state.hospitals[id]; delete state.real[id]; }, () => { state.hospitals[id] = was; if (r) state.real[id] = r; }); }; bar.appendChild(rm);
 };
 X.panels.ambulances = function (box) {
   const z = E.map.zones.find(q => q.id === state.sel), total = Object.values(state.stations).reduce((a, b) => a + b, 0);
-  box.innerHTML = '<h2>Ambulances</h2><p>' + total + ' ambulances crewed round the clock at ' + Object.values(state.stations).filter(v => v > 0).length + ' stations. A station costs ' + money(D.n('cap_ambulance_station')) + ' to build and each ambulance £' + Math.round(D.n('cap_ambulance') * 1000) + 'k, then ' + money(D.n('cost_ambulance_year')) + ' a year to run.</p>';
+  box.innerHTML = '<h2>Ambulances</h2><p>' + total + ' ambulances crewed round the clock at ' + Object.values(state.stations).filter(v => v > 0).length + ' stations. A station costs ' + X.fig('cap_ambulance_station', money(D.n('cap_ambulance_station'))) + ' to build and each ambulance ' + X.fig('cap_ambulance', '£' + Math.round(D.n('cap_ambulance') * 1000) + 'k') + ', then ' + X.fig('cost_ambulance_year', money(D.n('cost_ambulance_year'))) + ' a year to run.</p>';
   if (X.cardButton) box.appendChild(X.cardButton('ambulances'));
   if (!z) { box.insertAdjacentHTML('beforeend', '<p class="soft">Tap a circle on the map to put a station in that area. Response time drives survival for the most urgent calls, and crews stuck outside a full A&E cannot answer the next one.</p>'); return; }
   const v = state.stations[z.id] || 0, set = n => X.tryChange(() => { state.stations[z.id] = n; }, () => { state.stations[z.id] = v; });
@@ -134,7 +137,7 @@ X.siteName = siteName; X.siteTrust = siteTrust;
 function draw() {
   if (state.game === 'menu') return;
   const plan = state.mode === 'plan'; if (plan) preview();
-  const s = spent(), budget = X.budgetFor(); $('budget').textContent = (X.budgetLabel || 'Build budget') + ': ' + money(s) + ' of ' + money(budget) + ' spent'; $('budget').className = s > budget ? 'over' : '';
+  const s = spent(), budget = X.budgetFor(); $('budget').innerHTML = (X.budgetLabel || 'Build budget') + ': ' + (X.figRule ? X.figRule('', money(s) + ' of ' + money(budget), X.budgetWhy || 'The build budget is what it would cost to build Northern Ireland\'s hospitals and ambulance stations as they are today, plus a little headroom. Each thing you build is priced from published Northern Ireland building costs.') : money(s) + ' of ' + money(budget)) + ' spent'; $('budget').className = s > budget ? 'over' : '';
   X.headerExtra.forEach(f => f());
   E.map.sites.forEach(st => { const e = siteEls[st.id], w = state.hospitals[st.id], size = w ? 10 + Math.sqrt(w.general + w.icu + w.maternity + w.ed) * 0.9 : 12, p = px(st.lon, st.lat);
     e.setAttribute('x', p[0] - size / 2); e.setAttribute('y', p[1] - size / 2); e.setAttribute('width', size); e.setAttribute('height', size);
@@ -151,7 +154,10 @@ function draw() {
     if (X.planTop) X.planTop(box);
     const inner = document.createElement('div'); box.appendChild(inner); X.panels[state.tab](inner); const m = document.createElement('p'); m.id = 'msg'; m.className = 'msg'; m.textContent = state.msg || ''; box.appendChild(m); }
   else if (state.run) (X.replayPanel || replayPanel)(box);
-  $('replay').hidden = plan || !state.run; $('btnPlay').textContent = plan ? (X.playLabel || 'Play 10 years') : 'Back to planning'; $('btnToday').disabled = $('btnClear').disabled = !plan; $('btnUndo').disabled = !plan || !state.history.length;
+  $('replay').hidden = plan || !state.run; $('btnPlay').textContent = plan ? (X.playLabel || 'Play 10 years') : (X.backLabel || 'Back to planning'); $('btnToday').disabled = $('btnClear').disabled = !plan; $('btnUndo').disabled = !plan || !state.history.length;
+  $('planTools').hidden = !plan || ['btnToday', 'btnUndo', 'btnClear'].every(k => $(k).hidden);
+  document.body.classList.toggle('replaying', !plan && !!state.run);
+  X.tray(!plan && !!state.run && (state.report || (X.trayTall && X.trayTall())));
   if (X.afterDraw) X.afterDraw();
 }
 
@@ -175,7 +181,7 @@ function play() {
 X.startReplay = function (res, log) {
   state.run = { res, log }; state.mode = 'replay'; state.sel = null; state.playing = true; state.seenFirst = false; state.report = false;
   const f = res.summary && res.summary.firsts.ae_overflow; state.day = state.day0 || 0; $('scrub').max = log.days - 1;
-  X.ticks(); $('btnJump').disabled = !f; draw(); tick(); if (X.onReplay) X.onReplay(); };
+  X.ticks(); $('btnJump').hidden = !f || !!X.noFirstStop; draw(); tick(); if (X.onReplay) X.onReplay(); };
 X.lastDay = () => state.run.log.until != null ? state.run.log.until : state.run.log.days - 1;
 let timer = null;
 function tick() { clearTimeout(timer); if (state.mode !== 'replay' || !state.playing) return;
@@ -220,6 +226,7 @@ function drawDay() { const L = state.run.log, d = Math.min(state.day, L.days - 1
     const p = px(a1.lon, a1.lat), q = px(b1.lon, b1.lat); el('path', { d: 'M' + p[0] + ',' + p[1] + 'L' + q[0] + ',' + q[1], class: 'moved' }, gOver); });
   const area = state.focus ? X.TRUSTS[state.focus] + ' trust area · ' : '';
   $('status').textContent = area + dateOf(d) + ' · ' + (load ? Math.round(long / load * 100) : 0) + '% of A&E patients waiting over 12 hours · ' + fmt(queue) + ' waiting in A&E beyond what it can see · ' + fmt(moved) + ' moved to another hospital today · ambulances: Category 1 ' + (a.resp1 || '–') + ' min, Category 2 ' + (a.resp2 || '–') + ' min · ' + fmt(amb) + ' ambulances queuing outside A&E (' + fmt(a.lost_hours || 0) + ' crew hours lost today) · ' + (hot ? hot + ' hospital' + (hot > 1 ? 's' : '') + ' running hot (over 100%) · ' : '') + fmt(held) + ' beds held by patients waiting for care' + ((L.ob[d] || {}).in_hospital ? ' · ' + fmt(L.ob[d].in_hospital) + ' outbreak patients in hospital' + (L.ob[d].waiting_for_bed ? ', ' + fmt(L.ob[d].waiting_for_bed) + ' of them waiting in A&E for a bed' : '') : '') + ((L.mh[d] || {}).waiting_in_ae ? ' · ' + L.mh[d].waiting_in_ae + ' people in a mental health crisis waiting in A&E for a psychiatric bed' : '') + (L.list[d] ? ' · ' + fmt(L.list[d].n) + ' on the planned-surgery waiting list' + (L.list[d].cancelled_for_beds ? ' (' + L.list[d].cancelled_for_beds + ' operations cancelled today for lack of a bed)' : '') : '') + ((L.gp[d] || {}).unmet ? ' · ' + fmt(L.gp[d].unmet) + ' people could not see a GP, ' + fmt(L.gp[d].to_ae) + ' went to A&E instead' : '');
+  $('statusDate').textContent = X.dateLabel ? X.dateLabel(d) : dateOf(d); $('statusKey').textContent = area + (X.statusKey ? X.statusKey(d) : (load ? Math.round(long / load * 100) : 0) + '% of A&E patients waiting over 12 hours' + (hot ? ' · ' + hot + ' hospital' + (hot > 1 ? 's' : '') + ' over 100% full' : ''));
   $('btnPause').textContent = state.playing ? 'Pause' : 'Play';
   document.querySelectorAll('.speed').forEach(b => { b.className = 'small speed' + (SPEEDS[b.dataset.speed] === state.speed ? ' on' : ''); });
 }
@@ -233,7 +240,7 @@ X.areaReport = function (trust) { const L = state.run.log; let long = 0, load = 
   const t = lvl[0] + lvl[1] + lvl[2] || 1;
   return '<div id="areaReport"><h3>' + X.TRUSTS[trust] + ' trust area</h3><p>' + (load ? (long / load * 100).toFixed(1) : '0') + '% of its A&E patients waited over 12 hours. Its hospitals were comfortable on ' + Math.round(lvl[0] / t * 100) + '% of hospital-days, stretched on ' + Math.round(lvl[1] / t * 100) + '% and overflowing on ' + Math.round(lvl[2] / t * 100) + '%. A&E overflowed on ' + fmt(over) + ' hospital-days; hospitals ran hot on ' + fmt(hotD) + '; ' + fmt(moved) + ' patients were moved out to another hospital for a bed.</p><p class="soft">The four grades below are for the whole of Northern Ireland: deaths, costs and fairness are not split by trust in the engine.</p></div>'; };
 function replayPanel(box) { const R = state.run, s = R.res.summary, sc = R.res.score, f = s.firsts.ae_overflow;
-  if (state.report || !state.sel) { box.innerHTML = (state.focus ? X.areaReport(state.focus) : '') + '<h2>Report: ' + sc.rank + '</h2>' + (R.res.card ? '<p id="cardLine">' + R.res.card.line + '</p>' : '') + (X.reportTop ? X.reportTop(R) : '') + '<table><tr><th></th><th>Grade</th><th>You</th><th>' + (X.parLabel || 'NI today') + '</th></tr>' + Object.keys(sc.grades).map(k => { const g = sc.grades[k], sh = v => k === 'waits' ? (v * 100).toFixed(1) + '%' : k === 'cost' ? '£' + fmt(v) : k === 'fairness' ? v.toFixed(2) : fmt(v); return '<tr><td>' + g.label + '<br><span class="soft">' + g.unit + '</span></td><td class="grade' + (k === 'waits' ? ' tappable' : '') + '" id="grade_' + k + '">' + g.grade + '</td><td>' + sh(g.you) + '</td><td>' + sh(g.ni_today) + '</td></tr>'; }).join('') + '</table>' + partsHtml(sc.grades.waits)
+  if (state.report || !state.sel) { box.innerHTML = (state.focus ? X.areaReport(state.focus) : '') + '<h2>Report: ' + sc.rank + '</h2>' + (R.res.card ? '<p id="cardLine">' + R.res.card.line + '</p>' : '') + (X.reportTop ? X.reportTop(R) : '') + '<table><tr><th></th><th>Grade</th><th>You</th><th>' + (X.parLabel || 'NI today') + '</th></tr>' + Object.keys(sc.grades).map(k => { const g = sc.grades[k], sh = v => k === 'waits' ? (v * 100).toFixed(1) + '%' : k === 'cost' ? '£' + fmt(v) : k === 'fairness' ? v.toFixed(2) : fmt(v); return '<tr><td>' + g.label + '<br><span class="soft">' + g.unit + '</span></td><td class="grade' + (k === 'waits' ? ' tappable' : '') + '" id="grade_' + k + '">' + g.grade + '</td><td>' + sh(g.you) + '</td><td>' + X.figRule('R13,R14,R21', sh(g.ni_today), 'Northern Ireland\'s real network run through the same model and the same ten years. The model is checked against real figures on the Sources and method sheet.') + '</td></tr>'; }).join('') + '</table>' + partsHtml(sc.grades.waits)
       + '<p id="firstOverflow">' + (f ? '<b>A&E first overflowed on ' + dateOf(f.d) + ' at ' + siteName(f.at) + '.</b> ' + C.whyText(f) : 'A&E never overflowed.') + '</p>'
       + (R.res.card ? '<p id="legacyLine"><b>' + R.res.card.legacy.replace(/^Legacy: /, 'Legacy: </b>') + '</p>' : '')
       + (X.reportExtra ? X.reportExtra(R) : '') + '<p class="soft">Key moments: ' + (R.log.firsts.map(e => (FIRST_TEXT[e.what] || e.what) + ' (' + dateOf(e.d) + (e.at ? ', ' + siteName(e.at) : '') + ')').join('; ') || 'none') + '.</p><p class="soft">Tap a hospital to see its day. Tap the waiting times grade to see its three parts. Tap a trust area on the map to see its own report. Grades compare your system with Northern Ireland\'s real network run through the same 10 years.</p>';
@@ -245,11 +252,11 @@ X.dayPanel = function (box) { const R = state.run, w = R.log.ward[state.day][sta
   const H = X.healthOf(w), out = (R.log.moved[state.day] || []).filter(m => m.from === state.sel), inn = (R.log.moved[state.day] || []).filter(m => m.to === state.sel);
   box.innerHTML = '<h2>' + siteName(state.sel) + '</h2><p class="soft">' + dateOf(state.day) + '</p>'
     + '<p id="healthLine"><b>' + HEALTH[H.level][0].toUpperCase() + HEALTH[H.level].slice(1) + '</b> (health ' + Math.round(H.value * 100) + ' of 100, where 100 is overflowing). <button class="small" id="btnHealthWhy">What does this mean?</button></p>'
-    + '<div id="healthWhy"' + (state.showHealth ? '' : ' hidden') + ' class="soft"><p>The bar above each hospital is one health value. <b>Comfortable</b>: beds under ' + Math.round(D.n('p12_occ0') * 100) + '% full, where waits stay short. <b>Stretched</b>: beds fuller than that, so A&E patients start to wait for a bed (rule R13). <b>Overflowing</b>: A&E cannot see everyone, patients are waiting in A&E for a bed, or the hospital is over 100% on escalation beds.</p>'
+    + '<div id="healthWhy"' + (state.showHealth ? '' : ' hidden') + ' class="soft"><p>The bar above each hospital is one health value. <b>Comfortable</b>: beds under ' + X.fig('p12_occ0', Math.round(D.n('p12_occ0') * 100) + '%') + ' full, where waits stay short. <b>Stretched</b>: beds fuller than that, so A&E patients start to wait for a bed (rule R13). <b>Overflowing</b>: A&E cannot see everyone, patients are waiting in A&E for a bed, or the hospital is over 100% on escalation beds.</p>'
     + '<p>When a hospital overflows its patients go three places: they <b>queue</b> in A&E (today ' + H.queue + '), <b>ambulances are held</b> outside waiting to hand over (today ' + H.vans + ' on average, a handover taking about ' + ((w.amb || [0, 0])[1]) + ' minutes), and patients are <b>moved to the next hospital</b> with a bed (today ' + out.reduce((a, m) => a + m.n, 0) + (out.length ? ', to ' + out.map(m => siteName(m.to)).join(', ') : '') + '; dashed arrows on the map).' + (inn.length ? ' It took in ' + inn.reduce((a, m) => a + m.n, 0) + ' from ' + inn.map(m => siteName(m.from)).join(', ') + '.' : '') + '</p></div><table>'
     + '<tr><td>A&E</td><td>' + w.ed[0] + ' patients, room to see ' + w.ed[1] + (w.ed[3] ? '<br><b>' + w.ed[3] + ' more than it could see</b>' : '') + (w.ed[2] ? '<br>' + w.ed[2] + ' waiting in A&E for a bed' : '') + '</td></tr>'
     + '<tr><td>General beds</td><td>' + w.g[0] + ' of ' + w.g[1] + ' full' + (w.hot ? '<br><b id="hotLine">Running hot: ' + w.hot + ' patients in escalation beds (' + Math.round(w.g[0] / w.g[1] * 100) + '%).</b> Patients admitted today face a higher risk, and nurses each carry more patients, covered by agency staff at a premium' : '') + (w.g[2] ? '<br>' + w.g[2] + ' held by patients waiting for a care home place or home care' : '') + '</td></tr><tr><td>Intensive care</td><td>' + w.i[0] + ' of ' + w.i[1] + '</td></tr>' + (w.list && (w.list[0] + w.list[1] > 0 || w.s[1] > 0) ? '<tr><td>Planned surgery</td><td id="plannedLine">' + w.ops[0] + ' stays and ' + w.ops[1] + ' day cases done today' + (w.ops[2] ? '<br><b>' + w.ops[2] + ' cancelled: emergencies had the beds</b>' : '') + '<br>' + fmt(w.list[0] + w.list[1]) + ' waiting here' + (w.s[1] ? '<br>Planned-surgery beds: ' + w.s[0] + ' of ' + w.s[1] : '') + '</td></tr>' : '') + '<tr><td>Maternity</td><td>' + w.m[0] + ' of ' + w.m[1] + '</td></tr>'
-    + '<tr><td>Over 12 hours</td><td>' + w.long + ' patients</td></tr>' + (w.mh ? '<tr><td>Mental health</td><td id="mhLine">' + w.mh + ' people in crisis waiting here for a psychiatric bed</td></tr>' : '') + '<tr><td>Ambulances outside</td><td>' + (w.amb ? w.amb[0] + ' waiting on average today; a handover takes about ' + w.amb[1] + ' minutes' : '–') + '</td></tr></table>' + (o ? '<p><b>Why A&E overflowed today.</b> ' + C.whyText(o) + '</p>' : '');
+    + '<tr><td>Over 12 hours</td><td>' + X.figRule('R13', w.long + ' patients', 'Patients who waited over 12 hours in A&E today. The model works this out from how full the beds are.') + '</td></tr>' + (w.mh ? '<tr><td>Mental health</td><td id="mhLine">' + w.mh + ' people in crisis waiting here for a psychiatric bed</td></tr>' : '') + '<tr><td>Ambulances outside</td><td>' + (w.amb ? w.amb[0] + ' waiting on average today; a handover takes about ' + X.figRule('R20,R21', w.amb[1] + ' minutes', 'How long a crew waits to hand a patient over today. The model works this out from how full A&E is.') : '–') + '</td></tr></table>' + (o ? '<p><b>Why A&E overflowed today.</b> ' + C.whyText(o) + '</p>' : '');
   $('btnHealthWhy').onclick = () => { state.showHealth = !state.showHealth; $('healthWhy').hidden = !state.showHealth; };
 };
 X.backToPlan = function () { state.mode = 'plan'; state.playing = false; state.report = false; $('banner').hidden = true; state.sel = null; draw(); };
@@ -263,6 +270,11 @@ $('btnJump').onclick = () => { const f = state.run.res.summary && state.run.res.
 $('scrub').oninput = e => { state.day = Math.min(+e.target.value, X.lastDay()); state.playing = false; state.report = false; draw(); };
 document.querySelectorAll('.speed').forEach(b => { b.onclick = () => { state.speed = SPEEDS[b.dataset.speed]; if (!state.playing && state.mode === 'replay') { state.playing = true; tick(); } draw(); }; });
 $('speed').onchange = e => { state.speed = +e.target.value; };
+// the panel as a tray on phones and tablets: taller for a report, and the handle switches by hand
+let trayAuto = null;
+X.tray = function (tall) { if (tall === trayAuto) return; trayAuto = tall; document.body.classList.toggle('tray-tall', !!tall); $('trayHandle').setAttribute('aria-expanded', tall ? 'true' : 'false'); if (tall) $('side').scrollTop = 0; };
+$('trayHandle').onclick = () => { const t = !document.body.classList.contains('tray-tall'); document.body.classList.toggle('tray-tall', t); $('trayHandle').setAttribute('aria-expanded', t ? 'true' : 'false'); };
+$('statusKey').onclick = () => { const s = $('status'); s.hidden = !s.hidden; $('statusKey').setAttribute('aria-expanded', s.hidden ? 'false' : 'true'); };
 X.draw = draw; X.play = play; X.D = D; X.E = E; X.fmt = fmt; X.money = money; X.EMPTY = EMPTY;
 window.addEventListener('load', () => { if (X.boot) X.boot(); else { state.game = 'design'; draw(); } });
 })();
