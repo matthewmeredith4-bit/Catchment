@@ -24,12 +24,12 @@ M.MEASURES = [
   { id: 'masks', name: 'Face coverings', keys: ['cv_mask_mandate_effect'], refs: ['v1_cv_mask_mandate'], options: [['real', 'As happened: required from July 2020'], ['early', 'Required from the first lockdown (March 2020)'], ['none', 'Never required']] },
   { id: 'trace', name: 'Test and trace', keys: ['cv_app_uptake', 'cv_app_extra_uptake'], refs: ['v1_cv_haug_tracing'], options: [['real', 'As happened'], ['strong', 'Stronger: more people use the contact-tracing app']] },
   { id: 'border', name: 'Border controls', keys: ['cv_border_effect', 'cv_border_crossings', 'cv_border_commuters'], refs: ['v1_cv_cta'], options: [['real', 'As happened'], ['restrict', 'Restrict arrivals by sea and air (the land border stays open)']] },
-  { id: 'icu', name: 'Extra intensive care and a field hospital', keys: ['cv_icu_surge_w1', 'cv_nightingale_beds'], options: [['real', 'Hospitals as built (the game does not add the real surge on its own)'], ['surge', 'Surge intensive care to the first-wave peak'], ['field', 'Surge intensive care and open a field hospital']] },
+  { id: 'icu', name: 'Extra intensive care and a field hospital', keys: ['covid_icu_beds_peak', 'cv_icu_surge_w1', 'cv_nightingale_beds'], options: [['real', 'As happened: intensive care grew to the most beds NI had open on one day'], ['surge', 'Surge intensive care to the full first-wave plan'], ['field', 'Surge intensive care to the full plan and open a field hospital']] },
   { id: 'planned', name: 'Planned surgery', keys: ['covid_planned_change', 'cv_adm_fall_2021'], options: [['real', 'As happened: cut sharply in the first pandemic year'], ['longer', 'Cut for two years instead of one']] },
   { id: 'vaccine', name: 'Vaccine roll-out', keys: ['cv_vax_first_date', 'cv_vax_first_800k', 'cv_vax_two_70pct', 'cv_ve_hosp_pfizer2', 'cv_ve_hosp_az2', 'cv_vax_shift_days'], options: [['real', 'As happened (first dose 8 December 2020)'], ['faster', 'Four weeks faster (a what-if: supply set the real pace)'], ['slower', 'Four weeks slower']] }
 ];
 M.NOT_MODELLED = [
-  { id: 'carehomes', name: 'Care homes', keys: ['cv_covid_deaths_place'], why: 'Care homes carried a large share of the pandemic\'s harm, but no published figure says how much protecting them changed hospital admissions, so the game cannot model it.' },
+  { id: 'carehomes', name: 'Care homes', keys: [], why: 'Care homes were hit hard by the pandemic, but no published figure says how much protecting them changed hospital admissions, so the game cannot model it.' },
   { id: 'kept', name: 'Keeping planned surgery going', keys: ['cv_adm_fall_2021'], why: 'In 2020 planned work stopped partly because theatre and recovery staff were moved to intensive care, and to cut the risk of infection in hospital. The game models neither, so keeping planned surgery going would look free when it was not. It is left out.' },
   { id: 'shielding', name: 'Shielding', keys: ['cv_shield_n'], why: 'About 80,000 people were advised to shield. No published figure gives the effect of shielding on admissions, so the game cannot model it.' }
 ];
@@ -64,15 +64,24 @@ function reduction(D, s, t) { const lw = inWin(s.win, t), rs = [];
 function coverage(D, t) { const adults = D.map.zones.reduce((a, z) => a + z.pop, 0) * D.n('cv_vax_adult_share');
   const pts = [[rel(D, 'cv_vax_first_date'), 0], [rel(D, 'cv_vax_800k_date'), Math.min(1, D.n('cv_vax_first_800k') / adults)], [rel(D, 'cv_vax_70pct_date'), D.n('cv_vax_two_70pct') / 100], [rel(D, 'cv_vax_90pct_date'), D.n('cv_vax_adults_90pct') / 100]];
   if (t <= pts[0][0]) return 0; for (let i = 1; i < pts.length; i++) if (t <= pts[i][0]) return pts[i - 1][1] + (pts[i][1] - pts[i - 1][1]) * (t - pts[i - 1][0]) / (pts[i][0] - pts[i - 1][0]); return pts[pts.length - 1][1]; }
+// share of people already infected in the real pandemic, from NI's three seroprevalence rounds (straight lines between
+// them, from zero at the start, and held level after the last round: there is no later NI figure for infection alone)
+function infected(D, t) { const pts = [[0, 0], [rel(D, 'cv_seroprev_1_date'), D.n('cv_seroprev_1') / 100], [rel(D, 'cv_seroprev_2_date'), D.n('cv_seroprev_2') / 100], [rel(D, 'cv_seroprev_3_date'), D.n('cv_seroprev_3') / 100]];
+  if (t <= 0) return 0; for (let i = 1; i < pts.length; i++) if (t <= pts[i][0]) return pts[i - 1][1] + (pts[i][1] - pts[i - 1][1]) * (t - pts[i - 1][0]) / (pts[i][0] - pts[i - 1][0]); return pts[pts.length - 1][1]; }
 // qualitative bank rows (no number) shown beside a measure's sources: each measure's refs list holds their ids
 // The projection: weekly admissions under the player's measures, against the real ones
-M.project = function (D, c, band) {
+// Immunity (5 Dec 2026): if the player's measures mean fewer or more people were infected than really were, fewer or more
+// are immune later. The share infected follows the real one, scaled by the player's infections so far against the real
+// ones; an earlier infection protects by cv_reinfection_protection. opts.noImmunity switches the term off (for the check).
+M.project = function (D, c, band, opts) {
   const s = setting(D, c, band), r = setting(D, M.REAL(), band), Tg = D.n('cv_generation_days'), lag = Math.round(D.n('cv_lag_days')), decay = Math.pow(0.5, 1 / (D.n('cv_effect_halflife_weeks') * 7)), cap = Math.log(D.n('cv_max_ratio'));
   const ve = (D.n('cv_ve_hosp_pfizer2') + D.n('cv_ve_hosp_az2')) / 200;
   const ids = Object.keys(D.figures).filter(id => /^v1_covid_adm_week_/.test(id)).sort().slice(0, s.W), real = ids.map(id => D.row(id));
   const delta = []; for (let t = 0; t < s.T; t++) delta.push(Math.log((1 - reduction(D, s, t)) / (1 - reduction(D, r, t))) / Tg);
-  let lm = 0; const mult = [], adm = [];
-  for (let w = 0; w < s.W; w++) { let sum = 0; for (let k = 0; k < 7; k++) { const t = w * 7 + k; lm = Math.max(-cap, Math.min(cap, lm * decay + (t - lag >= 0 ? delta[t - lag] : 0)));
+  const prot = opts && opts.noImmunity ? 0 : D.n('cv_reinfection_protection') / 100; let lm = 0, cumYou = 0, cumReal = 0; const mult = [], adm = [];
+  for (let w = 0; w < s.W; w++) { let sum = 0; for (let k = 0; k < 7; k++) { const t = w * 7 + k, iReal = infected(D, t - lag), iYou = Math.min(0.9, iReal * (cumReal > 0 ? cumYou / cumReal : 1));
+      const imm = prot ? Math.log((1 - prot * iYou) / (1 - prot * iReal)) / Tg : 0;
+      lm = Math.max(-cap, Math.min(cap, lm * decay + (t - lag >= 0 ? delta[t - lag] : 0) + imm)); cumYou += real[w] / 7 * Math.exp(lm); cumReal += real[w] / 7;
       const v = (1 - ve * coverage(D, t - lag - s.vshift)) / (1 - ve * coverage(D, t - lag)); sum += Math.exp(lm) * v; }
     mult.push(sum / 7); adm.push(real[w] * sum / 7); }
   return { real, adm, mult, total: adm.reduce((a, b) => a + b, 0), realTotal: real.reduce((a, b) => a + b, 0), peak: Math.max(...adm), realPeak: Math.max(...real), s };
@@ -85,7 +94,8 @@ M.costs = function (D, c) { const s = setting(D, c);
 // The hospital side: NI's 2020 network, with the projected admissions, planned surgery and any extra beds, run through the engine
 M.spec = function (D, c, seed, mult) { const spec = clone(D.par); spec.name = 'COVID-19 measures'; spec.seed = seed || 1; spec.outbreak = 'covid'; spec.covid = { mult: mult || null, planned: c.planned || 'real' };
   const H = spec.nodes.filter(n => n.type === 'hospital');
-  if (c.icu === 'surge' || c.icu === 'field') { const now = H.reduce((a, h) => a + (h.wards.icu || 0), 0), extra = Math.max(0, D.n('cv_icu_surge_w1') - now); let left = extra;
+  // intensive care: as happened it grew to the most beds open on one day (DoH dashboard); the full plan went further
+  { const now = H.reduce((a, h) => a + (h.wards.icu || 0), 0), extra = Math.max(0, D.n(c.icu === 'surge' || c.icu === 'field' ? 'cv_icu_surge_w1' : 'covid_icu_beds_peak') - now); let left = extra;
     H.filter(h => h.wards.icu > 0).forEach((h, i, arr) => { const add = i === arr.length - 1 ? left : Math.round(extra * h.wards.icu / now); h.wards.icu += add; left -= add; }); }
   if (c.icu === 'field') { const big = H.slice().sort((a, b) => b.wards.general - a.wards.general)[0]; big.wards.general += D.n('cv_nightingale_beds'); }
   spec.staff = Object.assign({}, spec.staff, { agency: true, fund_need: true }); return spec; };

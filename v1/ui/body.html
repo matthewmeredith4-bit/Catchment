@@ -1,39 +1,67 @@
-<div id="menu" class="screen menu" role="dialog" aria-label="Choose a mode">
-  <div class="menu-inner">
-    <h1 class="menu-title">Catchment</h1>
-    <p class="menu-sub">Northern Ireland's health system, on its real map.</p>
-    <div id="menuCards" class="menu-cards"></div>
-    <div id="menuOutbreaks" class="menu-sub-list" hidden></div>
-    <p id="menuResume" class="menu-resume" hidden></p>
-  </div>
-</div>
 <header id="top">
-  <button id="btnMenu" class="small">Menu</button>
-  <h1 class="title">Catchment <span id="modeName" class="soft"></span></h1>
-  <span id="budget"></span><span id="wages"></span><span id="focusName" class="focus-name" hidden></span>
+  <button id="btnMenu" class="icon-btn" title="Menu"></button>
+  <h1 class="title"><span class="brand">Catchment</span> <span id="modeName" class="soft"></span></h1>
+  <span id="budgetBar" class="budget-bar" role="img" aria-label="Build budget" hidden><i></i></span>
+  <span id="topRun" class="top-run" hidden><span id="topDate" class="top-date"></span><span id="topScore" class="top-score"></span></span>
   <span class="spacer"></span>
-  <button id="btnLearned" class="small">What you've learned</button><button id="btnMethod" class="small">Sources and method</button><button id="btnSave" class="small">Save</button><button id="btnToday">Load NI today</button><button id="btnUndo" disabled>Undo</button><button id="btnClear">Clear</button><button id="btnPlay" class="main">Play 10 years</button>
+  <button id="btnSettings" class="icon-btn" title="Settings"></button>
+  <button id="btnPlay" class="main">Play 10 years</button>
 </header>
-<div id="strip" class="strip" hidden></div>
-<div id="alerts" class="alerts" aria-live="polite">
-  <div id="banner" class="alert alert-banner" hidden></div>
-  <div id="flash" class="alert alert-flash" hidden role="status"></div>
-  <div id="news" class="news"></div>
-  <div id="infocard" class="infocard" hidden role="region" aria-label="Info card"></div>
-</div>
 <main>
   <div id="mapwrap">
-    <svg id="map" role="img" aria-label="Map of Northern Ireland with allowed hospital sites"></svg>
-    <div id="replay" class="controls" hidden>
-      <div id="status"></div><div id="ticks"></div><input id="scrub" type="range" min="0" max="3649" value="0" aria-label="Day">
-      <div class="control-row"><button id="btnPause" class="small">Pause</button>
-        <span class="speeds" role="group" aria-label="Speed"><button class="small speed" data-speed="1">1×</button><button class="small speed" data-speed="2">2×</button><button class="small speed" data-speed="4">4×</button></span>
-        <button id="btnSkip" class="small">Skip to end</button><button id="btnJump" class="small">Jump to first A&amp;E overflow</button>
-        <select id="speed" class="hidden-control" aria-hidden="true" tabindex="-1"><option value="10">slow</option><option value="30" selected>normal</option><option value="120">fast</option><option value="600">very fast</option></select></div>
+    <div id="mapstage">
+      <div id="board" class="board" hidden></div>
+      <svg id="map" role="img" aria-label="Map of Northern Ireland with allowed hospital sites"></svg>
+      <p id="mapSummary" class="sr" aria-live="polite"></p>
+      <button id="btnCompass" class="icon-btn compass" title="Back to all of Northern Ireland, north up" hidden></button>
+    </div>
+    <div id="alerts" class="alerts" aria-live="polite">
+      <div id="banner" class="alert alert-banner" hidden></div>
+      <div id="flash" class="alert alert-flash" hidden role="status"></div>
+      <div id="news" class="news"></div>
+    </div>
+    <div id="menuTitle" class="menu-title-block" hidden><h1 class="menu-title">Catchment</h1><p class="menu-sub">Northern Ireland's health system, on its real map.</p></div>
+  </div>
+  <div id="scrim" class="scrim"></div>
+  <div id="tray" class="tray" role="toolbar" aria-label="Tools">
+    <div id="trayTools" class="tray-row tabs"></div>
+    <div id="trayRun" class="tray-row control-row" hidden>
+      <button id="btnPause" class="round" title="Pause or play"></button>
+      <span class="speeds" role="group" aria-label="Speed"><button class="chip speed" data-speed="1">1×</button><button class="chip speed" data-speed="2">2×</button><button class="chip speed" data-speed="4">4×</button></span>
+      <button id="btnSkip" class="round" title="Skip to the end"></button>
+      <button id="btnJump" class="chip">First A&amp;E overflow</button>
+      <select id="speed" class="hidden-control" aria-hidden="true" tabindex="-1"><option value="10">slow</option><option value="30" selected>normal</option><option value="120">fast</option><option value="600">very fast</option></select>
     </div>
   </div>
-  <aside id="panel"></aside>
-  <section id="sheet" hidden aria-label="Sources and method"></section>
+  <aside id="side" class="sheet" aria-label="Details">
+    <button id="trayHandle" class="sheet-handle" aria-label="Make this panel taller or shorter" aria-expanded="true"><span class="tray-grip"></span></button>
+    <div id="sheetHead" class="sheet-head">
+      <div id="replay" class="controls" hidden>
+        <div class="status-head"><span id="statusDate" class="status-date"></span><button id="statusKey" class="status-key" aria-expanded="false" aria-controls="status" title="Tap for everything happening today"></button></div>
+        <div class="scrub-wrap no-sheet-drag"><div id="ticks"></div><input id="scrub" type="range" min="0" max="3649" value="0" aria-label="Day" data-bubble></div>
+        <div id="status" class="status-detail" hidden></div>
+      </div>
+      <div id="ledger" class="ledger"><span id="budget" class="ledger-item"></span><span id="wages" class="ledger-item"></span></div>
+      <div id="goalLine" class="goal-line" hidden><span id="goalText"></span><span id="focusName" class="focus-name" hidden></span></div>
+      <div id="strip" class="strip" hidden></div>
+    </div>
+    <div id="sheetBody" class="sheet-body">
+      <div id="planTools" class="plan-tools"><button id="btnToday">Load NI today</button><button id="btnUndo" disabled data-why="Nothing to undo yet">Undo</button><button id="btnClear">Clear</button></div>
+      <div id="panel"></div>
+      <div id="sideFoot" class="side-foot"><button id="btnLearned" class="quiet">What you've learned</button><button id="btnMethod" class="quiet">Sources and method</button><button id="btnSave" class="quiet">Save</button></div>
+    </div>
+    <div id="infocard" class="sheet-layer infocard" hidden role="region" aria-label="Info card"></div>
+    <div id="menu" class="sheet-layer menu" role="dialog" aria-label="Choose a mode">
+      <div class="menu-inner">
+        <div id="menuCards" class="menu-cards"></div>
+        <div id="menuOutbreaks" class="menu-sub-list" hidden></div>
+        <p id="menuResume" class="menu-resume" hidden></p>
+        <p class="menu-foot"><button id="menuSettings" class="quiet">Settings</button></p>
+      </div>
+    </div>
+    <section id="decision" class="sheet-layer decision" hidden aria-label="Decision round"><div class="decision-inner" id="decisionInner"></div></section>
+    <section id="sheet" class="sheet-layer page" hidden aria-label="Sources and method"></section>
+    <section id="settings" class="sheet-layer settings" hidden role="dialog" aria-label="Settings"></section>
+    <div id="dialog" class="sheet-layer dialog" hidden role="dialog" aria-modal="true"><div class="dialog-box"><p id="dialogText"></p><div id="dialogButtons" class="dialog-buttons"></div></div></div>
+  </aside>
 </main>
-<section id="decision" class="screen decision" hidden aria-label="Decision round"><div class="decision-inner" id="decisionInner"></div></section>
-<div id="dialog" class="dialog" hidden role="dialog" aria-modal="true"><div class="dialog-box"><p id="dialogText"></p><div id="dialogButtons" class="dialog-buttons"></div></div></div>

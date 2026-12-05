@@ -47,6 +47,7 @@ C.loadDataFromDisk = function () {
   const D = C.loadData(C.parseCSV(p('../../bank/figures.csv')), JSON.parse(p('../map.json')), C.parseCSV(p('../../bank/rules.csv')));
   D.par = JSON.parse(p('../systems/ni_today.json'));
   D.templates = JSON.parse(p('../report_templates.json'));
+  D.daily = { measures: JSON.parse(p('../daily/measures.json')), crises: JSON.parse(p('../daily/crises.json')), puzzles: require('fs').existsSync(require('path').join(__dirname, '../daily/puzzles.json')) ? JSON.parse(p('../daily/puzzles.json')) : { puzzles: [] } };
   const miss = D.check(); if (miss.length) throw new Error('bank/figures.csv is missing rows the engine needs: ' + miss.join(', '));
   return D;
 };

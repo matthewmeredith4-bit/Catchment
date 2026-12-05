@@ -1,0 +1,1926 @@
+{
+ "phone": {
+  "errors": [],
+  "unreached": [],
+  "screens": {
+   "menu": {
+    "small": [],
+    "sideways": 0
+   },
+   "menu-outbreak": {
+    "small": [],
+    "sideways": 0
+   },
+   "design-empty": {
+    "small": [
+     "btnMenu 57x25",
+     "btnLearned 157x25",
+     "btnMethod 162x25",
+     "btnSave 53x25",
+     "btnToday 121x33",
+     "btnUndo 62x33",
+     "btnClear 62x33",
+     "btnPlay 115x33",
+     "Hospitals 85x25",
+     "Ambulances 105x25",
+     "GPs 47x25",
+     "Staff 55x25",
+     "Social care 96x25",
+     "Mental health 113x25"
+    ],
+    "sideways": 0
+   },
+   "design-site-chosen": {
+    "small": [
+     "btnMenu 57x25",
+     "btnLearned 157x25",
+     "btnMethod 162x25",
+     "btnSave 53x25",
+     "btnToday 121x33",
+     "btnUndo 62x33",
+     "btnClear 62x33",
+     "btnPlay 115x33",
+     "Hospitals 85x25",
+     "Ambulances 105x25",
+     "GPs 47x25",
+     "Staff 55x25",
+     "Social care 96x25",
+     "Mental health 113x25"
+    ],
+    "sideways": 0
+   },
+   "design-hospital-built": {
+    "small": [
+     "btnMenu 57x25",
+     "btnLearned 157x25",
+     "btnMethod 162x25",
+     "btnSave 53x25",
+     "btnToday 121x33",
+     "btnUndo 62x33",
+     "btnClear 62x33",
+     "btnPlay 115x33",
+     "− 28x25",
+     "INPUT 76x29",
+     "+ 28x25"
+    ],
+    "sideways": 0
+   },
+   "design-clear-dialog": {
+    "small": [
+     "dialogNo 75x33",
+     "dialogYes 131x33"
+    ],
+    "sideways": 0
+   },
+   "design-ni-today": {
+    "small": [
+     "btnMenu 57x25",
+     "btnLearned 157x25",
+     "btnMethod 162x25",
+     "btnSave 53x25",
+     "btnToday 121x33",
+     "btnUndo 62x33",
+     "btnClear 62x33",
+     "btnPlay 115x33"
+    ],
+    "sideways": 0
+   },
+   "design-tab-ambulances": {
+    "small": [
+     "btnMenu 57x25",
+     "btnLearned 157x25",
+     "btnMethod 162x25",
+     "btnSave 53x25",
+     "btnToday 121x33",
+     "btnUndo 62x33",
+     "btnClear 62x33",
+     "btnPlay 115x33",
+     "Hospitals 85x25",
+     "Ambulances 105x25",
+     "GPs 47x25",
+     "Staff 55x25",
+     "Social care 96x25",
+     "Mental health 113x25"
+    ],
+    "sideways": 0
+   },
+   "design-tab-gps": {
+    "small": [
+     "btnMenu 57x25",
+     "btnLearned 157x25",
+     "btnMethod 162x25",
+     "btnSave 53x25",
+     "btnToday 121x33",
+     "btnUndo 62x33",
+     "btnClear 62x33",
+     "btnPlay 115x33",
+     "Hospitals 85x25",
+     "Ambulances 105x25",
+     "GPs 47x25",
+     "Staff 55x25",
+     "Social care 96x25",
+     "Mental health 113x25"
+    ],
+    "sideways": 0
+   },
+   "design-tab-staff": {
+    "small": [
+     "btnMenu 57x25",
+     "btnLearned 157x25",
+     "btnMethod 162x25",
+     "btnSave 53x25",
+     "btnToday 121x33",
+     "btnUndo 62x33",
+     "btnClear 62x33",
+     "btnPlay 115x33",
+     "Hospitals 85x25",
+     "Ambulances 105x25",
+     "GPs 47x25",
+     "Staff 55x25",
+     "Social care 96x25",
+     "Mental health 113x25"
+    ],
+    "sideways": 0
+   },
+   "design-tab-social-care": {
+    "small": [
+     "btnMenu 57x25",
+     "btnLearned 157x25",
+     "btnMethod 162x25",
+     "btnSave 53x25",
+     "btnToday 121x33",
+     "btnUndo 62x33",
+     "btnClear 62x33",
+     "btnPlay 115x33",
+     "Hospitals 85x25",
+     "Ambulances 105x25",
+     "GPs 47x25",
+     "Staff 55x25",
+     "Social care 96x25",
+     "Mental health 113x25",
+     "INPUT 76x29"
+    ],
+    "sideways": 0
+   },
+   "design-tab-mental-health": {
+    "small": [
+     "btnMenu 57x25",
+     "btnLearned 157x25",
+     "btnMethod 162x25",
+     "btnSave 53x25",
+     "btnToday 121x33",
+     "btnUndo 62x33",
+     "btnClear 62x33",
+     "btnPlay 115x33",
+     "Hospitals 85x25",
+     "Ambulances 105x25",
+     "GPs 47x25",
+     "Staff 55x25",
+     "Social care 96x25",
+     "Mental health 113x25"
+    ],
+    "sideways": 0
+   },
+   "sources-and-method": {
+    "small": [
+     "sheetClose 58x25"
+    ],
+    "sideways": 0
+   },
+   "trust-focus-western": {
+    "small": [
+     "btnMenu 57x25",
+     "btnLearned 157x25",
+     "btnMethod 162x25",
+     "btnSave 53x25",
+     "btnToday 121x33",
+     "btnUndo 62x33",
+     "btnClear 62x33",
+     "btnPlay 115x33",
+     "Hospitals 85x25",
+     "Ambulances 105x25",
+     "GPs 47x25",
+     "Staff 55x25",
+     "Social care 96x25",
+     "Mental health 113x25"
+    ],
+    "sideways": 0
+   },
+   "replay-running": {
+    "small": [
+     "btnMenu 57x25",
+     "btnLearned 157x25",
+     "btnMethod 162x25",
+     "btnSave 53x25",
+     "btnToday 121x33",
+     "btnUndo 62x33",
+     "btnClear 62x33",
+     "btnPlay 140x33",
+     "bannerOk 71x23",
+     "scrub 362x16",
+     "btnPause 49x25",
+     "1× 35x25",
+     "2× 35x25",
+     "4× 35x25",
+     "btnSkip 97x25",
+     "btnJump 205x25"
+    ],
+    "sideways": 0
+   },
+   "replay-first-overflow": {
+    "small": [
+     "btnMenu 57x25",
+     "btnLearned 157x25",
+     "btnMethod 162x25",
+     "btnSave 53x25",
+     "btnToday 121x33",
+     "btnUndo 62x33",
+     "btnClear 62x33",
+     "btnPlay 140x33",
+     "bannerOk 71x23",
+     "scrub 362x16",
+     "btnPause 49x25",
+     "1× 35x25",
+     "2× 35x25",
+     "4× 35x25",
+     "btnSkip 97x25",
+     "btnJump 205x25"
+    ],
+    "sideways": 0
+   },
+   "replay-busy-paused": {
+    "small": [
+     "btnMenu 57x25",
+     "btnLearned 157x25",
+     "btnMethod 162x25",
+     "btnSave 53x25",
+     "btnToday 121x33",
+     "btnUndo 62x33",
+     "btnClear 62x33",
+     "btnPlay 140x33",
+     "scrub 362x16",
+     "btnPause 49x25",
+     "1× 35x25",
+     "2× 35x25",
+     "4× 35x25",
+     "btnSkip 97x25",
+     "btnJump 205x25"
+    ],
+    "sideways": 0
+   },
+   "hospital-day-health": {
+    "small": [
+     "btnMenu 57x25",
+     "btnLearned 157x25",
+     "btnMethod 162x25",
+     "btnSave 53x25",
+     "btnToday 121x33",
+     "btnUndo 62x33",
+     "btnClear 62x33",
+     "btnPlay 140x33",
+     "scrub 362x16",
+     "btnPause 49x25",
+     "1× 35x25",
+     "2× 35x25",
+     "4× 35x25",
+     "btnSkip 97x25",
+     "btnJump 205x25"
+    ],
+    "sideways": 0
+   },
+   "info-card": {
+    "small": [
+     "btnMenu 57x25",
+     "btnLearned 157x25",
+     "btnMethod 162x25",
+     "btnSave 53x25",
+     "btnToday 121x33",
+     "btnUndo 62x33",
+     "btnClear 62x33",
+     "btnPlay 140x33",
+     "scrub 362x16",
+     "btnPause 49x25",
+     "1× 35x25",
+     "2× 35x25",
+     "4× 35x25",
+     "btnSkip 97x25",
+     "btnJump 205x25"
+    ],
+    "sideways": 0
+   },
+   "report-card": {
+    "small": [
+     "btnMenu 57x25",
+     "btnLearned 157x25",
+     "btnMethod 162x25",
+     "btnSave 53x25",
+     "btnToday 121x33",
+     "btnUndo 62x33",
+     "btnClear 62x33",
+     "btnPlay 140x33",
+     "scrub 362x16",
+     "btnPause 49x25",
+     "1× 35x25",
+     "2× 35x25",
+     "4× 35x25",
+     "btnSkip 97x25",
+     "btnJump 205x25"
+    ],
+    "sideways": 0
+   },
+   "report-waits-parts": {
+    "small": [
+     "btnMenu 57x25",
+     "btnLearned 157x25",
+     "btnMethod 162x25",
+     "btnSave 53x25",
+     "btnToday 121x33",
+     "btnUndo 62x33",
+     "btnClear 62x33",
+     "btnPlay 140x33",
+     "scrub 362x16",
+     "btnPause 49x25",
+     "1× 35x25",
+     "2× 35x25",
+     "4× 35x25",
+     "btnSkip 97x25",
+     "btnJump 205x25"
+    ],
+    "sideways": 0
+   },
+   "what-you-have-learned": {
+    "small": [
+     "sheetClose 58x25",
+     "DoH/NISRA Hospital Stati 295x38",
+     "HSC Workforce Census Mar 241x19"
+    ],
+    "sideways": 0
+   },
+   "ni-start": {
+    "small": [
+     "btnMenu 57x25",
+     "btnLearned 157x25",
+     "btnMethod 162x25",
+     "btnSave 53x25",
+     "btnUndo 62x33",
+     "btnPlay 106x33",
+     "Hospitals 85x25",
+     "Ambulances 105x25",
+     "GPs 47x25",
+     "Staff 55x25",
+     "Social care 96x25",
+     "Mental health 113x25"
+    ],
+    "sideways": 0
+   },
+   "ni-year-running": {
+    "small": [
+     "btnMenu 57x25",
+     "btnLearned 157x25",
+     "btnMethod 162x25",
+     "btnSave 53x25",
+     "btnUndo 62x33",
+     "scrub 362x16",
+     "btnPause 62x25",
+     "1× 35x25",
+     "2× 35x25",
+     "4× 35x25",
+     "btnSkip 97x25",
+     "btnJump 205x25"
+    ],
+    "sideways": 0
+   },
+   "ni-decision-round": {
+    "small": [
+     "decMenu 57x25",
+     "decSave 53x25"
+    ],
+    "sideways": 0
+   },
+   "ni-decision-options-sources": {
+    "small": [
+     "callGive 328x33",
+     "callHold 237x33",
+     "Sources 77x25",
+     "DoH NI news: Minister Sw 328x32",
+     "Catchment game plan (des 329x32",
+     "NIAO, as in cost_agency_ 240x32"
+    ],
+    "sideways": 0
+   },
+   "ni-back-to-planning": {
+    "small": [
+     "btnMenu 57x25",
+     "btnLearned 157x25",
+     "btnMethod 162x25",
+     "btnSave 53x25",
+     "btnUndo 62x33",
+     "btnPlay 219x33"
+    ],
+    "sideways": 0
+   },
+   "ni-final-report": {
+    "small": [
+     "btnMenu 57x25",
+     "btnLearned 157x25",
+     "btnMethod 162x25",
+     "btnSave 53x25",
+     "btnUndo 62x33",
+     "scrub 362x16",
+     "btnPause 49x25",
+     "1× 35x25",
+     "2× 35x25",
+     "4× 35x25",
+     "btnSkip 97x25",
+     "btnJump 205x25"
+    ],
+    "sideways": 0
+   },
+   "daily-start": {
+    "small": [
+     "btnMenu 57x25",
+     "btnLearned 157x25",
+     "btnMethod 162x25",
+     "btnSave 53x25",
+     "btnPlay 76x33"
+    ],
+    "sideways": 0
+   },
+   "daily-placed": {
+    "small": [
+     "btnMenu 57x25",
+     "btnLearned 157x25",
+     "btnMethod 162x25",
+     "btnSave 53x25",
+     "btnPlay 76x33"
+    ],
+    "sideways": 0
+   },
+   "daily-result": {
+    "small": [
+     "btnMenu 57x25",
+     "btnLearned 157x25",
+     "btnMethod 162x25",
+     "btnSave 53x25",
+     "btnPlay 76x33"
+    ],
+    "sideways": 0
+   },
+   "covid-measures": {
+    "small": [
+     "btnMenu 57x25",
+     "btnLearned 157x25",
+     "btnMethod 162x25",
+     "btnSave 53x25",
+     "btnPlay 152x33"
+    ],
+    "sideways": 0
+   },
+   "covid-evidence": {
+    "small": [
+     "btnMenu 57x25",
+     "btnLearned 157x25",
+     "btnMethod 162x25",
+     "btnSave 53x25",
+     "btnPlay 152x33",
+     "m_lockdown 362x19",
+     "Evidence 84x25"
+    ],
+    "sideways": 0
+   },
+   "covid-replay": {
+    "small": [
+     "btnMenu 57x25",
+     "btnLearned 157x25",
+     "btnMethod 162x25",
+     "btnSave 53x25",
+     "btnPlay 140x33",
+     "scrub 362x16",
+     "btnPause 62x25",
+     "1× 35x25",
+     "2× 35x25",
+     "4× 35x25",
+     "btnSkip 97x25",
+     "btnJump 205x25"
+    ],
+    "sideways": 0
+   },
+   "covid-report": {
+    "small": [
+     "btnMenu 57x25",
+     "btnLearned 157x25",
+     "btnMethod 162x25",
+     "btnSave 53x25",
+     "btnPlay 140x33",
+     "scrub 362x16",
+     "btnPause 49x25",
+     "1× 35x25",
+     "2× 35x25",
+     "4× 35x25",
+     "btnSkip 97x25",
+     "btnJump 205x25"
+    ],
+    "sideways": 0
+   },
+   "mosquito-virus-start": {
+    "small": [
+     "btnMenu 57x25",
+     "btnLearned 157x25",
+     "btnMethod 162x25",
+     "btnSave 53x25",
+     "btnToday 121x33",
+     "btnUndo 62x33",
+     "btnClear 62x33",
+     "btnPlay 115x33",
+     "Hospitals 85x25",
+     "Ambulances 105x25",
+     "GPs 47x25",
+     "Staff 55x25"
+    ],
+    "sideways": 0
+   },
+   "plague-1348-start": {
+    "small": [
+     "btnMenu 57x25",
+     "btnLearned 157x25",
+     "btnMethod 162x25",
+     "btnSave 53x25",
+     "btnPlay 92x33",
+     "INPUT 13x13",
+     "Evidence 84x25"
+    ],
+    "sideways": 0
+   },
+   "plague-1348-result": {
+    "small": [
+     "btnMenu 57x25",
+     "btnLearned 157x25",
+     "btnMethod 162x25",
+     "btnSave 53x25",
+     "btnPlay 92x33",
+     "INPUT 13x13",
+     "Evidence 84x25"
+    ],
+    "sideways": 0
+   }
+  }
+ },
+ "tablet": {
+  "errors": [],
+  "unreached": [],
+  "screens": {
+   "menu": {
+    "small": [],
+    "sideways": 0
+   },
+   "menu-outbreak": {
+    "small": [],
+    "sideways": 0
+   },
+   "design-empty": {
+    "small": [
+     "btnMenu 57x25",
+     "btnLearned 157x25",
+     "btnMethod 162x25",
+     "btnSave 53x25",
+     "btnToday 121x33",
+     "btnUndo 62x33",
+     "btnClear 62x33",
+     "btnPlay 115x33",
+     "Hospitals 85x25",
+     "Ambulances 105x25",
+     "GPs 47x25",
+     "Staff 55x25",
+     "Social care 96x25",
+     "Mental health 113x25"
+    ],
+    "sideways": 0
+   },
+   "design-site-chosen": {
+    "small": [
+     "btnMenu 57x25",
+     "btnLearned 157x25",
+     "btnMethod 162x25",
+     "btnSave 53x25",
+     "btnToday 121x33",
+     "btnUndo 62x33",
+     "btnClear 62x33",
+     "btnPlay 115x33",
+     "Hospitals 85x25",
+     "Ambulances 105x25",
+     "GPs 47x25",
+     "Staff 55x25",
+     "Social care 96x25",
+     "Mental health 113x25",
+     "About hospital beds 157x25",
+     "btnBuild 166x33"
+    ],
+    "sideways": 0
+   },
+   "design-hospital-built": {
+    "small": [
+     "btnMenu 57x25",
+     "btnLearned 157x25",
+     "btnMethod 162x25",
+     "btnSave 53x25",
+     "btnToday 121x33",
+     "btnUndo 62x33",
+     "btnClear 62x33",
+     "btnPlay 115x33",
+     "Hospitals 85x25",
+     "Ambulances 105x25",
+     "GPs 47x25",
+     "Staff 55x25",
+     "Social care 96x25",
+     "Mental health 113x25",
+     "About hospital beds 157x25",
+     "− 28x25",
+     "INPUT 76x29",
+     "+ 28x25",
+     "Move to another site 166x33",
+     "btnRemove 164x33"
+    ],
+    "sideways": 0
+   },
+   "design-clear-dialog": {
+    "small": [
+     "dialogNo 75x33",
+     "dialogYes 131x33"
+    ],
+    "sideways": 0
+   },
+   "design-ni-today": {
+    "small": [
+     "btnMenu 57x25",
+     "btnLearned 157x25",
+     "btnMethod 162x25",
+     "btnSave 53x25",
+     "btnToday 121x33",
+     "btnUndo 62x33",
+     "btnClear 62x33",
+     "btnPlay 115x33",
+     "Hospitals 85x25",
+     "Ambulances 105x25",
+     "GPs 47x25",
+     "Staff 55x25",
+     "Social care 96x25",
+     "Mental health 113x25"
+    ],
+    "sideways": 0
+   },
+   "design-tab-ambulances": {
+    "small": [
+     "btnMenu 57x25",
+     "btnLearned 157x25",
+     "btnMethod 162x25",
+     "btnSave 53x25",
+     "btnToday 121x33",
+     "btnUndo 62x33",
+     "btnClear 62x33",
+     "btnPlay 115x33",
+     "Hospitals 85x25",
+     "Ambulances 105x25",
+     "GPs 47x25",
+     "Staff 55x25",
+     "Social care 96x25",
+     "Mental health 113x25",
+     "About ambulances 148x25"
+    ],
+    "sideways": 0
+   },
+   "design-tab-gps": {
+    "small": [
+     "btnMenu 57x25",
+     "btnLearned 157x25",
+     "btnMethod 162x25",
+     "btnSave 53x25",
+     "btnToday 121x33",
+     "btnUndo 62x33",
+     "btnClear 62x33",
+     "btnPlay 115x33",
+     "Hospitals 85x25",
+     "Ambulances 105x25",
+     "GPs 47x25",
+     "Staff 55x25",
+     "Social care 96x25",
+     "Mental health 113x25",
+     "− 28x25",
+     "INPUT 76x29",
+     "+ 28x25",
+     "pharmacyFirst 13x13"
+    ],
+    "sideways": 0
+   },
+   "design-tab-staff": {
+    "small": [
+     "btnMenu 57x25",
+     "btnLearned 157x25",
+     "btnMethod 162x25",
+     "btnSave 53x25",
+     "btnToday 121x33",
+     "btnUndo 62x33",
+     "btnClear 62x33",
+     "btnPlay 115x33",
+     "Hospitals 85x25",
+     "Ambulances 105x25",
+     "GPs 47x25",
+     "Staff 55x25",
+     "Social care 96x25",
+     "Mental health 113x25",
+     "INPUT 62x27",
+     "Fund every post the desi 256x33",
+     "agency 13x13"
+    ],
+    "sideways": 0
+   },
+   "design-tab-social-care": {
+    "small": [
+     "btnMenu 57x25",
+     "btnLearned 157x25",
+     "btnMethod 162x25",
+     "btnSave 53x25",
+     "btnToday 121x33",
+     "btnUndo 62x33",
+     "btnClear 62x33",
+     "btnPlay 115x33",
+     "Hospitals 85x25",
+     "Ambulances 105x25",
+     "GPs 47x25",
+     "Staff 55x25",
+     "Social care 96x25",
+     "Mental health 113x25",
+     "− 28x25",
+     "INPUT 76x29",
+     "+ 28x25",
+     "Back to NI today's level 190x33"
+    ],
+    "sideways": 0
+   },
+   "design-tab-mental-health": {
+    "small": [
+     "btnMenu 57x25",
+     "btnLearned 157x25",
+     "btnMethod 162x25",
+     "btnSave 53x25",
+     "btnToday 121x33",
+     "btnUndo 62x33",
+     "btnClear 62x33",
+     "btnPlay 115x33",
+     "Hospitals 85x25",
+     "Ambulances 105x25",
+     "GPs 47x25",
+     "Staff 55x25",
+     "Social care 96x25",
+     "Mental health 113x25",
+     "− 28x25",
+     "INPUT 76x29",
+     "+ 28x25"
+    ],
+    "sideways": 0
+   },
+   "sources-and-method": {
+    "small": [
+     "sheetClose 58x25"
+    ],
+    "sideways": 0
+   },
+   "trust-focus-western": {
+    "small": [
+     "btnMenu 57x25",
+     "btnLearned 157x25",
+     "btnMethod 162x25",
+     "btnSave 53x25",
+     "btnToday 121x33",
+     "btnUndo 62x33",
+     "btnClear 62x33",
+     "btnPlay 115x33",
+     "Hospitals 85x25",
+     "Ambulances 105x25",
+     "GPs 47x25",
+     "Staff 55x25",
+     "Social care 96x25",
+     "Mental health 113x25",
+     "− 28x25",
+     "INPUT 76x29",
+     "+ 28x25"
+    ],
+    "sideways": 0
+   },
+   "replay-running": {
+    "small": [
+     "btnMenu 57x25",
+     "btnLearned 157x25",
+     "btnMethod 162x25",
+     "btnSave 53x25",
+     "btnToday 121x33",
+     "btnUndo 62x33",
+     "btnClear 62x33",
+     "btnPlay 140x33",
+     "bannerOk 71x23",
+     "cardShowReal 86x25",
+     "cardShowEvidence 112x25",
+     "cardClose 58x25",
+     "scrub 352x16",
+     "btnPause 49x25",
+     "1× 35x25",
+     "2× 35x25",
+     "4× 35x25",
+     "btnSkip 97x25",
+     "btnJump 205x25",
+     "btnHealthWhy 172x28",
+     "Show report 111x33"
+    ],
+    "sideways": 0
+   },
+   "replay-first-overflow": {
+    "small": [
+     "btnMenu 57x25",
+     "btnLearned 157x25",
+     "btnMethod 162x25",
+     "btnSave 53x25",
+     "btnToday 121x33",
+     "btnUndo 62x33",
+     "btnClear 62x33",
+     "btnPlay 140x33",
+     "bannerOk 71x23",
+     "cardShowReal 86x25",
+     "cardShowEvidence 112x25",
+     "cardClose 58x25",
+     "scrub 352x16",
+     "btnPause 49x25",
+     "1× 35x25",
+     "2× 35x25",
+     "4× 35x25",
+     "btnSkip 97x25",
+     "btnJump 205x25",
+     "btnHealthWhy 172x28",
+     "Show report 111x33"
+    ],
+    "sideways": 0
+   },
+   "replay-busy-paused": {
+    "small": [
+     "btnMenu 57x25",
+     "btnLearned 157x25",
+     "btnMethod 162x25",
+     "btnSave 53x25",
+     "btnToday 121x33",
+     "btnUndo 62x33",
+     "btnClear 62x33",
+     "btnPlay 140x33",
+     "cardShowReal 86x25",
+     "cardShowEvidence 112x25",
+     "cardClose 58x25",
+     "scrub 352x16",
+     "btnPause 49x25",
+     "1× 35x25",
+     "2× 35x25",
+     "4× 35x25",
+     "btnSkip 97x25",
+     "btnJump 205x25",
+     "btnHealthWhy 172x28",
+     "Show report 111x33"
+    ],
+    "sideways": 0
+   },
+   "hospital-day-health": {
+    "small": [
+     "btnMenu 57x25",
+     "btnLearned 157x25",
+     "btnMethod 162x25",
+     "btnSave 53x25",
+     "btnToday 121x33",
+     "btnUndo 62x33",
+     "btnClear 62x33",
+     "btnPlay 140x33",
+     "cardShowReal 86x25",
+     "cardShowEvidence 112x25",
+     "cardClose 58x25",
+     "scrub 352x16",
+     "btnPause 49x25",
+     "1× 35x25",
+     "2× 35x25",
+     "4× 35x25",
+     "btnSkip 97x25",
+     "btnJump 205x25",
+     "btnHealthWhy 172x28",
+     "Show report 111x33"
+    ],
+    "sideways": 0
+   },
+   "info-card": {
+    "small": [
+     "btnMenu 57x25",
+     "btnLearned 157x25",
+     "btnMethod 162x25",
+     "btnSave 53x25",
+     "btnToday 121x33",
+     "btnUndo 62x33",
+     "btnClear 62x33",
+     "btnPlay 140x33",
+     "cardShowReal 86x25",
+     "cardShowEvidence 112x25",
+     "cardClose 58x25",
+     "scrub 352x16",
+     "btnPause 49x25",
+     "1× 35x25",
+     "2× 35x25",
+     "4× 35x25",
+     "btnSkip 97x25",
+     "btnJump 205x25",
+     "btnHealthWhy 172x28",
+     "Show report 111x33"
+    ],
+    "sideways": 0
+   },
+   "report-card": {
+    "small": [
+     "btnMenu 57x25",
+     "btnLearned 157x25",
+     "btnMethod 162x25",
+     "btnSave 53x25",
+     "btnToday 121x33",
+     "btnUndo 62x33",
+     "btnClear 62x33",
+     "btnPlay 140x33",
+     "cardShowReal 86x25",
+     "cardShowEvidence 112x25",
+     "cardClose 58x25",
+     "scrub 352x16",
+     "btnPause 49x25",
+     "1× 35x25",
+     "2× 35x25",
+     "4× 35x25",
+     "btnSkip 97x25",
+     "btnJump 205x25"
+    ],
+    "sideways": 0
+   },
+   "report-waits-parts": {
+    "small": [
+     "btnMenu 57x25",
+     "btnLearned 157x25",
+     "btnMethod 162x25",
+     "btnSave 53x25",
+     "btnToday 121x33",
+     "btnUndo 62x33",
+     "btnClear 62x33",
+     "btnPlay 140x33",
+     "cardShowReal 86x25",
+     "cardShowEvidence 112x25",
+     "cardClose 58x25",
+     "scrub 352x16",
+     "btnPause 49x25",
+     "1× 35x25",
+     "2× 35x25",
+     "4× 35x25",
+     "btnSkip 97x25",
+     "btnJump 205x25"
+    ],
+    "sideways": 0
+   },
+   "what-you-have-learned": {
+    "small": [
+     "sheetClose 58x25",
+     "Bagust A, Place M, Posne 734x38",
+     "DoH/NISRA Hospital Stati 724x38",
+     "Southern HSC Trust costs 703x38",
+     "HSC Workforce Census Mar 710x38",
+     "Irish News, 31 Jul 2026, 723x38",
+     "DoH/NISRA Hospital Stati 729x38",
+     "RCEM Northern Ireland Em 463x19",
+     "RCEM Medical Workforce G 676x19",
+     "DoH news, Important prog 718x38",
+     "Catchment v1 assumption  713x38",
+     "Bray et al. Bigger, fast 737x38"
+    ],
+    "sideways": 0
+   },
+   "ni-start": {
+    "small": [
+     "btnMenu 57x25",
+     "btnLearned 157x25",
+     "btnMethod 162x25",
+     "btnSave 53x25",
+     "btnUndo 62x33",
+     "btnPlay 106x33",
+     "Hospitals 85x25",
+     "Ambulances 105x25",
+     "GPs 47x25",
+     "Staff 55x25",
+     "Social care 96x25",
+     "Mental health 113x25"
+    ],
+    "sideways": 0
+   },
+   "ni-year-running": {
+    "small": [
+     "btnMenu 57x25",
+     "btnLearned 157x25",
+     "btnMethod 162x25",
+     "btnSave 53x25",
+     "btnUndo 62x33",
+     "cardShowReal 86x25",
+     "cardShowEvidence 112x25",
+     "cardClose 58x25",
+     "scrub 352x16",
+     "btnPause 62x25",
+     "1× 35x25",
+     "2× 35x25",
+     "4× 35x25",
+     "btnSkip 97x25",
+     "btnJump 205x25"
+    ],
+    "sideways": 0
+   },
+   "ni-decision-round": {
+    "small": [
+     "decMenu 57x25",
+     "decSave 53x25",
+     "callGive 328x33",
+     "callHold 237x33",
+     "Sources 77x25"
+    ],
+    "sideways": 0
+   },
+   "ni-decision-options-sources": {
+    "small": [
+     "callGive 328x33",
+     "callHold 237x33",
+     "Sources 77x25",
+     "DoH NI news: Minister Sw 765x32",
+     "Catchment game plan (des 209x16",
+     "NIAO, as in cost_agency_ 302x16",
+     "Derived or assumed in th 267x16",
+     "HSC Workforce Census Mar 196x16"
+    ],
+    "sideways": 0
+   },
+   "ni-back-to-planning": {
+    "small": [
+     "btnMenu 57x25",
+     "btnLearned 157x25",
+     "btnMethod 162x25",
+     "btnSave 53x25",
+     "btnUndo 62x33",
+     "btnPlay 219x33",
+     "cardShowReal 86x25",
+     "cardShowEvidence 112x25",
+     "cardClose 58x25",
+     "Hospitals 85x25",
+     "Ambulances 105x25",
+     "GPs 47x25",
+     "Staff 55x25",
+     "Social care 96x25",
+     "Mental health 113x25"
+    ],
+    "sideways": 0
+   },
+   "ni-final-report": {
+    "small": [
+     "btnMenu 57x25",
+     "btnLearned 157x25",
+     "btnMethod 162x25",
+     "btnSave 53x25",
+     "btnUndo 62x33",
+     "cardShowReal 86x25",
+     "cardShowEvidence 112x25",
+     "cardClose 58x25",
+     "scrub 352x16",
+     "btnPause 49x25",
+     "1× 35x25",
+     "2× 35x25",
+     "4× 35x25",
+     "btnSkip 97x25",
+     "btnJump 205x25"
+    ],
+    "sideways": 0
+   },
+   "daily-start": {
+    "small": [
+     "btnMenu 57x25",
+     "btnLearned 157x25",
+     "btnMethod 162x25",
+     "btnSave 53x25",
+     "btnPlay 76x33"
+    ],
+    "sideways": 0
+   },
+   "daily-placed": {
+    "small": [
+     "btnMenu 57x25",
+     "btnLearned 157x25",
+     "btnMethod 162x25",
+     "btnSave 53x25",
+     "btnPlay 76x33"
+    ],
+    "sideways": 0
+   },
+   "daily-result": {
+    "small": [
+     "btnMenu 57x25",
+     "btnLearned 157x25",
+     "btnMethod 162x25",
+     "btnSave 53x25",
+     "btnPlay 76x33",
+     "btnCopyShare 54x28",
+     "DoH/NISRA, Health Inequa 378x41"
+    ],
+    "sideways": 0
+   },
+   "covid-measures": {
+    "small": [
+     "btnMenu 57x25",
+     "btnLearned 157x25",
+     "btnMethod 162x25",
+     "btnSave 53x25",
+     "btnPlay 152x33",
+     "m_lockdown 411x19",
+     "Evidence 84x25",
+     "m_timing 118x19",
+     "m_schools 411x19",
+     "m_masks 297x19",
+     "m_trace 320x19",
+     "m_border 372x19",
+     "m_icu 411x19",
+     "m_planned 326x19",
+     "m_vaccine 340x19"
+    ],
+    "sideways": 0
+   },
+   "covid-evidence": {
+    "small": [
+     "btnMenu 57x25",
+     "btnLearned 157x25",
+     "btnMethod 162x25",
+     "btnSave 53x25",
+     "btnPlay 152x33",
+     "m_lockdown 411x19",
+     "Evidence 84x25",
+     "Brauner JM et al. Inferr 409x32",
+     "Brauner JM et al. Inferr 397x32",
+     "Brauner JM et al. Inferr 381x32",
+     "Derived from v1_cv_cost_ 390x32",
+     "Catchment design assumpt 365x32",
+     "m_timing 118x19",
+     "m_schools 411x19",
+     "m_masks 297x19",
+     "m_trace 320x19",
+     "m_border 372x19",
+     "m_icu 411x19"
+    ],
+    "sideways": 0
+   },
+   "covid-replay": {
+    "small": [
+     "btnMenu 57x25",
+     "btnLearned 157x25",
+     "btnMethod 162x25",
+     "btnSave 53x25",
+     "btnPlay 140x33",
+     "scrub 352x16",
+     "btnPause 62x25",
+     "1× 35x25",
+     "2× 35x25",
+     "4× 35x25",
+     "btnSkip 97x25",
+     "btnJump 205x25"
+    ],
+    "sideways": 0
+   },
+   "covid-report": {
+    "small": [
+     "btnMenu 57x25",
+     "btnLearned 157x25",
+     "btnMethod 162x25",
+     "btnSave 53x25",
+     "btnPlay 140x33",
+     "scrub 352x16",
+     "btnPause 49x25",
+     "1× 35x25",
+     "2× 35x25",
+     "4× 35x25",
+     "btnSkip 97x25",
+     "btnJump 205x25"
+    ],
+    "sideways": 0
+   },
+   "mosquito-virus-start": {
+    "small": [
+     "btnMenu 57x25",
+     "btnLearned 157x25",
+     "btnMethod 162x25",
+     "btnSave 53x25",
+     "btnToday 121x33",
+     "btnUndo 62x33",
+     "btnClear 62x33",
+     "btnPlay 115x33",
+     "Hospitals 85x25",
+     "Ambulances 105x25",
+     "GPs 47x25",
+     "Staff 55x25",
+     "Social care 96x25",
+     "Mental health 113x25"
+    ],
+    "sideways": 0
+   },
+   "plague-1348-start": {
+    "small": [
+     "btnMenu 57x25",
+     "btnLearned 157x25",
+     "btnMethod 162x25",
+     "btnSave 53x25",
+     "btnPlay 92x33",
+     "INPUT 13x13",
+     "Evidence 84x25"
+    ],
+    "sideways": 0
+   },
+   "plague-1348-result": {
+    "small": [
+     "btnMenu 57x25",
+     "btnLearned 157x25",
+     "btnMethod 162x25",
+     "btnSave 53x25",
+     "btnPlay 92x33",
+     "INPUT 13x13",
+     "Evidence 84x25"
+    ],
+    "sideways": 0
+   }
+  }
+ },
+ "desktop": {
+  "errors": [],
+  "unreached": [],
+  "screens": {
+   "menu": {
+    "small": [],
+    "sideways": 0
+   },
+   "menu-outbreak": {
+    "small": [],
+    "sideways": 0
+   },
+   "design-empty": {
+    "small": [
+     "btnMenu 57x25",
+     "btnLearned 157x25",
+     "btnMethod 162x25",
+     "btnSave 53x25",
+     "btnToday 121x33",
+     "btnUndo 62x33",
+     "btnClear 62x33",
+     "btnPlay 115x33",
+     "Hospitals 85x25",
+     "Ambulances 105x25",
+     "GPs 47x25",
+     "Staff 55x25",
+     "Social care 96x25",
+     "Mental health 113x25"
+    ],
+    "sideways": 0
+   },
+   "design-site-chosen": {
+    "small": [
+     "btnMenu 57x25",
+     "btnLearned 157x25",
+     "btnMethod 162x25",
+     "btnSave 53x25",
+     "btnToday 121x33",
+     "btnUndo 62x33",
+     "btnClear 62x33",
+     "btnPlay 115x33",
+     "Hospitals 85x25",
+     "Ambulances 105x25",
+     "GPs 47x25",
+     "Staff 55x25",
+     "Social care 96x25",
+     "Mental health 113x25",
+     "About hospital beds 157x25",
+     "btnBuild 166x33"
+    ],
+    "sideways": 0
+   },
+   "design-hospital-built": {
+    "small": [
+     "btnMenu 57x25",
+     "btnLearned 157x25",
+     "btnMethod 162x25",
+     "btnSave 53x25",
+     "btnToday 121x33",
+     "btnUndo 62x33",
+     "btnClear 62x33",
+     "btnPlay 115x33",
+     "Hospitals 85x25",
+     "Ambulances 105x25",
+     "GPs 47x25",
+     "Staff 55x25",
+     "Social care 96x25",
+     "Mental health 113x25",
+     "About hospital beds 157x25",
+     "− 28x25",
+     "INPUT 76x29",
+     "+ 28x25",
+     "Move to another site 166x33",
+     "btnRemove 164x33"
+    ],
+    "sideways": 0
+   },
+   "design-clear-dialog": {
+    "small": [
+     "dialogNo 75x33",
+     "dialogYes 131x33"
+    ],
+    "sideways": 0
+   },
+   "design-ni-today": {
+    "small": [
+     "btnMenu 57x25",
+     "btnLearned 157x25",
+     "btnMethod 162x25",
+     "btnSave 53x25",
+     "btnToday 121x33",
+     "btnUndo 62x33",
+     "btnClear 62x33",
+     "btnPlay 115x33",
+     "Hospitals 85x25",
+     "Ambulances 105x25",
+     "GPs 47x25",
+     "Staff 55x25",
+     "Social care 96x25",
+     "Mental health 113x25"
+    ],
+    "sideways": 0
+   },
+   "design-tab-ambulances": {
+    "small": [
+     "btnMenu 57x25",
+     "btnLearned 157x25",
+     "btnMethod 162x25",
+     "btnSave 53x25",
+     "btnToday 121x33",
+     "btnUndo 62x33",
+     "btnClear 62x33",
+     "btnPlay 115x33",
+     "Hospitals 85x25",
+     "Ambulances 105x25",
+     "GPs 47x25",
+     "Staff 55x25",
+     "Social care 96x25",
+     "Mental health 113x25",
+     "About ambulances 148x25"
+    ],
+    "sideways": 0
+   },
+   "design-tab-gps": {
+    "small": [
+     "btnMenu 57x25",
+     "btnLearned 157x25",
+     "btnMethod 162x25",
+     "btnSave 53x25",
+     "btnToday 121x33",
+     "btnUndo 62x33",
+     "btnClear 62x33",
+     "btnPlay 115x33",
+     "Hospitals 85x25",
+     "Ambulances 105x25",
+     "GPs 47x25",
+     "Staff 55x25",
+     "Social care 96x25",
+     "Mental health 113x25",
+     "− 28x25",
+     "INPUT 76x29",
+     "+ 28x25",
+     "pharmacyFirst 13x13"
+    ],
+    "sideways": 0
+   },
+   "design-tab-staff": {
+    "small": [
+     "btnMenu 57x25",
+     "btnLearned 157x25",
+     "btnMethod 162x25",
+     "btnSave 53x25",
+     "btnToday 121x33",
+     "btnUndo 62x33",
+     "btnClear 62x33",
+     "btnPlay 115x33",
+     "Hospitals 85x25",
+     "Ambulances 105x25",
+     "GPs 47x25",
+     "Staff 55x25",
+     "Social care 96x25",
+     "Mental health 113x25",
+     "INPUT 62x27",
+     "Fund every post the desi 256x33",
+     "agency 13x13"
+    ],
+    "sideways": 0
+   },
+   "design-tab-social-care": {
+    "small": [
+     "btnMenu 57x25",
+     "btnLearned 157x25",
+     "btnMethod 162x25",
+     "btnSave 53x25",
+     "btnToday 121x33",
+     "btnUndo 62x33",
+     "btnClear 62x33",
+     "btnPlay 115x33",
+     "Hospitals 85x25",
+     "Ambulances 105x25",
+     "GPs 47x25",
+     "Staff 55x25",
+     "Social care 96x25",
+     "Mental health 113x25",
+     "− 28x25",
+     "INPUT 76x29",
+     "+ 28x25",
+     "Back to NI today's level 190x33"
+    ],
+    "sideways": 0
+   },
+   "design-tab-mental-health": {
+    "small": [
+     "btnMenu 57x25",
+     "btnLearned 157x25",
+     "btnMethod 162x25",
+     "btnSave 53x25",
+     "btnToday 121x33",
+     "btnUndo 62x33",
+     "btnClear 62x33",
+     "btnPlay 115x33",
+     "Hospitals 85x25",
+     "Ambulances 105x25",
+     "GPs 47x25",
+     "Staff 55x25",
+     "Social care 96x25",
+     "Mental health 113x25",
+     "− 28x25",
+     "INPUT 76x29",
+     "+ 28x25"
+    ],
+    "sideways": 0
+   },
+   "sources-and-method": {
+    "small": [
+     "sheetClose 58x25"
+    ],
+    "sideways": 0
+   },
+   "trust-focus-western": {
+    "small": [
+     "btnMenu 57x25",
+     "btnLearned 157x25",
+     "btnMethod 162x25",
+     "btnSave 53x25",
+     "btnToday 121x33",
+     "btnUndo 62x33",
+     "btnClear 62x33",
+     "btnPlay 115x33",
+     "Hospitals 85x25",
+     "Ambulances 105x25",
+     "GPs 47x25",
+     "Staff 55x25",
+     "Social care 96x25",
+     "Mental health 113x25",
+     "− 28x25",
+     "INPUT 76x29",
+     "+ 28x25"
+    ],
+    "sideways": 0
+   },
+   "replay-running": {
+    "small": [
+     "btnMenu 57x25",
+     "btnLearned 157x25",
+     "btnMethod 162x25",
+     "btnSave 53x25",
+     "btnToday 121x33",
+     "btnUndo 62x33",
+     "btnClear 62x33",
+     "btnPlay 140x33",
+     "bannerOk 71x23",
+     "cardShowReal 86x25",
+     "cardShowEvidence 112x25",
+     "cardClose 58x25",
+     "scrub 972x16",
+     "btnPause 49x25",
+     "1× 35x25",
+     "2× 35x25",
+     "4× 35x25",
+     "btnSkip 97x25",
+     "btnJump 205x25",
+     "btnHealthWhy 172x28"
+    ],
+    "sideways": 0
+   },
+   "replay-first-overflow": {
+    "small": [
+     "btnMenu 57x25",
+     "btnLearned 157x25",
+     "btnMethod 162x25",
+     "btnSave 53x25",
+     "btnToday 121x33",
+     "btnUndo 62x33",
+     "btnClear 62x33",
+     "btnPlay 140x33",
+     "bannerOk 71x23",
+     "cardShowReal 86x25",
+     "cardShowEvidence 112x25",
+     "cardClose 58x25",
+     "scrub 972x16",
+     "btnPause 49x25",
+     "1× 35x25",
+     "2× 35x25",
+     "4× 35x25",
+     "btnSkip 97x25",
+     "btnJump 205x25",
+     "btnHealthWhy 172x28"
+    ],
+    "sideways": 0
+   },
+   "replay-busy-paused": {
+    "small": [
+     "btnMenu 57x25",
+     "btnLearned 157x25",
+     "btnMethod 162x25",
+     "btnSave 53x25",
+     "btnToday 121x33",
+     "btnUndo 62x33",
+     "btnClear 62x33",
+     "btnPlay 140x33",
+     "cardShowReal 86x25",
+     "cardShowEvidence 112x25",
+     "cardClose 58x25",
+     "scrub 972x16",
+     "btnPause 49x25",
+     "1× 35x25",
+     "2× 35x25",
+     "4× 35x25",
+     "btnSkip 97x25",
+     "btnJump 205x25",
+     "btnHealthWhy 172x28",
+     "Show report 111x33"
+    ],
+    "sideways": 0
+   },
+   "hospital-day-health": {
+    "small": [
+     "btnMenu 57x25",
+     "btnLearned 157x25",
+     "btnMethod 162x25",
+     "btnSave 53x25",
+     "btnToday 121x33",
+     "btnUndo 62x33",
+     "btnClear 62x33",
+     "btnPlay 140x33",
+     "cardShowReal 86x25",
+     "cardShowEvidence 112x25",
+     "cardClose 58x25",
+     "scrub 972x16",
+     "btnPause 49x25",
+     "1× 35x25",
+     "2× 35x25",
+     "4× 35x25",
+     "btnSkip 97x25",
+     "btnJump 205x25",
+     "btnHealthWhy 172x28"
+    ],
+    "sideways": 0
+   },
+   "info-card": {
+    "small": [
+     "btnMenu 57x25",
+     "btnLearned 157x25",
+     "btnMethod 162x25",
+     "btnSave 53x25",
+     "btnToday 121x33",
+     "btnUndo 62x33",
+     "btnClear 62x33",
+     "btnPlay 140x33",
+     "cardShowReal 86x25",
+     "cardShowEvidence 112x25",
+     "cardClose 58x25",
+     "scrub 972x16",
+     "btnPause 49x25",
+     "1× 35x25",
+     "2× 35x25",
+     "4× 35x25",
+     "btnSkip 97x25",
+     "btnJump 205x25",
+     "btnHealthWhy 172x28"
+    ],
+    "sideways": 0
+   },
+   "report-card": {
+    "small": [
+     "btnMenu 57x25",
+     "btnLearned 157x25",
+     "btnMethod 162x25",
+     "btnSave 53x25",
+     "btnToday 121x33",
+     "btnUndo 62x33",
+     "btnClear 62x33",
+     "btnPlay 140x33",
+     "cardShowReal 86x25",
+     "cardShowEvidence 112x25",
+     "cardClose 58x25",
+     "scrub 972x16",
+     "btnPause 49x25",
+     "1× 35x25",
+     "2× 35x25",
+     "4× 35x25",
+     "btnSkip 97x25",
+     "btnJump 205x25"
+    ],
+    "sideways": 0
+   },
+   "report-waits-parts": {
+    "small": [
+     "btnMenu 57x25",
+     "btnLearned 157x25",
+     "btnMethod 162x25",
+     "btnSave 53x25",
+     "btnToday 121x33",
+     "btnUndo 62x33",
+     "btnClear 62x33",
+     "btnPlay 140x33",
+     "cardShowReal 86x25",
+     "cardShowEvidence 112x25",
+     "cardClose 58x25",
+     "scrub 972x16",
+     "btnPause 49x25",
+     "1× 35x25",
+     "2× 35x25",
+     "4× 35x25",
+     "btnSkip 97x25",
+     "btnJump 205x25"
+    ],
+    "sideways": 0
+   },
+   "what-you-have-learned": {
+    "small": [
+     "sheetClose 58x25",
+     "DoH/NISRA Hospital Stati 789x38",
+     "Southern HSC Trust costs 783x38",
+     "HSC Workforce Census Mar 809x38",
+     "Irish News, 31 Jul 2026, 806x38",
+     "DoH/NISRA Hospital Stati 793x38",
+     "RCEM Northern Ireland Em 463x19",
+     "RCEM Medical Workforce G 781x38"
+    ],
+    "sideways": 0
+   },
+   "ni-start": {
+    "small": [
+     "btnMenu 57x25",
+     "btnLearned 157x25",
+     "btnMethod 162x25",
+     "btnSave 53x25",
+     "btnUndo 62x33",
+     "btnPlay 106x33",
+     "Hospitals 85x25",
+     "Ambulances 105x25",
+     "GPs 47x25",
+     "Staff 55x25",
+     "Social care 96x25",
+     "Mental health 113x25"
+    ],
+    "sideways": 0
+   },
+   "ni-year-running": {
+    "small": [
+     "btnMenu 57x25",
+     "btnLearned 157x25",
+     "btnMethod 162x25",
+     "btnSave 53x25",
+     "btnUndo 62x33",
+     "cardShowReal 86x25",
+     "cardShowEvidence 112x25",
+     "cardClose 58x25",
+     "scrub 972x16",
+     "btnPause 62x25",
+     "1× 35x25",
+     "2× 35x25",
+     "4× 35x25",
+     "btnSkip 97x25",
+     "btnJump 205x25"
+    ],
+    "sideways": 0
+   },
+   "ni-decision-round": {
+    "small": [
+     "decMenu 57x25",
+     "decSave 53x25",
+     "callGive 328x33",
+     "callHold 237x33",
+     "Sources 77x25"
+    ],
+    "sideways": 0
+   },
+   "ni-decision-options-sources": {
+    "small": [
+     "callGive 328x33",
+     "callHold 237x33",
+     "Sources 77x25",
+     "DoH NI news: Minister Sw 765x32",
+     "Catchment game plan (des 209x16",
+     "NIAO, as in cost_agency_ 302x16",
+     "Derived or assumed in th 267x16",
+     "HSC Workforce Census Mar 196x16"
+    ],
+    "sideways": 0
+   },
+   "ni-back-to-planning": {
+    "small": [
+     "btnMenu 57x25",
+     "btnLearned 157x25",
+     "btnMethod 162x25",
+     "btnSave 53x25",
+     "btnUndo 62x33",
+     "btnPlay 219x33",
+     "cardShowReal 86x25",
+     "cardShowEvidence 112x25",
+     "cardClose 58x25",
+     "Hospitals 85x25",
+     "Ambulances 105x25",
+     "GPs 47x25",
+     "Staff 55x25",
+     "Social care 96x25",
+     "Mental health 113x25"
+    ],
+    "sideways": 0
+   },
+   "ni-final-report": {
+    "small": [
+     "btnMenu 57x25",
+     "btnLearned 157x25",
+     "btnMethod 162x25",
+     "btnSave 53x25",
+     "btnUndo 62x33",
+     "cardShowReal 86x25",
+     "cardShowEvidence 112x25",
+     "cardClose 58x25",
+     "scrub 972x16",
+     "btnPause 49x25",
+     "1× 35x25",
+     "2× 35x25",
+     "4× 35x25",
+     "btnSkip 97x25",
+     "btnJump 205x25"
+    ],
+    "sideways": 0
+   },
+   "daily-start": {
+    "small": [
+     "btnMenu 57x25",
+     "btnLearned 157x25",
+     "btnMethod 162x25",
+     "btnSave 53x25",
+     "btnPlay 76x33"
+    ],
+    "sideways": 0
+   },
+   "daily-placed": {
+    "small": [
+     "btnMenu 57x25",
+     "btnLearned 157x25",
+     "btnMethod 162x25",
+     "btnSave 53x25",
+     "btnPlay 76x33"
+    ],
+    "sideways": 0
+   },
+   "daily-result": {
+    "small": [
+     "btnMenu 57x25",
+     "btnLearned 157x25",
+     "btnMethod 162x25",
+     "btnSave 53x25",
+     "btnPlay 76x33",
+     "btnCopyShare 54x28",
+     "DoH/NISRA, Health Inequa 378x41"
+    ],
+    "sideways": 0
+   },
+   "covid-measures": {
+    "small": [
+     "btnMenu 57x25",
+     "btnLearned 157x25",
+     "btnMethod 162x25",
+     "btnSave 53x25",
+     "btnPlay 152x33",
+     "m_lockdown 411x19",
+     "Evidence 84x25",
+     "m_timing 118x19",
+     "m_schools 411x19",
+     "m_masks 297x19",
+     "m_trace 320x19",
+     "m_border 372x19",
+     "m_icu 411x19",
+     "m_planned 326x19"
+    ],
+    "sideways": 0
+   },
+   "covid-evidence": {
+    "small": [
+     "btnMenu 57x25",
+     "btnLearned 157x25",
+     "btnMethod 162x25",
+     "btnSave 53x25",
+     "btnPlay 152x33",
+     "m_lockdown 411x19",
+     "Evidence 84x25",
+     "Brauner JM et al. Inferr 409x32",
+     "Brauner JM et al. Inferr 397x32",
+     "Brauner JM et al. Inferr 381x32",
+     "Derived from v1_cv_cost_ 390x32",
+     "Catchment design assumpt 365x32",
+     "m_timing 118x19",
+     "m_schools 411x19",
+     "m_masks 297x19"
+    ],
+    "sideways": 0
+   },
+   "covid-replay": {
+    "small": [
+     "btnMenu 57x25",
+     "btnLearned 157x25",
+     "btnMethod 162x25",
+     "btnSave 53x25",
+     "btnPlay 140x33",
+     "scrub 972x16",
+     "btnPause 62x25",
+     "1× 35x25",
+     "2× 35x25",
+     "4× 35x25",
+     "btnSkip 97x25",
+     "btnJump 205x25"
+    ],
+    "sideways": 0
+   },
+   "covid-report": {
+    "small": [
+     "btnMenu 57x25",
+     "btnLearned 157x25",
+     "btnMethod 162x25",
+     "btnSave 53x25",
+     "btnPlay 140x33",
+     "scrub 972x16",
+     "btnPause 49x25",
+     "1× 35x25",
+     "2× 35x25",
+     "4× 35x25",
+     "btnSkip 97x25",
+     "btnJump 205x25"
+    ],
+    "sideways": 0
+   },
+   "mosquito-virus-start": {
+    "small": [
+     "btnMenu 57x25",
+     "btnLearned 157x25",
+     "btnMethod 162x25",
+     "btnSave 53x25",
+     "btnToday 121x33",
+     "btnUndo 62x33",
+     "btnClear 62x33",
+     "btnPlay 115x33",
+     "Hospitals 85x25",
+     "Ambulances 105x25",
+     "GPs 47x25",
+     "Staff 55x25",
+     "Social care 96x25",
+     "Mental health 113x25"
+    ],
+    "sideways": 0
+   },
+   "plague-1348-start": {
+    "small": [
+     "btnMenu 57x25",
+     "btnLearned 157x25",
+     "btnMethod 162x25",
+     "btnSave 53x25",
+     "btnPlay 92x33",
+     "INPUT 13x13",
+     "Evidence 84x25"
+    ],
+    "sideways": 0
+   },
+   "plague-1348-result": {
+    "small": [
+     "btnMenu 57x25",
+     "btnLearned 157x25",
+     "btnMethod 162x25",
+     "btnSave 53x25",
+     "btnPlay 92x33",
+     "INPUT 13x13",
+     "Evidence 84x25"
+    ],
+    "sideways": 0
+   }
+  }
+ }
+}

@@ -76,7 +76,7 @@ Every rule has a strength:
 | **direction only** | Good evidence that it happens; the size is approximate or comes from elsewhere | Uses it, shows the caveat on tap |
 | **speculative** | Thin or contested evidence, or an assumption | Shows a "speculative" tag and keeps the effect small |
 
-Ids that start `v1_` are read by the v1 core engine (`v1/`): figures it needed that the bank did not hold, and its design settings. Ids that start `event_` are dated real events for Reform mode. Ids that start
+Ids that start `v1_` are read by the v1 core engine (`v1/`): figures it needed that the bank did not hold, and its design settings. Within those, `v1_dly_` rows belong to the Daily crisis puzzle (added 5 Dec 2026: 59 rows, most of them grade D sizes for crises and cards, each saying so in its notes) and `v1_cv_` rows to the COVID-19 measures game (the same night added the immunity, staff absence and score rows). No rule was added on 5 Dec 2026: the Daily uses R13 and R20 as they stand. Ids that start `event_` are dated real events for Reform mode. Ids that start
 `bt_` are back-test targets: real figures the model must roughly reproduce
 when the player does nothing. `bt_..._tol_low` and `bt_..._tol_high` are the
 lowest and highest values that count as "roughly".

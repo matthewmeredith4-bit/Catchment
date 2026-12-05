@@ -10,7 +10,7 @@ X.loadExtra.push(spec => { state.gps = {}; spec.nodes.forEach(n => { if (n.type 
   const s = spec.staff || {}; state.staff = { funded: s.funded || null, agency: !!s.agency, international: Object.assign({}, s.international), training: Object.assign({}, s.training) }; });
 const plan = () => C.staffPlan(X.spec(), D);
 X.overBudget = () => { const R = C.runningPlan(X.spec(), D); return R.cost > R.budget + 1e-6 ? 'That would take staff, social care and theatres to ' + money(R.cost) + ' a year, over the running budget of ' + money(R.budget) + '.' : false; };
-X.headerExtra.push(() => { const R = C.runningPlan(X.spec(), D); $('wages').textContent = 'Running budget: ' + money(R.cost) + ' of ' + money(R.budget) + ' a year'; $('wages').className = R.cost > R.budget ? 'over' : ''; });
+X.headerExtra.push(() => { const R = C.runningPlan(X.spec(), D); $('wages').innerHTML = 'Running budget: ' + X.figRule('', money(R.cost) + ' of ' + money(R.budget), 'The running budget is what today\'s staff and social care cost each year, from published pay and care costs. Staff, care packages and care home places are paid from it every year.') + ' a year'; $('wages').className = R.cost > R.budget ? 'over' : ''; });
 X.drawExtra = (g, px, el) => { if (state.mode !== 'plan' || state.tab !== 'gps') return; Object.keys(state.gps).forEach(z => { if (!state.gps[z]) return; const q = E.map.zones.find(k => k.id === z), p = px(q.lon, q.lat); el('circle', { cx: p[0], cy: p[1], r: 2 + Math.sqrt(state.gps[z]) * 1.6, class: 'gp' }, g); }); };
 const totalGps = () => Object.values(state.gps).reduce((a, b) => a + b, 0);
 // Short sentence on whether each staff group can be found, for the Staff tab and the GP tab.

@@ -15,6 +15,12 @@ ok(none.mult.every(m => m <= cap * 1.0001), 'no week moves more than ' + cap + '
 ok(M.MEASURES.every(m => m.keys.length && m.keys.every(k => /^[ABCD]$/.test(D.source(k).grade) && D.source(k).link)) && M.NOT_MODELLED.length >= 2, 'every measure lists bank sources with grades and links; ' + M.NOT_MODELLED.map(x => x.name.toLowerCase()).join(', ') + ' are shown as not modelled, with the reason');
 const lo = M.project(D, w({ lockdown: 'none' }), 'low'), hi = M.project(D, w({ lockdown: 'none' }), 'high');
 ok(lo.total !== hi.total, 'effects are ranges: no lockdowns gives ' + n(Math.min(lo.total, hi.total)) + ' to ' + n(Math.max(lo.total, hi.total)) + ' admissions at the ends of the evidence');
+// intensive care surge and staff absence (overnight run, 5 Dec 2026)
+{ const icu = c => M.spec(D, w(c)).nodes.filter(x => x.type === 'hospital').reduce((a, h) => a + (h.wards.icu || 0), 0);
+  ok(icu({}) === D.n('covid_icu_beds_peak') && icu({ icu: 'surge' }) === D.n('cv_icu_surge_w1') && icu({}) > D.n('par_icu_beds'), 'intensive care: as happened it grows from ' + D.n('par_icu_beds') + ' to the ' + icu({}) + ' beds NI had open at the peak; the full plan goes to ' + icu({ icu: 'surge' }));
+  const days = [...Array(D.n('covid_weeks') * 7).keys()], sh = days.map(t => C.covidAbsence(D, t)), peak = Math.max(...sh), on = sh.filter(x => x > 0).length;
+  ok(peak > 0 && peak <= 0.03 && on > 250 && on < 290 && C.covidAbsence(D, 150) === 0, 'staff absence: closes at most ' + (peak * 100).toFixed(1) + '% of general beds, in the three quarters with a published figure (' + on + ' days), and nothing in the others');
+  ok(D.source('cv_absence_bed_share').grade === 'D' && D.source('cv_absence_q2_2020').grade === 'A', 'staff absence: the published rates are grade A; the share passed through to beds is grade D'); }
 // scores: lock everything down must not be best
 const tries = { 'as happened': {}, 'lock everything down': { lockdown: 'always', schools: 'every', masks: 'early', border: 'restrict', trace: 'strong' }, 'no lockdowns': { lockdown: 'none' }, 'a week earlier': { timing: '-1' }, 'lighter lockdowns': { lockdown: 'light' }, 'schools open': { schools: 'open' }, 'field hospital': { icu: 'field' } };
 const sc = {}; let t0 = Date.now(); Object.keys(tries).forEach(k => { const r = M.play(D, w(tries[k])); sc[k] = r; console.log('      ' + k.padEnd(22) + ' score ' + r.index.toFixed(2) + ' · ' + r.verdict + ' · ' + Object.keys(r.parts).map(p => p + ' x' + r.parts[p].ratio.toFixed(2)).join(', ')); });
@@ -24,6 +30,12 @@ ok(Math.abs(sc['as happened'].index - 1) < 1e-9, 'what happened scores exactly 1
 ok(best !== 'lock everything down' && sc['lock everything down'].index > sc['as happened'].index, 'locking everything down is not the best score (' + sc['lock everything down'].index.toFixed(2) + '; best of these: ' + best + ' ' + sc[best].index.toFixed(2) + ')');
 ok(sc['lock everything down'].parts.admissions.ratio < 1 && sc['lock everything down'].parts.schools.ratio > 1 && sc['lock everything down'].parts.economy.ratio > 1, 'it cuts admissions but costs school days and money');
 ok(Object.keys(sc['as happened'].parts).every(p => !/death/i.test(p)) && !Object.keys(sc['as happened'].res.summary.totals).some(k => /death/.test(k) && /outbreak|covid/.test(k)), 'COVID-19 deaths are not modelled or scored');
+// immunity (5 Dec 2026): a simple term from NI's seroprevalence rounds and the SIREN study; modest, and in the right direction
+{ const run = c => [M.project(D, w(c)).total, M.project(D, w(c), undefined, { noImmunity: true }).total], real = run({}), none = run({ lockdown: 'none' }), always = run({ lockdown: 'always' }), early = run({ timing: '-1' });
+  ok(Math.abs(real[0] - real[1]) < 1e-6, 'immunity: what happened is unchanged by the immunity term');
+  ok(none[0] < none[1] && always[0] > always[1] && early[0] > early[1], 'immunity: more infection early leaves fewer to infect later (no lockdowns ' + n(none[1]) + ' -> ' + n(none[0]) + '), less infection early leaves more (always locked down ' + n(always[1]) + ' -> ' + n(always[0]) + '; a week earlier ' + n(early[1]) + ' -> ' + n(early[0]) + ')');
+  const moves = [none, always, early].map(x => Math.abs(x[0] / x[1] - 1)); ok(Math.max(...moves) < 0.25, 'immunity: the term is modest (it moves these totals by ' + moves.map(v => (v * 100).toFixed(1) + '%').join(', ') + '; under 25%)');
+  ok(['cv_seroprev_1', 'cv_seroprev_2', 'cv_seroprev_3'].every(k => D.source(k).grade === 'A') && D.source('cv_reinfection_protection').grade === 'B' && D.n('cv_seroprev_3') < 15, 'immunity: three published NI seroprevalence rounds (grade A, at most ' + D.n('cv_seroprev_3') + '% infected by mid-2021) and a UK protection figure (grade B)'); }
 // the Black Death 1348
 const ids = Object.keys(C.FIGMAP).filter(k => /^bd_/.test(k)); ok(ids.every(k => D.source(k).grade === 'D' && /SPECULATIVE/.test(D.source(k).notes)), 'the 1348 novelty: all ' + ids.length + ' figures are grade D and marked speculative');
 const b0 = B.run(D, {}), bi = B.run(D, { isolate: true }), bp = B.run(D, { pilgrim: true }), bf = B.run(D, { fires: true }), bport = B.run(D, { port: true });
