@@ -2,6 +2,10 @@
 
 Section F of the overnight brief of 5 December 2026 (`docs/briefs/2026-12-05-overnight.md`), kept here as the standing reference for visual work, with what was built that night and what is left for Matt's visual run.
 
+## Status after the design build (5 Dec 2026)
+
+The look is now set by `docs/design/design-plan.md`, and the main theme is the 3D low-poly board (`v1/ui/board3d/`); the paper map below is the second theme and the fallback. Built from this list since the overnight run: touch gestures and a camera, motion with one curve and four timings, the bottom sheet, queues and ambulances as figures on the model, landmarks, the opening, grade stamps, memo cards and tints for Outbreak. Still open from this list: a true Belfast inset or cluster, the hospital cutaway in 3D, time of day, 3D vignettes on the menu. What was built and what was left is in `docs/reviews/2026-12-05-design-report.md`.
+
 ## Status after the overnight run (5 Dec 2026)
 
 **Built**

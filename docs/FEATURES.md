@@ -246,6 +246,17 @@ Also built on 5 Dec 2026: **Daily, crisis response** (replaces the session 7 Dai
 Built in session 7 from earlier ideas here: the Daily puzzle (I5, I6: date seed, one twist, share line, one attempt counts) and decision rounds in Northern Ireland mode (close to I4, but every year rather than real decision years).
 
 
+## 5b. Design build (5 Dec 2026): built
+
+Built from `docs/design/design-plan.md` (brief in `docs/briefs/2026-12-05-design-build.md`); the report is `docs/reviews/2026-12-05-design-report.md`.
+
+- **Feel in 2D** (tokens, type, bottom sheet, gestures, motion, sound and haptics off by default) · done
+- **3D board** (low-poly NI, storeys by beds, camera, labels, 2D fallback) · done
+- **Pressure on the model** (warm windows, roof rim amber then red, figures waiting, ambulances held, patients on the roads) · done
+- **Landmarks and the opening** · done; **hospital cutaway in 3D** and **time of day** · not built
+- **Screens** (grade stamps, memo cards with an Approved slip, Outbreak tints, slips as one system) · done; **3D vignettes on the menu**, **info cards as swipe layers**, **Belfast cluster when zoomed out**, **the Daily's hospitals as storeys** · not built
+- **Style frames** · done (variation A, the shipped theme, chosen)
+
 ## 6. Next after the design build: immersion pass (Matt, 5 Dec 2026): planned
 
 Matt's decision: this comes after the design build (`docs/briefs/2026-12-05-design-build.md`), as its own run. The design build only makes the alert system ready for it.

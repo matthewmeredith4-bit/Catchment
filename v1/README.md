@@ -44,3 +44,25 @@ An `overflow` at A&E also carries `beds_waiting_for_care`: how many of the hospi
 
 ## Adding a part of the system
 One new file in `engine/nodes/` calling `C.registerNode(type, {...})`, its name added to `engine/index.js`, its numbers added to `bank/figures.csv` and wired in `engine/figmap.js`.
+
+## The page (the interface)
+`node v1/build.js` writes one page, `v1/index.html`: the engine, the map, the bank rows the engine reads, the height grid for the 3D board and every script in `v1/ui/` are inside it. Beside it the page needs only two folders: `v1/fonts/` (Fraunces and Inter) and `v1/vendor/three.min.js` (Three.js, loaded only when the 3D board is used). Open `v1/index.html` straight from disk, or run `npx serve .` from the repo and visit `/v1/`. There is no other build step.
+
+| File | What it does |
+| --- | --- |
+| `ui/tokens.css`, `ui/style.css` | Colour themes, type scale, spacing, timings; every component's style |
+| `ui/motion.js`, `ui/feel.js`, `ui/sound.js`, `ui/icons.js` | Springs and the one easing curve; press states, haptics, tooltips; sounds made in code; the icon set |
+| `ui/sheet.js` | The bottom sheet (a side panel on wide screens) that every panel, card, report and setting lives in |
+| `ui/app.js` | Planning, the replay and the flat map; calls the 3D board after each draw |
+| `ui/map2d.js` | The 2D map's camera: the paper-map theme and the fallback when a device cannot run the model |
+| `ui/board3d/` | The 3D board: `scene.js` (land, sea, towns, roads, light), `things.js` (sites, hospitals, pressure, patients on the roads), `labels.js`, `landmarks.js`, `board.js` (camera, gestures, drawing only when something changed), `board.css` |
+| `ui/screens.js`, `ui/screens.css` | Touches that belong to no one mode: `body[data-game]` (so Outbreak can tint the board and 1348 can look like a manuscript), grades as inked stamps, decisions as memo cards |
+| `ui/news.js` | Slips: every short message over the map goes through `X.slip({ kind, paper, text, ms, onTap })`. A new kind of message needs only a `.news-item.<kind>` style |
+
+**Which board a device gets.** The 3D board when WebGL runs on real graphics hardware and frames stay quick (it is tested for the first 40 frames; a slow device is moved to the 2D map and told so). Otherwise the 2D map. `?board=2d` or `?board=3d` in the address forces one; so does the Theme setting. In 3D the flat map is still in the page, laid on the model's ground by a CSS transform: it carries every tap target, keyboard focus and screen-reader label, and anything a mode draws on the map.
+
+**The terrain.** `node v1/tools/make_terrain.js` rebuilds `v1/terrain.json` from open elevation tiles (credits in `v1/vendor/README.md`). Scenery only.
+
+**The opening** plays once per browser session on the 3D board (`board.opening()` in `ui/board3d/board.js`); `?opening=1` forces it. **Landmarks** are plain shapes in `ui/board3d/landmarks.js`: to add one, call `make(name, lon, lat)` and add boxes to it. **Style frames:** `node v1/tools/style_frames.js` redraws `docs/design/style-frames/`.
+
+**Checks for the interface** (beside the layer checks): `checks/ui.js`, `layout.js`, `ni_mode.js`, `daily.js`, `outbreak.js`; `feel.js` (press, sheet, reduced motion), `a11y.js` (contrast, keyboard, screen reader), `board3d.js` (the 3D board, and that it shows the same pressure as the flat map), `perf.js` (frame rate, first paint, download size). The last four measure real timings: run them one at a time. The headless browser draws WebGL in software, so the other checks get the 2D map; `board3d.js` and `perf.js` ask for 3D by address.

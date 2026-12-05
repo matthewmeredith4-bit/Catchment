@@ -46,7 +46,7 @@ E.map.sites.forEach(s => { const p = px(s.lon, s.lat); const r = siteEls[s.id] =
   r.addEventListener('keydown', ev => { if (ev.key !== 'Enter' && ev.key !== ' ') return; ev.preventDefault(); siteDown(s.id, ev); drag = null; const again = siteEls[s.id]; if (again && again.focus) again.focus(); }); });
 // ---- B3: marks are sized for the screen (not the map), and hospitals too close to read are nudged apart with a leader line
 let U = 1;
-const unit = () => { const vb = X.view ? X.view.target() : svg.viewBox.baseVal, r = svg.getBoundingClientRect(); const u = r.width > 1 && r.height > 1 ? Math.max(vb.width / r.width, vb.height / r.height) : 0; return u > 0 && isFinite(u) ? u : (U || 1); };
+const unit = () => { if (X.board && X.board.active) return X.board.unit(); const vb = X.view ? X.view.target() : svg.viewBox.baseVal, r = svg.getBoundingClientRect(); const u = r.width > 1 && r.height > 1 ? Math.max(vb.width / r.width, vb.height / r.height) : 0; return u > 0 && isFinite(u) ? u : (U || 1); };
 let POS = {};
 function layout(ids) { U = unit(); POS = {}; HATCH.forEach(h => h.setAttribute('patternTransform', 'rotate(45) scale(' + U.toFixed(3) + ')'));
   const P = ids.map(id => { const s = E.map.sites.find(k => k.id === id), p = px(s.lon, s.lat); return { id, x0: p[0], y0: p[1], x: p[0], y: p[1] }; }), need = 36 * U, max = 64 * U;
@@ -130,7 +130,8 @@ svg.addEventListener('pointermove', ev => { if (!drag) return; drag.moved = true
 window.addEventListener('pointerup', ev => { if (!drag) return; const d = drag; drag = null; const g = $('ghost'); if (g) g.remove(); if (!d.moved) return;
   const pt = svgPoint(ev); let best = null, bd = 30; E.map.sites.forEach(s => { const p = px(s.lon, s.lat), dd = Math.hypot(p[0] - pt.x, p[1] - pt.y); if (dd < bd) { bd = dd; best = s.id; } });
   if (best && best !== d.from) { if (state.hospitals[best]) X.say('There is already a hospital on that site.'); else moveHospital(d.from, best); } else if (!best) X.say('Hospitals can only go on the marked sites.'); });
-function svgPoint(ev) { const p = svg.createSVGPoint(); p.x = ev.clientX; p.y = ev.clientY; return p.matrixTransform(svg.getScreenCTM().inverse()); }
+X.cancelDrag = () => { drag = null; const g = $('ghost'); if (g) g.remove(); };
+function svgPoint(ev) { if (X.board && X.board.active) return X.board.ground(ev); const p = svg.createSVGPoint(); p.x = ev.clientX; p.y = ev.clientY; return p.matrixTransform(svg.getScreenCTM().inverse()); }
 
 // ---- side panels
 const row = (label, value, onMinus, onPlus, onSet) => { const d = document.createElement('div'); d.className = 'row'; d.innerHTML = '<span>' + label + '</span><span><button class="small" aria-label="fewer">−</button> <input type="number" min="0" value="' + value + '"> <button class="small" aria-label="more">+</button></span>';
@@ -226,6 +227,7 @@ function draw() {
   sheetWant(plan);
   summary(plan);
   if (X.afterDraw) X.afterDraw();
+  if (X.board && X.board.active) X.board.sync(plan);
 }
 
 // the map in words, for a screen reader: each trust area, its hospitals and how many are over capacity today
@@ -284,11 +286,12 @@ X.healthOf = w => C.hospitalHealth(D, w);
 function drawDay() { const L = state.run.log, d = Math.min(state.day, L.days - 1);
   $('scrub').value = d; const a = L.amb[d] || {}; let long = 0, load = 0;
   let held = 0, amb = 0, hot = 0, queue = 0, moved = 0;
-  const shown = Object.keys(L.ward[d] || {}), labels = [], VAN_CAP = 6, QUEUE_CAP = 30;
+  const shown = Object.keys(L.ward[d] || {}), labels = [], VAN_CAP = 6, QUEUE_CAP = 30; const marks = X.dayMarks = {}; // what each hospital shows today: the flat map and the 3D board both draw from this
   shown.forEach(id => { const w = L.ward[d][id], e = siteEls[id]; if (!w || !e) return; const tr = siteTrust(id), inF = X.inFocus(tr);
     const H = X.healthOf(w); e.style.display = '';
     e.setAttribute('class', 'site built' + (w.hot > 0 ? ' hot' : H.level === 2 ? ' red' : H.level === 1 ? ' amber' : '') + (state.sel === id ? ' sel' : '') + (inF ? '' : ' dim'));
     if (!inF) return;
+    marks[id] = { level: w.hot > 0 ? 3 : H.level, value: H.value, queue: 0, vans: 0, text: '' };
     long += w.long; load += w.ed[0]; held += w.g[2] || 0; amb += (w.amb || [0])[0]; if (w.hot > 0) hot++; queue += H.queue;
     const p = pos(id), half = markSize(state.hospitals[id]) / 2;
     // the health bar: one bar above the hospital, its length the health value (0 comfortable to 1 overflowing), tappable; stretched is hatched, overflowing solid
@@ -299,6 +302,7 @@ function drawDay() { const L = state.run.log, d = Math.min(state.day, L.days - 1
     // B1: ambulances held outside as vans (left), people waiting beyond what A&E can see as dots (right); capped, with the count in words
     const vans = Math.round((w.amb || [0])[0]), vShown = Math.min(VAN_CAP, vans); for (let k = 0; k < vShown; k++) { const vx = p[0] - half - (7.5 + k * 8.5) * U, vy = p[1] - 2.2 * U; el('rect', { x: vx - 3.5 * U, y: vy, width: 7 * U, height: 4.4 * U, rx: U, class: 'van' }, gOver); el('rect', { x: vx + 1.2 * U, y: vy + .9 * U, width: 1.6 * U, height: 1.6 * U, class: 'van-cab' }, gOver); }
     const people = H.level === 2 ? H.queue : 0, dShown = Math.min(QUEUE_CAP, people); for (let k = 0; k < dShown; k++) el('circle', { cx: p[0] + half + (4.5 + (k % 6) * 3.6) * U, cy: p[1] - half + (2 + Math.floor(k / 6) * 3.6) * U, r: 1.25 * U, class: 'queue-dot' }, gOver);
+    marks[id].queue = people; marks[id].vans = vans; if (H.level === 2 && (people || vans)) marks[id].text = (people ? fmt(people) + ' waiting' : '') + (vans ? (people ? ', ' : '') + X.count(vans, 'ambulance') + ' held' : '');
     if (H.level === 2 && (people || vans)) labels.push({ id, x: p[0], y: p[1], half, rows: Math.ceil(dShown / 6), text: (people ? fmt(people) + ' waiting' : '') + (vans ? (people ? ', ' : '') + X.count(vans, 'ambulance') + ' held' : ''), weight: people + vans * 5 }); });
   // labels: the most pressed hospitals first; a label that would cover another label or a hospital is left off (tap the hospital for its numbers)
   const boxes = Object.keys(POS).map(id => { const q = POS[id], h = markSize(state.hospitals[id]) / 2 + 10 * U; return [q.x - h - 8 * U, q.y - h, q.x + h + 8 * U, q.y + h * .6]; }), hit = (a, b) => a[0] < b[2] && a[2] > b[0] && a[1] < b[3] && a[3] > b[1];

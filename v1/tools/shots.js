@@ -7,7 +7,8 @@ const fs = require('fs'), path = require('path'), pw = require('playwright');
 const OUT = path.resolve(process.argv[2] || path.join(__dirname, '../out/shots')), only = process.argv[3];
 fs.mkdirSync(OUT, { recursive: true });
 const VPS = [{ name: 'phone', width: 390, height: 844, deviceScaleFactor: 2, hasTouch: true, isMobile: true }, { name: 'tablet', width: 820, height: 1180, deviceScaleFactor: 1, hasTouch: true }, { name: 'desktop', width: 1440, height: 900, deviceScaleFactor: 1 }].filter(v => !only || v.name === only);
-const URL = 'file://' + path.join(__dirname, '../index.html');
+// BOARD=3d (or 2d) in the environment asks for that board; with none the game chooses (the 2D map here: no graphics hardware)
+const URL = 'file://' + path.join(__dirname, '../index.html') + (process.env.BOARD ? '?board=' + process.env.BOARD : '');
 (async () => {
   const browser = await pw.chromium.launch(), audit = fs.existsSync(path.join(OUT, 'audit.json')) && only ? JSON.parse(fs.readFileSync(path.join(OUT, 'audit.json'), 'utf8')) : {};
   for (const vp of VPS) {
@@ -23,7 +24,7 @@ const URL = 'file://' + path.join(__dirname, '../index.html');
           if (r.height < 43.5 || r.width < 43.5) { const k = (e.id || e.textContent.trim().slice(0, 24) || e.tagName) + ' ' + Math.round(r.width) + 'x' + Math.round(r.height); if (!seen.has(k)) { seen.add(k); small.push(k); } } });
         const sideways = document.documentElement.scrollWidth > vw + 1 ? document.documentElement.scrollWidth - vw : 0; return { small, sideways }; }); };
     const step = async (name, fn) => { try { await fn(); } catch (e) { A.unreached.push(name + ': ' + String(e.message).split('\n').slice(0, 12).join(' | ').slice(0, 900)); } };
-    const menu = async () => { await page.goto(URL + '#'); await page.reload(); await page.waitForSelector('#menu:not([hidden])'); };
+    const menu = async () => { await page.goto(URL); await page.reload(); await page.waitForSelector('#menu:not([hidden])'); };
     const skipToReport = async () => { for (let i = 0; i < 400; i++) { if (await page.evaluate(() => !!document.getElementById('cardLine') || !!document.getElementById('covidScore'))) return;
       if (await page.isVisible('#bannerOk')) await tap('#bannerOk'); else if (await page.isVisible('#decision')) { if (await page.isVisible('#callHold')) await tap('#callHold'); await tap('#decision [data-option=nothing]'); } else if (await page.isVisible('#btnSkip')) await page.tap('#btnSkip', { timeout: 1500 }).catch(() => {}); await page.waitForTimeout(250); } throw new Error('no report'); }; // (a decision round can open between the look and the tap: the next turn of the loop answers it)
 
