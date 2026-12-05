@@ -2,6 +2,8 @@
 
 Branch `overnight-2026-12-05`, merged to `main`. Roll back to the branch `pre-overnight-2026-12-05` (commit `8977bc7`) if needed. Brief: `docs/briefs/2026-12-05-overnight.md`. Full log and every decision: `PROGRESS.md`, session 8. Before and after, side by side: `docs/reviews/2026-12-05/compare.html`.
 
+**Live:** <https://matthewmeredith4-bit.github.io/Catchment/> (checked after the merge: commit `751ed2c` deployed, the menu, the font and the Daily load with no errors). The address needs the capital C: the lower-case address in the brief gives GitHub's "Site not found" page, because the repository is named `Catchment`. `docs/HOSTING.md` now gives the right address.
+
 ## Play this first (about 10 minutes)
 
 1. **Phone, menu (30 seconds).** Open the game on your phone. The menu is now a map cover. Rotate the phone: nothing should leave the screen.

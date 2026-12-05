@@ -6,7 +6,7 @@ Turn this on once and the game has a public web address. Figures live in `bank/f
 2. Click **Settings** (top bar), then **Pages** (left menu).
 3. Under **Build and deployment**, set **Source** to **Deploy from a branch**.
 4. Set **Branch** to `main` and the folder to `/ (root)`, then click **Save**.
-5. Wait a minute or two and refresh. GitHub shows the address, which will be `https://matthewmeredith4-bit.github.io/catchment/`.
+5. Wait a minute or two and refresh. GitHub shows the address, which will be `https://matthewmeredith4-bit.github.io/Catchment/`.
 
 Notes:
 - GitHub Pages on a **private** repo needs a paid GitHub plan. On a free account, either make the repo public (Settings → General → Danger Zone → Change visibility) or keep sharing the Claude artifact version instead.
