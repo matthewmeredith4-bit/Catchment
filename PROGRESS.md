@@ -28,8 +28,10 @@ Fully autonomous run on the branch `design-2026-12-05`; each finished phase is m
 - **Phase 6, screens.** `v1/ui/screens.js` and `screens.css`: the report's grades as inked stamps that land one by one under a ruled head; decisions as memo cards that swipe on a phone, with an "Approved" stamp slip after a choice; Outbreak cooler, 1348 in sepia with italic lettering and no roads; slips as one system (`X.slip`). The menu's turning model, planning, replay scrub, headlines, settings and the Daily keep their Phase 1 restyle. Not built: 3D vignettes on the menu cards, info cards as swipe layers.
 - **Phase 2, style frames.** `docs/design/style-frames/`: three frames of the real board (whole NI, Belfast under pressure, phone) in three colourings, made by `node v1/tools/style_frames.js`; choice logged below.
 
+- **Phase 7, wrap-up.** Full suite, guard, `feel`, `a11y`, `board3d` and `perf` pass. The verification run is not clean: one bank source link (`v1_train_years_paramedic`, an Ulster University course page) now returns 404; left for Matt because the bank was out of bounds. After-screenshots in both themes at three sizes are in `docs/reviews/2026-12-05-design/after/`, with `compare.html` beside them (made by `node v1/tools/make_compare.js`); the report is `docs/reviews/2026-12-05-design-report.md`.
+
 ### Next
-- Phase 7: after screenshots, comparison page, report, docs, merge, live check.
+- For Matt: the "Try this first" list in the report, the broken source link, and the questions in NOTES.md.
 
 ### Decisions made without Matt (one line each)
 1. **Type pair: Fraunces with Inter.** Compared the plan's three pairs on a 390 px phone screenshot at 12, 14 and 16 px: Inter has the largest x-height and the clearest figures at 12 px; Source Sans 3 reads a size smaller; Plex Sans is wider and Plex Serif heavier in titles. Fraunces is the most characterful serif for place names. Barlow removed.
@@ -74,6 +76,7 @@ Fully autonomous run on the branch `design-2026-12-05`; each finished phase is m
 40. **On a phone, decision options sit side by side and swipe** (86% of the width each, so the next one peeks in); on wide screens they stay stacked.
 41. **Slips are one system:** `X.slip({ kind, paper, text, ms, onTap })`; headlines, calls, new cards and approvals all use it, and a new kind needs only a style.
 42. **Left for Matt (not built):** 3D vignettes on the menu cards (line icons kept), the hospital close-up cutaway, time of day, info cards as three swipe layers (they stay three buttons), the Daily's flat hospital marks in 3D, and a Belfast cluster when zoomed out.
+43. **Style frames: variation A (the shipped theme) is kept, against the judge's pick.** An art-director reviewer that did not build the board preferred C (cooler sea-glass greens, deeper sea) because amber and red stand out most on it, and noted that C leaves the design plan's muted, warm sage. The plan is the source of truth for the look, so A stays; B (warm clay) was rejected by both, as amber sinks into it. Taken from the judge's fixes for any variation: darker county names, a pale rim on calm roofs so hospitals lift off the land, paler shadows, neighbouring land faded towards the table. Not taken: the cranes stay yellow (the plan asks for it). C is one line of colour variables in `v1/tools/style_frames.js` if Matt prefers it.
 
 ## Session 8 (5 Dec 2026, overnight): running log (brief in `docs/briefs/2026-12-05-overnight.md`)
 

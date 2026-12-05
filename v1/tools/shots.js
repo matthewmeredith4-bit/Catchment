@@ -13,6 +13,7 @@ const URL = 'file://' + path.join(__dirname, '../index.html') + (process.env.BOA
   const browser = await pw.chromium.launch(), audit = fs.existsSync(path.join(OUT, 'audit.json')) && only ? JSON.parse(fs.readFileSync(path.join(OUT, 'audit.json'), 'utf8')) : {};
   for (const vp of VPS) {
     const ctx = await browser.newContext({ viewport: { width: vp.width, height: vp.height }, deviceScaleFactor: vp.deviceScaleFactor, hasTouch: !!vp.hasTouch, isMobile: !!vp.isMobile });
+    if (process.env.THEME) await ctx.addInitScript(t => { try { localStorage.setItem('catchment_prefs', JSON.stringify({ theme: t })); } catch (e) { /* no storage */ } }, process.env.THEME); // THEME=paper takes the paper-map theme
     const page = await ctx.newPage(), A = audit[vp.name] = { errors: [], unreached: [], screens: {} }; let n = 0;
     page.on('pageerror', e => A.errors.push(String(e.message))); page.on('console', m => { if (m.type() === 'error') A.errors.push(m.text()); });
     const tap = sel => vp.hasTouch ? page.tap(sel, { timeout: 8000 }) : page.click(sel, { timeout: 8000 });

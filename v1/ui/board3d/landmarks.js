@@ -37,7 +37,7 @@ B.buildLandmarks = function (THREE, X, S, C, board) {
   const fa = px(-5.556, 54.372), fb = px(-5.547, 54.381), ferry = make('Strangford ferry', -5.5515, 54.3765, 'sea'); ferry.add(box, white, 0, 0.3, 0, 1.9, 0.5, 0.85); ferry.add(box, red, 0.3, 0.75, 0, 0.6, 0.4, 0.6); ferry.fixed = false;
 
   // sized for the screen; boats bob, the ferry crosses and the lamps turn slowly while a run is playing
-  let k = 1; const scale = u => { const n = Math.max(1, Math.min(4.5, u * 5)); if (Math.abs(n - k) < 0.04) return; k = n; list.forEach(L => { if (!L.fixed) L.g.scale.setScalar(k * (L.pop == null ? 1 : L.pop)); }); };
+  let k = 1; const scale = u => { root.visible = X.state.game !== 'plague1348'; /* none of them stood in 1348 */ const n = Math.max(1, Math.min(4.5, u * 5)); if (Math.abs(n - k) < 0.04) return; k = n; list.forEach(L => { if (!L.fixed) L.g.scale.setScalar(k * (L.pop == null ? 1 : L.pop)); }); };
   const state = X.state; let t = 0;
   const tick = dt => { if (M.reduced() || !state.playing || state.mode === 'plan') return false; t += dt; boats.forEach((b, i) => { b.g.position.y = -0.3 + Math.sin(t / 900 + i * 2) * 0.06; b.g.rotation.z = Math.sin(t / 1100 + i) * 0.04; });
     const f = (Math.sin(t / 5200) + 1) / 2; ferry.g.position.x = fa[0] + (fb[0] - fa[0]) * f; ferry.g.position.z = fa[1] + (fb[1] - fa[1]) * f; lamps.forEach((l, i) => { l.material.color.set(Math.sin(t / 1400 + i * 2.2) > 0.55 ? '#FFFFFF' : '#E8D9A0'); }); return true; };
