@@ -1,6 +1,9 @@
 /* Catchment, paper-map theme. Colours, type and motion are named variables; nothing in the markup is styled inline.
    Layout: one slim top bar, the map filling the screen, and one panel: a side column on wide screens, a bottom tray on
    phones and tablets. Alerts float over the top of the map; the replay controls sit under it, so the two never meet. */
+@font-face { font-family: 'Barlow'; font-style: normal; font-weight: 400; font-display: swap; src: url('fonts/barlow-400.woff2') format('woff2'); }
+@font-face { font-family: 'Barlow'; font-style: normal; font-weight: 500; font-display: swap; src: url('fonts/barlow-500.woff2') format('woff2'); }
+@font-face { font-family: 'Barlow'; font-style: normal; font-weight: 600; font-display: swap; src: url('fonts/barlow-600.woff2') format('woff2'); }
 :root {
   --paper: #F7F4EA; --ink: #22292E; --soft: #5F676B; --line: #C9C4B4; --land: #FCFAF0; --water: #CFE0E6; --built: #2F5D62; --free: #9AA3A0;
   --amber: #E0A030; --red: #C8432B; --panel: #FFFFFF; --hot: #6E1423; --ok: #4C8C5A; --focus: #2F5D62; --shade: rgba(34, 41, 46, .35);
@@ -100,26 +103,36 @@ th { font-weight: 500; font-size: 13px; }
 .trust-area { fill: transparent; stroke: none; cursor: zoom-in; } .trust-area.on { stroke: var(--focus); stroke-width: 1.5; stroke-dasharray: 5 3; fill: transparent; }
 .site { fill: var(--land); stroke: var(--free); stroke-width: 1.5; cursor: pointer; } .site.built { fill: var(--built); stroke: var(--ink); } .site.sel { stroke: var(--ink); stroke-width: 3.5; }
 .site.amber { fill: var(--amber); } .site.red { fill: var(--red); } .site.hot { fill: var(--hot); stroke: var(--red); stroke-width: 3; stroke-dasharray: 4 2; } .site.closed { fill: var(--line); stroke-dasharray: 2 2; }
-.van { fill: var(--panel); stroke: var(--ink); stroke-width: 1; }
+.van { fill: var(--panel); stroke: var(--ink); stroke-width: 1; vector-effect: non-scaling-stroke; pointer-events: none; } .van-cab { fill: var(--ink); pointer-events: none; } .queue-dot { fill: var(--ink); pointer-events: none; }
+.leader { stroke: var(--ink); stroke-width: 1; fill: none; vector-effect: non-scaling-stroke; opacity: .6; pointer-events: none; } .leader-dot { fill: var(--ink); opacity: .6; pointer-events: none; }
+.hatch-bg { fill: var(--panel); } .hatch-amber { fill: var(--amber); } .hatch-held { fill: var(--built); }
 .station { fill: var(--ink); pointer-events: none; } .gp { fill: none; stroke: var(--built); stroke-width: 1.5; pointer-events: none; }
 .label { font-size: 11px; fill: var(--ink); pointer-events: none; }
-.health-bg { fill: var(--panel); stroke: var(--ink); stroke-width: .6; cursor: pointer; }
-.health-0 { fill: var(--ok); } .health-1 { fill: var(--amber); } .health-2 { fill: var(--red); }
+.health-bg { fill: var(--panel); stroke: var(--ink); stroke-width: 1; vector-effect: non-scaling-stroke; cursor: pointer; }
+.health-0 { fill: var(--ok); } .health-1 { fill: url(#hatchAmber); } .health-2 { fill: var(--red); }
 .health-bar { pointer-events: none; }
-.overflow-count { font-size: 10px; fill: var(--ink); pointer-events: none; }
-.moved { stroke: var(--red); stroke-width: 1.5; fill: none; stroke-dasharray: 3 2; marker-end: url(#arrow); pointer-events: none; }
+.overflow-count { fill: var(--ink); pointer-events: none; text-anchor: middle; paint-order: stroke; stroke: var(--land); font-weight: 500; }
+.moved { stroke: var(--red); stroke-width: 1.5; vector-effect: non-scaling-stroke; fill: none; stroke-dasharray: 3 2; marker-end: url(#arrow); pointer-events: none; }
 .arrowhead { fill: var(--red); }
 .ghost { fill: var(--built); opacity: .5; pointer-events: none; }
 
 /* ---- screens: the menu, the decision round */
 .screen { position: fixed; inset: 0; z-index: 30; background: var(--paper); overflow: auto; }
-.menu-inner { max-width: 760px; margin: 0 auto; padding: 32px 16px; }
-.menu-title { font-size: 34px; margin: 0; } .menu-sub { color: var(--soft); margin: 4px 0 20px; }
+.menu-inner { max-width: 760px; margin: 0 auto; padding: 0 16px 32px; }
+/* the menu is the cover of a folded paper map: a coloured band with the title, the sheet's picture, then the sheets */
+.cover { display: grid; grid-template-columns: minmax(0, 1fr) minmax(120px, 38%); align-items: stretch; margin: 0 -16px 18px; background: var(--built); color: var(--paper); border-bottom: 4px solid var(--ink); }
+.cover-band { padding: 28px 16px 20px; display: flex; flex-direction: column; justify-content: flex-end; }
+.menu-title { font-size: 40px; line-height: 1; margin: 0; font-weight: 600; letter-spacing: -.5px; } .menu-sub { margin: 8px 0 0; max-width: 26ch; }
+.cover-map { width: 100%; height: 100%; max-height: 190px; padding: 10px 12px 10px 0; }
+.cover-land { fill: var(--land); stroke: var(--ink); stroke-width: 5; stroke-linejoin: round; } .cover-water { fill: var(--water); } .cover-road { fill: none; stroke: var(--line); stroke-width: 4; } .cover-site { fill: var(--built); }
 .menu-cards { display: flex; flex-direction: column; gap: 10px; }
-.menu-card { display: block; width: 100%; text-align: left; padding: 14px 16px; border: 1px solid var(--ink); background: var(--panel); border-radius: 6px; }
-.menu-card .name { font-size: 19px; font-weight: 600; display: block; } .menu-card .line { color: var(--soft); display: block; margin-top: 2px; }
-.menu-sub-list { display: flex; flex-direction: column; gap: 8px; margin-top: 12px; }
+.menu-card { display: grid; grid-template-columns: 34px minmax(0, 1fr); column-gap: 10px; width: 100%; text-align: left; padding: 12px 14px; border: 1px solid var(--ink); background: var(--panel); border-radius: 4px; transition: transform var(--quick) var(--ease), box-shadow var(--quick) var(--ease); box-shadow: 2px 2px 0 var(--line); }
+.menu-card:hover { transform: translate(-1px, -1px); box-shadow: 3px 3px 0 var(--line); } .menu-card:active { transform: translate(2px, 2px); box-shadow: 0 0 0 var(--line); }
+.menu-cards { counter-reset: sheet; } .menu-cards > .menu-card::before { counter-increment: sheet; content: counter(sheet); grid-row: 1 / span 2; align-self: center; width: 34px; height: 34px; border: 2px solid var(--built); color: var(--built); display: flex; align-items: center; justify-content: center; font-weight: 600; font-size: 18px; font-variant-numeric: tabular-nums; }
+.menu-card .name { font-size: 19px; font-weight: 600; display: block; } .menu-card .line { color: var(--soft); display: block; margin-top: 2px; grid-column: 2; }
+.menu-sub-list { display: flex; flex-direction: column; gap: 8px; margin: 12px 0 0 44px; } .menu-sub-list .menu-card { grid-template-columns: minmax(0, 1fr); } .menu-sub-list .menu-card .line { grid-column: 1; }
 .menu-resume { margin-top: 20px; }
+@media (max-width: 480px) { .menu-title { font-size: 32px; } .cover-band { padding: 20px 14px 14px; } .cover-map { max-height: 130px; } }
 .decision h2 { margin: 0 0 6px; } .decision-inner { max-width: 820px; margin: 0 auto; padding: 20px 16px 40px; }
 .decision-bar { display: flex; gap: 8px; align-items: center; margin-bottom: 8px; }
 .option-card { margin: 8px 0 0; border: 1px solid var(--ink); background: var(--panel); border-radius: 6px; overflow: hidden; }
@@ -202,7 +215,7 @@ ul:has(> li > .src-line) { list-style: none; padding: 0; margin: 4px 0; }
 
 /* ---- Daily crisis puzzle (5 Dec 2026) ---- */
 .dly-threats { margin: 4px 0 8px; padding-left: 18px; } .dly-threats li { margin: 2px 0; }
-.dly-live { font-size: 17px; margin: 4px 0; border-left: 4px solid var(--amber); padding-left: 8px; } .dly-live.ok { border-left-color: var(--ok); } .dly-live b { font-size: 22px; font-weight: 600; }
+.dly-live { font-size: 17px; margin: 4px 0; border-left: 4px solid var(--ink); padding-left: 8px; } .dly-live.ok { border-left-color: var(--ok); } .dly-live b { font-size: 22px; font-weight: 600; }
 .dly-spark { display: block; width: 100%; height: auto; max-height: 110px; margin: 4px 0 6px; }
 .dly-line { fill: none; stroke: var(--ink); stroke-width: 1.8; vector-effect: non-scaling-stroke; } .dly-line.other { stroke: var(--soft); stroke-dasharray: 3 3; stroke-width: 1.2; }
 .dly-threat { fill: var(--amber); opacity: .16; } .dly-turnline { stroke: var(--line); stroke-width: 1; vector-effect: non-scaling-stroke; } .dly-turnline.on { stroke: var(--ink); stroke-width: 1.5; }
@@ -220,3 +233,37 @@ ul:has(> li > .src-line) { list-style: none; padding: 0; margin: 4px 0; }
 .dly-ring { fill: none; stroke: var(--free); transition: stroke var(--quick) var(--ease); } .dly-ring.amber { stroke: var(--amber); } .dly-ring.red { stroke: var(--red); }
 .dly-hosp { fill: var(--built); stroke: var(--ink); } .dly-label { text-anchor: middle; fill: var(--ink); font-weight: 500; paint-order: stroke; stroke: var(--land); }
 .dly-dot { fill: var(--ink); } .dly-dot.van { fill: var(--built); } .dly-count { text-anchor: middle; fill: var(--ink); paint-order: stroke; stroke: var(--land); }
+
+/* ---- B2: the hospital cut open ---- */
+.cutaway { display: block; width: 100%; max-width: 420px; height: auto; margin: 6px 0 2px; }
+.cut-wall { fill: var(--land); stroke: var(--ink); stroke-width: 1.5; } .cut-roof { fill: none; stroke: var(--ink); stroke-width: 1; stroke-dasharray: 3 3; } .cut-part { stroke: var(--ink); stroke-width: 1; }
+.cut-label { font-size: 9px; fill: var(--soft); } .cut-label.over { fill: var(--red); }
+.cut-bed.used { fill: var(--built); } .cut-bed.held { fill: url(#hatchHeld); stroke: var(--built); stroke-width: .6; } .cut-bed.free { fill: var(--panel); stroke: var(--line); stroke-width: 1; } .cut-bed.shut { fill: var(--line); } .cut-bed.over { fill: var(--red); }
+.cut-dot { fill: var(--ink); } .cut-dot.board { fill: var(--panel); stroke: var(--ink); stroke-width: 1.6; } .cut-dot.beyond { fill: var(--red); } .cut-dot.board.beyond { fill: var(--panel); stroke: var(--red); }
+.cut-key { font-size: 13px; margin: 2px 0; } .cut-nums { margin: 4px 0 8px; }
+.sw { display: inline-block; width: 10px; height: 10px; margin: 0 3px 0 8px; vertical-align: -1px; border: 1px solid var(--built); } .sw.used { background: var(--built); } .sw.free { background: var(--panel); border-color: var(--line); } .sw.shut { background: var(--line); border-color: var(--line); } .sw.over { background: var(--red); border-color: var(--red); }
+.sw.held { background: repeating-linear-gradient(45deg, var(--built) 0 2px, var(--panel) 2px 4px); }
+
+/* ---- session 8 restyle (B4): headlines as a newspaper strip, the decision round as a memo, calls as a message slip, info cards as a map legend */
+.news-item { background: var(--land); border: 0; border-top: 3px double var(--ink); border-bottom: 1px solid var(--ink); border-radius: 0; box-shadow: 2px 2px 0 var(--line); padding: 5px 10px 6px; font-weight: 500; font-size: 15px; line-height: 1.25; }
+.news-paper { display: block; font-weight: 600; font-size: 12px; color: var(--soft); margin: 0 0 1px; border-bottom: 1px solid var(--line); padding-bottom: 1px; }
+.infocard { border-radius: 0; border-width: 1px 1px 1px 6px; border-color: var(--ink) var(--ink) var(--ink) var(--built); }
+.decision { background: var(--paper); }
+.decision-inner { background: var(--panel); border: 1px solid var(--ink); border-top: 6px solid var(--built); box-shadow: 3px 3px 0 var(--line); margin: 16px auto 32px; padding: 14px 20px 28px; }
+.memo-kicker { border-bottom: 1px solid var(--ink); padding-bottom: 6px; margin-bottom: 10px; font-weight: 500; }
+.decision h2 { font-size: 26px; }
+.option-card { border-radius: 2px; transition: transform var(--quick) var(--ease), box-shadow var(--quick) var(--ease); box-shadow: 2px 2px 0 var(--line); }
+.option-card:not(.off):hover { transform: translate(-1px, -1px); box-shadow: 3px 3px 0 var(--line); } .option-card:not(.off):active { transform: translate(2px, 2px); box-shadow: none; }
+.call-box { border: 1px solid var(--ink); border-left: 6px solid var(--ink); border-radius: 0; background: var(--land); }
+.call-from { margin: 0 0 4px; font-weight: 600; font-size: 13px; color: var(--soft); }
+.call-box p:not(.call-from) { font-size: 16px; margin: 0 0 6px; }
+@media (max-width: 999px) { .decision-inner { margin: 0; border-width: 6px 0 0; box-shadow: none; padding: 12px 14px 28px; } }
+/* every button sinks a little when pressed */
+button { transition: transform var(--quick) var(--ease), background-color var(--quick) var(--ease); } button:active:not(:disabled) { transform: translateY(1px); }
+/* fresh-eyes review, 5 Dec 2026: one overlay at a time on a phone; on a wide screen alerts sit at the foot of the map, narrow enough to stay clear of the north-west's hospital; a visible Choose on each option; stations fade during a run */
+@media (max-width: 999px) { .alerts:has(.infocard:not([hidden])) .news-item, .alerts:has(.infocard:not([hidden])) .alert-flash { display: none; } .alerts .news-item:not(:last-of-type) { display: none; } }
+@media (min-width: 1000px) { .alerts > * { max-width: min(100%, 330px); } .alerts > .alert-banner { max-width: min(100%, 560px); } }
+body.replaying .station { opacity: .22; }
+.decision .option { position: relative; padding-right: 92px; } .decision .option:not(:disabled)::after { content: 'Choose'; position: absolute; right: 10px; top: 10px; border: 1px solid var(--ink); border-radius: 4px; padding: 3px 10px; font-weight: 500; background: var(--panel); }
+.option-card:not(.off):hover .option::after { background: var(--ink); color: var(--panel); }
+.cut-key { line-height: 1.6; }

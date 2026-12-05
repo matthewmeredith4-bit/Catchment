@@ -5,7 +5,7 @@
 'use strict';
 const C = window.CatchmentV1, X = window.CatchmentV1UI, D = X.D, state = X.state, esc = X.esc, $ = id => document.getElementById(id), Y = C.Daily;
 const DAYS = ['', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'], MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
-let pz = null, line = [], turn = 0, picked = [], done = null, result = null, practice = false, view = null, open = {}, timer = null;
+let pz = null, line = [], turn = 0, picked = [], done = null, result = null, practice = false, view = null, open = {}, timer = null, shown = null, shownFor = 0;
 const today = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
 const TH = () => Y.turnHours(D), crew = () => pz.metric === 'crew', rd = Math.round, num = n => rd(n).toLocaleString('en-GB');
 const unit = n => crew() ? 'crew hour' + (n === 1 ? '' : 's') + ' lost' : (n === 1 ? 'patient waiting' : 'patients waiting') + ' over 12 hours';
@@ -68,6 +68,8 @@ function panel(box) { const b = Y.base(D, pz.trust), sc = Y.ctx(D, pz).sc, none 
       + '<p>Share: <code id="dailyShare">' + esc((done || result).share) + '</code> <button type="button" class="small" id="btnCopyShare">Copy</button></p>'
       + '<p class="soft">Only your first answer counts. A new puzzle comes tomorrow.</p></div>'; }
   box.innerHTML = h;
+  { const live = box.querySelector('#dailyNumber'), tgt = live && (live.querySelector('.fig') || live), now = live && !result ? Math.round(Y.sim(D, pz, plan(), true).value) : null; // the live number rolls to its new value
+    if (tgt && shown != null && now != null && shown !== now && shownFor === pz.n) X.roll(tgt, shown, now, v => num(v)); shown = now; shownFor = pz.n; }
   box.querySelectorAll('[data-pick]').forEach(e => { e.onclick = () => { const id = e.dataset.pick, i = picked.indexOf(id); if (i >= 0) picked.splice(i, 1); else picked.push(id); X.draw(); }; });
   box.querySelectorAll('[data-ev]').forEach(e => { e.onclick = () => { open[e.dataset.ev] = !open[e.dataset.ev]; X.draw(); }; });
   const cp = $('btnCopyShare'); if (cp) cp.onclick = () => { const t = (done || result).share; try { navigator.clipboard.writeText(t).then(() => X.say('Copied.'), () => X.say('Select the line to copy it.')); } catch (e) { X.say('Select the line to copy it.'); } };
@@ -106,7 +108,7 @@ X.modes.daily = { start() {
   if (done) { result = { line: done.line, value: done.value, stars: done.stars, share: done.share }; }
   ['btnToday', 'btnClear', 'btnUndo', 'budget', 'wages', 'btnSave'].forEach(k => { $(k).hidden = true; });
   X.planPanel = panel; X.noMoving = true; X.siteClick = () => true; X.zoneClick = () => {}; X.siteHidden = () => true; X.afterDraw = drawMap; X.playMode = next; X.playLabel = 'Hold';
-  X.goal = 'Keep ' + what() + ' to ' + num(pz.target) + ' or fewer.'; $('goalText').textContent = X.goal; $('goalLine').hidden = false; X.setFocus(pz.trust); },
+  X.goal = 'Keep ' + what() + ' to ' + num(pz.target) + ' or fewer.'; $('goalText').textContent = X.goal; $('goalLine').hidden = false; X.setFocus(pz.trust); document.body.classList.add('tray-tall'); },
   resume() {} };
 // for the checks: the puzzle, the line so far and helpers to drive the board
 X.daily = () => ({ pz, line: line.slice(), picked: picked.slice(), turn, result, done, practice });

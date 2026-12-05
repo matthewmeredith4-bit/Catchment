@@ -22,9 +22,13 @@ const pts = E.map.outline, lon0 = Math.min(...pts.map(p => p[0])), lon1 = Math.m
 const kx = Math.cos((lat0 + lat1) / 2 * Math.PI / 180), W = 1000, sc = (W - 60) / ((lon1 - lon0) * kx), Hh = (lat1 - lat0) * sc + 60;
 const px = (lon, lat) => [30 + (lon - lon0) * kx * sc, 30 + (lat1 - lat) * sc];
 const FULL_VIEW = '0 0 ' + W + ' ' + Math.round(Hh);
+X.cover = () => ({ view: FULL_VIEW, land: path(pts), lakes: E.map.lakes.map(path), roads: E.map.roads.map(r => path(r).slice(0, -1)), sites: E.map.sites.map(t => px(t.lon, t.lat)) }); // the menu's cover picture
 svg.setAttribute('viewBox', FULL_VIEW);
 const path = ps => 'M' + ps.map(p => px(p[0], p[1]).map(v => v.toFixed(1)).join(',')).join('L') + 'Z';
 const defs = el('defs', {}); const mk = el('marker', { id: 'arrow', viewBox: '0 0 6 6', refX: 5, refY: 3, markerWidth: 6, markerHeight: 6, orient: 'auto' }, defs); el('path', { d: 'M0,0L6,3L0,6Z', class: 'arrowhead' }, mk);
+// hatches (texture as well as colour, so pressure reads without colour vision): amber = diagonal, held beds = fine diagonal
+const hatch = (id, cls, step) => { const pt = el('pattern', { id, width: step, height: step, patternUnits: 'userSpaceOnUse', patternTransform: 'rotate(45)' }, defs); el('rect', { width: step, height: step, class: 'hatch-bg' }, pt); el('rect', { width: step / 2, height: step, class: cls }, pt); return pt; };
+const HATCH = [hatch('hatchAmber', 'hatch-amber', 3), hatch('hatchHeld', 'hatch-held', 3)];
 const land = el('path', { d: path(pts), fill: 'var(--land)', stroke: 'var(--ink)', 'stroke-width': 1.2 });
 land.addEventListener('click', () => { if (state.focus) X.setFocus(null); });
 E.map.lakes.forEach(l => el('path', { d: path(l), fill: 'var(--water)', stroke: 'none' }));
@@ -39,6 +43,19 @@ E.map.sites.forEach(s => { const p = px(s.lon, s.lat); const r = siteEls[s.id] =
   el('title', {}, r).textContent = s.name; r.addEventListener('pointerdown', ev => { ev.stopPropagation(); siteDown(s.id, ev); });
   // keyboard: Enter or Space chooses the site, as a tap does (no drag)
   r.addEventListener('keydown', ev => { if (ev.key !== 'Enter' && ev.key !== ' ') return; ev.preventDefault(); siteDown(s.id, ev); drag = null; const again = siteEls[s.id]; if (again && again.focus) again.focus(); }); });
+// ---- B3: marks are sized for the screen (not the map), and hospitals too close to read are nudged apart with a leader line
+let U = 1;
+const unit = () => { const vb = svg.viewBox.baseVal, r = svg.getBoundingClientRect(); const u = r.width > 1 && r.height > 1 ? Math.max(vb.width / r.width, vb.height / r.height) : 0; return u > 0 && isFinite(u) ? u : (U || 1); };
+let POS = {};
+function layout(ids) { U = unit(); POS = {}; HATCH.forEach(h => h.setAttribute('patternTransform', 'rotate(45) scale(' + U.toFixed(3) + ')'));
+  const P = ids.map(id => { const s = E.map.sites.find(k => k.id === id), p = px(s.lon, s.lat); return { id, x0: p[0], y0: p[1], x: p[0], y: p[1] }; }), need = 36 * U, max = 64 * U;
+  for (let it = 0; it < 200; it++) { let any = false;
+    for (let i = 0; i < P.length; i++) for (let j = i + 1; j < P.length; j++) { let dx = P[j].x - P[i].x, dy = P[j].y - P[i].y, d = Math.hypot(dx, dy); if (d >= need) continue; if (d < 1e-6) { dx = 1; dy = .3; d = 1; } const k = (need - d) / 2 / d * .7; P[i].x -= dx * k; P[i].y -= dy * k; P[j].x += dx * k; P[j].y += dy * k; any = true; }
+    P.forEach(q => { const dx = q.x - q.x0, dy = q.y - q.y0, d = Math.hypot(dx, dy); if (d > max) { q.x = q.x0 + dx / d * max; q.y = q.y0 + dy / d * max; } }); if (!any) break; }
+  P.forEach(q => { POS[q.id] = q; }); }
+const pos = id => { const q = POS[id]; if (q) return [q.x, q.y]; const s = E.map.sites.find(k => k.id === id); return px(s.lon, s.lat); };
+const markSize = w => w ? (10 + Math.sqrt(w.general + w.icu + w.maternity + w.ed) * 0.55) * U : 11 * U;
+X.sitePos = pos; X.unit = () => U; let rz = null; window.addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => { if (state.game !== 'menu') draw(); }, 120); });
 X.px = px; X.el = el; X.gOver = gOver; X.siteEls = siteEls; X.zoneEls = zoneEls; X.svg = svg;
 
 // ---- trust areas (A8): a hull round each trust's towns and sites, tappable to zoom in
@@ -79,6 +96,9 @@ const spent = () => C.capital(X.spec(), D).total;
 X.tryChange = function (apply, undo) { const before = JSON.stringify(X.spec()); apply(); const budget = X.budgetFor(), over = spent() > budget + 1e-6 || (X.overBudget && X.overBudget()) || (X.refuse && X.refuse());
   if (over) { undo(); X.say(typeof over === 'string' ? over : 'That would take the build cost over the budget of ' + money(budget) + '.'); } else { state.history.push(before); X.say(''); } draw(); };
 // "1 ambulance", "2 ambulances"
+// a number that rolls to its new value (one easing curve, 400 ms; jumps straight there when motion is reduced)
+X.roll = function (node, from, to, show) { if (!node || from === to || !isFinite(from) || !isFinite(to) || !window.requestAnimationFrame || (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches)) return;
+  const t0 = performance.now(), step = t => { const k = Math.min(1, (t - t0) / 400), e = 1 - Math.pow(1 - k, 3); if (!node.isConnected) return; node.textContent = show(from + (to - from) * e); if (k < 1) requestAnimationFrame(step); }; node.textContent = show(from); requestAnimationFrame(step); };
 X.count = (n, one, many) => fmt(n) + ' ' + (Math.round(n) === 1 ? one : (many || one + 's'));
 X.say = t => { state.msg = t; const m = $('msg'); if (m) m.textContent = t; };
 // ---- a plain in-page confirmation (restylable; no browser pop-ups)
@@ -141,13 +161,15 @@ function draw() {
   const plan = state.mode === 'plan'; if (plan) preview();
   const s = spent(), budget = X.budgetFor(); $('budget').innerHTML = (X.budgetLabel || 'Build budget') + ': ' + (X.budgetText ? X.budgetText() : X.figRule ? X.figRule('', money(s) + ' of ' + money(budget), X.budgetWhy || 'The build budget is what it would cost to build Northern Ireland\'s hospitals and ambulance stations as they are today, plus a little headroom. Each thing you build is priced from published Northern Ireland building costs.') : money(s) + ' of ' + money(budget)) + (X.budgetText ? '' : ' spent'); $('budget').className = s > budget ? 'over' : '';
   X.headerExtra.forEach(f => f());
-  E.map.sites.forEach(st => { const e = siteEls[st.id], w = state.hospitals[st.id], size = w ? 10 + Math.sqrt(w.general + w.icu + w.maternity + w.ed) * 0.9 : 12, p = px(st.lon, st.lat);
+  layout(Object.keys(state.hospitals).filter(id => X.inFocus(siteTrust(id)) && !(X.siteHidden && X.siteHidden(id))));
+  E.map.sites.forEach(st => { const e = siteEls[st.id], w = state.hospitals[st.id], size = markSize(w), p = pos(st.id);
     e.setAttribute('x', p[0] - size / 2); e.setAttribute('y', p[1] - size / 2); e.setAttribute('width', size); e.setAttribute('height', size);
     const hide = X.siteHidden ? X.siteHidden(st.id) : false;
     e.setAttribute('class', 'site' + (w ? ' built' : '') + (state.sel === st.id ? ' sel' : '') + (X.inFocus(st.trust) ? '' : ' dim') + (X.siteClass ? X.siteClass(st.id) : '')); e.style.display = !hide && (plan || w) ? '' : 'none'; });
   Object.keys(zoneEls).forEach(z => { const q = E.map.zones.find(k => k.id === z); zoneEls[z].setAttribute('class', 'zone' + (state.sel === z ? ' sel' : '') + (X.inFocus(q.trust) ? '' : ' dim')); });
   gOver.innerHTML = '';
-  Object.keys(state.stations).forEach(z => { if (!state.stations[z]) return; const q = E.map.zones.find(k => k.id === z), p = px(q.lon, q.lat), r = 4 + Math.sqrt(state.stations[z]) * 1.5; el('path', { d: 'M' + p[0] + ',' + (p[1] - r) + 'l' + r + ',' + r * 1.6 + 'h' + (-2 * r) + 'z', class: 'station' + (X.inFocus(q.trust) ? '' : ' dim') }, gOver); });
+  Object.keys(POS).forEach(id => { const q = POS[id]; if (Math.hypot(q.x - q.x0, q.y - q.y0) < 5 * U) return; el('path', { d: 'M' + q.x0.toFixed(1) + ',' + q.y0.toFixed(1) + 'L' + q.x.toFixed(1) + ',' + q.y.toFixed(1), class: 'leader' }, gOver); el('circle', { cx: q.x0, cy: q.y0, r: 1.6 * U, class: 'leader-dot' }, gOver); });
+  Object.keys(state.stations).forEach(z => { if (!state.stations[z]) return; const q = E.map.zones.find(k => k.id === z), p = px(q.lon, q.lat), r = (3.4 + Math.sqrt(state.stations[z]) * 1.2) * Math.max(1, U); el('path', { d: 'M' + p[0] + ',' + (p[1] - r) + 'l' + r + ',' + r * 1.6 + 'h' + (-2 * r) + 'z', class: 'station' + (X.inFocus(q.trust) ? '' : ' dim') }, gOver); });
   if (X.drawExtra) X.drawExtra(gOver, px, el);
   if (!plan && state.run) drawDay();
   const box = $('panel'); box.innerHTML = '';
@@ -212,24 +234,30 @@ X.healthOf = w => C.hospitalHealth(D, w);
 function drawDay() { const L = state.run.log, d = Math.min(state.day, L.days - 1);
   $('scrub').value = d; const a = L.amb[d] || {}; let long = 0, load = 0;
   let held = 0, amb = 0, hot = 0, queue = 0, moved = 0;
-  const shown = Object.keys(L.ward[d] || {});
+  const shown = Object.keys(L.ward[d] || {}), labels = [], VAN_CAP = 6, QUEUE_CAP = 30;
   shown.forEach(id => { const w = L.ward[d][id], e = siteEls[id]; if (!w || !e) return; const tr = siteTrust(id), inF = X.inFocus(tr);
     const H = X.healthOf(w); e.style.display = '';
     e.setAttribute('class', 'site built' + (w.hot > 0 ? ' hot' : H.level === 2 ? ' red' : H.level === 1 ? ' amber' : '') + (state.sel === id ? ' sel' : '') + (inF ? '' : ' dim'));
     if (!inF) return;
     long += w.long; load += w.ed[0]; held += w.g[2] || 0; amb += (w.amb || [0])[0]; if (w.hot > 0) hot++; queue += H.queue;
-    const st = E.map.sites.find(s => s.id === id), p = px(st.lon, st.lat);
-    // the health bar: one plain bar above the hospital, its length the health value (0 comfortable to 1 overflowing), tappable
-    const bg = el('rect', { x: p[0] - 14, y: p[1] - 22, width: 28, height: 5, class: 'health-bg', 'data-health': id }, gOver);
-    el('rect', { x: p[0] - 14, y: p[1] - 22, width: Math.max(2, 28 * H.value), height: 5, class: 'health-bar health-' + H.level }, gOver);
+    const p = pos(id), half = markSize(state.hospitals[id]) / 2;
+    // the health bar: one bar above the hospital, its length the health value (0 comfortable to 1 overflowing), tappable; stretched is hatched, overflowing solid
+    const bw = 28 * U, bh = 5.5 * U, by = p[1] - half - 9 * U, bg = el('rect', { x: p[0] - bw / 2, y: by, width: bw, height: bh, class: 'health-bg', 'data-health': id }, gOver);
+    el('rect', { x: p[0] - bw / 2, y: by, width: Math.max(2 * U, bw * H.value), height: bh, class: 'health-bar health-' + H.level }, gOver);
     el('title', {}, bg).textContent = siteName(id) + ': ' + HEALTH[H.level] + ' (tap to see what this means)';
     bg.addEventListener('pointerdown', ev => { ev.stopPropagation(); state.sel = id; state.report = false; state.showHealth = true; draw(); });
-    // when it overflows: the queue outside and the ambulances held, as counts beside it
-    if (H.level === 2) { const t = el('text', { x: p[0] + 16, y: p[1] - 2, class: 'overflow-count' }, gOver); t.textContent = (H.queue ? H.queue + ' waiting' : '') + (H.vans ? (H.queue ? ', ' : '') + X.count(H.vans, 'ambulance') + ' held' : ''); }
-    const vans = Math.min(8, Math.round((w.amb || [0])[0])); for (let k = 0; k < vans; k++) el('rect', { x: p[0] - 16 - k * 8, y: p[1] + 4, width: 6, height: 4, rx: 1, class: 'van' }, gOver); });
+    // B1: ambulances held outside as vans (left), people waiting beyond what A&E can see as dots (right); capped, with the count in words
+    const vans = Math.round((w.amb || [0])[0]), vShown = Math.min(VAN_CAP, vans); for (let k = 0; k < vShown; k++) { const vx = p[0] - half - (7.5 + k * 8.5) * U, vy = p[1] - 2.2 * U; el('rect', { x: vx - 3.5 * U, y: vy, width: 7 * U, height: 4.4 * U, rx: U, class: 'van' }, gOver); el('rect', { x: vx + 1.2 * U, y: vy + .9 * U, width: 1.6 * U, height: 1.6 * U, class: 'van-cab' }, gOver); }
+    const people = H.level === 2 ? H.queue : 0, dShown = Math.min(QUEUE_CAP, people); for (let k = 0; k < dShown; k++) el('circle', { cx: p[0] + half + (4.5 + (k % 6) * 3.6) * U, cy: p[1] - half + (2 + Math.floor(k / 6) * 3.6) * U, r: 1.25 * U, class: 'queue-dot' }, gOver);
+    if (H.level === 2 && (people || vans)) labels.push({ id, x: p[0], y: p[1], half, rows: Math.ceil(dShown / 6), text: (people ? fmt(people) + ' waiting' : '') + (vans ? (people ? ', ' : '') + X.count(vans, 'ambulance') + ' held' : ''), weight: people + vans * 5 }); });
+  // labels: the most pressed hospitals first; a label that would cover another label or a hospital is left off (tap the hospital for its numbers)
+  const boxes = Object.keys(POS).map(id => { const q = POS[id], h = markSize(state.hospitals[id]) / 2 + 10 * U; return [q.x - h - 8 * U, q.y - h, q.x + h + 8 * U, q.y + h * .6]; }), hit = (a, b) => a[0] < b[2] && a[2] > b[0] && a[1] < b[3] && a[3] > b[1];
+  labels.sort((a, b) => b.weight - a.weight).forEach(L => { const wd = L.text.length * 5.4 * U, hh = 11 * U, below = [L.x - wd / 2, L.y + L.half + Math.max(3, L.rows * 3.6 - L.half * 2 + 6) * U, L.x + wd / 2, 0]; below[3] = below[1] + hh; const above = [L.x - wd / 2, L.y - L.half - 22 * U, L.x + wd / 2, L.y - L.half - 11 * U];
+    const own = boxes.findIndex((b, i) => Object.keys(POS)[i] === L.id), free = bx => !boxes.some((b, i) => i !== own && hit(bx, b)), spot = free(below) ? below : free(above) ? above : null; if (!spot) return; boxes.push(spot);
+    const t = el('text', { x: (spot[0] + spot[2]) / 2, y: spot[3] - 2.5 * U, 'font-size': 10.5 * U, 'stroke-width': 3 * U, class: 'overflow-count' }, gOver); t.textContent = L.text; });
   // patients moved to the next hospital today: a dashed arrow from the full hospital to where they went
   (L.moved[d] || []).forEach(m => { const a1 = E.map.sites.find(s => s.id === m.from), b1 = E.map.sites.find(s => s.id === m.to); if (!a1 || !b1 || !(X.inFocus(a1.trust) || X.inFocus(b1.trust))) return; moved += m.n;
-    const p = px(a1.lon, a1.lat), q = px(b1.lon, b1.lat); el('path', { d: 'M' + p[0] + ',' + p[1] + 'L' + q[0] + ',' + q[1], class: 'moved' }, gOver); });
+    const p = pos(m.from), q = pos(m.to); el('path', { d: 'M' + p[0].toFixed(1) + ',' + p[1].toFixed(1) + 'L' + q[0].toFixed(1) + ',' + q[1].toFixed(1), class: 'moved' }, gOver); });
   const area = state.focus ? X.TRUSTS[state.focus] + ' trust area · ' : '';
   $('status').textContent = area + (X.dateLabel ? X.dateLabel(d) : dateOf(d)) + ' · ' + (load ? Math.round(long / load * 100) : 0) + '% of A&E patients waiting over 12 hours · ' + fmt(queue) + ' waiting in A&E beyond what it can see · ' + fmt(moved) + ' moved to another hospital today · ambulances: Category 1 ' + (a.resp1 || '–') + ' min, Category 2 ' + (a.resp2 || '–') + ' min · ' + X.count(amb, 'ambulance') + ' queuing outside A&E (' + fmt(a.lost_hours || 0) + ' crew hours lost today) · ' + (hot ? hot + ' hospital' + (hot > 1 ? 's' : '') + ' running hot (over 100%) · ' : '') + fmt(held) + ' beds held by patients waiting for care' + ((L.ob[d] || {}).in_hospital ? ' · ' + X.count(L.ob[d].in_hospital, 'outbreak patient') + ' in hospital' + (L.ob[d].waiting_for_bed ? ', ' + fmt(L.ob[d].waiting_for_bed) + ' of them waiting in A&E for a bed' : '') : '') + ((L.mh[d] || {}).waiting_in_ae ? ' · ' + X.count(L.mh[d].waiting_in_ae, 'person', 'people') + ' in a mental health crisis waiting in A&E for a psychiatric bed' : '') + (L.list[d] ? ' · ' + fmt(L.list[d].n) + ' on the planned-surgery waiting list' + (L.list[d].cancelled_for_beds ? ' (' + L.list[d].cancelled_for_beds + ' operations cancelled today for lack of a bed)' : '') : '') + ((L.gp[d] || {}).unmet ? ' · ' + fmt(L.gp[d].unmet) + ' people could not see a GP, ' + fmt(L.gp[d].to_ae) + ' went to A&E instead' : '');
   $('statusDate').textContent = X.dateLabel ? X.dateLabel(d) : dateOf(d); $('statusKey').textContent = area + (X.statusKey ? X.statusKey(d) : (load ? Math.round(long / load * 100) : 0) + '% of A&E patients waiting over 12 hours' + (hot ? ' · ' + hot + ' hospital' + (hot > 1 ? 's' : '') + ' over 100% full' : ''));
@@ -254,12 +282,31 @@ function replayPanel(box) { const R = state.run, s = R.res.summary, sc = R.res.s
   X.dayPanel(box); const b = document.createElement('button'); b.textContent = 'Show report'; b.onclick = () => { state.sel = null; state.report = true; draw(); }; box.appendChild(b);
 }
 // one hospital on the day being replayed
+// ---- B2: the hospital cut open. A&E with the people in it, the wards bed by bed, intensive care, maternity and the
+// ambulances held outside. Every figure is the day's log for this hospital; the numbers under it can be tapped.
+function cutaway(w, H) { const edNow = w.ed[0], edCap = w.ed[1], board = w.ed[2] || 0, gOcc = w.g[0], gBeds = w.g[1], held = w.g[2] || 0, closed = w.closed || 0, vans = Math.round((w.amb || [0])[0]);
+  const per = [1, 2, 5, 10, 20].find(k => Math.max(gOcc, gBeds) / k <= 132) || 20, cols = 12, cell = 12, x0 = 118, y0 = 24;
+  const nBeds = Math.round(gBeds / per), nOcc = Math.round(Math.min(gOcc, gBeds) / per), nHeld = Math.min(nOcc, Math.round(held / per)), nClosed = Math.min(nBeds - nOcc > 0 ? nBeds - nOcc : 0, Math.round(closed / per)), nOver = Math.round(Math.max(0, gOcc - gBeds) / per), rows = Math.ceil(nBeds / cols), wardH = rows * cell + 6;
+  let g = '', i; for (i = 0; i < nBeds; i++) { const cls = i < nHeld ? 'held' : i < nOcc ? 'used' : i >= nBeds - nClosed ? 'shut' : 'free'; g += '<rect class="cut-bed ' + cls + '" x="' + (x0 + 4 + (i % cols) * cell) + '" y="' + (y0 + 4 + Math.floor(i / cols) * cell) + '" width="9" height="9"/>'; }
+  const overRows = Math.ceil(nOver / cols); for (i = 0; i < nOver; i++) g += '<rect class="cut-bed over" x="' + (x0 + 4 + (i % cols) * cell) + '" y="' + (y0 + wardH + 8 + Math.floor(i / cols) * cell) + '" width="9" height="9"/>';
+  const small = (label, occ, beds, x, y) => { const k = [1, 2, 5].find(q => beds / q <= 24) || 5, n = Math.round(beds / k), o = Math.round(Math.min(occ, beds) / k); let t = '<text class="cut-label" x="' + x + '" y="' + (y - 4) + '">' + label + '</text>'; for (let j = 0; j < n; j++) t += '<rect class="cut-bed ' + (j < o ? 'used' : 'free') + '" x="' + (x + (j % 12) * cell) + '" y="' + (y + Math.floor(j / 12) * cell) + '" width="9" height="9"/>'; return { t, h: Math.ceil(n / 12) * cell }; };
+  const yOver = y0 + wardH + (nOver ? overRows * cell + 14 : 6), icu = w.i && w.i[1] ? small('Intensive care', w.i[0], w.i[1], x0 + 4, yOver + 14) : { t: '', h: -14 }, mat = w.m && w.m[1] ? small('Maternity', w.m[0], w.m[1], x0 + 4, yOver + 14 + icu.h + 18) : { t: '', h: -18 }, total = yOver + 14 + icu.h + 18 + mat.h + 8;
+  // A&E: one dot a person up to the cap; people waiting for a bed are ringed
+  const dotPer = [1, 2, 5, 10].find(k => edNow / k <= 70) || 10, nDots = Math.round(edNow / dotPer), nBoard = Math.min(nDots, Math.round(board / dotPer)), room = Math.round(edCap / dotPer); let dots = '';
+  for (i = 0; i < nDots; i++) dots += '<circle class="cut-dot' + (i < nBoard ? ' board' : '') + (i >= room ? ' beyond' : '') + '" cx="' + (36 + (i % 7) * 10) + '" cy="' + (y0 + 12 + Math.floor(i / 7) * 10) + '" r="3"/>';
+  let v = ''; for (i = 0; i < Math.min(6, vans); i++) v += '<rect class="van" x="6" y="' + (y0 + 6 + i * 12) + '" width="16" height="8" rx="2"/><rect class="van-cab" x="17" y="' + (y0 + 8 + i * 12) + '" width="3" height="3"/>';
+  const hgt = Math.max(total, y0 + 20 + Math.ceil(nDots / 7) * 10 + 10);
+  const why = 'From this hospital\'s log for the day: the model\'s result, not a published figure.';
+  return '<svg class="cutaway" id="cutaway" viewBox="0 0 280 ' + hgt + '" role="img" aria-label="Inside the hospital today"><rect class="cut-wall" x="28" y="' + (y0 - 6) + '" width="244" height="' + (hgt - y0 + 2) + '"/><line class="cut-part" x1="110" x2="110" y1="' + (y0 - 6) + '" y2="' + (hgt - 4) + '"/>'
+    + '<text class="cut-label" x="34" y="' + (y0 - 10) + '">A&amp;E</text><text class="cut-label" x="' + (x0 + 4) + '" y="' + (y0 - 10) + '">Wards</text>' + (nOver ? '<text class="cut-label over" x="' + (x0 + 4 + Math.min(nOver, cols) * cell + 4) + '" y="' + (y0 + wardH + 16) + '">escalation beds</text>' : '') + v + dots + g + icu.t + mat.t + '</svg>'
+    + '<p class="cut-key soft"><span class="sw used"></span> bed in use <span class="sw held"></span> held by someone waiting for care <span class="sw free"></span> free' + (nClosed ? ' <span class="sw shut"></span> closed' : '') + (nOver ? ' <span class="sw over"></span> escalation' : '') + (per > 1 ? ' · each square is ' + per + ' beds' : '') + (dotPer > 1 ? ' · each dot is ' + dotPer + ' people' : '') + '</p>'
+    + '<p class="cut-nums">A&E: ' + X.figRule('R13', fmt(edNow) + ' people', why) + ', room to see ' + fmt(edCap) + (board ? '; ' + X.figRule('R13', fmt(board) + ' waiting for a bed', why) : '') + '. Wards: ' + X.figRule('R13', fmt(gOcc) + ' of ' + fmt(gBeds) + ' beds', why) + (held ? ', ' + X.figRule('R24', fmt(held) + ' held', 'Beds held by people who are well enough to leave but are waiting for a care home place or care at home (rule R24).') : '') + '. ' + (vans ? X.figRule('R20', X.count(vans, 'ambulance') + ' held outside', 'Ambulances waiting to hand over, on average today (rule R20).') + '.' : 'No ambulances held.') + '</p>'; }
 X.dayPanel = function (box) { const R = state.run, w = R.log.ward[state.day][state.sel], o = R.log.over[state.day][state.sel]; if (!w) { box.innerHTML = '<p>Tap a hospital.</p>'; return; }
   const H = X.healthOf(w), out = (R.log.moved[state.day] || []).filter(m => m.from === state.sel), inn = (R.log.moved[state.day] || []).filter(m => m.to === state.sel);
   box.innerHTML = '<h2>' + siteName(state.sel) + '</h2><p class="soft">' + (X.dateLabel ? X.dateLabel(state.day) : dateOf(state.day)) + '</p>'
-    + '<p id="healthLine"><b>' + HEALTH[H.level][0].toUpperCase() + HEALTH[H.level].slice(1) + '</b> (pressure ' + Math.round(H.value * 100) + ' of 100; at 100 it is overflowing). <button class="small" id="btnHealthWhy">What does this mean?</button></p>'
+    + '<p id="healthLine"><b>' + HEALTH[H.level][0].toUpperCase() + HEALTH[H.level].slice(1) + '</b> (pressure ' + Math.round(H.value * 100) + ' of 100' + (H.level === 2 ? '' : '; at 100 it is overflowing') + '). <button class="small" id="btnHealthWhy">What does this mean?</button></p>'
     + '<div id="healthWhy"' + (state.showHealth ? '' : ' hidden') + ' class="soft"><p>The bar above each hospital shows how hard pressed it is: the longer the bar, the worse. <b>Comfortable</b>: beds under ' + X.fig('p12_occ0', Math.round(D.n('p12_occ0') * 100) + '%') + ' full, where waits stay short. <b>Stretched</b>: beds fuller than that, so A&E patients start to wait for a bed (rule R13). <b>Overflowing</b>: A&E cannot see everyone, patients are waiting in A&E for a bed, or the hospital is over 100% on escalation beds.</p>'
-    + '<p>When a hospital overflows its patients go three places: they <b>queue</b> in A&E (today ' + H.queue + '), <b>ambulances are held</b> outside waiting to hand over (today ' + H.vans + ' on average, a handover taking about ' + ((w.amb || [0, 0])[1]) + ' minutes), and patients are <b>moved to the next hospital</b> with a bed (today ' + out.reduce((a, m) => a + m.n, 0) + (out.length ? ', to ' + out.map(m => siteName(m.to)).join(', ') : '') + '; dashed arrows on the map).' + (inn.length ? ' It took in ' + inn.reduce((a, m) => a + m.n, 0) + ' from ' + inn.map(m => siteName(m.from)).join(', ') + '.' : '') + '</p></div><table>'
+    + '<p>When a hospital overflows its patients go three places: they <b>queue</b> in A&E (today ' + H.queue + '), <b>ambulances are held</b> outside waiting to hand over (today ' + H.vans + ' on average, a handover taking about ' + ((w.amb || [0, 0])[1]) + ' minutes), and patients are <b>moved to the next hospital</b> with a bed (today ' + out.reduce((a, m) => a + m.n, 0) + (out.length ? ', to ' + out.map(m => siteName(m.to)).join(', ') : '') + '; dashed arrows on the map).' + (inn.length ? ' It took in ' + inn.reduce((a, m) => a + m.n, 0) + ' from ' + inn.map(m => siteName(m.from)).join(', ') + '.' : '') + '</p></div>' + cutaway(w, H) + '<table>'
     + '<tr><td>A&E</td><td>' + w.ed[0] + ' patients, room to see ' + w.ed[1] + (w.ed[3] ? '<br><b>' + w.ed[3] + ' more than it could see</b>' : '') + (w.ed[2] ? '<br>' + w.ed[2] + ' waiting in A&E for a bed' : '') + '</td></tr>'
     + '<tr><td>General beds</td><td>' + w.g[0] + ' of ' + w.g[1] + ' full' + (w.hot ? '<br><b id="hotLine">Running hot: ' + w.hot + ' patients in escalation beds (' + Math.round(w.g[0] / w.g[1] * 100) + '%).</b> Patients admitted today face a higher risk, and nurses each carry more patients, covered by agency staff at a premium' : '') + (w.g[2] ? '<br>' + w.g[2] + ' held by patients waiting for a care home place or home care' : '') + '</td></tr><tr><td>Intensive care</td><td>' + w.i[0] + ' of ' + w.i[1] + '</td></tr>' + (w.list && (w.list[0] + w.list[1] > 0 || w.s[1] > 0) ? '<tr><td>Planned surgery</td><td id="plannedLine">' + w.ops[0] + ' stays and ' + w.ops[1] + ' day cases done today' + (w.ops[2] ? '<br><b>' + w.ops[2] + ' cancelled: emergencies had the beds</b>' : '') + '<br>' + fmt(w.list[0] + w.list[1]) + ' waiting here' + (w.s[1] ? '<br>Planned-surgery beds: ' + w.s[0] + ' of ' + w.s[1] : '') + '</td></tr>' : '') + '<tr><td>Maternity</td><td>' + w.m[0] + ' of ' + w.m[1] + '</td></tr>'
     + '<tr><td>Over 12 hours</td><td>' + X.figRule('R13', w.long + ' patients', 'Patients who waited over 12 hours in A&E today. The model works this out from how full the beds are.') + '</td></tr>' + (w.mh ? '<tr><td>Mental health</td><td id="mhLine">' + w.mh + ' people in crisis waiting here for a psychiatric bed</td></tr>' : '') + '<tr><td>Ambulances outside</td><td>' + (w.amb ? w.amb[0] + ' waiting on average today; a handover takes about ' + X.figRule('R20,R21', w.amb[1] + ' minutes', 'How long a crew waits to hand a patient over today. The model works this out from how full A&E is.') : '–') + '</td></tr></table>' + (o ? '<p><b>Why A&E overflowed today.</b> ' + C.whyText(o) + '</p>' : '');

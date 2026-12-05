@@ -38,6 +38,9 @@ X.enterMode = function (id) { const was = state.game;
 };
 X.showMenu = function () { clearTimeout(X._t); document.body.classList.remove('replaying', 'tray-tall'); document.title = 'Catchment'; state.playing = false; state.game = 'menu'; $('menu').hidden = false; $('decision').hidden = true; $('menuOutbreaks').hidden = true;
   const cards = $('menuCards'); cards.innerHTML = '';
+  const cm = $('coverMap'); if (cm && !cm.firstChild) { const c = X.cover(), NS = 'http://www.w3.org/2000/svg', add = (tag, at) => { const e = document.createElementNS(NS, tag); Object.keys(at).forEach(k => e.setAttribute(k, at[k])); cm.appendChild(e); return e; };
+    cm.setAttribute('viewBox', c.view); add('path', { d: c.land, class: 'cover-land' }); c.lakes.forEach(d => add('path', { d, class: 'cover-water' })); c.roads.forEach(d => add('path', { d, class: 'cover-road' }));
+    c.sites.forEach(p => add('rect', { x: p[0] - 7, y: p[1] - 7, width: 14, height: 14, class: 'cover-site' })); }
   CARDS.forEach(c => { const b = document.createElement('button'); b.className = 'menu-card'; b.dataset.mode = c.id; b.innerHTML = '<span class="name">' + c.name + (c.beta ? ' <span class="beta">Beta</span>' : '') + '</span><span class="line">' + c.line + '</span>';
     b.onclick = () => { if (c.id === 'outbreak') { $('menuOutbreaks').hidden = !$('menuOutbreaks').hidden; } else X.enterMode(c.id); }; cards.appendChild(b); });
   const sub = $('menuOutbreaks'); sub.innerHTML = '';

@@ -18,13 +18,19 @@ Fully autonomous run on the branch `overnight-2026-12-05`. Roll back to the bran
 - [ ] Phase 2: fix the sweep list, P1 then P2 then P3 (tick items in the sweep document).
 - [x] Phase 3: open decisions (beds' real costs, 4 major-event rounds, COVID score and immunity). See "Session 8, Phase 3" below.
 - [x] Phase 4: Daily rework (crisis response), solver, 400 puzzles. See "Session 8, Phase 4" in the decisions below; old Daily in `archive/daily-v1/`.
-- [ ] Phase 5: visual Part B (B3, B4, B1, B2) and the starred quick wins.
+- [x] Phase 5: visual Part B (B3, B4, B1, B2) and the starred quick wins. Built: hospitals nudged apart with leader lines, screen-sized marks and labels (B3); the menu as a map cover, decision rounds as a memo with a phone-call slip, headlines as a newspaper strip, info cards as a legend (B4); queues as dots and held ambulances as vans, capped with a count (B1); a hospital cutaway with tappable numbers (B2); hatched health bars, one easing curve, a rolling number in Daily, buttons that sink, Barlow self-hosted. Left for Matt's visual run: a true Belfast inset, real Belfast geography, the undo eraser fade, rolling numbers elsewhere.
 - [ ] Phase 6: ICU surge and staff absence; Western Trust data basis.
 - [ ] Phase 7: docs. Phase 8: final checks, after screenshots, report, merge to `main`.
 
 Research agents (results land in the session scratchpad, then the bank): beds' staffing and costs; crisis events; crisis measures; COVID immunity, ICU surge, staff absence and the Western Trust basis; blocked source links.
 
 ### Session 8: decisions made without Matt
+- **Phase 5, no Belfast inset.** The crowding is handled by nudging built hospitals apart (at least 36 screen units, leader line back to the true site), sizing every mark and label in screen units so they do not shrink with the map, and the trust-area zoom that already exists. A separate Belfast inset would need its own geometry and tap handling; left for Matt's visual run, with real Belfast geography.
+- **Phase 5, caps.** At most 6 vans and 30 queue dots are drawn at a hospital; beyond that the label gives the count. The cutaway scales (1, 2, 5, 10 or 20 beds a square; 1 to 10 people a dot) and says which scale it is using.
+- **Phase 5, the cutaway is the day's log, not new data.** Every square, dot and van is a figure the engine already logged for that hospital that day; no new bank rows.
+- **Phase 5, font.** Barlow (400, 500, 600; Latin subset; SIL Open Font Licence) is now served from `v1/fonts/`, so the page makes no outside request.
+- **Phase 5, fresh-eyes review (subagent, 20 points).** Fixed tonight: one overlay at a time on a phone; alerts kept narrow on a wide screen so they stay off Derry/Londonderry; stations fade during a run; "Overflowing" no longer says "at 100 it is overflowing" beside a lower number; the phone-call slip and the Daily live line no longer use amber (amber and red are for pressure only); a visible Choose on each decision option; the Daily opens with its tray tall on a phone; the cutaway's empty roof removed. Left for Matt (in the report): the phone header is still three rows, the side-panel figures table under the cutaway, a key for the three pressure colours on the map, raw unit strings in some source lines, Daily map marks differ from the replay marks, the report-screen map is small on a phone.
+- **Phase 5, the menu numbers are drawn by CSS** (a counter), so the card text the checks and screen readers see is still the mode's name and line.
 - **Rollback point is a branch, not a tag.** GitHub refused the tag push (403) from this session, so `pre-overnight-2026-12-05` is a branch at the pre-run commit. Same use.
 - **Full suite cadence.** The full suite takes about 8 minutes and the guard 75 seconds. Every commit is covered by the guard and the checks for what it touched; the full suite runs after each batch of fixes and at the end of each phase, and nothing is merged unless it is green.
 - **Screenshots are JPEG** (quality 72; phone at 2x) to keep the repository small: about 13 MB a set.
