@@ -1,5 +1,22 @@
 # Catchment notes
 
+## 6 Dec 2026, run 2: controls and panels
+
+Built from `docs/briefs/2026-12-06-playtest-run2.md`. Detail in `PROGRESS.md` (session 10, run 2).
+
+**What changed.** Only how the game is handled. Values are changed in place with steppers that speed up when held, a number you can type, and by dragging up or down on a selected hospital. The planning tabs are one tray of tools (Hospital, Ambulance, GP, Care, Mental health, Staff): with Ambulance or GP on, a tap on the map adds one and a long press takes one away. Every station shows its count, the Ambulance tool shows an 8-minute reach ring, and anything changed since the last run carries a marker ("+40 beds"). The staffing table has plain headers. The bottom sheet now answers a finger properly: three separate faults were found and fixed.
+
+**Model in plain English.** Unchanged. The results guard passes without being regenerated.
+
+**Known weaknesses.** The sheet fixes were tested with touch emulation at iPhone sizes, not on a real iPhone. Station counts make a phone-sized map busy around Belfast. The reach ring is small (4 km), because that is what 8 minutes is in the engine's travel times. Building storeys change every 100 beds, so a small drag changes the marker before the building.
+
+**Questions for Matt.**
+1. Does the sheet now swipe properly on your iPhone? If not, where does your finger start and what does the sheet do?
+2. A hospital still takes two taps (site, then "Build a hospital here"). Should one tap build it?
+3. Station counts are always shown in plan mode, as asked. Too busy on a phone? They could show only with the Ambulance tool on.
+4. Should dragging on a hospital change general beds only, or the ward last touched in the sheet?
+5. Is 10 the right step for general beds, and should intensive care (2) and maternity (4) keep theirs?
+
 ## 6 Dec 2026, run 1: Northern Ireland mode, 2016 to 2026
 
 Built from `docs/briefs/2026-12-06-playtest-run1.md`. The record, with the full back-test table, is `PROGRESS.md` (session 10, run 1).

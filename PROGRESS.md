@@ -9,6 +9,26 @@ Build brief: `BRIEF.md` (also filed in `docs/briefs/2026-11-30-v1-core-build.md`
 
 **Read the newest numbers.** Where sessions disagree, the session 7 section (next) is current. Earlier sections are kept as a record of what was true then.
 
+## Session 10, run 2 (6 Dec 2026): controls and panels (brief in `docs/briefs/2026-12-06-playtest-run2.md`)
+
+Display only: the results guard passes unchanged. One new bank row (`v1_amb_reach_min`, the 8-minute response standard, used only to draw a ring) and one new check, `v1/checks/controls.js`.
+
+1. **Values changed in place.** There was no slider in the hospital panel: each value was a small − / number / + row, and a held button did nothing. Each row is now a stepper (`X.row` in `v1/ui/app.js`): hold − or + and it repeats, faster the longer it is held (it stops at zero and when a change is refused); the number can be tapped and typed; general beds step by 10 (they stepped by 25). One hold, or one drag, is one step for Undo. The panel is redrawn after every change, so a hold finds its button again by the row's label. **On the map:** drag up or down on the selected hospital (its mark, or its building on the 3D board) to add or remove general beds a step at a time; the building's storeys follow, and a marker shows the change. The sheet stays on the selected hospital.
+2. **Swiping the sheet: three causes found, all fixed** (`v1/ui/sheet.js`), each shown failing first with real touch input sent through the browser's own touch pipeline at two iPhone sizes:
+   - a layer at half height (the menu, a year-end round) was dead to a finger: its styles forbade touch scrolling, and the drag code stood aside because the layer "scrolls". Such a swipe now moves the sheet; the year-end panel, which is meant to be used at half height, scrolls under a finger at any height.
+   - an unhurried swipe sprang back: only a flick faster than 450 px a second, or a drag past halfway to the next height, counted. Now a flick over 250 px a second or a pull of 44 px goes to the next height that way.
+   - a pull down from the top of a full, scrolled-to-top sheet was claimed only after 6 px, by which time Safari on iOS has begun its own scroll and will not give it back. It is now claimed on the first move.
+   The whole head drags (it did already, including from its buttons). A double tap on the grip switches between the slim sheet and half height. The slim sheet has bottom padding for the phone's own swipe-up area. **Not tested on a real iPhone:** the checks use Chromium's touch emulation at iPhone sizes.
+3. **One build tray.** The tabs are tools, in this order: Hospital, Ambulance, GP, Care, Mental health, Staff (`v1/ui/tools.js`). The highlight slides from tool to tool; the tray is no longer rebuilt. With Ambulance or GP on, the areas a tap can act on are outlined; a tap adds one there and a long press takes one away. Everything changed since the last run (or since the board was loaded) carries a small marker on the map until the next run: "+40 beds", "+2 ambulances", "New · 250 beds", "Removed". The same tools and markers serve "Commission a capital scheme" in Northern Ireland mode. Care, Mental health and Staff are NI-wide, so they have no place on the map and no marker.
+4. **Ambulances.** In plan mode every station carries its count (a quiet number until the Ambulance tool is on, then a chip with the ambulance mark). With the tool on, a faint ring round each station shows how far a crew gets in 8 minutes by the engine's own straight-line travel times (3 minutes fixed plus 48 km/h: 4 km), in 2D and as a disc on the 3D ground. The station list stays in the sheet.
+5. **Staffing table.** A real table: Staff group · Have · Need · Gap · From abroad (a year) · Extra training places (a year). "Pay for every post the design needs", with "What is this?" giving one line on tap. "Fill gaps with agency staff" stays and reads "costs 29% more". The posts paid for, group by group, moved into a fold under the table so nothing was lost. "dearer" is gone from the page (it was also in a land label).
+6. Mental health tab: untouched.
+
+### Decisions and deviations
+- **A hospital still takes two taps** (tap a site, then "Build a hospital here"): the first tap also shows the site's facts, and an empty hospital left by a stray tap would fail validation. Ambulances and GPs place on one tap. Question for Matt below.
+- General beds step by 10, as the brief's example; the other wards keep their steps.
+- The feel principles that need new art or camera work (cards unfolding from a marker, flights on every phase change, linked highlighting everywhere) are Run 3's motion system; this run covers its three named points: controls act on the map with a live preview, the sheet follows the finger, and the tray morphs.
+
 ## Session 10, run 1 (6 Dec 2026): Northern Ireland mode becomes 2016 to 2026 (brief in `docs/briefs/2026-12-06-playtest-run1.md`)
 
 First of three runs from Matt's playtest. Design mode is unchanged except bug 13; the Daily was not touched.

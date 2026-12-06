@@ -148,12 +148,14 @@ const hold = { timer: 0, last: -1e9, key: null, dir: 0, n: 0, undo: 0 };
 const HOLD_FIRST = 380, HOLD_START = 150, HOLD_FASTEST = 34, HOLD_GAIN = 0.86; // ms: the wait before repeating, then each repeat a little sooner
 function holdStop() { clearTimeout(hold.timer); hold.timer = 0; if (hold.key !== null) { const b = stepBtn(hold.key, hold.dir); if (b) b.classList.remove('held'); if (state.history.length > hold.undo + 1) { state.history.length = hold.undo + 1; draw(); } /* one hold is one step to undo */ } hold.key = null; }
 function holdStep() { const b = stepBtn(hold.key, hold.dir); if (!b || b.disabled) return false; const inp = b.parentElement.querySelector('input'), was = inp ? inp.value : null; b._step(); hold.last = performance.now();
+  // the button under the finger stays the same element: it takes its twin's place in the redrawn panel, so its pressed look never blinks
+  const twin = stepBtn(hold.key, hold.dir); if (twin && twin !== b) { b._step = twin._step; twin.replaceWith(b); }
   const after = stepBtn(hold.key, hold.dir), now = after ? after.parentElement.querySelector('input').value : null; if (after) after.classList.add('held'); return now !== null && now !== was; } // stops at zero, and when a change is refused
-document.addEventListener('pointerdown', ev => { const b = ev.target.closest && ev.target.closest('.row.stepper button[data-dir]'); if (!b || ev.button > 0) return; ev.preventDefault(); holdStop(); hold.key = b.closest('.row').dataset.key; hold.dir = b.dataset.dir; hold.n = 0; hold.undo = state.history.length;
-  if (!holdStep()) { holdStop(); return; } if (X.haptic) X.haptic('tick');
+document.addEventListener('pointerdown', ev => { const b = ev.target.closest && ev.target.closest('.row.stepper button[data-dir]'); if (!b || ev.button > 0) return; ev.preventDefault(); holdStop(); hold.key = b.closest('.row').dataset.key; hold.dir = b.dataset.dir; hold.n = 0; hold.undo = state.history.length; hold.downAt = performance.now();
   const again = () => { if (hold.key === null) return; if (!holdStep()) { holdStop(); return; } hold.n++; hold.timer = setTimeout(again, Math.max(HOLD_FASTEST, HOLD_START * Math.pow(HOLD_GAIN, hold.n))); };
-  hold.timer = setTimeout(again, HOLD_FIRST); }, true);
-['pointerup', 'pointercancel', 'blur'].forEach(n => window.addEventListener(n, () => { if (hold.key !== null) { hold.last = performance.now(); holdStop(); } }, true));
+  // the first step waits a moment so the pressed look is on screen before the panel is redrawn
+  hold.timer = setTimeout(() => { if (hold.key === null) return; if (!holdStep()) { holdStop(); return; } if (X.haptic) X.haptic('tick'); hold.timer = setTimeout(again, HOLD_FIRST); }, 0); }, true);
+['pointerup', 'pointercancel', 'blur'].forEach(n => window.addEventListener(n, () => { if (hold.key !== null) { if (hold.last < hold.downAt) holdStep(); /* a tap quicker than the first step still counts once */ hold.last = performance.now(); holdStop(); } }, true));
 X.holding = () => hold.key !== null;
 X.row = row;
 let volumes = {};

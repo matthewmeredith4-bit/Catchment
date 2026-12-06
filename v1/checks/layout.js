@@ -49,7 +49,7 @@ const mapBox = page => page.evaluate(() => { const r = document.getElementById('
     ok(top <= 150, 'phone: the top bar, goal and strip take ' + Math.round(top) + ' px (at most 150)');
     const first = await page.evaluate(() => { const p = document.querySelector('#panel p'); const r = p.getBoundingClientRect(), s = document.getElementById('side').getBoundingClientRect(); return r.bottom <= s.bottom + 1 && r.top >= s.top - 1; });
     ok(first, 'phone: the first instruction is shown whole in the panel');
-    await page.click('#btnToday'); for (const tab of ['Hospitals', 'Ambulances', 'GPs', 'Staff', 'Social care', 'Mental health']) { await page.click('.tabs >> text=' + tab); await page.waitForTimeout(80);
+    await page.click('#btnToday'); for (const tab of ['Hospital', 'Ambulance', 'GP', 'Staff', 'Care', 'Mental health']) { await page.click('.tabs >> text=' + tab); await page.waitForTimeout(80);
       const s = await small(page, 44); ok(!s.length, 'phone, ' + tab + ' tab: every control is at least 44 px' + (s.length ? ' (' + s.slice(0, 8).join('; ') + ')' : '')); }
     // #8 the staff numbers are shown whole
     await page.click('.tabs >> text=Staff'); const clipped = await page.evaluate(() => Array.from(document.querySelectorAll('#panel input[type=number], #panel input[inputmode]')).filter(i => i.scrollWidth > i.clientWidth + 1).map(i => i.id || i.value));

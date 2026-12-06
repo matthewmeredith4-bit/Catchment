@@ -188,9 +188,9 @@ body[data-sheet-mode=side] .compass { right: calc(var(--sheet-w, var(--side)) + 
 .tray-row { pointer-events: auto; display: flex; align-items: center; gap: var(--s1); padding: var(--s1); background: var(--panel); border-radius: var(--r-pill); box-shadow: var(--shadow-lift); max-width: 100%; overflow-x: auto; scrollbar-width: none; margin: 0; } .tray-row::-webkit-scrollbar { display: none; }
 .tray-row:empty { display: none; }
 .tray .tabs button { flex-direction: column; gap: 0; min-width: 60px; height: 52px; padding: 2px 10px 0; border-radius: 26px; background: transparent; box-shadow: none; font-size: var(--t12); font-weight: 550; flex: none; }
-.tray .tabs { position: relative; } .tray .tabs button { position: relative; z-index: 1; transition: color var(--quick) var(--ease); } .tray .tabs button.on { background: var(--accent); color: var(--on-accent); transition: color var(--quick) var(--ease), background-color 0s var(--standard); }
+.tray .tabs { position: relative; } .tray .tabs button { position: relative; z-index: 1; transition: color var(--quick) var(--ease); } .tray .tabs button.on { background: var(--accent); color: var(--on-accent); transition: color 0s var(--standard), background-color 0s var(--standard); }
 .tool-pill { position: absolute; left: 0; top: var(--s1); height: 52px; border-radius: 26px; background: var(--accent); transition: transform var(--standard) var(--ease), width var(--standard) var(--ease); pointer-events: none; } .tool-pill[hidden] { display: none; }
-@media (prefers-reduced-motion: reduce) { .tool-pill { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .tool-pill { transition: none; } .tray .tabs button.on { transition: none; } }
 .tray .speeds { display: inline-flex; gap: 2px; } .tray .speed { width: 48px; height: 48px; padding: 0; background: transparent; box-shadow: none; font-weight: 650; } .tray .speed.on { background: var(--accent); color: var(--on-accent); }
 .tray .round { background: transparent; box-shadow: none; } #btnPause { background: var(--ink); color: var(--paper); }
 #btnJump { white-space: nowrap; background: transparent; }
@@ -437,7 +437,7 @@ table, td, th, input, .ledger, .top-run, .status-date, .status-key, .fig, .budge
 #btnPlay.back { background: var(--panel); color: var(--ink); box-shadow: inset 0 0 0 1px var(--edge); background-clip: padding-box; }
 @media (min-width: 700px) { #btnPlay { width: 208px; } #btnPlay.long { font-size: var(--t14); } }
 @media (max-width: 480px) {
-  .tray .tabs button { min-width: 44px; padding: 2px 2px 0; flex: 0 0 auto; letter-spacing: -0.01em; } .tray .tabs { gap: 0; }
+  .tray .tabs button { min-width: 44px; padding: 2px 5px 0; flex: 0 0 auto; letter-spacing: -0.02em; } .tray .tabs { gap: 0; } .tray { padding: 0 var(--s1); }
   #top .title { font-size: var(--t14); white-space: normal; line-height: 1.1; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
   #btnPlay { width: 132px; font-size: var(--t14); } #btnPlay .btn-label { white-space: nowrap; } #btnPlay.long .btn-label { white-space: normal; }
   body.replaying #top .title, body.replaying .budget-bar { display: none; }
@@ -502,12 +502,12 @@ body.ni-run #replay .scrub-wrap { display: none; }
 .news[hidden] { display: none; }
 /* ---- Run 2 (6 Dec 2026): controls and panels */
 .staff-table th[scope=col] { font-weight: 550; color: var(--soft); font-size: var(--t12); vertical-align: bottom; white-space: normal; } .staff-table th[scope=row] { font-weight: 500; }
-.staff-table td.gap { color: var(--bad); font-weight: 600; } .staff-table td, .staff-table th { padding-right: var(--s2); } #side .staff-table input[type=number] { width: 68px; }
+.staff-table td.gap { color: var(--bad); font-weight: 600; } .staff-table td, .staff-table th { padding-right: var(--s2); } #side .staff-table input[type=number] { width: 58px; min-width: 0; padding-left: 4px; padding-right: 4px; } .staff-table { width: 100%; } .staff-table td, .staff-table th { padding-right: 6px; }
 #paidFold { margin: var(--s2) 0; } #paidFold summary { cursor: pointer; font-size: var(--t14); color: var(--soft); min-height: var(--tap); display: flex; align-items: center; } #paidFold .row input { width: 84px; text-align: right; }
 /* steppers: a number changed in place, held to go faster, tapped to type */
 .row.stepper .step { gap: 2px; } .step-btn { touch-action: none; -webkit-user-select: none; user-select: none; min-width: var(--tap); min-height: var(--tap); transition: transform var(--instant) var(--ease), background var(--instant) var(--ease); }
 .step-btn.held { background: var(--press); transform: scale(.92); }
-.row.stepper input[type=number] { -moz-appearance: textfield; appearance: textfield; width: 68px; min-height: 36px; text-align: center; border: 0; border-radius: var(--r-small); background: transparent; box-shadow: inset 0 -1px 0 var(--edge); font-weight: 600; font-size: var(--t16); color: var(--ink); }
+.row.stepper input[type=number] { -moz-appearance: textfield; appearance: textfield; width: 68px; min-height: var(--tap); text-align: center; border: 0; border-radius: var(--r-small); background: transparent; box-shadow: inset 0 -1px 0 var(--edge); font-weight: 600; font-size: var(--t16); color: var(--ink); }
 .row.stepper input[type=number]::-webkit-outer-spin-button, .row.stepper input[type=number]::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
 .row.stepper input[type=number]:focus { background: var(--raised); box-shadow: inset 0 0 0 2px var(--focus); outline: none; }
 /* the tools on the map: station counts, what has changed since the last run, and the ambulance reach ring */
@@ -3531,12 +3531,14 @@ const hold = { timer: 0, last: -1e9, key: null, dir: 0, n: 0, undo: 0 };
 const HOLD_FIRST = 380, HOLD_START = 150, HOLD_FASTEST = 34, HOLD_GAIN = 0.86; // ms: the wait before repeating, then each repeat a little sooner
 function holdStop() { clearTimeout(hold.timer); hold.timer = 0; if (hold.key !== null) { const b = stepBtn(hold.key, hold.dir); if (b) b.classList.remove('held'); if (state.history.length > hold.undo + 1) { state.history.length = hold.undo + 1; draw(); } /* one hold is one step to undo */ } hold.key = null; }
 function holdStep() { const b = stepBtn(hold.key, hold.dir); if (!b || b.disabled) return false; const inp = b.parentElement.querySelector('input'), was = inp ? inp.value : null; b._step(); hold.last = performance.now();
+  // the button under the finger stays the same element: it takes its twin's place in the redrawn panel, so its pressed look never blinks
+  const twin = stepBtn(hold.key, hold.dir); if (twin && twin !== b) { b._step = twin._step; twin.replaceWith(b); }
   const after = stepBtn(hold.key, hold.dir), now = after ? after.parentElement.querySelector('input').value : null; if (after) after.classList.add('held'); return now !== null && now !== was; } // stops at zero, and when a change is refused
-document.addEventListener('pointerdown', ev => { const b = ev.target.closest && ev.target.closest('.row.stepper button[data-dir]'); if (!b || ev.button > 0) return; ev.preventDefault(); holdStop(); hold.key = b.closest('.row').dataset.key; hold.dir = b.dataset.dir; hold.n = 0; hold.undo = state.history.length;
-  if (!holdStep()) { holdStop(); return; } if (X.haptic) X.haptic('tick');
+document.addEventListener('pointerdown', ev => { const b = ev.target.closest && ev.target.closest('.row.stepper button[data-dir]'); if (!b || ev.button > 0) return; ev.preventDefault(); holdStop(); hold.key = b.closest('.row').dataset.key; hold.dir = b.dataset.dir; hold.n = 0; hold.undo = state.history.length; hold.downAt = performance.now();
   const again = () => { if (hold.key === null) return; if (!holdStep()) { holdStop(); return; } hold.n++; hold.timer = setTimeout(again, Math.max(HOLD_FASTEST, HOLD_START * Math.pow(HOLD_GAIN, hold.n))); };
-  hold.timer = setTimeout(again, HOLD_FIRST); }, true);
-['pointerup', 'pointercancel', 'blur'].forEach(n => window.addEventListener(n, () => { if (hold.key !== null) { hold.last = performance.now(); holdStop(); } }, true));
+  // the first step waits a moment so the pressed look is on screen before the panel is redrawn
+  hold.timer = setTimeout(() => { if (hold.key === null) return; if (!holdStep()) { holdStop(); return; } if (X.haptic) X.haptic('tick'); hold.timer = setTimeout(again, HOLD_FIRST); }, 0); }, true);
+['pointerup', 'pointercancel', 'blur'].forEach(n => window.addEventListener(n, () => { if (hold.key !== null) { if (hold.last < hold.downAt) holdStep(); /* a tap quicker than the first step still counts once */ hold.last = performance.now(); holdStop(); } }, true));
 X.holding = () => hold.key !== null;
 X.row = row;
 let volumes = {};
@@ -4756,7 +4758,7 @@ function place() { raf = 0; if (!plan() || !layer) return; const s = $('mapstage
     n.style.transform = 'translate(' + x.toFixed(1) + 'px,' + y.toFixed(1) + 'px) translate(-50%,' + (amb ? '0' : '-100%') + ')'; });
   raf = requestAnimationFrame(place); }
 // after every draw: the tool on the page (for the styles), a fresh baseline when a run starts, and the markers
-X.headerExtra.push(() => { const p = plan(); document.body.dataset.tool = p ? state.tab : ''; if (wasPlan && !p && state.mode !== 'plan') base = null; if (p && !base) X.markBase(); wasPlan = p; render(); });
+X.headerExtra.push(() => { const p = plan(); const tl = p ? state.tab : ''; if (document.body.dataset.tool !== tl) document.body.dataset.tool = tl; if (wasPlan && !p && state.mode !== 'plan') base = null; if (p && !base) X.markBase(); wasPlan = p; render(); });
 
 // ---- beds by dragging: on a hospital that is already selected, drag up for more general beds, down for fewer
 let bed = null;
@@ -5337,7 +5339,9 @@ const pts = new Map(); let pan = null, two = null, moved = 0, coast = null;
 const live = () => board.active && state.game !== 'menu';
 // (heard on the way down, so a finger that lands on a hospital still counts as one of the two in a pinch)
 stage.addEventListener('pointerdown', ev => { if (!live()) return; if (ev.target.closest && ev.target.closest('button')) return; pts.set(ev.pointerId, { x: ev.clientX, y: ev.clientY }); if (coast) { coast.stop = true; coast = null; } if (glide) { glide.stop(); glide = null; }
-  const onMark = ev.target.closest && ev.target.closest('.site, .health-bg');
+  let onMark = ev.target.closest && ev.target.closest('.site, .health-bg');
+  // a press on the selected hospital's building (not only on its mark on the ground) starts a bed drag, not a pan (ui/tools.js)
+  if (!onMark && pts.size === 1 && things && X.siteDownExtra && state.mode === 'plan' && state.tab === 'hospitals' && state.sel && state.hospitals[state.sel]) { const r = stage.getBoundingClientRect(); if (things.pick((ev.clientX - r.left) / r.width * 2 - 1, -((ev.clientY - r.top) / r.height * 2 - 1)) === state.sel) { X.siteDownExtra(state.sel, ev, true); onMark = true; } }
   if (pts.size === 1 && onMark) { pan = null; moved = 0; }
   else if (pts.size === 1) { pan = { mode: ev.button === 2 ? 'turn' : ev.shiftKey ? 'tilt' : 'pan', g: groundAt(ev.clientX, ev.clientY), on: false, samples: [] }; moved = 0; }
   else if (pts.size === 2) { const a = Array.from(pts.values()); two = { d: Math.hypot(a[0].x - a[1].x, a[0].y - a[1].y), ang: Math.atan2(a[1].y - a[0].y, a[1].x - a[0].x), my: (a[0].y + a[1].y) / 2 }; pan = null; if (X.cancelDrag) X.cancelDrag(); } }, true);

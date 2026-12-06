@@ -45,7 +45,7 @@ const settled = async page => { await sleep(50); for (let i = 0; i < 80; i++) { 
     const screens = [['planning', async () => {}], ['a hospital', async () => { await page.click('#btnToday'); await page.click('[data-site=antrim]'); }], ['the staff tab', async () => { await page.click('.tabs >> text=Staff'); }]];
     let pressed = 0, missing = [], total = 0;
     for (const [name, go] of screens) { await go(); await page.waitForTimeout(150); const list = (await controls(page)).filter(c => c.button && !c.disabled && c.name !== 'trayHandle');
-      for (const c of list) { total++; await page.mouse.move(c.x, c.y); await page.mouse.down(); const on = await page.evaluate(i => { const e = document.querySelector('[data-feel="' + i + '"]'); return !!e && e.classList.contains('pressed'); }, c.i);
+      for (const c of list) { total++; await page.mouse.move(c.x, c.y); await page.mouse.down(); const on = await page.evaluate(c => { /* a stepper redraws its panel as it steps, so fall back to the button under the pointer */ let e = document.querySelector('[data-feel="' + c.i + '"]'); if (!e || !e.isConnected) { const at = document.elementFromPoint(c.x, c.y); e = at && at.closest('button'); } return !!e && e.classList.contains('pressed'); }, c);
         if (on) pressed++; else missing.push(name + ': ' + c.name); await page.mouse.move(c.x < 640 ? c.x + 200 : c.x - 200, c.y < 400 ? c.y + 160 : c.y - 160, { steps: 3 }); await page.mouse.up(); } }
     const times = await page.evaluate(() => window.__press), worst = Math.max(0, ...times);
     ok(total > 20 && pressed === total, 'every button shows a pressed state on pointer down (' + pressed + ' of ' + total + ')' + (missing.length ? ': ' + missing.slice(0, 5).join('; ') : ''));
@@ -114,7 +114,7 @@ const settled = async page => { await sleep(50); for (let i = 0; i < 80; i++) { 
     let h = await handleXY(page); const pt = y => [{ x: h.x, y, id: 1, radiusX: 4, radiusY: 4, force: 1 }];
     await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: pt(h.y) }); for (let i = 1; i <= 10; i++) { await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: pt(h.y - i * 10) }); await sleep(30); }
     const during = await sheet(page); await sleep(200); await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }); await settled(page); s = await sheet(page);
-    ok(Math.abs(during.size - (Z.half + 100)) <= 2 && s.state === 'half', 'the sheet follows the finger 1:1 (100 px up moved it ' + (during.size - Z.half) + ' px) and a slow, short drag snaps back to the nearest state (' + s.state + ')');
+    ok(Math.abs(during.size - (Z.half + 100)) <= 2 && s.state === 'full', 'the sheet follows the finger 1:1 (100 px up moved it ' + (during.size - Z.half) + ' px) and a slow, deliberate pull goes on to the next height (' + s.state + '; since Run 2, 6 Dec 2026: it used to spring back)'); await page.evaluate(() => window.CatchmentSheet.set('half')); await settled(page);
     // position snap: a slow drag most of the way to full lands on full
     h = await handleXY(page); await swipe(page, cdp, h.x, h.y, h.y - (Z.full - Z.half) * 0.7, 900, 14); await sleep(150); await settled(page); s = await sheet(page);
     ok(s.state === 'full' && s.size === Z.full, 'a slow drag past halfway snaps to full (' + s.size + ' px)');
@@ -148,7 +148,7 @@ const settled = async page => { await sleep(50); for (let i = 0; i < 80; i++) { 
     // tap targets, screen by screen
     const check = async name => { await page.waitForTimeout(150); const bad = tooSmall(await controls(page)); ok(!bad.length, 'phone, ' + name + ': every control is at least 44 x 44 px' + (bad.length ? ' (' + bad.slice(0, 8).join('; ') + ')' : '')); };
     await page.evaluate(() => window.CatchmentSheet.set('full')); await settled(page); await check('planning (empty board)');
-    await page.tap('#btnToday'); for (const tab of ['Hospitals', 'Ambulances', 'GPs', 'Staff', 'Social care', 'Mental health']) { await page.evaluate(() => window.CatchmentSheet.set('half')); await settled(page); await page.click('.tabs >> text=' + tab); await page.evaluate(() => window.CatchmentSheet.set('full')); await settled(page); await check('the ' + tab + ' tab'); }
+    await page.tap('#btnToday'); for (const tab of ['Hospital', 'Ambulance', 'GP', 'Staff', 'Care', 'Mental health']) { await page.evaluate(() => window.CatchmentSheet.set('half')); await settled(page); await page.click('.tabs >> text=' + tab); await page.evaluate(() => window.CatchmentSheet.set('full')); await settled(page); await check('the ' + tab + ' tab'); }
     await page.evaluate(() => window.CatchmentSheet.set('half')); await settled(page); await page.tap('#btnSettings'); await page.waitForSelector('#settings:not([hidden])'); await settled(page); await check('settings'); await page.tap('#setClose');
     await page.tap('#btnPlay'); await page.waitForSelector('#replay:not([hidden])', { timeout: 90000 }); await page.waitForTimeout(400); await check('a run');
     // alerts: at most two slips at a time, and never over the tray or the sheet

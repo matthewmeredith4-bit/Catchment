@@ -1,11 +1,11 @@
 # v1 verification run
 
-Run 2026-12-06 by `node scripts/verify_v1.js`. It checks every bank row the game reads (1021 rows: 509 grade A, 110 grade B, 214 grade C, 188 grade D).
+Run 2026-12-06 by `node scripts/verify_v1.js`. It checks every bank row the game reads (1022 rows: 510 grade A, 110 grade B, 214 grade C, 188 grade D).
 
 ## Result: clean
 
 - Every row has a source title, a link and a grade; grade C rows show their working; grade D rows say they are assumptions; no placeholders: yes.
-- Source links: 244 distinct, 220 open, 24 refuse automated access (403, 503, 404; open in a browser to check), 0 broken (links into this project's own repository, 5, are checked against the working tree).
+- Source links: 245 distinct, 221 open, 24 refuse automated access (403, 503, 404; open in a browser to check), 0 broken (links into this project's own repository, 5, are checked against the working tree).
 - Rows whose notes ask for a manual check (secondary sources or pages that refused automated access): 11. These are estimates or figures read through a secondary source; each says so in the bank and none is grade A without a primary source.
 
 ## Rows flagged for a manual check

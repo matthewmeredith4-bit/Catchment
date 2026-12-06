@@ -49,7 +49,7 @@ const tabbable = page => page.evaluate(() => Array.from(document.querySelectorAl
     await page.click('[data-mode=outbreak]'); await test('menu with the Outbreak list', page);
     await page.click('[data-mode=design]'); await page.waitForSelector('#btnToday'); await test('planning, empty', page);
     await page.click('#btnToday'); await page.click('[data-site=antrim]'); await test('planning, a hospital', page); if (shot) await cvd(page, theme + '-' + vp.name + '-planning');
-    for (const tab of ['Ambulances', 'GPs', 'Staff', 'Social care', 'Mental health']) { await page.click('.tabs >> text=' + tab); await test('the ' + tab + ' tab', page); }
+    for (const tab of ['Ambulance', 'GP', 'Staff', 'Care', 'Mental health']) { await page.click('.tabs >> text=' + tab); await test('the ' + tab + ' tab', page); }
     await page.click('#btnSettings'); await page.waitForSelector('#settings:not([hidden])'); await page.waitForTimeout(450); /* the tray behind fades out as the sheet opens: measure once it has */ await test('settings', page); await page.click('#setClose');
     await page.evaluate(() => document.getElementById('btnMethod').click()); await page.waitForSelector('#sheet:not([hidden])'); await page.waitForTimeout(450); await test('Sources and method', page); await page.click('#sheetClose');
     await page.click('#btnPlay'); await page.waitForSelector('#banner:not([hidden])', { timeout: 120000 }); await page.waitForTimeout(400); await test('a run stopped at the first overflow (banner and info card)', page); if (shot) await cvd(page, theme + '-' + vp.name + '-run');

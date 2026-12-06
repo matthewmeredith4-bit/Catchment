@@ -70,7 +70,7 @@ function place() { raf = 0; if (!plan() || !layer) return; const s = $('mapstage
     n.style.transform = 'translate(' + x.toFixed(1) + 'px,' + y.toFixed(1) + 'px) translate(-50%,' + (amb ? '0' : '-100%') + ')'; });
   raf = requestAnimationFrame(place); }
 // after every draw: the tool on the page (for the styles), a fresh baseline when a run starts, and the markers
-X.headerExtra.push(() => { const p = plan(); document.body.dataset.tool = p ? state.tab : ''; if (wasPlan && !p && state.mode !== 'plan') base = null; if (p && !base) X.markBase(); wasPlan = p; render(); });
+X.headerExtra.push(() => { const p = plan(); const tl = p ? state.tab : ''; if (document.body.dataset.tool !== tl) document.body.dataset.tool = tl; if (wasPlan && !p && state.mode !== 'plan') base = null; if (p && !base) X.markBase(); wasPlan = p; render(); });
 
 // ---- beds by dragging: on a hospital that is already selected, drag up for more general beds, down for fewer
 let bed = null;

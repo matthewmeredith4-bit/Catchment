@@ -133,7 +133,9 @@ const pts = new Map(); let pan = null, two = null, moved = 0, coast = null;
 const live = () => board.active && state.game !== 'menu';
 // (heard on the way down, so a finger that lands on a hospital still counts as one of the two in a pinch)
 stage.addEventListener('pointerdown', ev => { if (!live()) return; if (ev.target.closest && ev.target.closest('button')) return; pts.set(ev.pointerId, { x: ev.clientX, y: ev.clientY }); if (coast) { coast.stop = true; coast = null; } if (glide) { glide.stop(); glide = null; }
-  const onMark = ev.target.closest && ev.target.closest('.site, .health-bg');
+  let onMark = ev.target.closest && ev.target.closest('.site, .health-bg');
+  // a press on the selected hospital's building (not only on its mark on the ground) starts a bed drag, not a pan (ui/tools.js)
+  if (!onMark && pts.size === 1 && things && X.siteDownExtra && state.mode === 'plan' && state.tab === 'hospitals' && state.sel && state.hospitals[state.sel]) { const r = stage.getBoundingClientRect(); if (things.pick((ev.clientX - r.left) / r.width * 2 - 1, -((ev.clientY - r.top) / r.height * 2 - 1)) === state.sel) { X.siteDownExtra(state.sel, ev, true); onMark = true; } }
   if (pts.size === 1 && onMark) { pan = null; moved = 0; }
   else if (pts.size === 1) { pan = { mode: ev.button === 2 ? 'turn' : ev.shiftKey ? 'tilt' : 'pan', g: groundAt(ev.clientX, ev.clientY), on: false, samples: [] }; moved = 0; }
   else if (pts.size === 2) { const a = Array.from(pts.values()); two = { d: Math.hypot(a[0].x - a[1].x, a[0].y - a[1].y), ang: Math.atan2(a[1].y - a[0].y, a[1].x - a[0].x), my: (a[0].y + a[1].y) / 2 }; pan = null; if (X.cancelDrag) X.cancelDrag(); } }, true);
