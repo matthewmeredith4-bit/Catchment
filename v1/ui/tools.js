@@ -44,7 +44,7 @@ const drawWas = X.drawExtra; X.drawExtra = (g, px, el) => { if (drawWas) drawWas
 let base = null, wasPlan = false, layer = null, raf = 0, sig = '';
 const snap = () => ({ h: clone(state.hospitals), s: clone(state.stations), g: clone(state.gps) });
 X.markBase = () => { base = snap(); };
-const loadWas = X.load; X.load = function (spec, keepHistory) { loadWas(spec, keepHistory); if (!keepHistory) X.markBase(); };
+const loadWas = X.load; X.load = function (spec, keepHistory) { if (!keepHistory) base = null; /* a whole new board is not a list of changes: the draw inside sets the new base */ loadWas(spec, keepHistory); if (!keepHistory) X.markBase(); };
 const beds = w => w ? (w.general || 0) + (w.surgical || 0) + (w.icu || 0) + (w.maternity || 0) : 0, signed = (n, one, many) => (n > 0 ? '+' : '−') + plural(n, one, many);
 function changes() { if (!base) return []; const out = [];
   E.map.sites.forEach(s => { const a = base.h[s.id], b = state.hospitals[s.id]; if (!a && !b) return; const parts = [];

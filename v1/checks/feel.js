@@ -157,8 +157,8 @@ const settled = async page => { await sleep(50); for (let i = 0; i < 80; i++) { 
     ok(slips.n >= 1 && slips.n <= 2 && slips.low <= slips.tray, 'with a banner, a flash and three headlines at once, ' + slips.n + ' slips show (at most two), all above the tray');
     if (await page.isVisible('#bannerOk')) await page.tap('#bannerOk'); await page.tap('#btnSkip'); await page.waitForSelector('#cardLine'); await settled(page); await check('the report');
     await page.context().close(); }
-  { const page = await open(PHONE, ''); await page.waitForSelector('#menu:not([hidden])'); await page.waitForTimeout(300); const bad = tooSmall(await controls(page)); ok(!bad.length, 'phone, the menu: every control is at least 44 x 44 px' + (bad.length ? ' (' + bad.join('; ') + ')' : ''));
-    const s = await sheet(page); ok(s.layer === 'menu' && s.state === 'half', 'the menu\'s mode cards are in the sheet at half height'); await page.context().close(); }
+  { const page = await open(PHONE, ''); await page.waitForSelector('#menuBar:not([hidden])'); await page.waitForTimeout(300); const bad = tooSmall(await controls(page)); ok(!bad.length, 'phone, the menu: every control is at least 44 x 44 px' + (bad.length ? ' (' + bad.join('; ') + ')' : ''));
+    const s = await sheet(page); ok(s.layer === 'menu' && s.state === 'gone', 'on the menu the sheet is off the screen: the mode buttons are on the map'); await page.context().close(); }
 
   // ---------------------------------------------------------------- reduced motion
   { const page = await open(PHONE, '#design', { reducedMotion: 'reduce' }); await page.waitForSelector('#btnToday');

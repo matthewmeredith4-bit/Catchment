@@ -3,7 +3,8 @@
 // (the device's setting, or the game's own in Settings) settles springs without overshoot and jumps rolls and glides.
 (function () {
 'use strict';
-const T = { instant: 100, quick: 220, standard: 350, scene: 600 };
+const T = { instant: 100, quick: 220, standard: 350, scene: 600, flight: 1100 };
+const glideCurve = t => t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2; // ease in and out, for a camera flight (--glide)
 const SNAPPY = { k: 400, c: 30 }, SOFT = { k: 200, c: 24 };
 const mq = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : { matches: false };
 let forced = false; // the game's own setting
@@ -23,10 +24,10 @@ function ease(t) {
 }
 
 // A value that eases from 0 to 1 over ms. Returns { stop }.
-function tween(ms, onUpdate, onDone) {
+function tween(ms, onUpdate, onDone, curve) {
   if (reduced() || ms <= 0) { onUpdate(1); if (onDone) onDone(); return { stop() {} }; }
   const t0 = now(); let live = true;
-  const step = t => { if (!live) return; const k = Math.min(1, (t - t0) / ms); onUpdate(ease(k)); if (k < 1) raf(step); else if (onDone) onDone(); };
+  const step = t => { if (!live) return; const k = Math.min(1, (t - t0) / ms); onUpdate((curve || ease)(k)); if (k < 1) raf(step); else if (onDone) onDone(); };
   raf(step); return { stop() { live = false; } };
 }
 
@@ -82,7 +83,7 @@ const human = {
   pct: (v, dp) => (v * 100).toFixed(dp == null ? 0 : dp) + '%'
 };
 
-window.CatchmentMotion = { T, SNAPPY, SOFT, ease, tween, spring, roll, number, forget, stagger, human, reduced, raf,
+window.CatchmentMotion = { T, SNAPPY, SOFT, ease, glideCurve, tween, spring, roll, number, forget, stagger, human, reduced, raf,
   setReduced(on) { forced = !!on; document.documentElement.classList.toggle('reduced-motion', reduced()); } };
 document.documentElement.classList.toggle('reduced-motion', reduced());
 if (mq.addEventListener) mq.addEventListener('change', () => document.documentElement.classList.toggle('reduced-motion', reduced()));

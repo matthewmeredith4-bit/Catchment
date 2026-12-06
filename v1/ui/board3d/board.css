@@ -23,6 +23,7 @@ body[data-layer=menu] #map .trust-area { display: none; }
 .board-label.water { font-family: var(--serif); font-style: italic; color: color-mix(in srgb, var(--ink) 70%, var(--water)); }
 .board-label.town { color: color-mix(in srgb, var(--ink) 80%, transparent); } .board-label.town.big { font-size: var(--t14); font-weight: 550; }
 .board-label.hospital { font-weight: 600; }
+.board-label.count { min-width: 20px; text-align: center; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--on-accent); background: var(--accent); padding: 1px 6px; border-radius: var(--r-pill); text-shadow: none; box-shadow: var(--shadow-card); }
 .board-label.pressure { font-weight: 650; font-variant-numeric: tabular-nums; background: var(--panel); padding: 1px 6px; border-radius: var(--r-pill); box-shadow: var(--shadow-card); text-shadow: none; }
 body[data-board='2d'] .board-labels { display: none; }
 

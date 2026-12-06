@@ -22,13 +22,13 @@ function put(item) { const box = $('news'); while (box.children.length >= 2) box
   if (item.onTap) { d.setAttribute('role', 'button'); d.tabIndex = 0; const go = () => { away(); item.onTap(); }; d.onclick = go; d.onkeydown = ev => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); go(); } }; }
   else { d.onclick = away; let x0 = null; d.addEventListener('pointerdown', ev => { x0 = ev.clientX; }); d.addEventListener('pointermove', ev => { if (x0 !== null && Math.abs(ev.clientX - x0) > 40) { x0 = null; away(); } }); d.addEventListener('pointerup', () => { x0 = null; }); d.title = 'Tap or swipe to dismiss'; }
   setTimeout(away, item.ms || 7000); return d; }
-function next() { clearTimeout(pump); pump = 0; if (!queue.length) return; const wait = shownAt + gapMs() - performance.now(); if (held || wait > 0) { if (!held) pump = setTimeout(next, wait + 20); return; }
+function next() { clearTimeout(pump); pump = 0; if (X.state.game === 'menu') { queue = []; return; } if (!queue.length) return; const wait = shownAt + gapMs() - performance.now(); if (held || wait > 0) { if (!held) pump = setTimeout(next, wait + 20); return; }
   const item = queue.shift(); current = item; shownAt = performance.now(); put(item); if (queue.length) pump = setTimeout(next, gapMs() + 20); }
 X.slip = item => X.news.show(item);
 X.news = {
   on: false, data: N, fill, pick, log: [],
   // kind: good | bad | call | stamp | (none); paper: who says it; text: the headline
-  show(item) { if (!isHeadline(item)) return put(item);
+  show(item) { if (X.state.game === 'menu') return null; /* nothing from a game is shown over the menu (6 Dec 2026) */ if (!isHeadline(item)) return put(item);
     X.news.log.push({ text: item.text, paper: item.paper || '', kind: item.kind || '', day: X.state.run ? X.state.day : null });
     const same = queue.find(q => q.text === item.text) || (current && current.text === item.text ? current : null); if (same) { same.count = (same.count || 1) + 1; return null; }
     item.count = 1; queue.push(item); if (queue.length > MAX_WAITING) queue.shift(); /* the oldest gives way: every headline is still in the log the year-end panel lists */ next(); return null; },

@@ -20,8 +20,10 @@
   --r-button: 12px; --r-card: 12px; --r-pill: 999px; --r-small: 6px;
   --tap: 44px;
 
-  /* ---- motion: four timings, one easing curve; springs are in ui/motion.js */
-  --instant: 100ms; --quick: 220ms; --standard: 350ms; --scene: 600ms;
+  /* ---- motion: one set of timings and curves for the whole game (ui/motion.js reads the same numbers) */
+  --instant: 100ms; --quick: 220ms; --standard: 350ms; --scene: 600ms; --flight: 1100ms; /* flight: a camera move that changes the scene (menu to mode) */
+  --spring: cubic-bezier(0.34, 1.36, 0.64, 1);   /* a small overshoot, for things that arrive or pop (CSS only; real springs are in ui/motion.js) */
+  --glide: cubic-bezier(0.65, 0, 0.35, 1);       /* ease in and out, for a camera flight */
   /* pacing: the least real time between two headlines, and how long an issue banner stays when the game does not stop for it */
   --news-gap: 12000ms; --issue-hold: 4500ms;
   --ease: cubic-bezier(0.22, 1, 0.36, 1);
@@ -43,7 +45,9 @@
   --soft: #5E5B54;       /* secondary text */
   --line: #D6CFBF;       /* hairlines, quiet edges */
   --edge: #BDB5A3;       /* a button's inner edge */
-  --land: #CBD5B4; --land-high: #9DAE86; --water: #9EC3D3; --town: #E9E3D6; --road: #D8B98A;
+  --land: #CBD5B4; --land-high: #8FA37A; --water: #9EC3D3; --town: #E9E3D6; --road: #D8B98A;
+  --shore: #E3DDC2;      /* the pale edge where land meets water */
+  --haze: #DCE8EA;       /* what the sea fades to with distance */
   --built: #2F7F7A;      /* capacity, calm; also the accent */
   --accent: #2F7F7A; --on-accent: #FFFFFF;
   --free: #8D968C;

@@ -19,7 +19,7 @@ X.cardButton = id => { const b = document.createElement('button'); b.className =
 // first-time problems open their card
 // a card met for the first time while the clock is running arrives as a slip under the top bar ("tap to read"), so it never
 // takes the sheet from the player; when the run has stopped for it (the first A&E overflow) it opens in the sheet
-X.cardSlip = function (id) { const c = byId(id); if (!c || learned().indexOf(c.id) >= 0 || !X.news || document.querySelector('.news-item.card')) return; const d = X.news.show({ kind: 'card', paper: 'New card', text: c.title + ': tap to read', ms: 12000 }); d.setAttribute('role', 'button'); d.tabIndex = 0; d.dataset.card = c.id;
+X.cardSlip = function (id) { const c = byId(id); if (X.state.game === 'menu') return; if (!c || learned().indexOf(c.id) >= 0 || !X.news || document.querySelector('.news-item.card')) return; const d = X.news.show({ kind: 'card', paper: 'New card', text: c.title + ': tap to read', ms: 12000 }); d.setAttribute('role', 'button'); d.tabIndex = 0; d.dataset.card = c.id;
   const go = () => { d.remove(); X.showCard(c.id); }; d.onclick = go; d.onkeydown = ev => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); go(); } }; };
 const prevFirst = X.onFirst; X.onFirst = f => { if (prevFirst) prevFirst(f); const c = CARDS.find(k => k.first.indexOf(f.what) >= 0); if (!c) return; if (f.what === 'ae_overflow' && !X.state.playing) X.showCard(c.id, true); else X.cardSlip(c.id); };
 // the first report: the specialist services behind the lives grade

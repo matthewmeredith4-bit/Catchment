@@ -61,15 +61,16 @@ const mapBox = page => page.evaluate(() => { const r = document.getElementById('
     // keyboard: a hospital can be built without a pointer
     await page.click('#btnClear'); await page.keyboard.press('Escape'); ok(!(await page.isVisible('#dialog')), 'Escape closes the confirmation');
     await page.click('#btnClear'); await page.click('#dialogYes');
+    await page.click('#trayTools [data-tab=hospitals]'); /* possible sites show only while the Hospital tool is on */
     await page.focus('[data-site]'); await page.keyboard.press('Enter'); await page.waitForSelector('#btnBuild'); await page.focus('#btnBuild'); await page.keyboard.press('Enter');
     ok(await page.evaluate(() => Object.keys(window.catchmentState.hospitals).length === 1), 'keyboard: Tab to a site, Enter, then Build places a hospital');
     await page.click('#btnMethod'); await page.waitForSelector('#sheet:not([hidden])'); await page.keyboard.press('Escape'); ok(!(await page.isVisible('#sheet')), 'Escape closes Sources and method');
     await page.context().close(); }
   // the browser's Back button returns to the menu; behind the menu nothing can be reached with Tab
-  { const page = await open({ name: 'desktop', width: 1280, height: 800 }, ''); await page.waitForSelector('#menu:not([hidden])');
+  { const page = await open({ name: 'desktop', width: 1280, height: 800 }, ''); await page.waitForSelector('#menuBar:not([hidden])');
     ok(await page.evaluate(() => document.getElementById('top').inert === true), 'menu: the screen behind it is out of reach of the keyboard');
     await page.click('[data-mode=design]'); await page.waitForSelector('#btnToday'); ok(/Design/.test(await page.title()), 'the page title names the mode (' + await page.title() + ')');
-    await page.goBack(); await page.waitForTimeout(300); ok(await page.isVisible('#menu'), 'the browser\'s Back button returns to the menu');
+    await page.goBack(); await page.waitForTimeout(300); ok(await page.isVisible('#menuBar'), 'the browser\'s Back button returns to the menu');
     await page.context().close(); }
   // COVID-19 shows no deaths anywhere (brief of 5 Dec 2026)
   { const page = await open({ name: 'desktop', width: 1280, height: 800 }, '#covid'); await page.waitForSelector('#covidPreview'); let text = await page.evaluate(() => document.body.innerText);

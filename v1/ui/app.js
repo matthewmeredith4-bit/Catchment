@@ -50,12 +50,15 @@ const unit = () => { if (X.board && X.board.active) return X.board.unit(); const
 let POS = {};
 function layout(ids) { U = unit(); POS = {}; HATCH.forEach(h => h.setAttribute('patternTransform', 'rotate(45) scale(' + U.toFixed(3) + ')'));
   const P = ids.map(id => { const s = E.map.sites.find(k => k.id === id), p = px(s.lon, s.lat); return { id, x0: p[0], y0: p[1], x: p[0], y: p[1] }; }), need = 36 * U, max = 64 * U;
-  for (let it = 0; it < 200; it++) { let any = false;
+  /* on the 3D board every hospital stands at its true position (close ones are grouped there, board3d/things.js); only the flat map nudges */
+  for (let it = 0; it < (X.board && X.board.active ? 0 : 200); it++) { let any = false;
     for (let i = 0; i < P.length; i++) for (let j = i + 1; j < P.length; j++) { let dx = P[j].x - P[i].x, dy = P[j].y - P[i].y, d = Math.hypot(dx, dy); if (d >= need) continue; if (d < 1e-6) { dx = 1; dy = .3; d = 1; } const k = (need - d) / 2 / d * .7; P[i].x -= dx * k; P[i].y -= dy * k; P[j].x += dx * k; P[j].y += dy * k; any = true; }
     P.forEach(q => { const dx = q.x - q.x0, dy = q.y - q.y0, d = Math.hypot(dx, dy); if (d > max) { q.x = q.x0 + dx / d * max; q.y = q.y0 + dy / d * max; } }); if (!any) break; }
   P.forEach(q => { POS[q.id] = q; }); }
 const pos = id => { const q = POS[id]; if (q) return [q.x, q.y]; const s = E.map.sites.find(k => k.id === id); return px(s.lon, s.lat); };
-const markSize = w => w ? (10 + Math.sqrt(w.general + w.icu + w.maternity + w.ed) * 0.55) * U : 11 * U;
+const markSize = w => w ? (10 + Math.sqrt(w.general + w.icu + w.maternity + w.ed) * 0.55) * U : 13 * U;
+// possible sites show only while the Hospital tool is on, in a mode where the player may build (6 Dec 2026)
+X.sitesOpen = () => state.mode === 'plan' && state.game !== 'menu' && (state.tab === 'hospitals' || !!state.moving) && !X.planPanel;
 X.sitePos = pos; X.unit = () => U; let rz = null; window.addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => { if (state.game !== 'menu') draw(); }, 120); });
 X.px = px; X.el = el; X.gOver = gOver; X.siteEls = siteEls; X.zoneEls = zoneEls; X.svg = svg;
 
@@ -114,7 +117,8 @@ X.confirm = function (text, yes, no, onYes) { const d = $('dialog'); $('dialogTe
   const y = document.createElement('button'); y.id = 'dialogYes'; y.className = 'main'; y.textContent = yes; y.onclick = () => { d.hidden = true; onYes(); };
   b.appendChild(n); b.appendChild(y); d.hidden = false; };
 // tapping the bare map lets go of what was selected and drops the sheet to its slim state
-function nearestSite(ev) { if (!ev.clientX && !ev.clientY) return null; let best = null, bd = 22; E.map.sites.forEach(st => { const e = siteEls[st.id]; if (!e || e.style.display === 'none') return; const r = e.getBoundingClientRect(), d = Math.hypot(r.left + r.width / 2 - ev.clientX, r.top + r.height / 2 - ev.clientY); if (d < bd) { bd = d; best = st.id; } }); return best; }
+function nearestSite(ev, within) { if (!ev.clientX && !ev.clientY) return null; let best = null, bd = within || 22; E.map.sites.forEach(st => { const e = siteEls[st.id]; if (!e || e.style.display === 'none') return; const r = e.getBoundingClientRect(), d = Math.hypot(r.left + r.width / 2 - ev.clientX, r.top + r.height / 2 - ev.clientY); if (d < bd) { bd = d; best = st.id; } }); return best; }
+/* the flat map: the possible site nearest the pointer is picked out */ let nearWas = null; svg.addEventListener('pointermove', ev => { if ((X.board && X.board.active) || !X.sitesOpen()) return; const n = nearestSite(ev, 44); if (n === nearWas) return; if (nearWas && siteEls[nearWas]) siteEls[nearWas].classList.remove('near'); nearWas = n; if (n && !state.hospitals[n]) siteEls[n].classList.add('near'); });
 svg.addEventListener('click', ev => { if (ev.target !== svg && ev.target !== land && !(ev.target.classList && ev.target.classList.contains('trust-area'))) return; if (X.view.dragged && X.view.dragged()) return; if (state.game === 'menu') return; const nearSite = nearestSite(ev); if (nearSite) { siteDown(nearSite, ev); drag = null; return; } if (state.sel && !state.moving) { state.sel = null; draw(); } if (Sheet.mode === 'bottom' && (Sheet.state === 'half' || Sheet.state === 'full') && !Sheet.layer) Sheet.set('peek', { user: true }); });
 
 // ---- moving a hospital before play: drag it to another site, or use the Move button and tap a site
@@ -223,9 +227,9 @@ function draw() {
   X.headerExtra.forEach(f => f());
   layout(Object.keys(state.hospitals).filter(id => X.inFocus(siteTrust(id)) && !(X.siteHidden && X.siteHidden(id))));
   E.map.sites.forEach(st => { const e = siteEls[st.id], w = state.hospitals[st.id], size = markSize(w), p = pos(st.id);
-    e.setAttribute('x', p[0] - size / 2); e.setAttribute('y', p[1] - size / 2); e.setAttribute('width', size); e.setAttribute('height', size);
+    e.setAttribute('x', p[0] - size / 2); e.setAttribute('y', p[1] - size / 2); e.setAttribute('width', size); e.setAttribute('height', size); e.setAttribute('rx', w ? 0 : size / 2); /* a possible site is a ring, a hospital a square */
     const hide = X.siteHidden ? X.siteHidden(st.id) : false;
-    e.setAttribute('class', 'site' + (w ? ' built' : '') + (state.sel === st.id ? ' sel' : '') + (X.inFocus(st.trust) ? '' : ' dim') + (X.siteClass ? X.siteClass(st.id) : '')); e.style.display = !hide && (plan || w) ? '' : 'none'; });
+    e.setAttribute('class', 'site' + (w ? ' built' : '') + (state.sel === st.id ? ' sel' : '') + (X.inFocus(st.trust) ? '' : ' dim') + (X.siteClass ? X.siteClass(st.id) : '')); e.style.display = !hide && (w || X.sitesOpen()) ? '' : 'none'; });
   Object.keys(zoneEls).forEach(z => { const q = E.map.zones.find(k => k.id === z); zoneEls[z].setAttribute('class', 'zone' + (state.sel === z ? ' sel' : '') + (X.inFocus(q.trust) ? '' : ' dim')); });
   gOver.innerHTML = '';
   Object.keys(POS).forEach(id => { const q = POS[id]; if (Math.hypot(q.x - q.x0, q.y - q.y0) < 5 * U) return; el('path', { d: 'M' + q.x0.toFixed(1) + ',' + q.y0.toFixed(1) + 'L' + q.x.toFixed(1) + ',' + q.y.toFixed(1), class: 'leader' }, gOver); el('circle', { cx: q.x0, cy: q.y0, r: 1.6 * U, class: 'leader-dot' }, gOver); });

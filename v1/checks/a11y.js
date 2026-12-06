@@ -45,9 +45,10 @@ const tabbable = page => page.evaluate(() => Array.from(document.querySelectorAl
   for (const theme of ['lowpoly', 'paper']) for (const vp of [PHONE, DESK]) {
     const tag = theme + ', ' + vp.name, results = [], shot = vp === PHONE || theme === 'lowpoly';
     const test = async (name, page) => { await page.waitForTimeout(250); const r = await contrast(page); results.push(r.count); ok(!r.bad.length, tag + ', ' + name + ': ' + r.count + ' pieces of text meet AA contrast and are 12 px or more' + (r.bad.length ? ' — ' + r.bad.slice(0, 6).join(' | ') : '')); };
-    let page = await open(vp, '', theme); await page.waitForSelector('#menu:not([hidden])'); await test('menu', page); if (shot) await cvd(page, theme + '-' + vp.name + '-menu');
+    let page = await open(vp, '', theme); await page.waitForSelector('#menuBar:not([hidden])'); await test('menu', page); if (shot) await cvd(page, theme + '-' + vp.name + '-menu');
     await page.click('[data-mode=outbreak]'); await test('menu with the Outbreak list', page);
-    await page.click('[data-mode=design]'); await page.waitForSelector('#btnToday'); await test('planning, empty', page);
+    await page.click('#menuBack'); /* the three scenarios take the four modes' place; Back returns */
+    await page.click('[data-mode=design]'); await page.waitForSelector('#btnToday'); await page.waitForFunction(() => document.getElementById('menuBar').hidden && !document.body.classList.contains('arriving')); /* the menu's buttons have eased away and the bar has arrived */ await test('planning, empty', page);
     await page.click('#btnToday'); await page.click('[data-site=antrim]'); await test('planning, a hospital', page); if (shot) await cvd(page, theme + '-' + vp.name + '-planning');
     for (const tab of ['Ambulance', 'GP', 'Staff', 'Care', 'Mental health']) { await page.click('.tabs >> text=' + tab); await test('the ' + tab + ' tab', page); }
     await page.click('#btnSettings'); await page.waitForSelector('#settings:not([hidden])'); await page.waitForTimeout(450); /* the tray behind fades out as the sheet opens: measure once it has */ await test('settings', page); await page.click('#setClose');

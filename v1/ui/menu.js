@@ -1,4 +1,6 @@
-// The opening menu (A2): one card per mode, no tutorial. Every mode has a Menu button back to it.
+// The opening menu: the live map with the four modes as plain buttons on it (along the bottom on a phone, down the left
+// on a wide screen), no card and no tutorial. A button's one-line description shows on hover, focus or a long press.
+// Every mode has a Menu button back to it.
 // A link straight to a mode (index.html#design, #ni, #daily, #covid, #wnv, #plague1348) skips the menu.
 // Save and resume (A11): localStorage, always inside try/catch; the game works the same without it.
 (function () {
@@ -11,9 +13,9 @@ const CARDS = [
   { id: 'outbreak', name: 'Outbreak', beta: true, line: 'Three scenarios: COVID-19, a mosquito-borne virus, the Black Death.' }
 ];
 const OUTBREAKS = [
-  { id: 'covid', name: 'COVID-19 in 2020', line: 'Choose the measures; your hospital admissions are compared with what really happened.', goal: 'Goal: fewer COVID-19 hospital admissions than really happened, at a lower cost to schools, planned care and the economy.' },
-  { id: 'wnv', name: 'A new mosquito-borne virus', line: 'West Nile virus reaches Ireland in a warming climate: plan the system and run it for 10 years.', goal: 'Goal: change today\'s system so it copes with a new virus each summer, and still beats Northern Ireland today over 10 years.' },
-  { id: 'plague1348', name: 'The Black Death in 1348', line: 'A historical novelty with rough figures: medieval Ulster and the methods of the time.', goal: 'Goal: fewer people falling ill in the town and the countryside by the end of 1349.' }
+  { id: 'covid', name: 'COVID-19 in 2020', short: 'COVID-19', line: 'Choose the measures; your hospital admissions are compared with what really happened.', goal: 'Goal: fewer COVID-19 hospital admissions than really happened, at a lower cost to schools, planned care and the economy.' },
+  { id: 'wnv', name: 'A new mosquito-borne virus', short: 'New virus', line: 'West Nile virus reaches Ireland in a warming climate: plan the system and run it for 10 years.', goal: 'Goal: change today\'s system so it copes with a new virus each summer, and still beats Northern Ireland today over 10 years.' },
+  { id: 'plague1348', name: 'The Black Death in 1348', short: 'Black Death', line: 'A historical novelty with rough figures: medieval Ulster and the methods of the time.', goal: 'Goal: fewer people falling ill in the town and the countryside by the end of 1349.' }
 ];
 // storage that never breaks the game
 X.store = {
@@ -25,6 +27,8 @@ X.store = {
 const HOOKS = ['playMode', 'onEnd', 'onReplay', 'backHandler', 'replayPanel', 'reportTop', 'parLabel', 'playLabel', 'budgetLabel', 'buildBudget', 'refuse', 'siteClick', 'siteHidden', 'siteClass', 'planTop', 'noFirstStop', 'noMoving', 'removeLabel', 'planIntro', 'budgetText', 'trayTall', 'budgetWhy', 'backLabel', 'dateLabel', 'statusKey', 'zoneClick', 'afterDraw', 'saveState', 'planPanel', 'speeds', 'onSkip', 'ownStops', 'lastDayOf', 'tabFilter', 'onLeave'];
 X.enterMode = function (id) { const was = state.game; if (X.onLeave) X.onLeave();
   HOOKS.forEach(h => { delete X[h]; }); X.dayHooks.length = 0;
+  document.body.classList.remove('at-menu');
+  if (was === 'menu') leaveMenu(); else ['menuBar', 'menuTitle', 'menuSettings'].forEach(k => { $(k).hidden = true; });
   ['menu', 'decision', 'sheet', 'infocard', 'dialog'].forEach(k => { const e = $(k); if (e) e.hidden = true; });
   $('banner').hidden = true; $('flash').hidden = true; $('news').innerHTML = ''; $('strip').hidden = true; $('strip').innerHTML = '';
   state.game = id; state.mode = 'plan'; state.run = null; state.playing = false; state.report = false; state.sel = null; state.tab = 'hospitals'; state.history = []; state.outbreak = ''; state.day0 = 0; state.speed = X.SPEEDS[1]; X.skipLabel();
@@ -36,16 +40,42 @@ X.enterMode = function (id) { const was = state.game; if (X.onLeave) X.onLeave()
   try { if ((location.hash || '').slice(1) !== id) { if (was === 'menu' && history.pushState) history.pushState(null, '', '#' + id); else if (history.replaceState) history.replaceState(null, '', '#' + id); } } catch (e) { /* file:// pages may refuse */ }
   (X.modes[id] && X.modes[id].start || (() => {}))(); X.draw();
 };
-X.showMenu = function () { clearTimeout(X._t); if (X.onLeave) X.onLeave(); if (X.sheet) X.sheet.resetWant(); document.body.classList.remove('replaying'); document.title = 'Catchment'; state.playing = false; state.game = 'menu'; $('menu').hidden = false; $('decision').hidden = true; $('menuOutbreaks').hidden = true;
-  const cards = $('menuCards'); cards.innerHTML = '';
-  CARDS.forEach(c => { const b = document.createElement('button'); b.className = 'menu-card'; b.dataset.mode = c.id; b.innerHTML = '<span class="name">' + c.name + (c.beta ? ' <span class="beta">Beta</span>' : '') + '</span><span class="line">' + c.line + '</span>'; b.insertAdjacentHTML('beforeend', '<span class="vignette" aria-hidden="true">' + (X.vignette ? X.vignette(c.id) : '') + '</span>');
-    b.onclick = () => { if (c.id === 'outbreak') { $('menuOutbreaks').hidden = !$('menuOutbreaks').hidden; } else X.enterMode(c.id); }; cards.appendChild(b); });
-  const sub = $('menuOutbreaks'); sub.innerHTML = '';
-  OUTBREAKS.forEach(o => { const b = document.createElement('button'); b.className = 'menu-card'; b.dataset.mode = o.id; b.innerHTML = '<span class="name">' + o.name + ' <span class="beta">Beta</span></span><span class="line">' + o.line + '</span>'; b.onclick = () => X.enterMode(o.id); sub.appendChild(b); });
+// one mode button: its drawing, its name, a small Beta tag, and its one line (shown on hover, focus or a long press)
+const HOLD_MS = 450;
+function modeButton(c, act) { const b = document.createElement('button'); b.className = 'menu-card mode-btn'; b.dataset.mode = c.id; b.setAttribute('aria-label', (c.full || c.name) + (c.beta ? ' (Beta)' : '') + '. ' + c.line);
+  b.innerHTML = '<span class="vignette" aria-hidden="true">' + (X.vignette ? X.vignette(c.id) || X.vignette('outbreak') : '') + '</span><span class="name">' + c.name + (c.beta ? ' <span class="beta">Beta</span>' : '') + '</span>';
+  const line = on => { const l = $('menuLine'); if (on) { l.textContent = c.line; l.hidden = false; l.dataset.for = c.id; } else if (l.dataset.for === c.id) { l.hidden = true; l.dataset.for = ''; } };
+  let t = null, held = false; // a long press shows the line and does not start the mode
+  b.addEventListener('pointerenter', ev => { if (ev.pointerType === 'mouse') line(true); }); b.addEventListener('pointerleave', () => { clearTimeout(t); if (!held) line(false); });
+  b.addEventListener('focus', () => { if (b.matches(':focus-visible')) line(true); }); b.addEventListener('blur', () => line(false));
+  b.addEventListener('pointerdown', ev => { held = false; if (ev.pointerType === 'mouse') return; clearTimeout(t); t = setTimeout(() => { held = true; line(true); if (window.CatchmentFeel) window.CatchmentFeel.haptic('tick'); }, HOLD_MS); });
+  ['pointerup', 'pointercancel'].forEach(k => b.addEventListener(k, () => clearTimeout(t)));
+  b.addEventListener('contextmenu', ev => ev.preventDefault());
+  b.onclick = () => { if (held) { held = false; setTimeout(() => line(false), 2600); return; } line(false); act(); }; return b; }
+// leaving the menu: the buttons and the title ease away while the camera flies down to the play view (ui/board3d/board.js)
+function leaveMenu() { const bar = $('menuBar'), title = $('menuTitle'), gear = $('menuSettings'), M = window.CatchmentMotion; $('landmarkTip').hidden = true; $('menuLine').hidden = true;
+  if (!M || M.reduced() || bar.hidden) { [bar, title, gear].forEach(e => { e.hidden = true; e.classList.remove('leaving'); }); return; }
+  [bar, title, gear].forEach(e => e.classList.add('leaving')); document.body.classList.add('arriving');
+  clearTimeout(leaveMenu.t); leaveMenu.t = setTimeout(() => { if (state.game !== 'menu') [bar, title, gear].forEach(e => { e.hidden = true; }); [bar, title, gear].forEach(e => e.classList.remove('leaving')); }, M.T.standard);
+  clearTimeout(leaveMenu.t2); leaveMenu.t2 = setTimeout(() => document.body.classList.remove('arriving'), M.T.flight || 1100); }
+X.leaveMenu = leaveMenu;
+X.showMenu = function () { clearTimeout(X._t); clearTimeout(leaveMenu.t); document.body.classList.add('at-menu'); /* the map takes the whole screen: the game's bar is put away (styles), and the board is told at once (board.menu) */ if (X.onLeave) X.onLeave(); if (X.sheet) X.sheet.resetWant(); document.body.classList.remove('replaying', 'arriving'); document.title = 'Catchment'; state.playing = false; state.game = 'menu'; $('decision').hidden = true;
+  // nothing from the last game follows the player back to the menu: no headline, card slip, banner or flash (6 Dec 2026)
+  if (X.news && X.news.clear) X.news.clear(); else $('news').innerHTML = ''; $('banner').hidden = true; $('flash').hidden = true; ['infocard', 'sheet', 'dialog'].forEach(k => { const e = $(k); if (e) e.hidden = true; });
+  if (state.focus && X.setFocus) X.setFocus(null); state.sel = null;
+  ['menuBar', 'menuTitle', 'menuSettings'].forEach(k => { $(k).hidden = false; $(k).classList.remove('leaving'); }); $('menuOutbreaks').hidden = true; $('menuCards').hidden = false; $('menuLine').hidden = true; $('menuAbout').classList.remove('on'); $('menuTitleBtn').setAttribute('aria-expanded', 'false'); $('menu').hidden = false;
+  const cards = $('menuCards'), sub = $('menuOutbreaks'); cards.innerHTML = ''; sub.innerHTML = '';
+  const outbreaks = on => { sub.hidden = !on; cards.hidden = on; $('menuLine').hidden = true; const f = (on ? sub : cards).querySelector(on ? 'button' : '[data-mode=outbreak]'); if (f && document.activeElement && document.activeElement.closest && document.activeElement.closest('#menuBar')) f.focus(); };
+  CARDS.forEach(c => cards.appendChild(modeButton(c, () => { if (c.id === 'outbreak') outbreaks(true); else X.enterMode(c.id); })));
+  OUTBREAKS.forEach(o => sub.appendChild(modeButton(Object.assign({ beta: true }, o, { name: o.short || o.name, full: o.name }), () => X.enterMode(o.id))));
+  const back = document.createElement('button'); back.className = 'menu-card mode-btn back'; back.id = 'menuBack'; back.innerHTML = '<span class="vignette" aria-hidden="true">' + window.CatchmentIcons.icon('back') + '</span><span class="name">Back</span>'; back.onclick = () => outbreaks(false); sub.appendChild(back);
   const saved = X.store.get('save'), r = $('menuResume');
-  r.hidden = !saved; if (saved) { r.innerHTML = 'Saved ' + saved.when + ' (' + (CARDS.concat(OUTBREAKS).find(c => c.id === saved.game) || { name: saved.game }).name + '). <button id="btnResume">Resume</button> <button id="btnForget" class="small">Forget it</button>';
+  r.hidden = !saved; if (saved) { r.innerHTML = '<button id="btnResume" title="Saved ' + saved.when + '">Resume ' + (CARDS.concat(OUTBREAKS).find(c => c.id === saved.game) || { name: saved.game }).name + '</button><button id="btnForget" class="quiet small">Forget it</button>';
     $('btnResume').onclick = () => X.resume(saved); $('btnForget').onclick = () => { X.store.del('save'); X.showMenu(); }; }
+  if (X.draw && X.menuDraw) X.menuDraw();
 };
+// the title: hover, focus or a tap shows the one line about the game
+(function () { const b = $('menuTitleBtn'), a = $('menuAbout'); b.onclick = () => { const on = !a.classList.contains('on'); a.classList.toggle('on', on); b.setAttribute('aria-expanded', String(on)); }; $('menuSettings').innerHTML = window.CatchmentIcons.label('settings', 'Settings', true); })();
 X.save = function () { const data = { game: state.game, when: new Date().toLocaleString('en-GB'), spec: X.spec(), extra: X.saveState ? X.saveState() : null };
   X.say(X.store.set('save', data) ? 'Saved on this device. Resume it from the menu.' : 'This browser will not let the game save (storage is switched off), but you can carry on playing.'); return data; };
 X.resume = function (saved) { X.enterMode(saved.game); X.load(saved.spec, true); state.history = []; if (X.modes[saved.game] && X.modes[saved.game].resume && saved.extra) X.modes[saved.game].resume(saved.extra); X.draw(); };
