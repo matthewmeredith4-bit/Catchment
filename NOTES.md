@@ -1,5 +1,24 @@
 # Catchment notes
 
+## 6 Dec 2026, run 3: map and menu visuals
+
+Built from `docs/briefs/2026-12-06-playtest-run3.md`. Detail in `PROGRESS.md` (session 10, run 3). The look is written up in `docs/design/design-plan.md`; the frames and the reason for the choice are in `docs/design/style-frames/run3/`.
+
+**What changed.** Only what the game looks like and how it moves. The "tile on a paper table" is gone: Northern Ireland's outline fills the screen, the sea has no edge and fades with distance, and the land across the border fades out instead of being greyed. The terrain is finer (0.75 km, ten height bands) and the blank patches are fixed. The menu has no card: four plain buttons on the live map (bottom on a phone, left on a wide screen), Settings as an icon, and the title's one line on tap. You can drag, turn and zoom the map from the first second. Choosing a mode is one camera flight to north-up. New landmarks (a puffin and the West Light on Rathlin, Dunluce Castle, bent beeches at the Dark Hedges) appear when you zoom in. Possible sites are hidden until the Hospital tool is on, then shown as flat rings. Hospital markers are a fixed size on screen in five bands by beds, sit on their true positions, and group into one marker with a count when they would touch. The compass is always there in play with a turn button either side. Pointing at anything that names a hospital lights that hospital everywhere else (`v1/ui/link.js`).
+
+**Model in plain English.** Unchanged. The results guard passes without being regenerated.
+
+**The experiment (`?flow=paper3d`).** Plan on the paper map, then the map lifts into the model for the run. It works, but I would not make it the default: the run-2 tools (dragging beds on a hospital, the rings, the change markers) now work the same in planning and in the run, and the switch changes the framing just as the player presses Start. It is a dozen lines behind the flag, kept so Matt can try it.
+
+**Known weaknesses.** On a phone held upright Northern Ireland is wider than the screen is, so there is a lot of sea above and below it on the menu. The flight and the frame rate were measured in a headless browser, not on a real phone. Linked highlighting matches hospitals by name in the text, so a county name that is also a hospital's town (Antrim, Armagh, Down is not affected) can light that hospital. The paper map (2D) keeps its own layout and stays north-up. Rathlin is drawn from a coarse outline.
+
+**Questions for Matt.**
+1. Menu on a phone: is the row of four buttons along the bottom right, or would you rather a short column so each can show its one-line description without a long press?
+2. Frame A (sea fading to pale haze) is built. Would you rather C (deeper sea, more contrast)? See `docs/design/style-frames/run3/`.
+3. Hospitals group into one marker with a count when they touch. Around Belfast that is most of the time at the home view. Good, or should Belfast separate sooner?
+4. Landmarks show only once you zoom in (always on the menu). Right amount, or should the cranes and the Causeway always show?
+5. `?flow=paper3d`: try it. Keep the model throughout (my recommendation), or plan on paper?
+
 ## 6 Dec 2026, run 2: controls and panels
 
 Built from `docs/briefs/2026-12-06-playtest-run2.md`. Detail in `PROGRESS.md` (session 10, run 2).

@@ -9,6 +9,35 @@ Build brief: `BRIEF.md` (also filed in `docs/briefs/2026-11-30-v1-core-build.md`
 
 **Read the newest numbers.** Where sessions disagree, the session 7 section (next) is current. Earlier sections are kept as a record of what was true then.
 
+## Session 10, run 3 (6 Dec 2026): map and menu visuals (brief in `docs/briefs/2026-12-06-playtest-run3.md`)
+
+Display only. `node v1/checks/guard.js` passes with the baseline untouched.
+
+| Item | What was built | Where |
+| --- | --- | --- |
+| 0 Design first | Design plan rewritten for the new direction; three frames (A haze, B paper, C deep sea) on phone and desktop; A chosen and why; a five-frame sequence of the menu-to-mode flight | `docs/design/design-plan.md`, `docs/design/style-frames/run3/` |
+| Motion system | One set of tokens (`--instant` to `--flight`, `--ease`, `--spring`, `--glide`) mirrored in `motion.js`; the camera flight; linked highlighting | `v1/ui/tokens.css`, `v1/ui/motion.js`, `v1/ui/link.js` |
+| 1 Menu | No card. Four mode buttons on the map, description on hover or long press, Beta tags, Settings icon, title line on tap; the map is live behind it | `v1/ui/menu.js`, `body.html`, `style.css` |
+| 2 No notifications on the menu | Headlines, slips, banners and flashes refuse to show while the menu is up; checked | `news.js`, `cards.js`, `checks/ui.js` |
+| 3 Rest of Ireland | Not greyed: land carries on 16 km past the border and fades into the haze | `tools/make_terrain.js`, `board3d/scene.js` |
+| 4 NI fills the screen | No slab, table or board edge; sea rings fade to the background colour; camera fits NI's outline | `board3d/scene.js`, `board.js` |
+| 5 Terrain | 0.75 km cells (280 × 231), ten bands, land mask and coast from the heights, 169 KB | `v1/terrain.json` |
+| 6 Landmarks | Puffin, Rathlin West Light, Dunluce Castle, Dark Hedges (bent), beside the Causeway and the cranes; grow in when zoomed in; a tap names them | `board3d/landmarks.js` |
+| 7 Possible sites | Hidden unless the Hospital tool is on; flat rings; nearest to the pointer picked out (2D and 3D) | `board3d/things.js`, `app.js` |
+| 8 Markers | 14, 18, 22, 25, 28 px by beds (to 150, 300, 500, 800, more) at true positions; labels try four places; touching markers group with a count, tap to zoom | `board3d/things.js`, `labels.js`, `checks/board3d.js` |
+| 9 Turning | Right-drag, Ctrl-drag, Q/E, two turn buttons; compass always shown in play; every mode starts north-up; Daily's angle fixed | `board3d/board.js` |
+| 10 Experiment | `?flow=paper3d`: paper map for planning, lifts into the model for the run. Kept behind the flag only; not recommended as the default | `board3d/board.js` |
+
+### Decisions and deviations
+- The marker bands are screen sizes, not model figures, so they are constants in `things.js`, not bank rows.
+- Linked highlighting is done by name at the moment of pointing (no tagging pass), so it costs nothing during a run. It covers headlines, the banner, panel lines, table rows, timeline marks, labels and hospitals. Numbers already count to their new value (session 9).
+- The paper map (2D) stays north-up and keeps its nudged layout; turning is 3D only, as the brief says.
+- Found and fixed on the way: a comment had swallowed the line that sets the page's open layer (since run 1); "Load NI today" flashed a change marker on everything; the 3D canvas did not follow its stage when the top bar went away.
+- The plague theme and the Outbreak tint have their own haze colour.
+
+### Checks
+Layers 0 to 7, ui, layout, ni_mode, daily, outbreak, controls, guard (unchanged), feel, a11y, board3d, perf and the verification run: see the end of this run in `NOTES.md`. The 2D frame-rate line in `perf.js` swings between about 49 and 56 on this machine on both the old and the new build, so it takes the best of three.
+
 ## Session 10, run 2 (6 Dec 2026): controls and panels (brief in `docs/briefs/2026-12-06-playtest-run2.md`)
 
 Display only: the results guard passes unchanged. One new bank row (`v1_amb_reach_min`, the 8-minute response standard, used only to draw a ring) and one new check, `v1/checks/controls.js`.
