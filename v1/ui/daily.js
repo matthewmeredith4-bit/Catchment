@@ -90,7 +90,9 @@ function next() { clearInterval(timer);
   view = null; X.draw(); X.sheet.set('full'); $('sheetBody').scrollTop = 0; }
 // The map: the trust's A&E hospitals with a pressure ring, and the people or crews waiting as dots (capped, then a count).
 function sites() { return D.par.nodes.filter(nd => nd.type === 'hospital' && (nd.wards.ed || 0) > 0 && X.siteTrust(nd.site) === pz.trust).map(nd => ({ site: nd.site, att: (nd.real || []).reduce((a, h) => a + (D.figures['site_' + h + '_t1_att'] ? +D.figures['site_' + h + '_t1_att'].value : 0), 0) })); }
-function drawMap() { if (state.game !== 'daily' || !pz) return; const g = X.gOver, el = X.el, b = Y.base(D, pz.trust), S = sites(), tot = S.reduce((a, s) => a + s.att, 0) || 1;
+/* on the 3D board the two lines of lettering by each hospital are drawn as the board's own crisp labels (board3d/labels.js), not as stretched map text */
+let notes = []; X.boardNotes = () => state.game === 'daily' ? notes : [];
+function drawMap() { notes = []; if (state.game !== 'daily' || !pz) return; const g = X.gOver, el = X.el, b = Y.base(D, pz.trust), S = sites(), tot = S.reduce((a, s) => a + s.att, 0) || 1;
   const which = result ? (view && view.which === 'best' ? pz.lines[0] : result.line) : plan(), series = Y.sim(D, pz, which, true).series, h = result ? (view ? view.h : D.n('dly_hours') - 1) : Math.min(D.n('dly_hours') - 1, TH()[turn]), now = series[h], cap = 24;
   let stock = 0; for (let t = Math.max(0, h - 11); t <= h; t++) stock += crew() ? 0 : series[t].waits; if (crew()) stock = now.crew; // people in A&E past 12 hours now, or crews waiting now
   const vb = X.view.target(), box = X.svg.getBoundingClientRect(), u = 6.2 * Math.max(1, Math.min(1.6, Math.min(box.width, box.height) / 420)) * Math.max(vb.width / (box.width || 1), vb.height / (box.height || 1)); // marks are sized to the area in view, so they read the same in a small trust and a large one
@@ -99,9 +101,9 @@ function drawMap() { if (state.game !== 'daily' || !pz) return; const g = X.gOve
   for (let i = 0; i < P.length; i++) for (let j = i + 1; j < P.length; j++) { const dx = P[j].x - P[i].x, dy = P[j].y - P[i].y, d = Math.hypot(dx, dy) || 1, need = 12 * u; if (d < need) { const k = (need - d) / 2 / d; P[i].x -= dx * k; P[i].y -= dy * k * .3; P[j].x += dx * k; P[j].y += dy * k * .3; } }
   P.forEach(q => { const share = q.s.att / tot, n = rd(stock * share), level = now.share <= b.p12 * 1.05 ? 'calm' : now.share <= b.p12 * 1.5 ? 'amber' : 'red', x = q.x, y = q.y, shown = Math.min(n, cap), step = .8 * u;
     el('circle', { cx: x, cy: y, r: 2.4 * u, 'stroke-width': (level === 'calm' ? .45 : level === 'amber' ? .7 : .9) * u, class: 'dly-ring ' + level }, g); el('rect', { x: x - 1.1 * u, y: y - 1.1 * u, width: 2.2 * u, height: 2.2 * u, 'stroke-width': .25 * u, class: 'dly-hosp' }, g);
-    const lab = el('text', { x, y: y - 3.4 * u, 'font-size': 1.7 * u, 'stroke-width': .5 * u, class: 'dly-label' }, g); lab.textContent = q.st.name;
+    const lab = el('text', { x, y: y - 3.4 * u, 'font-size': 1.7 * u, 'stroke-width': .5 * u, class: 'dly-label' }, g); lab.textContent = q.st.name; notes.push({ text: q.st.name, cls: 'hospital', x, z: y - 3.4 * u, rank: 0.5, key: 'dly-' + q.st.id });
     for (let i = 0; i < shown; i++) { const col = i % 8, row = Math.floor(i / 8), cx = x - 3.5 * step + col * step, cy = y + 3.8 * u + row * step; el(crew() ? 'rect' : 'circle', crew() ? { x: cx - .3 * u, y: cy - .22 * u, width: .6 * u, height: .44 * u, class: 'dly-dot van' } : { cx, cy, r: .28 * u, class: 'dly-dot' }, g); }
-    const c = el('text', { x, y: y + 3.8 * u + Math.ceil(shown / 8) * step + 1.4 * u, 'font-size': 1.4 * u, 'stroke-width': .4 * u, class: 'dly-count' }, g); c.textContent = n + (crew() ? (n === 1 ? ' crew waiting' : ' crews waiting') : ' past 12 hours'); });
+    const c = el('text', { x, y: y + 3.8 * u + Math.ceil(shown / 8) * step + 1.4 * u, 'font-size': 1.4 * u, 'stroke-width': .4 * u, class: 'dly-count' }, g); c.textContent = n + (crew() ? (n === 1 ? ' crew waiting' : ' crews waiting') : ' past 12 hours'); notes.push({ text: c.textContent, cls: 'hospital', x, z: +c.getAttribute('y'), rank: 0.6, key: 'dlyc-' + q.st.id }); });
 }
 X.modes.daily = { start() {
   const m = /[?&]n=(\d+)/.exec(location.search || ''); pz = Y.get(D, m ? +m[1] : Y.number(D, today())); line = []; picked = []; turn = 0; result = null; practice = false; view = null; open = {}; done = X.store.get('crisis_' + pz.n);

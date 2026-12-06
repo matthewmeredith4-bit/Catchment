@@ -34,6 +34,8 @@ Display only. `node v1/checks/guard.js` passes with the baseline untouched.
 - The paper map (2D) stays north-up and keeps its nudged layout; turning is 3D only, as the brief says.
 - Found and fixed on the way: a comment had swallowed the line that sets the page's open layer (since run 1); "Load NI today" flashed a change marker on everything; the 3D canvas did not follow its stage when the top bar went away.
 - The plague theme and the Outbreak tint have their own haze colour.
+- From the finish screenshots (`docs/reviews/2026-12-06-playtest/run3/`): a landmark steps aside when a hospital stands within about 40 px of it, and landmarks are off in the Daily; the Daily's lettering by each hospital is drawn as the board's own labels (it was stretched map text and looked blurred); the planning text says rings, not squares.
+- Verification run: clean except two rows whose source (a University of Kent PDF) answered 504 on the night; `docs/verification.md` is left at the last clean run.
 
 ### Checks
 Layers 0 to 7, ui, layout, ni_mode, daily, outbreak, controls, guard (unchanged), feel, a11y, board3d, perf and the verification run: see the end of this run in `NOTES.md`. The 2D frame-rate line in `perf.js` swings between about 49 and 56 on this machine on both the old and the new build, so it takes the best of three.

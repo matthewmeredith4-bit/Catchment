@@ -19,7 +19,7 @@ B.buildLabels = function (X, S, board) {
   let lastPlan = true; board.regroup = () => sync(lastPlan);
   function sync(plan) { lastPlan = plan; dynamic.forEach(d => { d.el.remove(); const i = items.indexOf(d); if (i >= 0) items.splice(i, 1); }); dynamic = [];
     const marks = !plan && state.run ? (X.dayMarks || {}) : {};
-    const T = board.things, done = {};
+    const T = board.things, done = {}; if (X.boardNotes) X.boardNotes().forEach(n => { const c = add(n.text, n.cls, n.x, n.z, S.heightAt(n.x, n.z) + 1, n.rank, 1e9, n.key); dynamic.push(c); });
     Object.keys(state.hospitals).forEach(id => { const st = map.sites.find(s => s.id === id), e = X.siteEls[id]; if (!st || !e || e.style.display === 'none' || !T) return; const G = T.groupOf(id), key = G ? G.lead : id; if (done[key]) return; done[key] = 1;
       const s = T.sites[id], x = G ? G.x : s.x, z = G ? G.z : s.z, top = T.top(key), ids = G ? G.ids : [id], ms = ids.map(k => marks[k]).filter(Boolean), worst = ms.sort((a, b) => b.level - a.level)[0], queue = ms.reduce((a, m) => a + m.queue, 0), vans = ms.reduce((a, m) => a + m.vans, 0);
       // a group: its count on the marker, always; then its pressure words or, close up, a hospital's name
