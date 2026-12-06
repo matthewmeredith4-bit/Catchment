@@ -9,7 +9,7 @@ const M = window.CatchmentMotion, I = window.CatchmentIcons, Feel = window.Catch
 const el = (tag, attrs, parent) => { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); (parent || svg).appendChild(e); return e; };
 const fmt = n => Math.round(n).toLocaleString('en-GB'), money = m => '£' + fmt(m) + 'm';
 const esc = t => String(t == null ? '' : t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
-const STEP = { ed: 5, general: 25, icu: 2, maternity: 4, surgical: 10, theatres: 1 }, WARD = { ed: 'A&E spaces', general: 'General beds', icu: 'Intensive care beds', maternity: 'Maternity beds', theatres: 'Operating theatres', surgical: 'Planned-surgery beds (kept free of emergencies)' };
+const STEP = { ed: 5, general: 10, icu: 2, maternity: 4, surgical: 10, theatres: 1 }, WARD = { ed: 'A&E spaces', general: 'General beds', icu: 'Intensive care beds', maternity: 'Maternity beds', theatres: 'Operating theatres', surgical: 'Planned-surgery beds (kept free of emergencies)' };
 const EMPTY = () => ({ ed: 0, general: 0, icu: 0, maternity: 0, surgical: 0, theatres: 0 });
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 // game speeds: replay days a second at 1x, 2x, 4x (a 10-year run takes about two minutes at 1x)
@@ -123,7 +123,8 @@ function siteDown(id, ev) {
   if (state.mode !== 'plan') { state.sel = id; state.report = false; draw(); return; }
   if (X.siteClick && X.siteClick(id)) return;
   if (state.moving && state.sel && state.hospitals[state.sel] && !state.hospitals[id]) { moveHospital(state.sel, id); return; }
-  state.tab = 'hospitals'; state.sel = id; state.moving = false; if (state.hospitals[id] && !X.noMoving) drag = { from: id, moved: false }; draw();
+  const wasSelected = state.sel === id && state.tab === 'hospitals';
+  state.tab = 'hospitals'; state.sel = id; state.moving = false; if (state.hospitals[id] && !X.noMoving) drag = { from: id, moved: false }; if (X.siteDownExtra) X.siteDownExtra(id, ev, wasSelected); draw();
 }
 function moveHospital(from, to) { const w = state.hospitals[from], r = state.real[from]; X.tryChange(() => { delete state.hospitals[from]; delete state.real[from]; state.hospitals[to] = w; if (r) state.real[to] = r; state.sel = to; state.moving = false; }, () => { delete state.hospitals[to]; delete state.real[to]; state.hospitals[from] = w; if (r) state.real[from] = r; state.sel = from; }); }
 svg.addEventListener('pointermove', ev => { if (!drag) return; drag.moved = true; const pt = svgPoint(ev); let g = $('ghost'); if (!g) g = el('rect', { id: 'ghost', width: 16, height: 16, class: 'ghost' }, gOver); g.setAttribute('x', pt.x - 8); g.setAttribute('y', pt.y - 8); });
@@ -134,14 +135,32 @@ X.cancelDrag = () => { drag = null; const g = $('ghost'); if (g) g.remove(); };
 function svgPoint(ev) { if (X.board && X.board.active) return X.board.ground(ev); const p = svg.createSVGPoint(); p.x = ev.clientX; p.y = ev.clientY; return p.matrixTransform(svg.getScreenCTM().inverse()); }
 
 // ---- side panels
-const row = (label, value, onMinus, onPlus, onSet) => { const d = document.createElement('div'); d.className = 'row'; d.innerHTML = '<span>' + label + '</span><span><button class="small" aria-label="fewer">−</button> <input type="number" min="0" value="' + value + '"> <button class="small" aria-label="more">+</button></span>';
-  const b = d.querySelectorAll('button'); b[0].onclick = onMinus; b[1].onclick = onPlus; d.querySelector('input').onchange = e => onSet(Math.max(0, Math.round(+e.target.value || 0))); return d; };
+// A value changed in place (6 Dec 2026): a stepper that speeds up while it is held, and a number that can be tapped and typed.
+// The panel is redrawn after every change, so a hold finds its button again by the row's label rather than keeping the element.
+const row = (label, value, onMinus, onPlus, onSet) => { const d = document.createElement('div'); d.className = 'row stepper'; d.dataset.key = label;
+  d.innerHTML = '<span>' + label + '</span><span class="step"><button class="small step-btn" data-dir="-1" aria-label="fewer">−</button><input type="number" inputmode="numeric" min="0" value="' + value + '" aria-label="' + String(label).replace(/<[^>]*>/g, '').replace(/"/g, '') + '"><button class="small step-btn" data-dir="1" aria-label="more">+</button></span>';
+  const b = d.querySelectorAll('button'); b[0]._step = onMinus; b[1]._step = onPlus;
+  b.forEach(x => { x.onclick = () => { if (performance.now() - hold.last < 450) return; x._step(); refocus(label, x.dataset.dir); }; }); // the keyboard and assistive tech; a pointer is handled by the hold below
+  const i = d.querySelector('input'); i.onchange = e => onSet(Math.max(0, Math.round(+e.target.value || 0))); i.onfocus = () => i.select(); return d; };
+const stepBtn = (key, dir) => Array.from(document.querySelectorAll('.row.stepper')).filter(r => r.dataset.key === key).map(r => r.querySelector('button[data-dir="' + dir + '"]'))[0] || null;
+const refocus = (key, dir) => { const again = stepBtn(key, dir); if (again && document.activeElement !== again) again.focus({ preventScroll: true }); };
+const hold = { timer: 0, last: -1e9, key: null, dir: 0, n: 0, undo: 0 };
+const HOLD_FIRST = 380, HOLD_START = 150, HOLD_FASTEST = 34, HOLD_GAIN = 0.86; // ms: the wait before repeating, then each repeat a little sooner
+function holdStop() { clearTimeout(hold.timer); hold.timer = 0; if (hold.key !== null) { const b = stepBtn(hold.key, hold.dir); if (b) b.classList.remove('held'); if (state.history.length > hold.undo + 1) { state.history.length = hold.undo + 1; draw(); } /* one hold is one step to undo */ } hold.key = null; }
+function holdStep() { const b = stepBtn(hold.key, hold.dir); if (!b || b.disabled) return false; const inp = b.parentElement.querySelector('input'), was = inp ? inp.value : null; b._step(); hold.last = performance.now();
+  const after = stepBtn(hold.key, hold.dir), now = after ? after.parentElement.querySelector('input').value : null; if (after) after.classList.add('held'); return now !== null && now !== was; } // stops at zero, and when a change is refused
+document.addEventListener('pointerdown', ev => { const b = ev.target.closest && ev.target.closest('.row.stepper button[data-dir]'); if (!b || ev.button > 0) return; ev.preventDefault(); holdStop(); hold.key = b.closest('.row').dataset.key; hold.dir = b.dataset.dir; hold.n = 0; hold.undo = state.history.length;
+  if (!holdStep()) { holdStop(); return; } if (X.haptic) X.haptic('tick');
+  const again = () => { if (hold.key === null) return; if (!holdStep()) { holdStop(); return; } hold.n++; hold.timer = setTimeout(again, Math.max(HOLD_FASTEST, HOLD_START * Math.pow(HOLD_GAIN, hold.n))); };
+  hold.timer = setTimeout(again, HOLD_FIRST); }, true);
+['pointerup', 'pointercancel', 'blur'].forEach(n => window.addEventListener(n, () => { if (hold.key !== null) { hold.last = performance.now(); holdStop(); } }, true));
+X.holding = () => hold.key !== null;
 X.row = row;
 let volumes = {};
 function preview() { volumes = {}; try { if (Object.keys(state.hospitals).length) C.simulate(X.spec(), D, { days: 1, keep: e => { if (e.t === 'volume') volumes[e.at] = e; return false; } }); } catch (e) { /* an unfinished design has no volumes yet */ } }
 X.panels.hospitals = function (box) {
   const id = state.sel, t = tags[id];
-  if (!t) { box.innerHTML = '<h2>Hospitals</h2><p id="planIntro">' + (X.planIntro || 'Tap <b>Load NI today</b> to start from the real network, or tap a square on the map to build your own: the squares are the ' + E.map.sites.length + ' sites where a hospital may go. Then press <b>Play 10 years</b>.' + (state.game === 'design' ? ' Social care starts at nothing: set it in the <b>Social care</b> tab.' : '')) + '</p><p class="soft">Complex cases (stroke, heart attack, major trauma) go to the nearest hospital that has both A&E and intensive care. Their outcomes are worse at hospitals that see few of them a year: Northern Ireland has more small hospitals than its population can keep busy (Bengoa review, 2016).</p><p class="soft">Planned surgery needs theatres, and a stay needs a bed. Emergencies take general beds first, so planned stays are cancelled when wards are full and the waiting list grows. Planned-surgery beds are kept free of emergencies; a hospital with theatres and no A&E is a hub and gets more done.</p>'; return; }
+  if (!t) { box.innerHTML = '<h2>Hospitals</h2><p id="planIntro">' + (X.planIntro || 'Tap <b>Load NI today</b> to start from the real network, or tap a square on the map to build your own: the squares are the ' + E.map.sites.length + ' sites where a hospital may go. Then press <b>Play 10 years</b>.' + (state.game === 'design' ? ' Social care starts at nothing: set it with the <b>Care</b> tool.' : '')) + '</p><p class="soft">Complex cases (stroke, heart attack, major trauma) go to the nearest hospital that has both A&E and intensive care. Their outcomes are worse at hospitals that see few of them a year: Northern Ireland has more small hospitals than its population can keep busy (Bengoa review, 2016).</p><p class="soft">Planned surgery needs theatres, and a stay needs a bed. Emergencies take general beds first, so planned stays are cancelled when wards are full and the waiting list grows. Planned-surgery beds are kept free of emergencies; a hospital with theatres and no A&E is a hub and gets more done.</p>'; return; }
   const w = state.hospitals[id], d = C.describeHospital(w || {});
   box.innerHTML = '<h2>' + t.name + '</h2><p class="soft">' + fmt(t.pop_nearby) + ' people within ' + t.reach_min + ' minutes · ' + t.land + ' · ' + t.road + ' · ' + fmt(t.staff_pool) + ' working-age people in reach</p>';
   if (X.cardButton) box.appendChild(X.cardButton('hospital'));
@@ -167,10 +186,14 @@ X.panels.ambulances = function (box) {
 // the tools (the planning tabs) live in the action tray as round buttons; they are rebuilt only when they change
 const TAB_ICON = { hospitals: 'hospital', ambulances: 'ambulance', gps: 'gp', gp: 'gp', staff: 'staff', care: 'care', mental: 'mental' };
 let traySig = '';
-function drawTray(plan) { const box = $('trayTools'), show = plan && !X.planPanel, careHint = state.game === 'design' && state.care && !state.care.care_home_places && !state.care.home_care_packages, tabs = X.tabs.filter(t => !X.tabFilter || X.tabFilter(t[0])), sig = show ? tabs.map(t => t[0]).join() + '|' + state.tab + (careHint ? '|care' : '') : '';
-  box.hidden = !show; if (sig === traySig) return; traySig = sig; box.innerHTML = ''; if (!show) return;
-  tabs.forEach(t => { const b = document.createElement('button'); b.innerHTML = I.label(TAB_ICON[t[0]] || 'info', t[1]); b.className = (state.tab === t[0] ? 'on' : '') + (careHint && t[0] === 'care' && state.tab !== 'care' ? ' hint' : ''); b.dataset.tab = t[0]; b.setAttribute('aria-pressed', state.tab === t[0] ? 'true' : 'false');
-    b.onclick = () => { state.tab = t[0]; state.sel = null; state.moving = false; if (Sheet.state === 'hidden' || Sheet.state === 'peek') Sheet.set('half'); draw(); }; box.appendChild(b); }); }
+function drawTray(plan) { const box = $('trayTools'), show = plan && !X.planPanel, careHint = state.game === 'design' && state.care && !state.care.care_home_places && !state.care.home_care_packages, tabs = X.tabs.filter(t => !X.tabFilter || X.tabFilter(t[0])), sig = show ? tabs.map(t => t[0]).join() : '';
+  box.hidden = !show; if (!show) { if (traySig) { traySig = ''; box.innerHTML = ''; } return; }
+  // the tools are built once and then only restyled: the highlight slides from the old tool to the new one (it morphs; nothing is swapped)
+  if (sig !== traySig) { traySig = sig; box.innerHTML = '<span class="tool-pill" aria-hidden="true"></span>';
+    tabs.forEach(t => { const b = document.createElement('button'); b.innerHTML = I.label(TAB_ICON[t[0]] || 'info', t[1]); b.dataset.tab = t[0];
+      b.onclick = () => { state.tab = t[0]; state.sel = null; state.moving = false; if (Sheet.state === 'hidden' || Sheet.state === 'peek') Sheet.set('half'); draw(); }; box.appendChild(b); }); }
+  let on = null; box.querySelectorAll('button').forEach(b => { const is = state.tab === b.dataset.tab; b.className = (is ? 'on' : '') + (careHint && b.dataset.tab === 'care' && !is ? ' hint' : ''); b.setAttribute('aria-pressed', is ? 'true' : 'false'); if (is) on = b; });
+  const pill = box.querySelector('.tool-pill'); if (pill) { if (on) { const first = pill.hidden || !pill.style.width; pill.hidden = false; if (first) pill.style.transition = 'none'; pill.style.width = on.offsetWidth + 'px'; pill.style.transform = 'translateX(' + on.offsetLeft + 'px)'; if (first) { void pill.offsetWidth; pill.style.transition = ''; } } else pill.hidden = true; } }
 // the one primary button: its label and icon change, its width does not (the width is fixed in the stylesheet)
 function setPlay(label, icon) { const b = $('btnPlay'), key = icon + '|' + label; if (b.dataset.key === key) return; b.dataset.key = key; b.classList.remove('busy', 'done'); delete b.dataset.icon; b.innerHTML = I.label(icon, label); b.classList.toggle('long', label.length > 14); b.classList.toggle('back', icon === 'back'); }
 X.setPlay = setPlay;
@@ -393,6 +416,6 @@ Sheet.on((st, was, resized) => { if (resized && state.game !== 'menu' && Sheet.m
 X.skipLabel = t => { $('btnSkip').innerHTML = I.label('skip', t || 'Skip to end', true); $('btnSkip').title = t || 'Skip to the end'; $('btnSkip').dataset.tip = t || 'Skip to end'; }; X.skipLabel(); $('btnMenu').innerHTML = I.label('menu', 'Menu', true); $('btnSettings').innerHTML = I.label('settings', 'Settings', true);
 $('scrub')._bubble = d => (X.dateLabel ? X.dateLabel(d) : dateOf(d));
 $('statusKey').onclick = () => { const s = $('status'); s.hidden = !s.hidden; $('statusKey').setAttribute('aria-expanded', s.hidden ? 'false' : 'true'); };
-X.draw = draw; X.play = play; X.D = D; X.E = E; X.fmt = fmt; X.money = money; X.EMPTY = EMPTY;
+X.STEP = STEP; X.draw = draw; X.play = play; X.D = D; X.E = E; X.fmt = fmt; X.money = money; X.EMPTY = EMPTY;
 window.addEventListener('load', () => { if (X.boot) X.boot(); else { state.game = 'design'; draw(); } });
 })();

@@ -98,7 +98,7 @@ function run(spec, days) {
     page.on('pageerror', e => errors.push(String(e))); page.on('console', msg => { if (msg.type() === 'error' && !/fonts|ERR_/.test(msg.text())) errors.push(msg.text()); });
     await page.goto('file://' + path.join(__dirname, '../index.html') + '#design'); await page.click('#btnToday');
     const before = await page.textContent('#wages');
-    await page.click('.tabs >> text=Social care');
+    await page.click('#trayTools [data-tab=care]');
     const inputs = await page.$$('#panel .row input'); await inputs[0].fill(String(cut.social_care.care_home_places)); await inputs[0].press('Tab');
     const again = await page.$$('#panel .row input'); await again[1].fill(String(cut.social_care.home_care_packages)); await again[1].press('Tab');
     const after = await page.textContent('#wages'), eff = await page.textContent('#careEffect');

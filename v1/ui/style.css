@@ -95,7 +95,9 @@ body[data-sheet-mode=side] .compass { right: calc(var(--sheet-w, var(--side)) + 
 .tray-row { pointer-events: auto; display: flex; align-items: center; gap: var(--s1); padding: var(--s1); background: var(--panel); border-radius: var(--r-pill); box-shadow: var(--shadow-lift); max-width: 100%; overflow-x: auto; scrollbar-width: none; margin: 0; } .tray-row::-webkit-scrollbar { display: none; }
 .tray-row:empty { display: none; }
 .tray .tabs button { flex-direction: column; gap: 0; min-width: 60px; height: 52px; padding: 2px 10px 0; border-radius: 26px; background: transparent; box-shadow: none; font-size: var(--t12); font-weight: 550; flex: none; }
-.tray .tabs button.on { background: var(--accent); color: var(--on-accent); }
+.tray .tabs { position: relative; } .tray .tabs button { position: relative; z-index: 1; transition: color var(--quick) var(--ease); } .tray .tabs button.on { background: var(--accent); color: var(--on-accent); transition: color var(--quick) var(--ease), background-color 0s var(--standard); }
+.tool-pill { position: absolute; left: 0; top: var(--s1); height: 52px; border-radius: 26px; background: var(--accent); transition: transform var(--standard) var(--ease), width var(--standard) var(--ease); pointer-events: none; } .tool-pill[hidden] { display: none; }
+@media (prefers-reduced-motion: reduce) { .tool-pill { transition: none; } }
 .tray .speeds { display: inline-flex; gap: 2px; } .tray .speed { width: 48px; height: 48px; padding: 0; background: transparent; box-shadow: none; font-weight: 650; } .tray .speed.on { background: var(--accent); color: var(--on-accent); }
 .tray .round { background: transparent; box-shadow: none; } #btnPause { background: var(--ink); color: var(--paper); }
 #btnJump { white-space: nowrap; background: transparent; }
@@ -405,3 +407,29 @@ body.ni-run #replay .scrub-wrap { display: none; }
 .ni-pin, .pin-n { min-width: 0; flex: none; } .ni-pin { width: 24px; height: 24px; }
 .option .procon b, .option .from { font-weight: 550; }
 .news[hidden] { display: none; }
+/* ---- Run 2 (6 Dec 2026): controls and panels */
+.staff-table th[scope=col] { font-weight: 550; color: var(--soft); font-size: var(--t12); vertical-align: bottom; white-space: normal; } .staff-table th[scope=row] { font-weight: 500; }
+.staff-table td.gap { color: var(--bad); font-weight: 600; } .staff-table td, .staff-table th { padding-right: var(--s2); } #side .staff-table input[type=number] { width: 68px; }
+#paidFold { margin: var(--s2) 0; } #paidFold summary { cursor: pointer; font-size: var(--t14); color: var(--soft); min-height: var(--tap); display: flex; align-items: center; } #paidFold .row input { width: 84px; text-align: right; }
+/* steppers: a number changed in place, held to go faster, tapped to type */
+.row.stepper .step { gap: 2px; } .step-btn { touch-action: none; -webkit-user-select: none; user-select: none; min-width: var(--tap); min-height: var(--tap); transition: transform var(--instant) var(--ease), background var(--instant) var(--ease); }
+.step-btn.held { background: var(--press); transform: scale(.92); }
+.row.stepper input[type=number] { -moz-appearance: textfield; appearance: textfield; width: 68px; min-height: 36px; text-align: center; border: 0; border-radius: var(--r-small); background: transparent; box-shadow: inset 0 -1px 0 var(--edge); font-weight: 600; font-size: var(--t16); color: var(--ink); }
+.row.stepper input[type=number]::-webkit-outer-spin-button, .row.stepper input[type=number]::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+.row.stepper input[type=number]:focus { background: var(--raised); box-shadow: inset 0 0 0 2px var(--focus); outline: none; }
+/* the tools on the map: station counts, what has changed since the last run, and the ambulance reach ring */
+.tool-marks { position: absolute; inset: 0; pointer-events: none; overflow: hidden; z-index: 4; }
+.amb-mark, .change-mark { position: absolute; left: 0; top: 0; display: inline-flex; align-items: center; gap: 2px; white-space: nowrap; font-size: var(--t12); font-weight: 600; font-variant-numeric: tabular-nums; border-radius: var(--r-pill); will-change: transform; }
+.amb-mark { padding: 0 6px 0 3px; height: 18px; background: var(--panel); color: var(--ink); box-shadow: inset 0 0 0 1px var(--edge); } .amb-mark .ic { width: 14px; height: 14px; } .amb-mark.quiet { padding: 0 4px; height: 14px; min-width: 14px; justify-content: center; opacity: .9; } .amb-mark.dim { opacity: .25; }
+.change-mark { padding: 2px 8px; background: var(--accent); color: var(--on-accent); box-shadow: var(--shadow-card); animation: mark-in var(--standard) var(--ease); } .change-mark.less { background: var(--ink); color: var(--paper); }
+@keyframes mark-in { from { opacity: 0; scale: .6; } to { opacity: 1; scale: 1; } }
+@media (prefers-reduced-motion: reduce) { .change-mark { animation: none; } }
+.reach { fill: var(--accent); fill-opacity: .10; stroke: var(--accent); stroke-opacity: .35; stroke-width: 1; pointer-events: none; }
+body[data-board='3d'] #map .reach { display: none; }
+body[data-tool=ambulances] #map .zone, body[data-tool=gps] #map .zone { stroke: var(--accent); stroke-width: 1.2; opacity: 1; cursor: copy; }
+body[data-board='3d'][data-tool=ambulances] #map .zone, body[data-board='3d'][data-tool=gps] #map .zone { fill: color-mix(in srgb, var(--accent) 12%, transparent); stroke: var(--accent); stroke-width: 1; }
+body.bed-drag, body.bed-drag * { cursor: ns-resize !important; }
+/* the year-end panel is used at half height with the map above it, so it scrolls by touch at any height (the sheet's grip, or a pull down from its top, moves the sheet) */
+.sheet .sheet-layer.decision, .sheet .sheet-layer.decision * { touch-action: pan-x pan-y; }
+/* the slim sheet clears the phone's own swipe-up area */
+@supports (padding: env(safe-area-inset-bottom)) { body:not([data-sheet-mode=side]) .sheet-body, body:not([data-sheet-mode=side]) .sheet-layer { padding-bottom: calc(var(--s4) + env(safe-area-inset-bottom)); } }

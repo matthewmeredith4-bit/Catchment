@@ -53,7 +53,7 @@ const teams = (f, only) => { const s = clone(D.par); s.nodes.forEach(x => { if (
     const browser = await pw.chromium.launch(), page = await browser.newPage({ viewport: { width: 1280, height: 800 } }), errors = [];
     page.on('pageerror', e => errors.push(String(e))); page.on('console', msg => { if (msg.type() === 'error' && !/fonts|ERR_/.test(msg.text())) errors.push(msg.text()); });
     await page.goto('file://' + path.join(__dirname, '../index.html') + '#design'); await page.click('#btnToday');
-    await page.click('.tabs >> text=GPs'); ok(await page.isChecked('#pharmacyFirst') && /small effect/.test(await page.textContent('#pharmacyNote')), 'the GPs tab has the Pharmacy First switch (on in NI today): "' + (await page.textContent('#pharmacyNote')).trim().slice(0, 150) + '"');
+    await page.click('#trayTools [data-tab=gps]'); ok(await page.isChecked('#pharmacyFirst') && /small effect/.test(await page.textContent('#pharmacyNote')), 'the GPs tab has the Pharmacy First switch (on in NI today): "' + (await page.textContent('#pharmacyNote')).trim().slice(0, 150) + '"');
     await page.uncheck('#pharmacyFirst'); ok(await page.evaluate(() => window.CatchmentV1UI.spec().policies.pharmacy_first === false), 'and it can be switched off');
     await page.click('.tabs >> text=Mental health'); const input = await page.$('#panel .row input'); await input.fill('0'); await input.press('Tab');
     ok(/would be \d+% higher/.test(await page.textContent('#mhEffect')), 'the Mental health tab says what removing the teams does: "' + (await page.textContent('#mhEffect')).trim() + '"');

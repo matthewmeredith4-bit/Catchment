@@ -33,6 +33,7 @@ B.buildThings = function (THREE, X, S, C, board) {
   const m4 = new THREE.Matrix4(), q0 = new THREE.Quaternion(), v1 = new THREE.Vector3(), v2 = new THREE.Vector3(), tmp = new THREE.Color();
   const put = (mesh, i, x, y, z, sx, sy, sz, colour) => { m4.compose(v1.set(x, y, z), q0, v2.set(sx, sy, sz)); mesh.setMatrixAt(i, m4); if (colour) mesh.setColorAt(i, colour); };
   const done = mesh => { mesh.instanceMatrix.needsUpdate = true; if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true; };
+  const reach = [], reachGeo = new THREE.CircleGeometry(1, 48), reachMat = new THREE.MeshBasicMaterial({ color: col(C.accent), transparent: true, opacity: 0.16, depthWrite: false });
   const cBody = col(C.panel), cCool = col('#9FB2B8'), cWarm = col('#F6C668'), cRoof = [col(C.accent), col(C.amber), col(C.red), col(C.hot)], cPlate = col(C.panel), cCalm = col(C.panel).lerp(col(C.accent), 0.25), cTop = col(C.accent).lerp(col(C.panel), 0.12), cHint = col(C.accent), cDim = col(C.paper), deptCol = B.DEPTS.map(d => col(d[2]).lerp(col(C.panel), 0.22));
   const ease = t => 1 - Math.pow(1 - Math.max(0, Math.min(1, t)), 3);
 
@@ -74,7 +75,10 @@ B.buildThings = function (THREE, X, S, C, board) {
     bodies.count = nb; bands.count = nw; roofs.count = nr; rims.count = nr; depts.count = nd; plates.count = np; people.count = npe; vans.count = nv; vanTops.count = nv; [bodies, bands, roofs, rims, depts, plates, people, vans, vanTops].forEach(done);
     // ambulance stations: a small garage beside the town
     let ng = 0; Object.keys(state.stations).forEach(z => { const n = state.stations[z]; if (!n) return; const q = map.zones.find(k => k.id === z); if (!q) return; const p = px(q.lon, q.lat), k = (1 + Math.min(1.2, Math.sqrt(n) * 0.22)) * K * 0.8, x = p[0] + 3.6 * K, zz = p[1] + 3.2 * K, y = S.heightAt(x, zz); put(garages, ng++, x, y + 0.9 * k, zz, 3 * k, 1.8 * k, 2.2 * k, tmp.copy(cRoof[0]).lerp(cBody, 0.25).lerp(cDim, X.inFocus(q.trust) ? 0 : 0.55)); });
-    garages.count = ng; done(garages); }
+    garages.count = ng; done(garages);
+    // the Ambulance tool's reach rings (ui/tools.js): flat discs laid on the ground round each station, in plan mode only
+    const rr = X.reach ? X.reach() : []; while (reach.length < rr.length) { const m = new THREE.Mesh(reachGeo, reachMat); m.rotation.x = -Math.PI / 2; m.renderOrder = 4; scene.add(m); reach.push(m); }
+    reach.forEach((m, i) => { const r = rr[i]; m.visible = !!r; if (r) { m.position.set(r.x, S.heightAt(r.x, r.y) + 0.5 * K, r.y); m.scale.set(r.r, r.r, 1); } }); }
 
   // ---- patients on the roads: each town's patients travel to its nearest A&E, along a main road where one runs that way
   const nearestOn = (r, x, z) => { let best = 1e9, at = 0; r.forEach((p, i) => { const d = Math.hypot(p[0] - x, p[1] - z); if (d < best) { best = d; at = i; } }); return { d: best, i: at }; };

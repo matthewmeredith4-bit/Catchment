@@ -4,7 +4,7 @@
 const zoneOf = (D, id) => D.map.zones.find(z => z.id === id);
 // Land cost tag: city, town or rural, from how many people live in the site's own zone.
 C.landTag = function (D, site) { const pop = zoneOf(D, site.zone).pop;
-  return pop >= D.n('land_city_pop') ? { label: 'city land (dearer)', mult: D.n('land_mult_city') } : pop < D.n('land_rural_pop') ? { label: 'rural land (cheaper)', mult: D.n('land_mult_rural') } : { label: 'town land', mult: D.n('land_mult_town') }; };
+  return pop >= D.n('land_city_pop') ? { label: 'city land (costs more)', mult: D.n('land_mult_city') } : pop < D.n('land_rural_pop') ? { label: 'rural land (cheaper)', mult: D.n('land_mult_rural') } : { label: 'town land', mult: D.n('land_mult_town') }; };
 // The tags shown on every allowed site.
 C.siteTags = function (D) {
   const Z = D.map.zones, reach = D.n('site_reach_min'), commute = D.has('staff_commute_min') ? D.n('staff_commute_min') : reach;

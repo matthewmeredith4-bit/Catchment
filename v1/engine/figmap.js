@@ -28,7 +28,7 @@ C.FIGMAP = {
   build_weeks_minor: 'build_weeks_minor',
   // Northern Ireland mode, 6 Dec 2026 (playtest run 1): the 2016 to 2026 clock
   era_years: 'v1_ni_era_years', era_pop_total: 'ni_population_total_mid_2016', era_pop_65: 'ni_population_65plus_mid_2016', era_pop_85: 'ni_population_85plus_mid_2016',
-  ni_call_gap_years: 'v1_ni_call_gap_years', ni_loan_interest: 'v1_ni_loan_interest', ni_loan_years: 'v1_ni_loan_years', ni_option_care_places: 'v1_ni_option_care_places', ni_option_ringfence_beds: 'v1_ni_option_ringfence_beds', ni_option_ambulances: 'v1_ni_option_ambulances', build_weeks_major: 'build_weeks_major', ni_options_shown: 'v1_ni_options_shown', ni_issue_stops_max: 'v1_ni_issue_stops_max',
+  ni_call_gap_years: 'v1_ni_call_gap_years', ni_loan_interest: 'v1_ni_loan_interest', ni_loan_years: 'v1_ni_loan_years', ni_option_care_places: 'v1_ni_option_care_places', ni_option_ringfence_beds: 'v1_ni_option_ringfence_beds', ni_option_ambulances: 'v1_ni_option_ambulances', build_weeks_major: 'build_weeks_major', ni_options_shown: 'v1_ni_options_shown', ni_issue_stops_max: 'v1_ni_issue_stops_max', amb_reach_min: 'v1_amb_reach_min',
   real_delayed_beds: 'ni_delayed_discharge_bed_days_latest_12m_beds_per_day',
   sim_years: 'v1_sim_years', warmup_days: 'v1_warmup_days',
   season_winter: 'demand_winter_multiplier', season_summer: 'demand_summer_multiplier', season_peak_day: 'v1_season_peak_day',
