@@ -67,6 +67,9 @@ async function noCover(page, label) {
     await page.click('#btnUndo'); ok(await page.evaluate(() => Object.keys(window.catchmentState.hospitals).length > 5), vp.name + ': and a clear can be undone');
     // A1: during a run, alerts sit in their own strip and never cover the controls
     await page.click('#btnPlay'); await page.waitForSelector('#banner:not([hidden])', { timeout: 120000 });
+    // Run 3: linked highlighting. The banner names a hospital: pointing at it picks that hospital out on the map and on the timeline
+    { const linked = await page.evaluate(() => { const X = window.CatchmentV1UI, b = document.getElementById('banner'), ids = X.link.of(b); b.dispatchEvent(new PointerEvent('pointerover', { bubbles: true, pointerType: 'mouse' })); const out = { ids, lit: X.link.ids(), site: !!document.querySelector('.site.built[data-lit]'), tick: !!document.querySelector('#ticks i[data-lit]') }; X.link.clear(); out.cleared = !document.querySelector('[data-lit]'); return out; });
+      ok(linked.ids.length === 1 && linked.lit[0] === linked.ids[0] && linked.site && linked.tick && linked.cleared, vp.name + ': pointing at the banner lights its hospital on the map and its mark on the timeline (' + JSON.stringify(linked) + ')'); }
     await page.evaluate(() => { window.CatchmentV1UI.flash('A long test alert that wraps over several lines on a narrow phone screen, to make sure it still cannot reach the controls below the map however long it gets.'); if (window.CatchmentV1UI.news) { window.CatchmentV1UI.news.show({ kind: 'bad', paper: 'Test', text: 'A test headline' }); window.CatchmentV1UI.news.show({ kind: 'call', paper: 'Call', text: 'A test call' }); } });
     await noCover(page, vp.name + ', first-overflow banner, a flash and headlines');
     await page.screenshot({ path: path.join(OUT, 'ui-alerts-' + vp.name + '.png') });

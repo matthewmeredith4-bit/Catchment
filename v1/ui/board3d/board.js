@@ -196,7 +196,7 @@ stage.addEventListener('pointerdown', ev => { downAt = { x: ev.clientX, y: ev.cl
 // a tap on a landmark names it (in the menu, and in play when the tap lands on nothing else)
 function landmarkAt(cx, cy) { if (!board.landmarks || !board.landmarks.root.visible || board.landmarks.shown() < 0.5) return null; const r = stage.getBoundingClientRect(); let best = null, bd = 30; board.landmarks.list.forEach(L => { if (!L.name) return; const p = board.project(L.x, L.y + 1.5, L.z), d = Math.hypot(p.x - (cx - r.left), p.y - (cy - r.top)); if (p.front && d < bd) { bd = d; best = { L, p }; } }); return best; }
 let tipT = null; function landmarkTip(hit) { const tip = $('landmarkTip'); clearTimeout(tipT); if (!hit) { tip.hidden = true; return false; } tip.textContent = hit.L.name; tip.hidden = false; tip.style.transform = 'translate3d(' + Math.round(hit.p.x) + 'px,' + Math.round(hit.p.y - 14) + 'px,0) translate(-50%,-100%)'; tip.classList.remove('enter'); void tip.offsetWidth; tip.classList.add('enter'); tipT = setTimeout(() => { tip.hidden = true; }, 2600); return true; }
-board.landmarkAt = landmarkAt;
+board.landmarkAt = landmarkAt; board.lit = ids => { if (board.active && things) things.lit(ids); };
 stage.addEventListener('click', ev => { if (!live() || !things || !downAt || Math.hypot(ev.clientX - downAt.x, ev.clientY - downAt.y) > 8 || board.dragged()) return; const t = ev.target;
   if (inMenu()) { if (!(t.closest && t.closest('button'))) landmarkTip(landmarkAt(ev.clientX, ev.clientY)); return; }
   if (t.closest && (t.closest('button') || t.closest('.health-bg'))) return; const onSite = t.closest && t.closest('.site');

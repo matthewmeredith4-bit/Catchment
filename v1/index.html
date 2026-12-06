@@ -564,6 +564,14 @@ body.bed-drag, body.bed-drag * { cursor: ns-resize !important; }
 .sheet .sheet-layer.decision, .sheet .sheet-layer.decision * { touch-action: pan-x pan-y; }
 /* the slim sheet clears the phone's own swipe-up area */
 @supports (padding: env(safe-area-inset-bottom)) { body:not([data-sheet-mode=side]) .sheet-body, body:not([data-sheet-mode=side]) .sheet-layer { padding-bottom: calc(var(--s4) + env(safe-area-inset-bottom)); } }
+
+/* linked highlighting (ui/link.js): the partners of whatever the pointer is on. One quiet treatment everywhere: an ink edge, no colour of its own (amber and red stay for pressure) */
+[data-lit] { transition: box-shadow var(--quick, 200ms) var(--ease), background-color var(--quick, 200ms) var(--ease); }
+p[data-lit], li[data-lit], button[data-lit], .news-item[data-lit], .slip[data-lit], #banner[data-lit], #flash[data-lit] { box-shadow: inset 3px 0 0 var(--ink); }
+tr[data-lit] > * { background-color: color-mix(in srgb, var(--ink) 8%, transparent); }
+#ticks i[data-lit] { opacity: 1; width: 4px; margin-left: -1px; }
+.board-label[data-lit] { box-shadow: 0 0 0 2px var(--ink); }
+.site.built[data-lit] { stroke: var(--ink); stroke-width: 4; paint-order: stroke; }
 /* The 3D board. The canvas fills the stage; the flat map (the SVG) lies on the model's ground and keeps every tap
    target, focus ring and mode overlay, with the things the model draws itself made see-through. */
 .board { position: absolute; inset: 0; }
@@ -3704,7 +3712,7 @@ function indexLog(res) { return addToLog(newLog(res.summary.years * 365), res.ev
 X.newLog = newLog; X.addToLog = addToLog;
 const FIRST_TEXT = { outbreak_patients: 'The outbreak\'s first patients reached hospital', escalation_money_out: 'The money for escalation beds ran out for the year', ae_overflow: 'A&E first overflowed', beds_full: 'First patients left waiting in A&E for a bed', icu_full: 'Intensive care first full', crews_waiting: 'Ambulance crews first kept waiting outside a full A&E', mh_waiting: 'First person in a mental health crisis left waiting in A&E for a psychiatric bed', ops_cancelled: 'First planned operations cancelled because emergencies had the beds', care_short: 'First people assessed as needing care went without', running_hot: 'First hospital ran hot (over 100%, on escalation beds)', gp_swamped: 'GP practices first could not see everyone', staff_short: 'First ward short of staff' };
 X.FIRST_TEXT = FIRST_TEXT;
-X.ticks = function () { $('ticks').innerHTML = ''; state.run.log.firsts.forEach(e => { const i = document.createElement('i'); i.style.left = (e.d / state.run.log.days * 100) + '%'; /* position along the bar is data, not styling */ i.title = (FIRST_TEXT[e.what] || e.what) + ': ' + dateOf(e.d); $('ticks').appendChild(i); }); };
+X.ticks = function () { $('ticks').innerHTML = ''; state.run.log.firsts.forEach(e => { const i = document.createElement('i'); i.style.left = (e.d / state.run.log.days * 100) + '%'; /* position along the bar is data, not styling */ i.title = (FIRST_TEXT[e.what] || e.what) + ': ' + dateOf(e.d); if (e.at) i.dataset.site = e.at; $('ticks').appendChild(i); }); };
 function play() {
   if (X.playMode) return X.playMode();
   const spec = X.spec(), errs = C.validate(spec, D); if (errs.length) { X.say(errs.join(' ')); return; }
@@ -4854,6 +4862,46 @@ X.bedDragging = () => !!(bed && bed.on);
 })();
 </script>
 <script>
+// Linked highlighting (Run 3, 6 Dec 2026): point at anything that names a hospital and its partners light up everywhere else.
+// A headline, a line in the panel, a row of a table, a mark on the timeline, a label or the hospital itself on the map:
+// hover it (or touch it, or move the keyboard focus to it) and the same hospital is picked out on the map, in the panel
+// and on the timeline. A trust's name lights every hospital in that trust.
+// Nothing is scanned until the pointer asks, so a run pays nothing for it. Display only: no figure of its own.
+(function () {
+'use strict';
+const X = window.CatchmentV1UI, E = X.E, state = X.state;
+const WHERE = '.news-item, #banner, #flash, #sheetBody p, #sheetBody li, #sheetBody tr, #sheetBody button, #panel p, #panel li, #panel tr, #decisionInner p, #decisionInner li, #decisionInner button, #infocard p, .year-panel p, .year-panel li, .slip, #ticks i, .board-label.hospital, .board-label.pressure, .board-label.count';
+const TOUCH_MS = 2200; /* how long a touch keeps its partners lit */
+const TRUSTS = { belfast: 'Belfast Trust', northern: 'Northern Trust', south_eastern: 'South Eastern Trust', southern: 'Southern Trust', western: 'Western Trust' };
+const esc = s => s.replace(/[.*+?^${}()|[\]\\\/]/g, '\\$&');
+let rx = null, byName = {}, rxKey = '';
+/* every name a hospital goes by on this board: its site's town, and the real hospital's name where the board has one */
+function names() { const real = state.real || {}, key = Object.keys(real).join(); if (rx && key === rxKey) return; rxKey = key; byName = {};
+  const put = (n, id) => { if (n && n.length > 3) (byName[n.toLowerCase()] = byName[n.toLowerCase()] || []).push(id); };
+  E.map.sites.forEach(s => { put(s.name, s.id); const r = real[s.id]; put(typeof r === 'string' ? r : r && r.name, s.id); });
+  Object.keys(TRUSTS).forEach(t => { byName[TRUSTS[t].toLowerCase()] = E.map.sites.filter(s => s.trust === t).map(s => s.id); });
+  rx = new RegExp('(^|[^A-Za-z])(' + Object.keys(byName).sort((a, b) => b.length - a.length).map(esc).join('|') + ')(?![A-Za-z])', 'gi'); }
+const cache = new WeakMap();
+function idsOf(el) { if (el.dataset && el.dataset.site) return [el.dataset.site]; const text = (el.getAttribute('title') || '') + ' ' + el.textContent; if (text.length > 700) return [];
+  const had = cache.get(el); if (had && had.text === text) return had.ids; names(); const ids = []; let m; rx.lastIndex = 0;
+  while ((m = rx.exec(text))) (byName[m[2].toLowerCase()] || []).forEach(id => { if (ids.indexOf(id) < 0) ids.push(id); });
+  cache.set(el, { text, ids }); return ids; }
+let lit = [], from = null, timer = 0;
+function clear() { clearTimeout(timer); if (!lit.length && !from) return; document.querySelectorAll('[data-lit]').forEach(e => e.removeAttribute('data-lit')); lit = []; from = null; if (X.board && X.board.lit) X.board.lit([]); }
+function light(el, ids) { if (from === el) return; clear(); const built = ids.filter(id => state.hospitals && state.hospitals[id]); if (!built.length) return; from = el; lit = built;
+  document.querySelectorAll(WHERE + ', .site.built').forEach(e => { if (e === el && !e.dataset.site) return; const mine = idsOf(e); if (mine.length && mine.length <= 6 && mine.some(id => built.indexOf(id) >= 0)) e.setAttribute('data-lit', ''); });
+  if (X.board && X.board.lit) X.board.lit(built); }
+const target = ev => ev.target && ev.target.closest ? ev.target.closest(WHERE + ', .site.built') : null;
+const busy = () => state.game === 'menu' || state.mode === 'plan' && X.sitesOpen && X.sitesOpen();
+document.addEventListener('pointerover', ev => { if (ev.pointerType === 'touch' || busy()) return; const el = target(ev); if (!el) { if (from) clear(); return; } light(el, idsOf(el)); });
+document.addEventListener('pointerdown', ev => { if (ev.pointerType !== 'touch' || busy()) return; const el = target(ev); if (!el) { clear(); return; } light(el, idsOf(el)); clearTimeout(timer); timer = setTimeout(clear, TOUCH_MS); }, true);
+document.addEventListener('focusin', ev => { if (busy()) return; const el = target(ev); if (el) light(el, idsOf(el)); });
+document.addEventListener('focusout', () => { if (from) clear(); });
+document.documentElement.addEventListener('pointerleave', clear);
+X.link = { ids: () => lit.slice(), clear, of: idsOf };
+})();
+</script>
+<script>
 // Keyboard and focus. Escape closes the top layer (a confirmation, settings, a long page, an info card), then lets go of
 // a focused trust area, then lowers the sheet. While the menu, a decision round, a page, settings or a confirmation is
 // open, what is behind it cannot be reached with Tab (the `inert` attribute).
@@ -5113,6 +5161,10 @@ B.buildThings = function (THREE, X, S, C, board) {
   const people = batch(28 * FIGURE_CAP, pawn, lam(col(C.ink)), false), vans = batch(28 * VAN_CAP, null, lam(col(C.panel))), vanTops = batch(28 * VAN_CAP, null, lam(col(C.accent)), false);
   const dots = batch(200, new THREE.IcosahedronGeometry(0.62, 0), lam(col(C.accent).lerp(col(C.ink), 0.45)), false);
   const ring = new THREE.Mesh(new THREE.RingGeometry(0.86, 1, 40), new THREE.MeshBasicMaterial({ color: col(C.accent), side: THREE.DoubleSide, transparent: true, opacity: 0.9 })); ring.rotation.x = -Math.PI / 2; ring.visible = false; scene.add(ring);
+  /* linked highlighting (ui/link.js): a thin ring under every hospital the pointer's subject names */
+  const litRings = []; let litIds = [];
+  function placeLit() { let n = 0; litIds.forEach(id => { const s0 = sites[id]; if (!s0 || !shown[id] || !shown[id].w || id === state.sel) return; const G = groupOf[id], s = G ? { x: G.x, y: G.y, z: G.z, f: GROUP_PX * U } : s0; let r = litRings[n]; if (!r) { r = litRings[n] = new THREE.Mesh(ring.geometry, new THREE.MeshBasicMaterial({ color: col(C.ink), side: THREE.DoubleSide, transparent: true, opacity: 0.75 })); r.rotation.x = -Math.PI / 2; scene.add(r); } const k = (s.f * 0.5 + 2.2 * K) * 1.3; r.position.set(s.x, s.y + 0.3, s.z); r.scale.set(k, k, 1); r.visible = true; n++; }); for (let i = n; i < litRings.length; i++) litRings[i].visible = false; }
+  function lit(ids) { litIds = ids || []; placeLit(); board.invalidate(); }
   const ghost = new THREE.Mesh(unitBox, new THREE.MeshLambertMaterial({ color: col(C.accent), transparent: true, opacity: 0.28, depthWrite: false })); ghost.visible = false; scene.add(ghost);
   const m4 = new THREE.Matrix4(), q0 = new THREE.Quaternion(), v1 = new THREE.Vector3(), v2 = new THREE.Vector3(), tmp = new THREE.Color();
   const put = (mesh, i, x, y, z, sx, sy, sz, colour) => { m4.compose(v1.set(x, y, z), q0, v2.set(sx, sy, sz)); mesh.setMatrixAt(i, m4); if (colour) mesh.setColorAt(i, colour); };
@@ -5133,7 +5185,7 @@ B.buildThings = function (THREE, X, S, C, board) {
     // a hospital that has just tipped into the red pulses once; if it is off screen the camera leans towards it
     if (!plan && state.playing) Object.keys(marks).forEach(id => { const m = marks[id], was = lastMarks[id]; if (m.level >= 2 && was !== undefined && was < 2 && built[id] && !M.reduced()) { built[id].pulse = now; } /* no camera nudge while the clock runs (6 Dec 2026): the pulse marks it, the player moves the camera */ });
     lastMarks = {}; Object.keys(marks).forEach(id => { lastMarks[id] = marks[id].level; }); if (plan) lastMarks = {};
-    board.seen = true; group(); write(now); routes(); ring.visible = false; ghost.visible = false; const sel = state.sel && sites[state.sel];
+    board.seen = true; group(); write(now); routes(); ring.visible = false; ghost.visible = false; if (litIds.length) placeLit(); const sel = state.sel && sites[state.sel];
     if (sel && shown[state.sel]) { const G = groupOf[state.sel], s = G ? { x: G.x, y: G.y, z: G.z, f: GROUP_PX * U } : sel, r = s.f * 0.5 + 2.2 * K; ring.position.set(s.x, s.y + 0.35, s.z); ring.scale.set(r * 1.42, r * 1.42, 1); ring.visible = true;
       if (plan && !shown[state.sel].w && !(X.siteHidden && X.siteHidden(state.sel))) { const gf = 18 * U; ghost.position.set(s.x, s.y + gf * 0.17, s.z); ghost.scale.set(gf, gf * 0.34, gf); ghost.visible = true; } }
     const sig = F.toFixed(1) + '|' + Object.keys(groups).join() + '|' + Object.keys(shown).map(id => id + (shown[id].w ? shown[id].n : '-') + (shown[id].mark ? Math.min(6, shown[id].mark.vans) : '')).join() + '|' + Object.keys(state.stations).length; if (sig !== shadowSig) { shadowSig = sig; board.shadows(); } else board.invalidate(); } // shadows are redrawn only when something that casts one has changed
@@ -5200,7 +5252,7 @@ B.buildThings = function (THREE, X, S, C, board) {
   function tick(now, dt) { let changed = false; if (rising || pulsing || hinting) { write(now); if (rising) board.shadows(); changed = true; } if (moveDots(dt)) changed = true; return changed; }
   const busy = () => rising || pulsing || (hinting && !M.reduced()) || (flowOn && state.playing);
   let lastU = 0; function camera() { const u = board.unit(); if (lastU && Math.abs(u - lastU) / lastU < 0.03) return; lastU = u; rescale(); map.sites.forEach(where); const before = Object.keys(groups).map(k => groups[k].ids.join('+')).join(); group(); write(performance.now()); if (before !== Object.keys(groups).map(k => groups[k].ids.join('+')).join() && board.regroup) board.regroup(); const G = state.sel && groupOf[state.sel], sel = G ? { x: G.x, y: G.y, z: G.z, f: GROUP_PX * U } : state.sel && sites[state.sel]; if (sel && ring.visible) { const r = sel.f * 0.5 + 2.2 * K; ring.position.set(sel.x, sel.y + 0.35, sel.z); ring.scale.set(r * 1.42, r * 1.42, 1); if (ghost.visible) { const gf = 18 * U; ghost.position.set(sel.x, sel.y + gf * 0.17, sel.z); ghost.scale.set(gf, gf * 0.34, gf); } } S.scaleTowns(Math.max(1, Math.min(3.4, u * 1.5))); board.shadows(); }
-  return { sync, tick, busy, pick, crowd, camera, hover, sites, groups: () => groups, groupOf: id => groupOf[id] || null, near: () => near, top: id => sites[id] ? sites[id].y + (sites[id].top || 0) : 0, state: () => ({ drawn, shown, built, flows: flows.length, dots: dots.count, people: people.count, vans: vans.count, roofs: roofs.count, storeys: bodies.count, rings: rings.count, groups: Object.keys(groups).length, unit: U }) };
+  return { sync, tick, busy, pick, crowd, camera, hover, lit, sites, groups: () => groups, groupOf: id => groupOf[id] || null, near: () => near, top: id => sites[id] ? sites[id].y + (sites[id].top || 0) : 0, state: () => ({ drawn, shown, built, flows: flows.length, dots: dots.count, people: people.count, vans: vans.count, roofs: roofs.count, storeys: bodies.count, rings: rings.count, groups: Object.keys(groups).length, unit: U }) };
 };
 })();
 </script>
@@ -5513,7 +5565,7 @@ stage.addEventListener('pointerdown', ev => { downAt = { x: ev.clientX, y: ev.cl
 // a tap on a landmark names it (in the menu, and in play when the tap lands on nothing else)
 function landmarkAt(cx, cy) { if (!board.landmarks || !board.landmarks.root.visible || board.landmarks.shown() < 0.5) return null; const r = stage.getBoundingClientRect(); let best = null, bd = 30; board.landmarks.list.forEach(L => { if (!L.name) return; const p = board.project(L.x, L.y + 1.5, L.z), d = Math.hypot(p.x - (cx - r.left), p.y - (cy - r.top)); if (p.front && d < bd) { bd = d; best = { L, p }; } }); return best; }
 let tipT = null; function landmarkTip(hit) { const tip = $('landmarkTip'); clearTimeout(tipT); if (!hit) { tip.hidden = true; return false; } tip.textContent = hit.L.name; tip.hidden = false; tip.style.transform = 'translate3d(' + Math.round(hit.p.x) + 'px,' + Math.round(hit.p.y - 14) + 'px,0) translate(-50%,-100%)'; tip.classList.remove('enter'); void tip.offsetWidth; tip.classList.add('enter'); tipT = setTimeout(() => { tip.hidden = true; }, 2600); return true; }
-board.landmarkAt = landmarkAt;
+board.landmarkAt = landmarkAt; board.lit = ids => { if (board.active && things) things.lit(ids); };
 stage.addEventListener('click', ev => { if (!live() || !things || !downAt || Math.hypot(ev.clientX - downAt.x, ev.clientY - downAt.y) > 8 || board.dragged()) return; const t = ev.target;
   if (inMenu()) { if (!(t.closest && t.closest('button'))) landmarkTip(landmarkAt(ev.clientX, ev.clientY)); return; }
   if (t.closest && (t.closest('button') || t.closest('.health-bg'))) return; const onSite = t.closest && t.closest('.site');
