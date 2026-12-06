@@ -10,6 +10,11 @@
 const M = window.CatchmentMotion, $ = id => document.getElementById(id);
 const el = $('side'), handle = $('trayHandle'), head = $('sheetHead'), body = $('sheetBody'), scrim = $('scrim'), tray = $('tray');
 const ORDER = ['hidden', 'peek', 'half', 'full'];
+// the sheet itself never scrolls (its body and layers do): focus moving to something inside it must not shift it out of place
+el.addEventListener('scroll', () => { if (el.scrollTop) el.scrollTop = 0; if (el.scrollLeft) el.scrollLeft = 0; });
+// nor does the page: the part of the sheet below the screen must not let focus or a script scroll the top bar and map away
+const pin = () => { const d = document.scrollingElement || document.documentElement; if (d.scrollTop || d.scrollLeft) window.scrollTo(0, 0); if (document.body.scrollTop) document.body.scrollTop = 0; };
+window.addEventListener('scroll', pin, { passive: true }); document.body.addEventListener('scroll', pin, { passive: true });
 // layers, top-most first. modal: covers the head too and blocks what is behind it. state: the height it asks for.
 const LAYERS = [
   { id: 'dialog', modal: true, state: 'fit' }, { id: 'settings', modal: true, state: 'fit' }, { id: 'sheet', modal: true, state: 'full' },

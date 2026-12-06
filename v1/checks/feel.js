@@ -95,7 +95,7 @@ const settled = async page => { await sleep(50); for (let i = 0; i < 80; i++) { 
     ok(s0.mode === 'side' && s0.size === 380 && s1.size === 44 && s2.size === 380, 'desktop: the sheet is a 380 px side panel that folds to a 44 px strip and back (' + [s0.size, s1.size, s2.size].join(' → ') + ')');
     // settings: opens as a sheet, Escape closes it; theme switches at once
     await page.click('#btnSettings'); await page.waitForSelector('#settings:not([hidden])'); const rows = await page.$$eval('#settings .set-row', r => r.map(x => x.querySelector('.set-name').firstChild.textContent)); const how = await page.isVisible('#setHow');
-    ok(rows.join() === 'Sound,Haptics,Reduce motion,Theme' && how, 'settings: sound, haptics, reduced motion, theme and "How to play" (' + rows.join(', ') + ')');
+    ok(rows.join() === 'Sound,Haptics,Reduce motion,Stop at every issue,Theme' && how, 'settings: sound, haptics, reduced motion, theme and "How to play" (' + rows.join(', ') + ')');
     await page.click('[data-theme-pick=paper]'); const th1 = await page.evaluate(() => document.documentElement.dataset.theme + ' ' + getComputedStyle(document.documentElement).getPropertyValue('--paper').trim()); await page.click('[data-theme-pick=lowpoly]'); const th2 = await page.evaluate(() => document.documentElement.dataset.theme + ' ' + getComputedStyle(document.documentElement).getPropertyValue('--paper').trim());
     ok(/^paper #F7F4EA/i.test(th1) && /^lowpoly #F3EEE3/i.test(th2), 'the theme switches at once and is one block of colour variables (' + th1 + ' / ' + th2 + ')'); if (THEME) await page.click('[data-theme-pick=' + THEME + ']');
     await page.keyboard.press('Escape'); ok(await page.isHidden('#settings'), 'Escape closes settings');

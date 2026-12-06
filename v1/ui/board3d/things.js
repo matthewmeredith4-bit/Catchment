@@ -44,7 +44,7 @@ B.buildThings = function (THREE, X, S, C, board) {
       if (w) { if (!b) built[st.id] = { born: board.quiet || !board.seen ? -1e9 : now, from: 0, storeys: n }; else if (b.storeys !== n) { const cur = heightNow(b, now); built[st.id] = { born: now, from: Math.min(cur, n), storeys: n }; } } else delete built[st.id];
       shown[st.id] = { w, n, dim: / dim/.test(cls), hint: / hint/.test(cls), mark: marks[st.id] || null }; });
     // a hospital that has just tipped into the red pulses once; if it is off screen the camera leans towards it
-    if (!plan && state.playing) Object.keys(marks).forEach(id => { const m = marks[id], was = lastMarks[id]; if (m.level >= 2 && was !== undefined && was < 2 && built[id] && !M.reduced()) { built[id].pulse = now; nudge(id); } });
+    if (!plan && state.playing) Object.keys(marks).forEach(id => { const m = marks[id], was = lastMarks[id]; if (m.level >= 2 && was !== undefined && was < 2 && built[id] && !M.reduced()) { built[id].pulse = now; } /* no camera nudge while the clock runs (6 Dec 2026): the pulse marks it, the player moves the camera */ });
     lastMarks = {}; Object.keys(marks).forEach(id => { lastMarks[id] = marks[id].level; }); if (plan) lastMarks = {};
     board.seen = true; write(now); routes(); ring.visible = false; ghost.visible = false; const sel = state.sel && sites[state.sel];
     if (sel && shown[state.sel]) { const s = sel, r = s.f * 0.5 + 2.2 * K; ring.position.set(s.x, s.y + 0.35, s.z); ring.scale.set(r * 1.42, r * 1.42, 1); ring.visible = true;

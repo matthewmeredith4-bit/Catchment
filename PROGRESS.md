@@ -5,7 +5,63 @@ Build brief: `BRIEF.md` (also filed in `docs/briefs/2026-11-30-v1-core-build.md`
 
 **Where things stand (3 Dec 2026):** session 7 added the opening menu, Northern Ireland mode with yearly decisions, headlines and calls, the Daily puzzle, the COVID-19 measures game and the 1348 novelty (Outbreak, Beta), trust focus, hospital health bars and info cards; see session 7 and its Decisions for Matt. Before that, v1 reached its finish line: Layers 0 to 7 are built and their eight checks pass, a full 10-year run ends in a report card, and the verification run on estimates and sources is clean (`docs/verification.md`). The calibration is frozen (`v1/calibration.json`). Nothing beyond Layer 7 is to be built; see the v1.1 list in session 6.
 
+**6 Dec 2026:** Northern Ireland mode is now a review of 2016/17 to 2025/26 from the April 2016 network; see Session 10, run 1.
+
 **Read the newest numbers.** Where sessions disagree, the session 7 section (next) is current. Earlier sections are kept as a record of what was true then.
+
+## Session 10, run 1 (6 Dec 2026): Northern Ireland mode becomes 2016 to 2026 (brief in `docs/briefs/2026-12-06-playtest-run1.md`)
+
+First of three runs from Matt's playtest. Design mode is unchanged except bug 13; the Daily was not touched.
+
+### Phase A: data (all in the bank, changelog row for each)
+- **The 2016 network** (`v1/tools/make_2016.js` → `v1/systems/ni_2016.json`): today's sites sized back to April 2016. Acute beds use the published 2016/17 average on the same four-trust basis as today's (ratio 1.0846, so 4,029 beds against 3,732), care home packages and home care clients are the published counts, and the planned-surgery list starts at the real 67,898.
+- **Not published for 2016, so today's is kept and the game says so** (the file's `unknown_2016` list, shown in Sources and method): GP capacity (only a headcount is published, and scaling by it gave 1.3 million unmet appointments, which the record does not support), A&E spaces, intensive care, maternity, theatres, crisis teams, crewed ambulances. Beds are not published site by site for 2016 either, so every hospital is scaled by the one ratio.
+- **Real figures by year** (`C.NI.realYear`): 12-hour share and the list for every year; Category 2 mean from 2019/20 (the categories began that year); crew hours lost from 2019/20; delayed discharge bed-days for 2017/18 and 2025/26 only. Where there is none the bank holds a "not published" marker row and the game shows "no published figure".
+- **Real events** (`v1/ni_events.json`, dates from bank rows): flu winters, storms, the December 2019 strike, both periods without an Executive (rule R34), COVID-19 from its real first week.
+- **Options catalogue** (`bank/ni_options.csv`, validated by `scripts/check_bank.py`): 23 options from real NI documents, each with source, year, grade, lever, costs, pros, cons and trigger. Eleven are "not modelled": they are shown greyed with their source and listed in `docs/FEATURES.md`.
+- **Money by year**: building money is the Department's real capital budget in 2025/26 prices (£330m, 297, 344, 281, 431, 399, 405, 504, 412, 377m). Running money is tied at both ends to what the model says the real network cost (April 2016's and today's) and follows the real resource budget's ups and downs in between (£3,383m … £3,336m), because the model prices everything at today's wages and has no drugs bill. The borrowing limit is the Executive's Reinvestment and Reform Initiative limit, deflated (£271m to £227m); it is the whole Executive's, as health's share is not published.
+
+### Phase B: the 13 items
+1. **Clock and par.** The engine takes `spec.clock` (`v1/engine/era.js`); every game year starts on its own 1 April. The par is the real path run through the model (`C.NI.par`: real bed and care changes applied each April, real events, the pandemic). Back-test below and in Sources and method.
+2. **Basket.** `C.NI.chooseMany`; running totals for both pots as options are ticked; the save holds a list per round and old saves (one option a round) still load.
+3. **Options from the catalogue**, filtered by year, ranked by what went wrong, 4 to 6 (`v1_ni_options_shown`) plus "do nothing"; each card says why it is offered, its source and grade, for and against, and the expected effect.
+4. **"Commission a capital scheme"** replaces "Go back to planning": the map opens with only the hospital and ambulance tools, the scheme is priced as it is placed and waits its build time.
+5. **Two pots.** Building money arrives each April and lapses; running money can never pay for building; a scheme over the year's building money borrows up to the limit and later running budgets repay it (`v1_ni_loan_interest` 4%, `v1_ni_loan_years` 10, both grade D). A yearly saving is shown as a saving. Each later year end reports what each earlier choice did.
+6. **Floating year-end panel**: side column on desktop, card over the lower screen on a phone, the map dimmed but live; the 3 to 5 biggest problems pinned on the map; a fold-away table of real figures beside the player's for every year so far.
+7. **Pacing.** Slowest speed is about a week a second; at most `v1_ni_issue_stops_max` (4) issue stops a year by severity, waiting for a tap in year 1 and passing on their own afterwards ("Stop at every issue" in Settings); a thin year line with tappable marks.
+8. **Headlines** queue: one at a time, 12 seconds apart (`--news-gap`), repeats merged, none during an issue stop or the round, swipe or tap to dismiss, the year's headlines listed on the panel.
+9. **Smoothness.** The clock runs on requestAnimationFrame; no automatic camera moves while it runs (the pulse stays).
+10. **The "I don't care what it costs" call is removed** (text, code and both bank rows retired); "keep it open" stays, at most one call every `v1_ni_call_gap_years`.
+11. **Skip** is "Skip to year end": this year only, ignored while busy. Failing check written first.
+12. **Skip from any year** leads to that year's round or the report card (checked for all ten years, desktop and phone).
+13. **Design mode and Clear start with no social care**, and a hint points at the Social care tab.
+
+### Back-test, 2016 to 2026: the real decisions in the model against real figures (seed 1; model / real; – = not published)
+| Year | Over 12 h in A&E (%) | Category 2 mean (min) | List at year end | Crew hours lost | Beds held by delays |
+|---|---|---|---|---|---|
+| 2016/17 | 3.0 / 1.0 | 52 / – | 68,416 / 71,483 | 52,900 / – | 397 / – |
+| 2017/18 | 2.8 / 2.6 | 53 / – | 83,645 / 80,570 | 51,846 / – | 414 / 126 |
+| 2018/19 | 3.1 / 3.7 | 54 / – | 107,100 / 87,450 | 53,086 / – | 412 / – |
+| 2019/20 | 3.3 / 6.8 | 54 / 23 | 134,377 / 96,935 | 53,815 / 40,701 | 402 / – |
+| 2020/21 | 9.3 / 7.4 | 60 / 25 | 174,390 / 114,950 | 70,589 / 41,845 | 347 / – |
+| 2021/22 | 27.3 / 12.4 | 79 / 37 | 200,230 / 125,712 | 128,288 / 74,580 | 442 / – |
+| 2022/23 | 10.6 / 16.3 | 65 / 37 | 226,511 / 121,879 | 86,375 / 103,795 | 437 / – |
+| 2023/24 | 11.1 / 18.5 | 66 / 48 | 253,650 / 107,125 | 88,950 / 118,337 | 454 / – |
+| 2024/25 | 14.2 / 21.1 | 71 / 58 | 281,277 / 102,633 | 102,004 / 127,305 | 459 / – |
+| 2025/26 | 15.5 / 21.6 | 74 / 81 | 309,695 / 82,568 | 107,566 / 122,191 | 456 / 470 |
+
+**Read honestly:** the direction is right and the size is not. The frozen calibration was fitted to 2025/26, not to these years, and was not refitted. The 12-hour share starts too high, spikes far too high in 2021/22 (the pandemic wave lands harder on the model's A&Es than it did), then runs about a third below the real figure. Category 2 is 30 minutes too slow before 2022 because 2016's ambulances, A&E spaces and theatres are not published and today's are used. The list grows on the do-nothing trend with no waiting list initiatives (not modelled), so it ends near 310,000 against a real 83,000. The 2017/18 delayed-discharge figure is on an older counting basis than 2025/26.
+
+### Known weaknesses (new)
+- **"Do nothing" beats the real path** (BACC, "Better than what really happened", index about 0.92): the real system lost about 8% of its beds over the decade and the model has no staff leaving, so simply keeping 2016's beds wins. The grade says so plainly; it is not a verdict on anyone.
+- Only beds and social care move along the real path; every other real decision of the decade is absent from the par.
+- The borrowing limit is the whole Executive's, so it is generous for health alone.
+- Eleven catalogue options cannot be applied by the model and are shown greyed.
+- One research figure (the NIAS corporate plan's ambulance number behind `v1_ni_option_ambulances`) could not be opened and is graded D.
+- Some Department of Health source links contain a minister's surname in the URL itself; the game shows the document title, never the name.
+
+### Checks
+`v1/checks/ni_mode.js` was rewritten (headless: clock, 2016 network, budgets, events, options, basket, pots, loans, R34, calls, year ends, real figures, back-test, six strategies on two seeds; browser, desktop and phone: pace, issue stops, headline queue, Skip from every year, floating panel, pins, basket, figures table, capital scheme, saves old and new). `v1/checks/ui.js` gained the bug 13 checks. The verification run is clean: the real events the mode now reads brought six source links into scope that did not open, so five were moved to official pages that do (Department of Health, Public Health Agency, NIAS; values unchanged, changelog rows added; the paramedic course length rose from grade D to A on a published NIAS page) and the nursing union's site, which answers 404 to automated requests, is counted with the links that refuse automated access. Also fixed: the page could be scrolled out of place when focus moved to a card below the screen on a phone. The results guard was regenerated once at the end: only Northern Ireland mode's values moved (the mode now starts from a different network on a different clock); every Design, Daily and Outbreak value is unchanged.
 
 ## Session 9 (design build, 5 Dec 2026): running log (brief in `docs/briefs/2026-12-05-design-build.md`)
 

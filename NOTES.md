@@ -1,5 +1,26 @@
 # Catchment notes
 
+## 6 Dec 2026, run 1: Northern Ireland mode, 2016 to 2026
+
+Built from `docs/briefs/2026-12-06-playtest-run1.md`. The record, with the full back-test table, is `PROGRESS.md` (session 10, run 1).
+
+**What changed.** Northern Ireland mode is now a review of the real system from 2016/17 to 2025/26. It starts from the network of April 2016 (built from the bank), plays the real events on their real dates, and each year end offers real options from a catalogue of 23 (`bank/ni_options.csv`), several at a time, paid from two pots: building money that lapses each year, and running money. A big scheme can borrow and is repaid from later running budgets. The year end is a floating panel over a live map with the biggest problems pinned, and it shows the real figure for every year beside the player's. Pacing is slower (about a week a second), with at most four issue stops a year and headlines one at a time. Bugs 11, 12 and 13 are fixed, each with a check written first. The "I don't care what it costs" call is gone.
+
+**Model in plain English.** The engine is the same; it now has a calendar. The player is graded against "what really happened": the same model given the real changes to beds and social care each April. Nothing was refitted.
+
+**Back-test.** The model of the real path against real figures, 12-hour share in A&E: 3.0% against 1.0% in 2016/17, 3.3% against 6.8% in 2019/20, 27.3% against 12.4% in 2021/22, 15.5% against 21.6% in 2025/26. Direction right, size loose: too high at the start, a pandemic spike that is far too sharp, then about a third too low. Category 2 is about 30 minutes too slow before 2022. The planned-surgery list ends near 310,000 against a real 83,000, because waiting list initiatives are not modelled. All of this is shown in Sources and method.
+
+**What data was missing.** For 2016: beds by hospital, GP capacity (only a headcount), A&E spaces, intensive care, maternity, theatres, crisis teams and crewed ambulances; today's are used and the game says so. By year: Category 2 and crew hours lost before 2019/20, and delayed-discharge bed-days for all but two years; the game shows "no published figure". Health's share of the Executive's borrowing limit is not published.
+
+**Known weaknesses.** Doing nothing scores better than the real path, because the real system lost about 8% of its beds and the model has no staff leaving. Only beds and social care follow the real path. Eleven catalogue options cannot be applied by the model and are greyed.
+
+**Questions for Matt.**
+1. "Do nothing" grades as better than what really happened. Is that acceptable until staff leaving is modelled (v1.1), or should the par hold 2016's beds too so the comparison is only about the player's choices?
+2. The back-test is loose in the early years because the calibration is frozen on 2025/26. Leave it frozen, or allow one refit against the ten-year series?
+3. Waiting list initiatives are the biggest missing lever (the model's list is nearly four times the real one by 2026). Model them next?
+4. The borrowing limit is the whole Executive's. Keep it as a ceiling, or assume a share for health (it would be a grade D figure)?
+5. Issue stops wait for a tap in year 1 only. Right, or should they always wait?
+
 ## 5 Dec 2026: design build (the 3D board and the feel)
 
 Built from `docs/briefs/2026-12-05-design-build.md` against `docs/design/design-plan.md`, without stopping to ask. The record is `PROGRESS.md` (session 9, 43 decisions); the report to read first is `docs/reviews/2026-12-05-design-report.md`, which ends with a ten-minute "Try this first" list.

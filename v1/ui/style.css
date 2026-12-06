@@ -388,6 +388,7 @@ body.year-end .ni-pins { z-index: 5; }
 .option-card.grey .name::after { content: ' · not modelled yet'; font-family: var(--font); font-weight: 450; font-size: var(--t12); color: var(--soft); }
 .option .offered { color: var(--ink); } .option-more { padding: 0 var(--s3) var(--s2); font-size: var(--t12); color: var(--soft); } .option-more summary, #figures summary, #headlines summary { cursor: pointer; padding: 6px 0; font-weight: 550; color: var(--ink); } .option-more p { margin: 2px 0; }
 .basket-bar { position: sticky; bottom: calc(-1 * var(--s4)); z-index: 2; margin: var(--s3) calc(-1 * var(--s4)) 0; padding: var(--s2) var(--s4) var(--s3); background: var(--panel); box-shadow: 0 -1px 0 var(--line); display: flex; flex-wrap: wrap; gap: var(--s2); align-items: center; }
+.decision-inner { min-height: 100%; display: flex; flex-direction: column; } .decision-inner > * { min-width: 0; flex: 0 0 auto; } .decision-inner > .basket-bar { margin-top: auto; }
 .basket-bar p { margin: 0; flex: 1 1 220px; font-size: var(--t14); } .basket-bar button { flex: 0 0 auto; }
 .year-table { width: 100%; font-size: var(--t14); font-variant-numeric: tabular-nums; margin-bottom: var(--s2); } .year-table th { text-align: left; font-weight: 550; color: var(--soft); } #figures h4 { margin: var(--s3) 0 2px; font-size: var(--t14); }
 #headlines ul { margin: 0; padding-left: 18px; font-size: var(--t14); }

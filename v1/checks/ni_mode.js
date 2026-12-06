@@ -110,6 +110,7 @@ const dayOf = iso => Math.round((Date.UTC(+iso.slice(0, 4), +iso.slice(5, 7) - 1
     const pickable = cards.filter(c => !c.off && c.id !== 'nothing' && c.id !== 'opt_acute_capital_build').map(c => c.id);
     await page.click('[data-option="' + pickable[0] + '"]'); await page.click('[data-option="' + pickable[1] + '"]'); const tot = await page.textContent('#basketTotals');
     ok(/2 chosen/.test(tot) && /Left after these/.test(tot) && /Confirm and start 2017\/18/.test(await page.textContent('#btnConfirm')), vp.name + ': two options ticked: "' + tot + '"');
+    ok(await page.evaluate(() => !(document.scrollingElement.scrollTop || document.body.scrollTop) && document.getElementById('top').getBoundingClientRect().top === 0), vp.name + ': ticking an option further along never scrolls the page: the top bar stays put'); await page.waitForTimeout(300);
     await page.screenshot({ path: path.join(OUT, 'ni-round-' + vp.name + '.png') });
     // the real figures fold: every year so far, "no published figure" where none
     { await page.evaluate(() => { document.getElementById('figures').open = true; }); const t = await page.textContent('#figures'); ok(/2016\/17/.test(t) && /no published figure/.test(t) && /1\.0%/.test(t), vp.name + ': the figures table folds away and shows real figures beside the player\'s, with "no published figure" where there is none'); await page.evaluate(() => { document.getElementById('figures').open = false; }); }
@@ -130,7 +131,7 @@ const dayOf = iso => Math.round((Date.UTC(+iso.slice(0, 4), +iso.slice(5, 7) - 1
     // then skip through every year: each skip leads to that year's round, and the last to the report card
     let good = true; for (let y = 1; y < 9 && good; y++) { await page.click('#btnSkip'); try { await waitRound(y); } catch (e) { good = false; } const d = await dayNow(); if (d !== (y + 1) * Y - 1) good = false;
       if (y === 1) { const t = await page.textContent('#decisionInner'); ok(/What your earlier choices did/.test(t), vp.name + ': the next year end reports what each choice actually did'); }
-      if (y === 4) await page.screenshot({ path: path.join(OUT, 'ni-round5-' + vp.name + '.png') });
+      if (y === 4) { await page.waitForTimeout(500); } if (y === 4) await page.screenshot({ path: path.join(OUT, 'ni-round5-' + vp.name + '.png') });
       await page.click('#btnSkip'); /* ignored while a round is open */ await page.click('#btnConfirm'); await page.waitForFunction(yy => window.catchmentState.playing && window.catchmentState.day >= yy * 365, y + 1, { timeout: 60000 }); }
     ok(good, vp.name + ': Skip from every year leads to that year\'s round, on the year\'s last day');
     await page.click('#btnSkip'); await page.waitForSelector('#reportHead', { timeout: 120000 });

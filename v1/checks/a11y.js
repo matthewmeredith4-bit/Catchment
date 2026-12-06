@@ -50,14 +50,14 @@ const tabbable = page => page.evaluate(() => Array.from(document.querySelectorAl
     await page.click('[data-mode=design]'); await page.waitForSelector('#btnToday'); await test('planning, empty', page);
     await page.click('#btnToday'); await page.click('[data-site=antrim]'); await test('planning, a hospital', page); if (shot) await cvd(page, theme + '-' + vp.name + '-planning');
     for (const tab of ['Ambulances', 'GPs', 'Staff', 'Social care', 'Mental health']) { await page.click('.tabs >> text=' + tab); await test('the ' + tab + ' tab', page); }
-    await page.click('#btnSettings'); await page.waitForSelector('#settings:not([hidden])'); await test('settings', page); await page.click('#setClose');
+    await page.click('#btnSettings'); await page.waitForSelector('#settings:not([hidden])'); await page.waitForTimeout(450); /* the tray behind fades out as the sheet opens: measure once it has */ await test('settings', page); await page.click('#setClose');
     await page.evaluate(() => document.getElementById('btnMethod').click()); await page.waitForSelector('#sheet:not([hidden])'); await page.waitForTimeout(450); await test('Sources and method', page); await page.click('#sheetClose');
     await page.click('#btnPlay'); await page.waitForSelector('#banner:not([hidden])', { timeout: 120000 }); await page.waitForTimeout(400); await test('a run stopped at the first overflow (banner and info card)', page); if (shot) await cvd(page, theme + '-' + vp.name + '-run');
     await page.evaluate(() => { const X = window.CatchmentV1UI; X.news.show({ kind: 'bad', paper: 'The Test Paper', text: 'A test headline about a hospital' }); document.querySelector('.fig') && 0; }); await test('a headline slip', page);
     if (await page.isVisible('#cardClose')) await page.click('#cardClose'); await page.click('#bannerOk'); await page.click('#btnPause'); await test('a hospital\'s day', page);
     await page.click('#btnSkip'); await page.waitForSelector('#cardLine'); await page.waitForTimeout(600); await test('the report', page); if (shot) await cvd(page, theme + '-' + vp.name + '-report');
     await page.context().close();
-    page = await open(vp, '#ni', theme); await page.waitForSelector('#btnPlay'); await page.click('#btnPlay'); await page.waitForSelector('#decision:not([hidden])', { timeout: 180000 }); await test('a decision round', page); if (shot) await cvd(page, theme + '-' + vp.name + '-decision'); await page.context().close();
+    page = await open(vp, '#ni', theme); await page.waitForSelector('#btnPlay'); await page.click('#btnPlay'); await page.waitForFunction(() => window.catchmentState.mode === 'replay', null, { timeout: 120000 }); while (await page.isHidden('#decision')) { if (await page.isVisible('#bannerOk')) await page.click('#bannerOk'); else await page.click('#btnSkip'); await page.waitForTimeout(150); } await test('a decision round', page); if (shot) await cvd(page, theme + '-' + vp.name + '-decision'); await page.context().close();
     for (const m of ['daily', 'covid', 'plague1348']) { page = await open(vp, '#' + m, theme); await page.waitForTimeout(600); await test(m + ' planning', page); if (m === 'plague1348' && shot) await cvd(page, theme + '-' + vp.name + '-1348'); await page.context().close(); }
   }
 

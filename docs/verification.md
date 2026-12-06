@@ -1,16 +1,12 @@
 # v1 verification run
 
-Run 2026-12-05 by `node scripts/verify_v1.js`. It checks every bank row the game reads (856 rows: 368 grade A, 99 grade B, 207 grade C, 182 grade D).
+Run 2026-12-06 by `node scripts/verify_v1.js`. It checks every bank row the game reads (1021 rows: 509 grade A, 110 grade B, 214 grade C, 188 grade D).
 
-## Result: 1 problem(s) to fix
+## Result: clean
 
 - Every row has a source title, a link and a grade; grade C rows show their working; grade D rows say they are assumptions; no placeholders: yes.
-- Source links: 175 distinct, 154 open, 20 refuse automated access (403, 503; open in a browser to check), 1 broken (links into this project's own repository, 4, are checked against the working tree).
-- Rows whose notes ask for a manual check (secondary sources or pages that refused automated access): 12. These are estimates or figures read through a secondary source; each says so in the bank and none is grade A without a primary source.
-
-## Problems
-
-- `v1_train_years_paramedic`: source link fails (404): https://www.ulster.ac.uk/courses/202627/paramedic-science-39187
+- Source links: 244 distinct, 220 open, 24 refuse automated access (403, 503, 404; open in a browser to check), 0 broken (links into this project's own repository, 5, are checked against the working tree).
+- Rows whose notes ask for a manual check (secondary sources or pages that refused automated access): 11. These are estimates or figures read through a secondary source; each says so in the bank and none is grade A without a primary source.
 
 ## Rows flagged for a manual check
 
@@ -24,13 +20,15 @@ Run 2026-12-05 by `node scripts/verify_v1.js`. It checks every bank row the game
 - `v1_mh_team_nurses` (grade D): Catchment v1 assumption (no published NI figure found)
 - `v1_midwives_per_maternity_bed` (grade C): RCM, Working with Birthrate Plus
 - `v1_stroke_mortality_30d` (grade D): Catchment v1 assumption (no published figure found)
-- `v1_train_years_paramedic` (grade D): Ulster University, BSc Hons Paramedic Science
 - `v1_wnv_los_days` (grade B): West Nile virus hospitalisations in California, 2004-2017, Clinical Infectious Diseases 73(3):441
 
 ## Links that refuse automated access
 
 - 403 https://dx.doi.org/10.1136/emermed-2021-211572
 - 403 https://doi.org/10.1136/bmj.319.7203.155
+- 503 https://itv.com/news/utv/story/2017-01-09/martin-mcguinness-resigns-as-deputy-first-minister
+- 503 https://itv.com/news/utv/2022-02-04/stormont-executive-folds-as-first-ministers-resignation-comes-into-effect
+- 404 https://rcn.org.uk/news-and-events/news/rcn-council-approves-dates-for-industrial-action-and-strike-action-in-northern-ireland
 - 403 https://www.qub.ac.uk/courses/undergraduate/medicine-mb-a100
 - 403 https://www.ulster.ac.uk/courses/202526/nursing-adult-35865
 - 403 https://doi.org/10.1136/emermed-2021-211572
@@ -39,6 +37,7 @@ Run 2026-12-05 by `node scripts/verify_v1.js`. It checks every bank row the game
 - 403 https://www.covid19.public-inquiry.uk/chair-statements/module-3-report-chairs-statement/
 - 403 https://covid19.public-inquiry.uk/wp-content/uploads/2024/11/26175504/INQ000421800.pdf
 - 403 https://www.thelancet.com/journals/lanpub/article/PIIS2468-2667(20)30263-2/fulltext
+- 403 https://www.bmj.com/content/369/bmj.m1985
 - 503 https://itv.com/news/utv/2020-11-12/stormont-ministers-in-new-talks-to-break-deadlock-on-coronavirus-restrictions
 - 503 https://itv.com/news/utv/2021-03-22/all-primary-pupils-and-years-12-14-return-to-classroom
 - 403 https://doi.org/10.1377/hlthaff.2013.1303

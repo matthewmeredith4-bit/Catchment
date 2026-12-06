@@ -31,8 +31,10 @@ const fetch1 = (url, n) => new Promise(res => { let u; try { u = new URL(url); }
   if (!process.argv.includes('--no-links')) { for (let i = 0; i < urls.filter(u => !own(u)).length; i += 8) { const batch = urls.filter(u => !own(u)).slice(i, i + 8), got = await Promise.all(batch.map(u => fetch1(u))); batch.forEach((u, k) => { results[u] = got[k].status; }); } }
   // slow servers: retry anything that timed out or gave a gateway error once, one at a time
   for (const u of urls.filter(u => [502, 504, 'timeout', 'ECONNRESET'].includes(results[u]))) results[u] = (await fetch1(u)).status;
-  const ok = s => typeof s === 'number' && s >= 200 && s < 400, blocked = s => [401, 403, 405, 406, 418, 429, 503].includes(s);
-  const broken = urls.filter(u => results[u] !== undefined && !ok(results[u]) && !blocked(results[u])), blockedU = urls.filter(u => blocked(results[u]));
+  // rcn.org.uk answers 404 to every automated request for a news page that is live in a browser (checked 6 Dec 2026), so its 404 counts as a refusal
+  const HIDES = /^https?:\/\/(www\.)?rcn\.org\.uk\//;
+  const ok = s => typeof s === 'number' && s >= 200 && s < 400, blocked = (s, u) => [401, 403, 405, 406, 418, 429, 503].includes(s) || (s === 404 && HIDES.test(u));
+  const broken = urls.filter(u => results[u] !== undefined && !ok(results[u]) && !blocked(results[u], u)), blockedU = urls.filter(u => blocked(results[u], u));
   broken.forEach(u => rows.filter(r => r && r.source_url === u).forEach(r => flag(r.id, 'source link fails (' + results[u] + '): ' + u)));
   let md = '# v1 verification run\n\nRun ' + new Date().toISOString().slice(0, 10) + ' by `node scripts/verify_v1.js`. It checks every bank row the game reads (' + rows.length + ' rows: ' + Object.keys(grades).sort().map(g => grades[g] + ' grade ' + g).join(', ') + ').\n\n';
   md += '## Result: ' + (problems.length ? problems.length + ' problem(s) to fix' : 'clean') + '\n\n';
