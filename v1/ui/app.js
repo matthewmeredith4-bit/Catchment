@@ -167,9 +167,9 @@ X.panels.ambulances = function (box) {
 // the tools (the planning tabs) live in the action tray as round buttons; they are rebuilt only when they change
 const TAB_ICON = { hospitals: 'hospital', ambulances: 'ambulance', gps: 'gp', gp: 'gp', staff: 'staff', care: 'care', mental: 'mental' };
 let traySig = '';
-function drawTray(plan) { const box = $('trayTools'), show = plan && !X.planPanel, careHint = state.game === 'design' && state.care && !state.care.care_home_places && !state.care.home_care_packages, sig = show ? X.tabs.map(t => t[0]).join() + '|' + state.tab + (careHint ? '|care' : '') : '';
+function drawTray(plan) { const box = $('trayTools'), show = plan && !X.planPanel, careHint = state.game === 'design' && state.care && !state.care.care_home_places && !state.care.home_care_packages, tabs = X.tabs.filter(t => !X.tabFilter || X.tabFilter(t[0])), sig = show ? tabs.map(t => t[0]).join() + '|' + state.tab + (careHint ? '|care' : '') : '';
   box.hidden = !show; if (sig === traySig) return; traySig = sig; box.innerHTML = ''; if (!show) return;
-  X.tabs.forEach(t => { const b = document.createElement('button'); b.innerHTML = I.label(TAB_ICON[t[0]] || 'info', t[1]); b.className = (state.tab === t[0] ? 'on' : '') + (careHint && t[0] === 'care' && state.tab !== 'care' ? ' hint' : ''); b.dataset.tab = t[0]; b.setAttribute('aria-pressed', state.tab === t[0] ? 'true' : 'false');
+  tabs.forEach(t => { const b = document.createElement('button'); b.innerHTML = I.label(TAB_ICON[t[0]] || 'info', t[1]); b.className = (state.tab === t[0] ? 'on' : '') + (careHint && t[0] === 'care' && state.tab !== 'care' ? ' hint' : ''); b.dataset.tab = t[0]; b.setAttribute('aria-pressed', state.tab === t[0] ? 'true' : 'false');
     b.onclick = () => { state.tab = t[0]; state.sel = null; state.moving = false; if (Sheet.state === 'hidden' || Sheet.state === 'peek') Sheet.set('half'); draw(); }; box.appendChild(b); }); }
 // the one primary button: its label and icon change, its width does not (the width is fixed in the stylesheet)
 function setPlay(label, icon) { const b = $('btnPlay'), key = icon + '|' + label; if (b.dataset.key === key) return; b.dataset.key = key; b.classList.remove('busy', 'done'); delete b.dataset.icon; b.innerHTML = I.label(icon, label); b.classList.toggle('long', label.length > 14); b.classList.toggle('back', icon === 'back'); }
@@ -259,21 +259,29 @@ X.startReplay = function (res, log) {
   state.run = { res, log }; state.mode = 'replay'; state.sel = null; state.playing = true; state.seenFirst = false; state.report = false;
   const f = res.summary && res.summary.firsts.ae_overflow; state.day = state.day0 || 0; $('scrub').max = log.days - 1;
   X.ticks(); $('btnJump').hidden = !f || !!X.noFirstStop; draw(); tick(); if (X.onReplay) X.onReplay(); };
-X.lastDay = () => state.run.log.until != null ? state.run.log.until : state.run.log.days - 1;
-let timer = null;
-let lastTick = 0;
-function tick() { clearTimeout(timer); if (state.mode !== 'replay' || !state.playing) return;
-  // days to move = speed (days a second) x the real time since the last tick, so a slow redraw does not slow the clock
-  const now = Date.now(), dt = Math.max(50, Math.min(250, now - lastTick)); lastTick = now;
-  const f = state.run.res.summary && state.run.res.summary.firsts.ae_overflow, last = X.lastDay(), next = Math.min(last, state.day + Math.max(1, Math.round(state.speed * dt / 1000)));
+X.lastDay = () => X.lastDayOf ? X.lastDayOf() : state.run.log.until != null ? state.run.log.until : state.run.log.days - 1; // a mode that plays a year at a time says where its log ends (bug 12)
+// The clock runs on requestAnimationFrame (6 Dec 2026): days advance by real time x speed, the page is redrawn only when
+// the day changes (and at most every DRAW_MS, so a fast speed batches days as before), and state.dayT is how far through
+// the current day the clock is, for anything that glides between days. A hold (a key moment) pauses the clock, not the page.
+let raf = 0, lastT = 0, acc = 0, holdUntil = 0, lastDraw = 0; const DRAW_MS = 40;
+const speedOf = k => (X.speeds || SPEEDS)[k]; X.SPEEDS = SPEEDS;
+function tick() { cancelAnimationFrame(raf); raf = 0; if (state.mode !== 'replay' || !state.playing) return; lastT = 0; raf = requestAnimationFrame(frame); }
+function frame(t) { raf = 0; if (state.mode !== 'replay' || !state.playing) return; const dt = lastT ? Math.max(0, Math.min(250, t - lastT)) : 16; lastT = t;
+  if (t < holdUntil) { raf = requestAnimationFrame(frame); return; }
+  acc += state.speed * (state.day < (state.slowUntil || 0) ? 0.3 : 1) * dt / 1000; const steps = Math.floor(acc); state.dayT = acc - steps;
+  if (steps < 1 || t - lastDraw < DRAW_MS) { raf = requestAnimationFrame(frame); return; }
+  acc -= steps; lastDraw = t; advance(steps, t); if (state.playing && state.mode === 'replay' && !raf) raf = requestAnimationFrame(frame); }
+function advance(steps, t) {
+  const f = state.run.res.summary && state.run.res.summary.firsts.ae_overflow, last = X.lastDay(), next = Math.min(last, state.day + steps);
   // slow down and stop at the key moment: the first A&E overflow
   if (f && !state.seenFirst && next >= f.d && !X.noFirstStop) { state.day = f.d; state.seenFirst = true; state.playing = false; state.sel = f.at; showBanner(f); draw(); return; }
   // key moments (an event starting, or something happening for the first time): flash a line and slow down for a while
-  const L = state.run.log; for (let d = state.day + 1; d <= next; d++) { if (X.dayHooks.some(h => h(d) === 'stop')) { state.day = d; state.playing = false; draw(); return; }
+  const L = state.run.log; for (let d = state.day + 1; d <= next; d++) { if (X.dayHooks.some(h => h(d) === 'stop')) { state.day = d; state.playing = false; acc = 0; draw(); return; }
+    if (X.ownStops) continue; // a mode that shows its own key moments (Northern Ireland mode's issue stops)
     const evs = (L.events[d] || []).filter(e => e.name !== 'norovirus' || !state.seenNoro), fs = L.firsts.filter(f => f.d === d && f.what !== 'ae_overflow');
     if (evs.length || fs.length) { if (evs.some(e => e.name === 'norovirus')) state.seenNoro = true; flash(evs.length ? evs[0].label + (evs[0].at ? ' at ' + siteName(evs[0].at) : evs[0].trust ? ' (' + evs[0].trust.replace('_', ' ') + ' trust)' : '') + ': ' + evs[0].text : (FIRST_TEXT[fs[0].what] || fs[0].what) + (fs[0].at ? ' at ' + siteName(fs[0].at) : '') + '.');
-      if (fs.length && X.onFirst) X.onFirst(fs[0]); state.slowUntil = d + 20; state.day = d; draw(); timer = setTimeout(tick, 600); return; } }
-  state.day = next; if (next >= last) { state.playing = false; if (X.onEnd) X.onEnd(); else state.report = true; } draw(); if (state.playing) timer = setTimeout(tick, state.day < (state.slowUntil || 0) ? 160 : 50); }
+      if (fs.length && X.onFirst) X.onFirst(fs[0]); state.slowUntil = d + 20; state.day = d; acc = 0; holdUntil = t + 600; draw(); return; } }
+  state.day = next; if (next >= last) { state.playing = false; acc = 0; if (X.onEnd) X.onEnd(); else state.report = true; } draw(); }
 X.tick = tick;
 function flash(text) { const f = $('flash'); if (!f) return; f.textContent = text; f.hidden = false; f.classList.remove('on'); void f.offsetWidth; f.classList.add('on'); clearTimeout(flash.t); flash.t = setTimeout(() => { f.hidden = true; }, 3200); }
 X.flash = flash;
@@ -317,7 +325,7 @@ function drawDay() { const L = state.run.log, d = Math.min(state.day, L.days - 1
   $('statusDate').textContent = X.dateLabel ? X.dateLabel(d) : dateOf(d); $('statusKey').textContent = area + (X.statusKey ? X.statusKey(d) : (load ? Math.round(long / load * 100) : 0) + '% of A&E patients waiting over 12 hours' + (hot ? ' · ' + hot + ' hospital' + (hot > 1 ? 's' : '') + ' over 100% full' : ''));
   const pb = $('btnPause'), pk = state.playing ? 'pause' : 'play'; if (pb.dataset.key !== pk) { pb.dataset.key = pk; pb.innerHTML = I.label(pk, state.playing ? 'Pause' : 'Play', true); pb.dataset.tip = state.playing ? 'Pause' : 'Play'; }
   $('topDate').textContent = $('statusDate').textContent; $('topScore').textContent = (load ? Math.round(long / load * 100) : 0) + '% over 12 hours';
-  document.querySelectorAll('.speed').forEach(b => { b.classList.toggle('on', SPEEDS[b.dataset.speed] === state.speed); b.setAttribute('aria-pressed', SPEEDS[b.dataset.speed] === state.speed ? 'true' : 'false'); });
+  document.querySelectorAll('.speed').forEach(b => { b.classList.toggle('on', speedOf(b.dataset.speed) === state.speed); b.setAttribute('aria-pressed', speedOf(b.dataset.speed) === state.speed ? 'true' : 'false'); });
 }
 // The waiting times grade is made of three waits. Tapping the grade shows each part, its weight and how it compares with NI today.
 function partsHtml(g) { if (!g.parts) return ''; const P = g.parts, pc = v => (v * 100).toFixed(1) + '%', line = (name, p, show) => '<tr><td>' + name + '</td><td>' + show(p.you) + '</td><td>' + show(p.ni_today) + '</td><td>x' + p.ratio.toFixed(2) + '</td><td>' + Math.round(p.weight * 100) + '%</td></tr>';
@@ -373,16 +381,16 @@ $('btnToday').onclick = () => X.load(E.par);
 $('btnClear').onclick = () => X.confirm('Clear the board? Everything you have placed is removed and its full cost refunded. You can undo this.', 'Clear the board', 'Keep it', () => X.load({ nodes: [] }));
 $('btnUndo').onclick = () => X.undo();
 $('btnPause').onclick = () => { state.playing = !state.playing; $('banner').hidden = true; if (state.day >= X.lastDay() && state.playing) { if (X.onEnd && state.run.log.until != null) { X.onEnd(); return; } state.day = 0; } draw(); tick(); };
-$('btnSkip').onclick = () => { state.day = X.lastDay(); state.seenFirst = true; state.playing = false; $('banner').hidden = true; if (X.onEnd) X.onEnd(); else state.report = true; draw(); };
+$('btnSkip').onclick = () => { if (!state.run) return; if (X.onSkip) { X.onSkip(); return; } state.day = X.lastDay(); state.seenFirst = true; state.playing = false; $('banner').hidden = true; if (X.onEnd) X.onEnd(); else state.report = true; draw(); };
 $('btnJump').onclick = () => { const f = state.run.res.summary && state.run.res.summary.firsts.ae_overflow; if (!f) return; state.day = f.d; state.playing = false; state.seenFirst = true; state.sel = f.at; state.report = false; showBanner(f); draw(); };
 $('scrub').oninput = e => { state.day = Math.min(+e.target.value, X.lastDay()); state.playing = false; state.report = false; draw(); };
-document.querySelectorAll('.speed').forEach(b => { b.onclick = () => { state.speed = SPEEDS[b.dataset.speed]; if (!state.playing && state.mode === 'replay') { state.playing = true; tick(); } draw(); }; });
+document.querySelectorAll('.speed').forEach(b => { b.onclick = () => { state.speed = speedOf(b.dataset.speed); if (!state.playing && state.mode === 'replay') { state.playing = true; tick(); } draw(); }; });
 $('speed').onchange = e => { state.speed = +e.target.value; };
 // the sheet's height by hand for the modes that ask (kept from the old tray): tall = full
 X.tray = function (tall) { if (tall) Sheet.set('full'); else if (Sheet.state === 'full') Sheet.set('half'); };
 X.sheet = Sheet;
 Sheet.on((st, was, resized) => { if (resized && state.game !== 'menu' && Sheet.mode === 'side') { clearTimeout(rz); rz = setTimeout(draw, 60); } }); // the map's room changed
-$('btnSkip').innerHTML = I.label('skip', 'Skip to end', true); $('btnMenu').innerHTML = I.label('menu', 'Menu', true); $('btnSettings').innerHTML = I.label('settings', 'Settings', true);
+X.skipLabel = t => { $('btnSkip').innerHTML = I.label('skip', t || 'Skip to end', true); $('btnSkip').title = t || 'Skip to the end'; $('btnSkip').dataset.tip = t || 'Skip to end'; }; X.skipLabel(); $('btnMenu').innerHTML = I.label('menu', 'Menu', true); $('btnSettings').innerHTML = I.label('settings', 'Settings', true);
 $('scrub')._bubble = d => (X.dateLabel ? X.dateLabel(d) : dateOf(d));
 $('statusKey').onclick = () => { const s = $('status'); s.hidden = !s.hidden; $('statusKey').setAttribute('aria-expanded', s.hidden ? 'false' : 'true'); };
 X.draw = draw; X.play = play; X.D = D; X.E = E; X.fmt = fmt; X.money = money; X.EMPTY = EMPTY;

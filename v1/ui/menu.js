@@ -6,7 +6,7 @@
 const X = window.CatchmentV1UI, state = X.state, $ = id => document.getElementById(id);
 const CARDS = [
   { id: 'design', name: 'Design', line: 'Build NI\'s health system from scratch and run it for 10 years.', goal: 'Goal: beat Northern Ireland today on lives, waiting times, cost and fairness over 10 years.' },
-  { id: 'ni', name: 'Northern Ireland', line: 'Take charge of today\'s real system. Make a decision each year and deal with the fallout.', goal: 'Goal: leave Northern Ireland better than it would be with no decisions. Run a year, then decide.' },
+  { id: 'ni', name: 'Northern Ireland', line: 'Run the real system from 2016 to 2026. Each year, choose from the options that were really on the table.', goal: 'Goal: do better than Northern Ireland really did, 2016 to 2026, on lives, waiting times, cost and fairness.' },
   { id: 'daily', name: 'Daily', beta: true, line: 'One crisis, three days, four cards. The same puzzle for everyone, new each day.', goal: '' },
   { id: 'outbreak', name: 'Outbreak', beta: true, line: 'Three scenarios: COVID-19, a mosquito-borne virus, the Black Death.' }
 ];
@@ -22,12 +22,12 @@ X.store = {
   del(k) { try { window.localStorage.removeItem('catchment_' + k); } catch (e) { /* storage unavailable */ } }
 };
 // Clears what one mode set up, so the next starts clean.
-const HOOKS = ['playMode', 'onEnd', 'onReplay', 'backHandler', 'replayPanel', 'reportTop', 'parLabel', 'playLabel', 'budgetLabel', 'buildBudget', 'refuse', 'siteClick', 'siteHidden', 'siteClass', 'planTop', 'noFirstStop', 'noMoving', 'removeLabel', 'planIntro', 'budgetText', 'trayTall', 'budgetWhy', 'backLabel', 'dateLabel', 'statusKey', 'zoneClick', 'afterDraw', 'saveState', 'planPanel'];
-X.enterMode = function (id) { const was = state.game;
+const HOOKS = ['playMode', 'onEnd', 'onReplay', 'backHandler', 'replayPanel', 'reportTop', 'parLabel', 'playLabel', 'budgetLabel', 'buildBudget', 'refuse', 'siteClick', 'siteHidden', 'siteClass', 'planTop', 'noFirstStop', 'noMoving', 'removeLabel', 'planIntro', 'budgetText', 'trayTall', 'budgetWhy', 'backLabel', 'dateLabel', 'statusKey', 'zoneClick', 'afterDraw', 'saveState', 'planPanel', 'speeds', 'onSkip', 'ownStops', 'lastDayOf', 'tabFilter', 'onLeave'];
+X.enterMode = function (id) { const was = state.game; if (X.onLeave) X.onLeave();
   HOOKS.forEach(h => { delete X[h]; }); X.dayHooks.length = 0;
   ['menu', 'decision', 'sheet', 'infocard', 'dialog'].forEach(k => { const e = $(k); if (e) e.hidden = true; });
   $('banner').hidden = true; $('flash').hidden = true; $('news').innerHTML = ''; $('strip').hidden = true; $('strip').innerHTML = '';
-  state.game = id; state.mode = 'plan'; state.run = null; state.playing = false; state.report = false; state.sel = null; state.tab = 'hospitals'; state.history = []; state.outbreak = ''; state.day0 = 0;
+  state.game = id; state.mode = 'plan'; state.run = null; state.playing = false; state.report = false; state.sel = null; state.tab = 'hospitals'; state.history = []; state.outbreak = ''; state.day0 = 0; state.speed = X.SPEEDS[1]; X.skipLabel();
   ['btnToday', 'btnClear', 'btnUndo', 'btnPlay', 'btnSave', 'budget', 'wages'].forEach(k => { $(k).hidden = false; });
   X.setFocus(null); X.load({ nodes: [] }, true); state.history = [];
   const card = CARDS.concat(OUTBREAKS).find(c => c.id === id) || {}; $('modeName').innerHTML = card.name ? card.name + (card.beta || OUTBREAKS.includes(card) ? ' <span class="beta">Beta</span>' : '') : '';
@@ -36,7 +36,7 @@ X.enterMode = function (id) { const was = state.game;
   try { if ((location.hash || '').slice(1) !== id) { if (was === 'menu' && history.pushState) history.pushState(null, '', '#' + id); else if (history.replaceState) history.replaceState(null, '', '#' + id); } } catch (e) { /* file:// pages may refuse */ }
   (X.modes[id] && X.modes[id].start || (() => {}))(); X.draw();
 };
-X.showMenu = function () { clearTimeout(X._t); if (X.sheet) X.sheet.resetWant(); document.body.classList.remove('replaying'); document.title = 'Catchment'; state.playing = false; state.game = 'menu'; $('menu').hidden = false; $('decision').hidden = true; $('menuOutbreaks').hidden = true;
+X.showMenu = function () { clearTimeout(X._t); if (X.onLeave) X.onLeave(); if (X.sheet) X.sheet.resetWant(); document.body.classList.remove('replaying'); document.title = 'Catchment'; state.playing = false; state.game = 'menu'; $('menu').hidden = false; $('decision').hidden = true; $('menuOutbreaks').hidden = true;
   const cards = $('menuCards'); cards.innerHTML = '';
   CARDS.forEach(c => { const b = document.createElement('button'); b.className = 'menu-card'; b.dataset.mode = c.id; b.innerHTML = '<span class="name">' + c.name + (c.beta ? ' <span class="beta">Beta</span>' : '') + '</span><span class="line">' + c.line + '</span>'; b.insertAdjacentHTML('beforeend', '<span class="vignette" aria-hidden="true">' + (X.vignette ? X.vignette(c.id) : '') + '</span>');
     b.onclick = () => { if (c.id === 'outbreak') { $('menuOutbreaks').hidden = !$('menuOutbreaks').hidden; } else X.enterMode(c.id); }; cards.appendChild(b); });

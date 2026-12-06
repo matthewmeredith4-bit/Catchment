@@ -18,7 +18,7 @@
 const fs = require('fs'), path = require('path'), C = require('../engine');
 const p = f => path.join(__dirname, f), D = C.loadDataFromDisk(), F = D.figures, clone = o => JSON.parse(JSON.stringify(o));
 const used = {}, num = id => { used[id] = 1; if (!F[id]) throw new Error('bank row missing: ' + id); const v = parseFloat(String(F[id].value).replace(/,/g, '')); if (isNaN(v)) throw new Error('bank row is not a number: ' + id); return v; };
-const opt = id => { used[id] = 1; const v = F[id] ? parseFloat(String(F[id].value).replace(/,/g, '')) : NaN; return isNaN(v) ? null : v; };
+const opt = id => { if (F[id]) used[id] = 1; const v = F[id] ? parseFloat(String(F[id].value).replace(/,/g, '')) : NaN; return isNaN(v) ? null : v; };
 const DAY = 864e5, START = Date.UTC(2016, 3, 1), dayOf = iso => { const m = String(iso).match(/^(\d{4})-(\d{2})(?:-(\d{2}))?/); if (!m) throw new Error('not a date: ' + iso); return Math.round((Date.UTC(+m[1], +m[2] - 1, +(m[3] || 1)) - START) / DAY); };
 const YEARS = D.n('sim_years'), fy = y => (2016 + y) + '_' + String(2017 + y).slice(2); // 0 -> 2016_17
 

@@ -13,7 +13,7 @@ const ORDER = ['hidden', 'peek', 'half', 'full'];
 // layers, top-most first. modal: covers the head too and blocks what is behind it. state: the height it asks for.
 const LAYERS = [
   { id: 'dialog', modal: true, state: 'fit' }, { id: 'settings', modal: true, state: 'fit' }, { id: 'sheet', modal: true, state: 'full' },
-  { id: 'decision', modal: true, state: 'full' }, { id: 'menu', modal: true, state: 'half', min: 'half' }, { id: 'infocard', modal: false, state: 'fit' }
+  { id: 'decision', cover: true, state: 'half' }, { id: 'menu', modal: true, state: 'half', min: 'half' }, { id: 'infocard', modal: false, state: 'fit' }
 ];
 const S = { state: 'half', mode: 'bottom', size: 0, layer: null, base: 'half', listeners: [], dragging: false };
 let anim = null, fitSize = 0, lastSettled = -1;
@@ -82,8 +82,8 @@ function measureFit(layer) {
 function layers() {
   const top = LAYERS.find(l => { const n = $(l.id); return n && !n.hidden; }) || null, was = S.layer;
   if ((top && top.id) === (was && was.id)) { if (top && top.state === 'fit') { const f = measureFit(top); if (Math.abs(f - fitSize) > 2 && S.state === 'fit') { fitSize = f; settle('fit'); } } return; }
-  S.layer = top; el.dataset.layer = top ? top.id : ''; el.classList.toggle('layer-modal', !!(top && top.modal)); document.body.dataset.layer = top ? top.id : '';
-  LAYERS.forEach(l => { const n = $(l.id); if (n) { n.classList.toggle('layer-top', l === top); if (l === top) n.style.top = l.modal ? '' : head.offsetHeight + 'px'; } }); // a card sits under the head: where the head ends is measured, not styled
+  S.layer = top; el.dataset.layer = top ? top.id : ''; el.classList.toggle('layer-modal', !!(top && (top.modal || top.cover))); // `cover`: the layer takes the whole sheet (no head above it) but the map stays live: the year-end panel document.body.dataset.layer = top ? top.id : '';
+  LAYERS.forEach(l => { const n = $(l.id); if (n) { n.classList.toggle('layer-top', l === top); if (l === top) n.style.top = l.modal || l.cover ? '' : head.offsetHeight + 'px'; } }); // a card sits under the head: where the head ends is measured, not styled
   if (!top) { settle(S.base); return; }
   if (S.mode === 'side') { settle(top.state === 'full' ? 'full' : 'half'); return; }
   if (top.state === 'fit') { fitSize = measureFit(top); settle('fit'); } else settle(top.state);

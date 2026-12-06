@@ -22,6 +22,8 @@
 
   /* ---- motion: four timings, one easing curve; springs are in ui/motion.js */
   --instant: 100ms; --quick: 220ms; --standard: 350ms; --scene: 600ms;
+  /* pacing: the least real time between two headlines, and how long an issue banner stays when the game does not stop for it */
+  --news-gap: 12000ms; --issue-hold: 4500ms;
   --ease: cubic-bezier(0.22, 1, 0.36, 1);
 
   /* ---- layout */

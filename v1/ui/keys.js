@@ -4,7 +4,7 @@
 (function () {
 'use strict';
 const X = window.CatchmentV1UI, $ = id => document.getElementById(id);
-const MODAL = ['dialog', 'settings', 'sheet', 'decision', 'menu'], BEHIND = ['#top', '#mapstage', '#alerts', '#tray', '#sheetHead', '#sheetBody', '#infocard', '#trayHandle'];
+const MODAL = ['dialog', 'settings', 'sheet', 'menu'], BEHIND = ['#top', '#mapstage', '#alerts', '#tray', '#sheetHead', '#sheetBody', '#infocard', '#trayHandle'];
 const shown = id => { const e = $(id); return e && !e.hidden; };
 function guard() { const top = MODAL.find(shown);
   BEHIND.forEach(sel => { const e = document.querySelector(sel); if (e) e.inert = !!top && !(sel === '#trayHandle' && top === 'menu'); });

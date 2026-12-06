@@ -17,7 +17,7 @@ const siteName = (D, id) => (D.map.sites.find(s => s.id === id) || { name: id })
 C.NI = {};
 C.NI.label = (D, y) => C.yearLabel(D.ni2016, y);
 // the date of a day of the game: day 0 is 1 April 2016
-C.NI.date = function (D, d) { const k = D.ni2016.clock, t = new Date(Date.UTC(k.start, 0, 1 + k.doy0 + d)); return t.getUTCDate() + ' ' + ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][t.getUTCMonth()] + ' ' + t.getUTCFullYear(); };
+C.NI.date = function (D, d) { const k = D.ni2016.clock, Y = C.UNITS.daysPerYear, y = Math.floor(d / Y), t = new Date(Date.UTC(k.start + y, 3, 1 + (d - y * Y))); /* every game year starts on its own 1 April (the model's year has no leap day) */ return t.getUTCDate() + ' ' + ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][t.getUTCMonth()] + ' ' + t.getUTCFullYear(); };
 // the system the game starts from: the 2016 file without the real path (the par keeps the path; the player makes their own)
 C.NI.startSpec = function (D, seed) { const s = clone(D.ni2016); delete s.path; delete s.bank_rows; delete s.unknown_2016; delete s.note; s.name = 'Northern Ireland 2016 to 2026 (your decisions)'; s.seed = seed || 1; return s; };
 C.NI.start = function (D, opts) {
@@ -61,6 +61,8 @@ C.NI.REAL = {
   crew_hours_lost: { ids: y => ['ni_nias_turnaround_hours_lost_' + fyId(y), 'real_nias_turnaround_hours_lost_' + fyId(y)] }
 };
 const hms = v => { const p = String(v).split(':').map(Number); return p.length === 3 && p.every(x => !isNaN(x)) ? p[0] * 60 + p[1] + p[2] / 60 : parseFloat(v); };
+// the bank row behind a year's building money or borrowing limit (for tap-a-number)
+C.NI.moneyRow = (kind, y) => kind === 'capital' ? (y >= 9 ? 'money_doh_capital_del_2025_26_outturn' : 'doh_capital_del_' + fyId(y)) : y <= 7 ? 'money_rri_annual_limit_pre_2024' : 'money_rri_annual_limit_2024_25';
 C.NI.realYear = function (D, y) { const out = {};
   Object.keys(C.NI.REAL).forEach(k => { const R = C.NI.REAL[k]; out[k] = { v: null, id: null };
     for (const id of R.ids(y)) { const r = D.figures[id]; if (D.used) D.used[id] = 1; if (!r) continue; const v = R.hms ? hms(r.value) : parseFloat(String(r.value).replace(/,/g, '')); if (isNaN(v)) { out[k] = { v: null, id }; continue; } out[k] = { v: R.conv ? R.conv(v, id) : v, id }; break; } });
@@ -323,5 +325,8 @@ C.NI.par = function (D, seed) { seed = seed || 1; const cache = D._niPar || (D._
 C.NI.backtest = function (D, seed) { const par = C.NI.par(D, seed); return par.years.map((m, y) => ({ year: y, label: C.NI.label(D, y), model: m, real: C.NI.realYear(D, y) })); };
 // ---- the end: grades against what NI really did (the same seed and events)
 C.NI.finish = function (g) { const res = g.h.finish(), D = g.D, par = C.NI.par(D, g.spec.seed);
-  res.events = g.log; res.par = par.summary; res.parSim = par.sim; res.score = C.score(res.summary, par.summary, D); res.card = D.templates ? C.reportCard(res.summary, par.summary, D, g.spec.seed || 1) : null; return res; };
+  res.events = g.log; res.par = par.summary; res.parSim = par.sim; res.score = C.score(res.summary, par.summary, D); res.card = D.templates ? C.reportCard(res.summary, par.summary, D, g.spec.seed || 1) : null;
+  // the comparison here is with what Northern Ireland really did, not with today
+  const real = t => String(t).replace(/Better than today/g, 'Better than what really happened').replace(/as good as today/g, 'as good as what really happened').replace(/Worse than today/g, 'Worse than what really happened').replace(/NI today/g, 'the real path').replace(/Northern Ireland today/g, 'the real path').replace(/than today's/g, 'than the real path\'s').replace(/\btoday's\b/g, 'the real path\'s');
+  res.score.rank = real(res.score.rank); if (res.card) Object.keys(res.card).forEach(k => { if (typeof res.card[k] === 'string') res.card[k] = real(res.card[k]); }); return res; };
 })(typeof module !== 'undefined' ? require('./ns') : window.CatchmentV1);
