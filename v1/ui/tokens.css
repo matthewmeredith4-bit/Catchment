@@ -79,10 +79,10 @@
 }
 
 /* ---- tints laid over a theme by a mode: Outbreak runs a little cooler; 1348 is a manuscript map */
-:root[data-tint='outbreak'] { --paper: #EEEDE6; --panel: #F8F8F4; --land: #C3D0BC; --land-high: #94A98F; --water: #96BBD2; }
+:root[data-tint='outbreak'] { --paper: #EEEDE6; --panel: #F8F8F4; --land: #C3D0BC; --land-high: #94A98F; --water: #96BBD2; --haze: #D8E3E8; }
 :root[data-tint='manuscript'] {
   --paper: #E9DCBD; --panel: #F3E8CE; --raised: #F8F0DC; --ink: #3A2A1C; --soft: #5F4B36; --line: #C9B48A; --edge: #B09A6E;
-  --land: #E3D2A6; --land-high: #CDB884; --water: #B9C4B0; --town: #D9C59A; --road: #A98D5C;
+  --land: #E3D2A6; --land-high: #CDB884; --water: #B9C4B0; --town: #D9C59A; --road: #A98D5C; --haze: #E6DBBF; --shore: #E9DDB6;
   --built: #6B3A2A; --accent: #6B3A2A; --focus: #6B3A2A; --good: #4C5A2A; --ok: #4C5A2A;
   --font: var(--serif);
 }

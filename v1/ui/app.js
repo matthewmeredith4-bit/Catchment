@@ -256,7 +256,7 @@ function draw() {
   sheetWant(plan);
   summary(plan);
   if (X.afterDraw) X.afterDraw();
-  if (X.board && X.board.active) X.board.sync(plan);
+  if (X.board && X.board.flow) X.board.flow(plan); if (X.board && X.board.active) X.board.sync(plan);
 }
 
 // the map in words, for a screen reader: each trust area, its hospitals and how many are over capacity today

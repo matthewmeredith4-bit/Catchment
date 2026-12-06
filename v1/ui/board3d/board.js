@@ -27,7 +27,9 @@ const query = () => { const m = /[?&]board=(2d|3d)/.exec(location.search); retur
 // real graphics hardware: WebGL without a performance caveat, and not a software renderer (SwiftShader, llvmpipe) standing in for one
 function hardware() { try { const c = document.createElement('canvas'), gl = c.getContext('webgl2', { failIfMajorPerformanceCaveat: true }) || c.getContext('webgl', { failIfMajorPerformanceCaveat: true }); if (!gl) return false; const ext = gl.getExtension('WEBGL_debug_renderer_info'), name = ext ? String(gl.getParameter(ext.UNMASKED_RENDERER_WEBGL)) : ''; return !/swiftshader|llvmpipe|software|basic render/i.test(name); } catch (e) { return false; } }
 function anyGL() { try { const c = document.createElement('canvas'); return !!(c.getContext('webgl2') || c.getContext('webgl')); } catch (e) { return false; } }
+const PAPER3D = /[?&]flow=paper3d/.test(location.search);
 board.wanted = function () { const q = query(), theme = document.documentElement.dataset.theme || 'lowpoly';
+  if (PAPER3D) { board.why = 'the paper-then-model experiment (?flow=paper3d)'; return (state.mode !== 'plan' || state.game === 'menu') && anyGL(); }
   if (q === '2d') { board.why = 'asked for in the address'; return false; } if (q === '3d') { board.why = 'asked for in the address'; return anyGL(); }
   if (theme === 'paper') { board.why = 'the paper map theme'; return false; }
   if (Feel.prefs.get('board') === '2d') { board.why = 'this device drew the model too slowly last time'; return false; }
@@ -83,8 +85,13 @@ function fly(to, ms, instant) { if (glide) glide.stop(); glide = null; glideTo =
 // `follow`: the camera is on the home view because the game put it there, so it keeps to the home view as the sheet or the window changes; any move by the player (or a focus on a trust area) lets go
 let follow = true; board.following = () => follow;
 const FLIGHT = M.T.flight || 1100; // the menu-to-mode flight
-function home(instant, ms) { const f = fit(HOME(), 0, TILT0); homeD = f.d; follow = true; fly(f, ms || 600, instant); }
+function home(instant, ms) { const flat = PAPER3D && state.mode === 'plan' && state.game !== 'menu', f = fit(HOME(), 0, flat ? FLAT : TILT0); if (flat) { follow = true; fly(f, 600, instant); return; } homeD = f.d; follow = true; fly(f, ms || 600, instant); }
 board.home = home; board.fly = fly; board.fit = fit;
+// ---- experiment (?flow=paper3d, Run 3 item 10): plan on the paper map, then the map lifts into the model for the run and lies flat again for planning
+board.flow = function (plan) { if (!PAPER3D) return; const want = board.wanted();
+  if (want && !board.active && !board.starting) board.start().then(ok => { if (!ok || state.game === 'menu') return; const f = fit(HOME(), 0, TILT0); Object.assign(view, fit(HOME(), 0, FLAT)); place(); invalidate(); homeD = f.d; follow = true; fly(f, FLIGHT); });
+  else if (!want && board.active && !folding) { folding = true; fly(fit(HOME(), 0, FLAT), 600); setTimeout(() => { folding = false; if (!board.wanted()) board.stop(); }, M.reduced() ? 0 : 620); } };
+let folding = false; const FLAT = 3; /* degrees from straight down: the paper map's own view */
 // a mode that opens on one area (Daily, a trust focus) is framed on it north-up: before 6 Dec 2026 it kept whatever angle the menu's slow turn had reached
 board.frame = function (b, instant) { if (!b || b === FULL) { home(instant); return; } follow = false; const arriving = turning || state.game === 'menu'; fly(fit({ x: b.x, y: b.y, width: b.width, height: b.height }, arriving ? 0 : view.az, arriving ? TILT0 : view.tilt), arriving ? FLIGHT : 500, instant); };
 board.isHome = () => { const f = fit(HOME(), 0, TILT0); return Math.abs(view.az) < 1 && Math.abs(view.tilt - TILT0) < 1.5 && Math.abs(view.d - f.d) / f.d < 0.04 && Math.hypot(view.x - f.x, view.z - f.z) < f.d * 0.03; };
@@ -106,6 +113,8 @@ function insets(instant) { const side = Sheet.mode === 'side', gone = Sheet.stat
   M.tween(350, e => { inset.r = from.r + (want.r - from.r) * e; inset.b = from.b + (want.b - from.b) * e; invalidate(); if (e >= 1) { const f = fit(HOME(), 0, TILT0); homeD = f.d; if (turning) { if (spin) menuView(300); } else if (follow) fly(f, 350); } }); }
 Sheet.on(() => insets(false));
 function resize() { if (!R) return; const w = stage.clientWidth || 1, h = stage.clientHeight || 1; R.setPixelRatio(Math.min(window.devicePixelRatio || 1, board.lowRes ? 1 : 2)); R.setSize(w, h, false); R.domElement.style.width = w + 'px'; R.domElement.style.height = h + 'px'; cam.aspect = w / h; const f = fit(HOME(), 0, TILT0); homeD = f.d; clampView(); invalidate(); }
+/* the stage itself can change size without the window doing so (the top bar comes and goes with the menu): the canvas always follows it */
+if (window.ResizeObserver) new ResizeObserver(() => { if (!board.active || !R) return; const c = R.domElement; if (Math.abs(c.clientWidth - stage.clientWidth) > 1 || Math.abs(c.clientHeight - stage.clientHeight) > 1) { insets(true); resize(); if (turning) { if (spin) menuView(0); } else if (follow) home(true); } }).observe(stage);
 let rz = null; window.addEventListener('resize', () => { if (!board.active) return; clearTimeout(rz); rz = setTimeout(() => { insets(true); resize(); if (turning) { if (spin) menuView(0); } else if (follow) home(true); }, 60); });
 
 // ---- drawing: only when something changed

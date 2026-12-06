@@ -2,9 +2,11 @@
 
 5 Dec 2026 · Matt. A copy of the Claude doc "Catchment design plan: look, feel and polish" (https://claude.ai/artifact/Mn6pFvjiaJiaFJGKrgU33M). If the two differ, the doc is newer.
 
+**Updated 6 Dec 2026 (playtest run 3).** The "raised tile on a paper table" is dropped. Northern Ireland's own outline now fills the screen as an interactive 3D map: no board, no table, the sea fading out with distance. The sections below are rewritten where that changes them; the frames for this direction are in `docs/design/style-frames/run3/`.
+
 ## Direction
 
-Catchment becomes a **tilted, low-poly tabletop model of Northern Ireland**: a small, crafted diorama you can spin, pinch and tap, where hospitals rise as blocks sized by their beds and pressure shows as queues, light and colour on the model itself. It should feel like a toy you want to touch, built on real data, never like a dashboard or an "AI app".
+Catchment is a **tilted, low-poly model of Northern Ireland that fills the screen**: a crafted map you can spin, pinch and tap, where hospitals rise as blocks sized by their beds and pressure shows as queues, light and colour on the model itself. It should feel like a toy you want to touch, built on real data, never like a dashboard or an "AI app".
 
 Three ideas carry everything else in this plan:
 
@@ -22,22 +24,22 @@ Three ideas carry everything else in this plan:
 | Flat minimal (Mini Metro) | Clean 2D shapes, bright colours | Easiest, but it is where the game already is, and Matt wants more depth |
 | Hand-drawn watercolour | Illustrated travel map | Beautiful, but needs real illustration skills and is hard to animate |
 
-The current Ordnance Survey paper look carries over as a **theme detail**, not the style: the paper texture becomes the table the model sits on, and the place-name lettering keeps its map feel.
+The current Ordnance Survey paper look carries over as a **theme detail**, not the style: the place-name lettering keeps its map feel, and the paper map itself stays as the second theme and the 2D fallback.
 
 **What stays out:** realistic 3D, dark night-time heat maps, glowing neon, gradients for decoration, emoji, stock icons, and anything that looks generated.
 
 ## The world
 
-Northern Ireland sits as a single raised tile on a paper tabletop, with the real coastline, gently raised hills and Lough Neagh cut into the middle. It is recognisably NI at a glance, without being a satellite map.
+Northern Ireland's outline fills the screen, with the real coastline, stepped hills and Lough Neagh cut into the middle. There is no tile and no table: the sea runs to every edge of the screen and fades to a pale haze with distance. It is recognisably NI at a glance, without being a satellite map.
 
 ### The terrain
 
-- **One raised tile** with a thin cliff edge showing layered rock, like a cut cake. The sea is a calm flat plane around it, with a slow shimmer.
-- **Height from real elevation data, exaggerated and stepped** into 4–5 terraces, so the Mournes, Sperrins and Antrim Plateau read as low-poly hills.
+- **No board edge.** The land meets the sea at a pale shore, and the sea fades from water blue to haze (`--water` to `--haze`) so nothing ever shows a corner or a rim. The camera is framed on NI's own outline, not on a rectangle around it.
+- **Height from real elevation data, exaggerated and stepped** into ten terraces on a 0.75 km grid (`v1/terrain.json`, made by `v1/tools/make_terrain.js`), with a slightly darker green for each band, so the Mournes, Sperrins, Antrim Plateau and the glens read as low-poly hills. The coast comes from the same grid, so there are no blank patches where the outline and the heights disagree.
 - **Lough Neagh, Lough Erne and Strangford Lough** cut into the land as water, the same colour as the sea.
 - **Towns as small clusters of 3–10 pale blocks**, more blocks for bigger towns. Belfast is a denser block cluster.
 - **Roads as thin raised strips** along the real main routes (M1, M2, A1, A5, A6 and so on). Patients travel along them.
-- **The Irish border is a dashed line along the edge of the tile.** Donegal, Louth and Monaghan are shown as faint, flat, unplayable land, so the North West and South Armagh do not look like islands.
+- **The Irish border is a dashed line on the ground.** The land does not stop at it: it carries on for about 16 km and fades softly into the haze, so the North West and South Armagh do not look like islands and nothing is greyed out.
 
 ### Northern Ireland nods (subtle, never kitsch)
 
@@ -48,11 +50,13 @@ Northern Ireland sits as a single raised tile on a paper tabletop, with the real
 | Mourne Mountains | South Down | The tallest peaks, with a faint thin line for the Mourne Wall |
 | Lough Neagh | Centre | Largest water shape; a couple of tiny fishing boats |
 | Peace Bridge and city walls | Derry/Londonderry | The curved bridge over the Foyle and a ring of wall |
-| Dark Hedges | North Antrim | A short avenue of twisted trees beside a road |
+| Dark Hedges | North Antrim | A short avenue of bent beeches leaning over a road |
+| Puffin and Rathlin West Light | Rathlin Island | One oversized puffin and the upside-down lighthouse on the cliff |
+| Dunluce Castle | North Coast | A broken keep and gable on the cliff edge |
 | Lighthouses (St John's Point, Mew Island) | Coast | A few lighthouses that blink slowly at night-time speeds |
 | Strangford ferry | Strangford Lough | A tiny boat crossing when the clock runs |
 
-Rule: landmarks are scenery only. They never cover a hospital or a label, they are under 10% of what you see, and they fade out at full NI zoom if the board gets busy.
+Rule: landmarks are scenery only. They never cover a hospital or a label and stay modest. In play they grow in only once you zoom in (below about 0.8 of the home view); on the menu they are always there, and a tap names one.
 
 ### Hospitals
 
@@ -124,7 +128,7 @@ How it behaves:
 | --- | --- | --- |
 | Pan | One-finger drag | Click and drag, or arrow keys |
 | Zoom | Pinch | Scroll wheel or trackpad pinch, + and − keys |
-| Rotate | Two-finger twist | Right-click drag, or Q and E keys |
+| Rotate | Two-finger twist, or the two turn buttons beside the compass | Right-click drag, Ctrl and drag, Q and E keys, or the turn buttons |
 | Tilt | Two-finger drag up or down | Shift and drag |
 | Select | Tap | Click |
 | Focus a trust area | Double-tap it | Double-click |
@@ -132,12 +136,12 @@ How it behaves:
 
 ### The camera
 
-- **Default view:** tilted about 35° from above, NI filling the screen with a little margin, north at the top.
+- **Default view:** tilted about 35° from above, NI's outline filling the free part of the screen, north at the top. Every mode starts north-up, framed on the area in play.
 - **Limits:** you can rotate freely but tilt only between 20° and 60°, so you never lose the map. Zoom stops at a sensible closest view of one hospital.
 - **Momentum:** a flicked pan glides and slows down naturally.
 - **Focusing glides:** tapping a hospital or trust moves the camera smoothly to frame it (about 500 ms), rather than jumping.
-- **The compass** in a corner shows the rotation; tap it to snap back to north-up.
-- **Semantic zoom:** zoomed out, Belfast's hospitals group into one labelled cluster and small markers hide. Zooming in splits them apart and shows the detail. This fixes the cramped map without an inset box.
+- **The compass** is always on screen in play, with a turn button either side (30° a tap). Tap the compass to ease back to north-up; tap again for the home view.
+- **Markers and groups:** a hospital's marker is a fixed size on screen, 14 to 28 px in five bands by beds, and always sits on its true position. Labels move to find room; markers never do. Hospitals whose markers would touch become one marker with a count; tap it to zoom until they separate. Possible sites are hidden until the Hospital tool is on, then drawn as small flat rings with the one nearest your finger picked out.
 
 ## Premium feel, down to the smallest detail
 
@@ -227,8 +231,9 @@ Every animation in the game uses one of four timings and two kinds of movement, 
 | Quick | 180–250 ms | Chips, tooltips, number flashes, small cards appearing |
 | Standard | 300–400 ms | Bottom sheet snaps, number rolls, cards entering |
 | Scene | 500–800 ms | Camera moves, buildings rising, screen changes |
+| Flight | 1,100 ms | The one long camera move: from the menu into a mode. Eases in and out (`--glide`), and the map answers your hand throughout |
 
-Nothing the player waits on lasts longer than 800 ms. Longer sequences (the opening, the report card) can always be skipped with a tap.
+All of these are tokens in `v1/ui/tokens.css` (`--instant`, `--quick`, `--standard`, `--scene`, `--flight`, `--ease`, `--spring`, `--glide`) and the same numbers in `v1/ui/motion.js`; nothing in the game sets a duration of its own. Apart from the flight, nothing the player waits on lasts longer than 800 ms. Longer sequences (the opening, the report card) can always be skipped with a tap.
 
 ### Two kinds of movement
 
@@ -243,6 +248,14 @@ Nothing the player waits on lasts longer than 800 ms. Longer sequences (the open
 - **One focus at a time.** When the camera moves, the interface holds still; when the sheet opens, the map slows its animations.
 - **Exits are faster than entrances** (about two thirds of the time), so nothing lingers.
 - **Simulation motion is separate:** patients flowing along roads, queues growing and ambulances arriving run at the game's own speed, and speed up with the 1×, 2×, 4× control. Interface motion never speeds up.
+
+### Feel: one scene, linked
+
+- **One scene, never a page swap.** The menu, planning, the run and the report card are the same map. Moving between them is a camera move and a panel arriving, never a cut.
+- **The camera tells the story.** Choosing a mode flies from the menu's slow turn to north-up over the area in play; a group of hospitals zooms until it separates; the compass eases home.
+- **Hands on the map.** The menu's map can be dragged, turned and zoomed before any mode is chosen.
+- **Everything linked** (`v1/ui/link.js`). Point at anything that names a hospital (a headline, a line in the panel, a table row, a mark on the timeline, the hospital itself) and that hospital is picked out everywhere else: an ink ring on the map, an ink edge on the text, a thicker mark on the timeline. A trust's name lights its hospitals. One quiet treatment, in ink: amber and red stay for pressure.
+- **Things arrive in the world.** The mode buttons leave towards their edge as the camera sets off; the top bar and tray arrive as it lands.
 
 ### Moments that deserve a little more
 
@@ -264,10 +277,12 @@ Every screen uses the model as its background and the bottom sheet for anything 
 
 ### Opening menu
 
-- The NI model slowly turns on the table, with the title above it in large serif lettering and a one-line subtitle.
-- The four modes are **large, tactile cards in the bottom sheet** at half height, each with a small 3D vignette (a hospital for Design, the real NI skyline for Northern Ireland, a flooded road for Daily, a virus-shaped marker for Outbreak).
-- Tapping a card zooms the camera into the relevant part of NI as the mode loads, so the menu flows straight into play.
-- A small settings button (sound, reduced motion, theme) sits in the top corner.
+- There is no menu card. The whole screen is the live model, turning slowly until you touch it; you can drag, turn and zoom it, and tap a landmark to see its name.
+- The title sits top-left in large serif lettering with no subheading. Tapping or hovering it shows one line: "Run Northern Ireland's health system on its real map, and see what your choices change."
+- The four modes are **plain buttons on the map**: along the bottom on a phone, down the left on a wide screen. Each has an icon and a name; its one-line description shows on hover or long press. Daily and Outbreak carry a small Beta tag.
+- Settings is one icon, top-right.
+- Nothing from a game shows here: no headlines, slips or banners.
+- Choosing a mode is one camera flight (1,100 ms) to north-up over the area in play, as the buttons leave and the top bar and tray arrive.
 
 ### Planning (Design mode)
 
