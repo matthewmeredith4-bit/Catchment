@@ -3,7 +3,7 @@
 // Styling lives in style.css as classes and variables (Matt restyles later); this file sets classes, never inline styles.
 (function () {
 'use strict';
-const C = window.CatchmentV1, E = window.CATCHMENT_V1_EMBED, D = C.loadData(E.figures, E.map, E.rules); D.par = E.par; D.templates = E.templates; D.daily = E.daily;
+const C = window.CatchmentV1, E = window.CATCHMENT_V1_EMBED, D = C.loadData(E.figures, E.map, E.rules); D.par = E.par; D.ni2016 = E.ni2016; D.options = E.options || []; D.templates = E.templates; D.daily = E.daily;
 const $ = id => document.getElementById(id), svg = $('map'), NS = 'http://www.w3.org/2000/svg';
 const M = window.CatchmentMotion, I = window.CatchmentIcons, Feel = window.CatchmentFeel, Sheet = window.CatchmentSheet;
 const el = (tag, attrs, parent) => { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); (parent || svg).appendChild(e); return e; };
@@ -141,7 +141,7 @@ let volumes = {};
 function preview() { volumes = {}; try { if (Object.keys(state.hospitals).length) C.simulate(X.spec(), D, { days: 1, keep: e => { if (e.t === 'volume') volumes[e.at] = e; return false; } }); } catch (e) { /* an unfinished design has no volumes yet */ } }
 X.panels.hospitals = function (box) {
   const id = state.sel, t = tags[id];
-  if (!t) { box.innerHTML = '<h2>Hospitals</h2><p id="planIntro">' + (X.planIntro || 'Tap <b>Load NI today</b> to start from the real network, or tap a square on the map to build your own: the squares are the ' + E.map.sites.length + ' sites where a hospital may go. Then press <b>Play 10 years</b>.') + '</p><p class="soft">Complex cases (stroke, heart attack, major trauma) go to the nearest hospital that has both A&E and intensive care. Their outcomes are worse at hospitals that see few of them a year: Northern Ireland has more small hospitals than its population can keep busy (Bengoa review, 2016).</p><p class="soft">Planned surgery needs theatres, and a stay needs a bed. Emergencies take general beds first, so planned stays are cancelled when wards are full and the waiting list grows. Planned-surgery beds are kept free of emergencies; a hospital with theatres and no A&E is a hub and gets more done.</p>'; return; }
+  if (!t) { box.innerHTML = '<h2>Hospitals</h2><p id="planIntro">' + (X.planIntro || 'Tap <b>Load NI today</b> to start from the real network, or tap a square on the map to build your own: the squares are the ' + E.map.sites.length + ' sites where a hospital may go. Then press <b>Play 10 years</b>.' + (state.game === 'design' ? ' Social care starts at nothing: set it in the <b>Social care</b> tab.' : '')) + '</p><p class="soft">Complex cases (stroke, heart attack, major trauma) go to the nearest hospital that has both A&E and intensive care. Their outcomes are worse at hospitals that see few of them a year: Northern Ireland has more small hospitals than its population can keep busy (Bengoa review, 2016).</p><p class="soft">Planned surgery needs theatres, and a stay needs a bed. Emergencies take general beds first, so planned stays are cancelled when wards are full and the waiting list grows. Planned-surgery beds are kept free of emergencies; a hospital with theatres and no A&E is a hub and gets more done.</p>'; return; }
   const w = state.hospitals[id], d = C.describeHospital(w || {});
   box.innerHTML = '<h2>' + t.name + '</h2><p class="soft">' + fmt(t.pop_nearby) + ' people within ' + t.reach_min + ' minutes · ' + t.land + ' · ' + t.road + ' · ' + fmt(t.staff_pool) + ' working-age people in reach</p>';
   if (X.cardButton) box.appendChild(X.cardButton('hospital'));
@@ -167,9 +167,9 @@ X.panels.ambulances = function (box) {
 // the tools (the planning tabs) live in the action tray as round buttons; they are rebuilt only when they change
 const TAB_ICON = { hospitals: 'hospital', ambulances: 'ambulance', gps: 'gp', gp: 'gp', staff: 'staff', care: 'care', mental: 'mental' };
 let traySig = '';
-function drawTray(plan) { const box = $('trayTools'), show = plan && !X.planPanel, sig = show ? X.tabs.map(t => t[0]).join() + '|' + state.tab : '';
+function drawTray(plan) { const box = $('trayTools'), show = plan && !X.planPanel, careHint = state.game === 'design' && state.care && !state.care.care_home_places && !state.care.home_care_packages, sig = show ? X.tabs.map(t => t[0]).join() + '|' + state.tab + (careHint ? '|care' : '') : '';
   box.hidden = !show; if (sig === traySig) return; traySig = sig; box.innerHTML = ''; if (!show) return;
-  X.tabs.forEach(t => { const b = document.createElement('button'); b.innerHTML = I.label(TAB_ICON[t[0]] || 'info', t[1]); b.className = state.tab === t[0] ? 'on' : ''; b.dataset.tab = t[0]; b.setAttribute('aria-pressed', state.tab === t[0] ? 'true' : 'false');
+  X.tabs.forEach(t => { const b = document.createElement('button'); b.innerHTML = I.label(TAB_ICON[t[0]] || 'info', t[1]); b.className = (state.tab === t[0] ? 'on' : '') + (careHint && t[0] === 'care' && state.tab !== 'care' ? ' hint' : ''); b.dataset.tab = t[0]; b.setAttribute('aria-pressed', state.tab === t[0] ? 'true' : 'false');
     b.onclick = () => { state.tab = t[0]; state.sel = null; state.moving = false; if (Sheet.state === 'hidden' || Sheet.state === 'peek') Sheet.set('half'); draw(); }; box.appendChild(b); }); }
 // the one primary button: its label and icon change, its width does not (the width is fixed in the stylesheet)
 function setPlay(label, icon) { const b = $('btnPlay'), key = icon + '|' + label; if (b.dataset.key === key) return; b.dataset.key = key; b.classList.remove('busy', 'done'); delete b.dataset.icon; b.innerHTML = I.label(icon, label); b.classList.toggle('long', label.length > 14); b.classList.toggle('back', icon === 'back'); }

@@ -28,7 +28,7 @@ C.wage = (D, g) => D.n('wage_' + g) / 1e6; // £m per whole-time post per year
 C.cohortArrives = (D, c) => c.day + (c.kind === 'train' ? D.n('train_years_' + c.group) * C.UNITS.daysPerYear : D.n('intl_delay_days'));
 C.staffPlan = function (spec, D, day) {
   day = day || 0;
-  const s = spec.staff || {}, need = C.staffNeed(spec, D), existing = C.staffExisting(D), cohorts = s.cohorts || [], P = { need, existing, funded: {}, intl: {}, train: {}, agency: !!s.agency, lines: [], cost: 0, cohorts };
+  const s = spec.staff || {}, need = C.staffNeed(spec, D), existing = C.staffExistingOf(spec, D), cohorts = s.cohorts || [], P = { need, existing, funded: {}, intl: {}, train: {}, agency: !!s.agency, lines: [], cost: 0, cohorts };
   // fund_need: every post the design needs is funded (filled by agency where it can)
   C.GROUPS.forEach(g => { const arrived = cohorts.reduce((a, c) => a + (c.group === g && day >= C.cohortArrives(D, c) ? c.n : 0), 0);
     P.funded[g] = s.funded && s.funded[g] !== undefined ? +s.funded[g] : s.fund_need ? need[g] : Math.min(need[g], existing[g] + arrived); P.intl[g] = (s.international || {})[g] | 0; P.train[g] = (s.training || {})[g] | 0;
@@ -36,7 +36,7 @@ C.staffPlan = function (spec, D, day) {
     const training = cohorts.reduce((a, c) => a + (c.group === g && c.kind === 'train' && day >= c.day && day < C.cohortArrives(D, c) ? c.n * D.n('train_cost_place_year') / 1e6 : 0), 0);
     const extra = P.intl[g] * D.n('intl_cost') / 1e6 + P.train[g] * D.n('train_cost_place_year') / 1e6 + training;
     P.lines.push({ g, pay, agency: ag, extra }); P.cost += pay + ag + extra; });
-  P.budget = C.runningBudget(D); return P; // the yearly running budget, shared with social care (nodes/social_care.js)
+  P.budget = C.runningBudgetOf(spec, D, day); return P; // the yearly running budget, shared with social care (nodes/social_care.js)
 };
 // Staff a group has on a given day: existing, plus trained cohorts, plus international arrivals, plus agency, up to the posts funded.
 C.staffSupply = function (P, D, g, day) {

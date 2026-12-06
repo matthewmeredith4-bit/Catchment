@@ -271,3 +271,20 @@ Matt's decision: this comes after the design build (`docs/briefs/2026-12-05-desi
 Rules: invented names only, no deaths as drama, and every pressure tied to a real figure in the bank.
 
 Daily: marked Beta on the menu and top bar (5 Dec 2026). Matt wants a separate session to redesign each puzzle type deliberately (a recent puzzle gave no move to make).
+
+## Northern Ireland mode: real options the model cannot yet apply (6 Dec 2026)
+These are in the options catalogue (`bank/ni_options.csv`) with their sources, and the game shows them greyed out. Each needs an engine lever, and evidence in the bank for its size, before it can be chosen. Status: Idea. Build only when Matt asks for one by name.
+
+| Option | Years it was on the table | Source | What the published evidence gives |
+| --- | --- | --- | --- |
+| Teams of physios, social workers and mental health staff in GP practices | 2018 to 2026 | Health and Wellbeing 2026: Delivering Together (2016) | West Belfast: 79% of physio, 86% of social work, 88% of mental health contacts managed in primary care (DoH poster 2026); no controlled NI estimate of GP or A&E demand saved |
+| Regional day procedure and planned surgery centres | 2018 to 2026 | Elective Care Framework: Funding and Implementation Plan (2025) | Throughput only: about 17,905 patients at the two day procedure centres Oct 2020-Mar 2025 and 31,866 at cataract centres Dec 2019-Mar 2025 (ECF plan 2025); no net effect on list size published |
+| Waiting list initiatives: buy extra operations for the longest waits | 2016 to 2026 | Elective Care Framework: Funding and Implementation Plan (2025) | DoH plan: £26m to clear about 3,100 over-4-year treatment waits (2025/26); bank has ni_niao_wl_key_facts_non_recurrent_funding (NIAO) on past non-recurrent rounds |
+| Urgent care centres beside A&E | 2020 to 2026 | No More Silos: COVID-19 Urgent and Emergency Care Action Plan (Factsheet 1, July 2022) (2020) | Combined with Phone First: 24% of 231,000 users discharged with advice or to GP (to Apr 2022); no counterfactual, so no measured A&E reduction |
+| Phone First: a clinical phone call before going to A&E | 2020 to 2026 | No More Silos: COVID-19 Urgent and Emergency Care Action Plan (Factsheet 1, July 2022) (2020) | See opt_phone_first_advice_share (24% advice/GP); no published NI effect on 4- or 12-hour waits |
+| Hospital at home (acute care at home) | 2020 to 2026 | No More Silos: COVID-19 Urgent and Emergency Care Action Plan (Factsheet 1, July 2022) (2020) | no published NI effect size |
+| A two-hour limit on ambulance handovers | 2020 to 2026 | No More Silos: COVID-19 Urgent and Emergency Care Action Plan (Factsheet 1, July 2022) (2020) | no published NI effect size; bank rows from NIAO (2025) show handover capacity lost rose from 14% (2019/20) to 25% (2023/24) |
+| Fewer, larger hyperacute stroke units | 2019 to 2026 | Reshaping Stroke Care: Saving Lives, Reducing Disability (consultation) (2019) | no published NI effect size; bank has HASU staffing and volume rows (B) |
+| Reconfigure small hospitals using the expert panel's criteria | 2016 to 2026 | Systems, Not Structures: Changing Health and Social Care (Expert Panel report) (2016) | no published NI effect size |
+| Agency framework: approved suppliers at capped rates | 2022 to 2026 | Reduction in spending on off-contract nurses, midwives and healthcare support workers (DoH news) (2025) | DoH: off-contract spend down £120m since the framework started in May 2023 (to Dec 2025); effect on staffed beds not published |
+| Support for unpaid carers | 2017 to 2026 | Power to People: proposals to reboot adult care and support in NI (2017) | no published NI effect size |

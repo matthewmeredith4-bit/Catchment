@@ -35,7 +35,13 @@ async function noCover(page, label) {
     for (const m of ['design', 'ni', 'daily', 'covid', 'wnv', 'plague1348']) { await page.goto('about:blank'); await page.goto(URL + '#' + m); await page.waitForTimeout(150); const vis = await page.isVisible('#btnMenu'); await page.click('#btnMenu'); const back = await page.isVisible('#menu');
       ok(vis && back, vp.name + ': ' + m + ' has a way back to the menu'); }
     // A3: clear with confirmation and full refund; undo the last change
-    await page.goto(URL + '#design'); await page.click('#btnToday');
+    await page.goto(URL + '#design');
+    // bug 13 (6 Dec 2026): Design starts with no social care; today's levels come only with Load NI today, and Clear takes them away again
+    const care = () => page.evaluate(() => window.catchmentState.care.care_home_places + window.catchmentState.care.home_care_packages);
+    ok((await care()) === 0, vp.name + ': Design starts with 0 care home places and 0 home care packages');
+    ok(await page.evaluate(() => { const t = document.querySelector('#trayTools [data-tab=care]'); return !!t && t.classList.contains('hint') && /Social care/.test(document.getElementById('planIntro').textContent); }), vp.name + ': the first hint points at the Social care tab');
+    await page.click('#btnToday'); ok((await care()) > 30000, vp.name + ': Load NI today brings today\'s social care with it');
+    await page.click('#btnClear'); await page.click('#dialogYes'); ok((await care()) === 0, vp.name + ': Clear takes social care back to 0'); await page.click('#btnUndo'); ok((await care()) > 30000, vp.name + ': and Undo brings it back');
     const spent = async () => { await page.waitForTimeout(600); /* the budget number rolls to its new value */ return page.evaluate(() => document.getElementById('budget').textContent); };
     const full = await spent(); await page.click('[data-site=ballymena]'); await page.click('#btnBuild');
     ok(await page.evaluate(() => !!window.catchmentState.hospitals.ballymena), vp.name + ': a hospital built at Ballymena');

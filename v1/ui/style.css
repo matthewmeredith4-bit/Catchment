@@ -364,3 +364,5 @@ body:not([data-sheet-mode=side]) .sheet-layer { padding-top: 26px; } body:not([d
 /* on a tablet the sheet's content keeps a readable measure */
 @media (min-width: 700px) { body:not([data-sheet-mode=side]) .sheet-head > *, body:not([data-sheet-mode=side]) .sheet-body > *, body:not([data-sheet-mode=side]) .sheet-layer > * { max-width: 640px; margin-left: auto; margin-right: auto; } }
 @media (max-width: 480px) { #btnPlay svg { width: 18px; height: 18px; } #btnPlay { gap: 4px; padding-left: 6px; padding-right: 6px; } }
+/* a tray tab the player has not set up yet (social care starts at nothing in Design) */
+#trayTools button.hint { box-shadow: inset 0 -3px 0 var(--accent); }

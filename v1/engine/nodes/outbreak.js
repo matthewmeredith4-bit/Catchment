@@ -31,7 +31,7 @@ C.covidAbsence = function (D, t) { // t = days since the first week of the repla
 C.registerNode('outbreak', {
   auto: true,
   create(cfg, sim) { const k = C.outbreakOf(sim.spec); sim.ob = { kind: k, mult: {}, planned: 1 }; if (!k) return { kind: null };
-    const D = sim.D, node = { kind: k, care: C.outbreakCare(D, k), start: D.n('covid_start_day'), rng: C.makeRng(((sim.spec.seed || 1) * 31337 + 7) >>> 0), E: 0, I: 0, cases: 0, R: 0 };
+    const D = sim.D, node = { kind: k, care: C.outbreakCare(D, k), start: sim.spec.outbreak_start != null ? +sim.spec.outbreak_start : D.n('covid_start_day'), rng: C.makeRng(((sim.spec.seed || 1) * 31337 + 7) >>> 0), E: 0, I: 0, cases: 0, R: 0 };
     if (k === 'covid') { node.weeks = []; const W = D.n('covid_weeks'), ids = Object.keys(D.figures).filter(id => /^v1_covid_adm_week_/.test(id)).sort();
       ids.slice(0, W).forEach(id => node.weeks.push(D.row(id))); }
     if (k === 'plague') { node.R = D.n('plague_r0'); }
