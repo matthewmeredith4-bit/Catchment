@@ -470,8 +470,9 @@ body.bed-drag, body.bed-drag * { cursor: ns-resize !important; }
 
 /* linked highlighting (ui/link.js): the partners of whatever the pointer is on. One quiet treatment everywhere: an ink edge, no colour of its own (amber and red stay for pressure) */
 [data-lit] { transition: box-shadow var(--quick, 200ms) var(--ease), background-color var(--quick, 200ms) var(--ease); }
-p[data-lit], li[data-lit], button[data-lit], .news-item[data-lit], .slip[data-lit], #banner[data-lit], #flash[data-lit] { box-shadow: inset 3px 0 0 var(--ink); }
-tr[data-lit] > * { background-color: color-mix(in srgb, var(--ink) 8%, transparent); }
+.news-item[data-lit], #banner[data-lit], #flash[data-lit], .problem-btn[data-lit] { box-shadow: inset 3px 0 0 var(--ink); }
+span[data-hosp][data-lit] { background-color: color-mix(in srgb, var(--ink) 12%, transparent); border-radius: 3px; box-shadow: 0 0 0 2px color-mix(in srgb, var(--ink) 12%, transparent); }
 #ticks i[data-lit] { opacity: 1; width: 4px; margin-left: -1px; }
+.year-mark[data-lit], .ni-pin[data-lit] { box-shadow: 0 0 0 2px var(--ink); }
 .board-label[data-lit] { box-shadow: 0 0 0 2px var(--ink); }
 .site.built[data-lit] { stroke: var(--ink); stroke-width: 4; paint-order: stroke; }

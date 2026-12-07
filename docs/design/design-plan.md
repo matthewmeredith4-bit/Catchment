@@ -56,7 +56,7 @@ Northern Ireland's outline fills the screen, with the real coastline, stepped hi
 | Lighthouses (St John's Point, Mew Island) | Coast | A few lighthouses that blink slowly at night-time speeds |
 | Strangford ferry | Strangford Lough | A tiny boat crossing when the clock runs |
 
-Rule: landmarks are scenery only. They never cover a hospital or a label and stay modest. In play they grow in only once you zoom in (below about 0.8 of the home view); on the menu they are always there, and a tap names one.
+Rule: landmarks are scenery only. They never cover a hospital or a label and stay modest. The Giant's Causeway is always shown. The others grow in only once you zoom in (below about 0.8 of the home view); on the menu they are all there, and a tap names one. A landmark steps aside when a hospital stands within about 40 px of it.
 
 ### Hospitals
 
@@ -141,7 +141,7 @@ How it behaves:
 - **Momentum:** a flicked pan glides and slows down naturally.
 - **Focusing glides:** tapping a hospital or trust moves the camera smoothly to frame it (about 500 ms), rather than jumping.
 - **The compass** is always on screen in play, with a turn button either side (30° a tap). Tap the compass to ease back to north-up; tap again for the home view.
-- **Markers and groups:** a hospital's marker is a fixed size on screen, 14 to 28 px in five bands by beds, and always sits on its true position. Labels move to find room; markers never do. Hospitals whose markers would touch become one marker with a count; tap it to zoom until they separate. Possible sites are hidden until the Hospital tool is on, then drawn as small flat rings with the one nearest your finger picked out.
+- **Markers and groups:** a hospital's marker is a fixed size on screen, 14 to 28 px in five bands by beds, and always sits on its true position. Labels move to find room; markers never do. At the home view, hospitals whose markers would touch become one marker with a count; the first step of zoom splits every group, and a tap on a count zooms in. Possible sites are hidden until the Hospital tool is on, then drawn as small flat rings with the one nearest your finger picked out; one tap on a ring builds.
 
 ## Premium feel, down to the smallest detail
 
@@ -254,7 +254,7 @@ All of these are tokens in `v1/ui/tokens.css` (`--instant`, `--quick`, `--standa
 - **One scene, never a page swap.** The menu, planning, the run and the report card are the same map. Moving between them is a camera move and a panel arriving, never a cut.
 - **The camera tells the story.** Choosing a mode flies from the menu's slow turn to north-up over the area in play; a group of hospitals zooms until it separates; the compass eases home.
 - **Hands on the map.** The menu's map can be dragged, turned and zoomed before any mode is chosen.
-- **Everything linked** (`v1/ui/link.js`). Point at anything that names a hospital (a headline, a line in the panel, a table row, a mark on the timeline, the hospital itself) and that hospital is picked out everywhere else: an ink ring on the map, an ink edge on the text, a thicker mark on the timeline. A trust's name lights its hospitals. One quiet treatment, in ink: amber and red stay for pressure.
+- **Everything linked** (`v1/ui/link.js`). Point at anything that names a hospital (a headline, a marked name in the panel, a problem, a mark on the timeline, the hospital itself) and that hospital is picked out everywhere else: an ink ring on the map, an ink edge on the text, a thicker mark on the timeline. Names are marked with their hospital at the source, never guessed from the words, so a place name such as "County Antrim" lights nothing. One quiet treatment, in ink: amber and red stay for pressure.
 - **Things arrive in the world.** The mode buttons leave towards their edge as the camera sets off; the top bar and tray arrive as it lands.
 
 ### Moments that deserve a little more

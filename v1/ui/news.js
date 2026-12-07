@@ -17,7 +17,7 @@ const gapMs = () => { const v = parseFloat(getComputedStyle(document.documentEle
 const MAX_WAITING = 4;
 let queue = [], shownAt = -1e9, pump = 0, held = false, current = null;
 function put(item) { const box = $('news'); while (box.children.length >= 2) box.removeChild(box.firstChild);
-  const d = document.createElement('div'); d.className = 'news-item ' + (item.kind || ''); d.innerHTML = '<span class="news-paper">' + X.esc(item.paper || pick(N.papers, n)) + '</span>' + X.esc(item.text) + (item.count > 1 ? ' <span class="news-count">×' + item.count + '</span>' : ''); box.appendChild(d); n++;
+  const d = document.createElement('div'); d.className = 'news-item ' + (item.kind || ''); d.innerHTML = '<span class="news-paper">' + X.esc(item.paper || pick(N.papers, n)) + '</span>' + X.esc(item.text) + (item.count > 1 ? ' <span class="news-count">×' + item.count + '</span>' : ''); if (item.hosp) d.dataset.hosp = item.hosp; box.appendChild(d); n++;
   const away = () => { if (d.parentNode) d.parentNode.removeChild(d); if (current === item) current = null; };
   if (item.onTap) { d.setAttribute('role', 'button'); d.tabIndex = 0; const go = () => { away(); item.onTap(); }; d.onclick = go; d.onkeydown = ev => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); go(); } }; }
   else { d.onclick = away; let x0 = null; d.addEventListener('pointerdown', ev => { x0 = ev.clientX; }); d.addEventListener('pointermove', ev => { if (x0 !== null && Math.abs(ev.clientX - x0) > 40) { x0 = null; away(); } }); d.addEventListener('pointerup', () => { x0 = null; }); d.title = 'Tap or swipe to dismiss'; }
@@ -32,7 +32,7 @@ X.news = {
     X.news.log.push({ text: item.text, paper: item.paper || '', kind: item.kind || '', day: X.state.run ? X.state.day : null });
     const same = queue.find(q => q.text === item.text) || (current && current.text === item.text ? current : null); if (same) { same.count = (same.count || 1) + 1; return null; }
     item.count = 1; queue.push(item); if (queue.length > MAX_WAITING) queue.shift(); /* the oldest gives way: every headline is still in the log the year-end panel lists */ next(); return null; },
-  headline(key, vars, kind) { const list = N.headlines[key]; if (!list) return null; return this.show({ kind: kind || 'bad', paper: pick(N.papers, n * 7 + key.length), text: fill(pick(list, n * 3 + (vars && vars.seed || 0)), vars || {}) }); },
+  headline(key, vars, kind) { const list = N.headlines[key]; if (!list) return null; return this.show({ kind: kind || 'bad', paper: pick(N.papers, n * 7 + key.length), text: fill(pick(list, n * 3 + (vars && vars.seed || 0)), vars || {}), hosp: vars && vars.at || null }); },
   // an issue stop holds the headlines back; letting go shows the next one when its turn comes
   hold(on) { held = !!on; $('news').hidden = held; if (!held) next(); },
   waiting: () => queue.length,
@@ -41,9 +41,9 @@ X.news = {
 };
 // During a replay: react to what the log shows. The gap between headlines shrinks as more hospitals overflow.
 X.news.dayHook = function newsDay(d) { if (!X.news.on || !state.run) return; const L = state.run.log, W = L.ward[d] || {};
-  (L.events[d] || []).forEach(e => { X.news.headline('event_' + e.name, { hospital: e.at ? X.siteName(e.at) : '' }, 'bad'); last = d; });
+  (L.events[d] || []).forEach(e => { X.news.headline('event_' + e.name, { hospital: e.at ? X.siteName(e.at) : '', at: e.at }, 'bad'); last = d; });
   const over = Object.keys(W).filter(id => X.healthOf(W[id]).level === 2 && X.inFocus(X.siteTrust(id)));
   const gap = 120 / (1 + over.length); if (!over.length || d - last < gap) return;
   const worst = over.sort((a, b) => X.healthOf(W[b]).value - X.healthOf(W[a]).value)[0], w = W[worst], moved = (L.moved[d] || []).some(m => m.from === worst);
-  X.news.headline(w.amb && w.amb[0] >= 3 ? 'ambulances' : moved ? 'moved' : 'overflow', { hospital: X.siteName(worst), seed: d }, 'bad'); last = d; };
+  X.news.headline(w.amb && w.amb[0] >= 3 ? 'ambulances' : moved ? 'moved' : 'overflow', { hospital: X.siteName(worst), seed: d, at: worst }, 'bad'); last = d; };
 })();

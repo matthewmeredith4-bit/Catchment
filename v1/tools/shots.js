@@ -33,7 +33,7 @@ const URL = 'file://' + path.join(__dirname, '../index.html') + (process.env.BOA
     // ---- Design
     await step('design-empty', async () => { await tap('[data-mode=design]'); await shot('design-empty'); });
     await step('design-site', async () => { await page.evaluate(() => document.querySelector('[data-site]').dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }))); await shot('design-site-chosen');
-      await tap('#btnBuild'); for (let i = 0; i < 4; i++) await tap('#panel .row button[aria-label=more]'); await shot('design-hospital-built'); });
+      for (let i = 0; i < 4; i++) await tap('#panel .row button[aria-label=more]'); await shot('design-hospital-built'); });
     await step('design-clear', async () => { await tap('#btnClear'); await shot('design-clear-dialog'); await tap('#dialogYes'); });
     await step('design-ni-today', async () => { await tap('#btnToday'); await shot('design-ni-today'); });
     for (const tab of ['Ambulances', 'GPs', 'Staff', 'Social care', 'Mental health']) await step('design-tab-' + tab, async () => { await tap('.tabs >> text=' + tab); await shot('design-tab-' + tab.toLowerCase().replace(/ /g, '-')); });

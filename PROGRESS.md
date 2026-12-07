@@ -9,6 +9,20 @@ Build brief: `BRIEF.md` (also filed in `docs/briefs/2026-11-30-v1-core-build.md`
 
 **Read the newest numbers.** Where sessions disagree, the session 7 section (next) is current. Earlier sections are kept as a record of what was true then.
 
+## Session 10, follow-up (7 Dec 2026): Matt's answers to runs 2 and 3
+
+Display only; the results guard is unchanged.
+
+| Decision | Change | Where |
+| --- | --- | --- |
+| One tap builds | The press on a ring arms it and the tap's own click builds, so a brush or a pinch builds nothing; the "Build a hospital here" button stays as the fallback when the budget refuses | `v1/ui/app.js` (`buildAt`) |
+| Station counts | Only with the Ambulance tool on | `v1/ui/tools.js` |
+| Groups | Hold at the home view and further out; split below 0.85 of the home view (one press of + is 0.8) | `v1/ui/board3d/things.js` (`SPLIT`) |
+| Causeway | Always shown; the rest wait for a zoom | `v1/ui/board3d/landmarks.js` |
+| Linked highlighting | By marked ids (`data-hosp`: headlines, banner, flash, key moments, moved-patient lines, timeline marks, year marks, problems, pins, labels), never by words | `v1/ui/link.js`, `app.js` (`siteTag`), `news.js`, `ni.js` |
+
+Checks added: counts hidden under other tools (`controls.js`); groups split at the first zoom step and the Causeway shown at home (`board3d.js`); a place name in plain text lights nothing (`ui.js`).
+
 ## Session 10, run 3 (6 Dec 2026): map and menu visuals (brief in `docs/briefs/2026-12-06-playtest-run3.md`)
 
 Display only. `node v1/checks/guard.js` passes with the baseline untouched.

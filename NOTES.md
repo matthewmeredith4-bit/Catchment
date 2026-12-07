@@ -1,5 +1,21 @@
 # Catchment notes
 
+## 7 Dec 2026: Matt's answers to runs 2 and 3
+
+**Decided and built.**
+- One tap on a ring builds a hospital (Hospital tool on). It can still be moved or removed before Start, and Undo takes it back.
+- Station counts show only with the Ambulance tool on.
+- Dragging on a hospital changes general beds only; steps stay at 10 general, 2 intensive care, 4 maternity (both already so).
+- Phone menu keeps the row of four buttons, with each description on a long press (already so). Frame A stays.
+- Hospitals group at the home view and split at the first step of zoom; tapping a count zooms in.
+- The Giant's Causeway is always shown; the cranes and the other landmarks still wait for a zoom.
+- The 3D model throughout; `?flow=paper3d` stays behind its flag and is not the default.
+- Linked highlighting no longer reads the words. Whatever names a hospital is marked with which hospital it is (`data-hosp`), so "County Antrim" in a line of text lights nothing. A trust's name no longer lights its hospitals.
+
+**Left as they are (Matt).** The flaky 2D frame-rate line in `perf.js` and the 504 from the University of Kent source.
+
+**Still open.** Matt will test the sheet's swipe on his iPhone and report separately; it is assumed fixed until then. Viewing on a phone is lower priority for now.
+
 ## 6 Dec 2026, run 3: map and menu visuals
 
 Built from `docs/briefs/2026-12-06-playtest-run3.md`. Detail in `PROGRESS.md` (session 10, run 3). The look is written up in `docs/design/design-plan.md`; the frames and the reason for the choice are in `docs/design/style-frames/run3/`.

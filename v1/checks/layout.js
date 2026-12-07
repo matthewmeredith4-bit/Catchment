@@ -62,7 +62,7 @@ const mapBox = page => page.evaluate(() => { const r = document.getElementById('
     await page.click('#btnClear'); await page.keyboard.press('Escape'); ok(!(await page.isVisible('#dialog')), 'Escape closes the confirmation');
     await page.click('#btnClear'); await page.click('#dialogYes');
     await page.click('#trayTools [data-tab=hospitals]'); /* possible sites show only while the Hospital tool is on */
-    await page.focus('[data-site]'); await page.keyboard.press('Enter'); await page.waitForSelector('#btnBuild'); await page.focus('#btnBuild'); await page.keyboard.press('Enter');
+    await page.focus('[data-site]'); await page.keyboard.press('Enter'); /* one press builds (7 Dec 2026) */
     ok(await page.evaluate(() => Object.keys(window.catchmentState.hospitals).length === 1), 'keyboard: Tab to a site, Enter, then Build places a hospital');
     await page.click('#btnMethod'); await page.waitForSelector('#sheet:not([hidden])'); await page.keyboard.press('Escape'); ok(!(await page.isVisible('#sheet')), 'Escape closes Sources and method');
     await page.context().close(); }

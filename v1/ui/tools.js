@@ -57,7 +57,7 @@ function changes() { if (!base) return []; const out = [];
   return out; }
 X.changes = changes;
 function render() { if (!layer) { layer = document.createElement('div'); layer.id = 'toolMarks'; layer.className = 'tool-marks'; layer.setAttribute('aria-hidden', 'true'); $('mapstage').appendChild(layer); }
-  const on = plan(), ch = on ? changes() : [], st = on ? Object.keys(state.stations).filter(z => state.stations[z] > 0 && zoneOf(z)) : [];
+  const on = plan(), ch = on ? changes() : [], st = on && state.tab === 'ambulances' /* counts only with the Ambulance tool on (7 Dec 2026, Matt): the map stays quiet under every other tool */ ? Object.keys(state.stations).filter(z => state.stations[z] > 0 && zoneOf(z)) : [];
   const s2 = on ? ch.map(c => c.id + c.text).join('|') + '#' + st.map(z => z + state.stations[z]).join() + '#' + state.tab + (state.focus || '') : '';
   if (s2 !== sig) { sig = s2; const full = state.tab === 'ambulances'; /* the count alone until the Ambulance tool is on, so the map stays quiet */
     layer.innerHTML = st.map(z => '<span class="amb-mark' + (full ? '' : ' quiet') + (X.inFocus(zoneOf(z).trust) ? '' : ' dim') + '" data-zone="' + z + '">' + (full ? I.icon('ambulance') : '') + '<b>' + state.stations[z] + '</b></span>').join('')

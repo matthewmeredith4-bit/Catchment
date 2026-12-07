@@ -47,7 +47,9 @@ const URL = 'file://' + path.join(__dirname, '../index.html'), OUT = path.join(_
     // ambulances: every station carries its count; a tap adds one, a long press takes one away; the reach ring uses the engine's travel times
     const z = await X(() => { const S = window.CatchmentV1UI.state.stations; return Object.keys(S).find(k => S[k] === 1); }), n0 = 1;
     const marks = await page.$$eval('.amb-mark', e => e.length), stations = await X(() => Object.values(window.CatchmentV1UI.state.stations).filter(v => v > 0).length);
-    ok(marks === stations && marks > 20, vp.name + ': every station shows its ambulance count on the map (' + marks + ' marks)');
+    ok(marks === stations && marks > 20, vp.name + ': with the Ambulance tool on, every station shows its count on the map (' + marks + ' marks)');
+    { const quiet = await page.evaluate(async () => { const U = window.CatchmentV1UI; U.state.tab = 'hospitals'; U.draw(); await new Promise(r => setTimeout(r, 250)); const n = document.querySelectorAll('.amb-mark').length; U.state.tab = 'ambulances'; U.draw(); await new Promise(r => setTimeout(r, 250)); return { n, back: document.querySelectorAll('.amb-mark').length }; });
+      ok(quiet.n === 0 && quiet.back === stations, vp.name + ': under any other tool the station counts are hidden (' + quiet.n + '), and they come back with the Ambulance tool'); }
     const info = await X(() => window.CatchmentV1UI.reachInfo), rings = await X(() => window.CatchmentV1UI.reach().length);
     ok(info.minutes === D.n('amb_reach_min') && Math.abs(C.travelMin(D, info.km) - info.minutes) < 0.01 && rings === stations, vp.name + ': the reach rings are ' + info.minutes + ' minutes by the engine\'s own travel times (' + info.km.toFixed(1) + ' km), one per station');
     const zr = await page.evaluate(id => { const r = window.CatchmentV1UI.zoneEls[id].getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; }, z);

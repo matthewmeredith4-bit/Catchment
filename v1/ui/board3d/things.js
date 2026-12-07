@@ -23,13 +23,15 @@ B.buildThings = function (THREE, X, S, C, board) {
   // Every hospital stands at its site's true position, always. Its width on screen is fixed by its beds band (14 to 28 px)
   // and does not change as you zoom. Hospitals too close to tell apart are drawn as one marker with a count (a group); a
   // tap on a group glides in until they stand apart. Labels move to avoid each other (labels.js); markers never do.
-  let U = 1, F = 9, K = 1; const GROUP_PX = 28, RING_PX = 7;
+  let U = 1, F = 9, K = 1; const GROUP_PX = 28, RING_PX = 7, SPLIT = 0.85; /* SPLIT: one press of + is 0.8 of the home view, one notch of the wheel about 0.83 */
   const rescale = () => { U = board.unit(); F = 24 * U; K = F / 9; };
   const where = st => { const s = sites[st.id], w = state.hospitals[st.id]; s.x = s.x0; s.z = s.z0; s.y = S.heightAt(s.x, s.z); s.px = w ? B.markPx(w) : RING_PX * 2; s.f = s.px * U; return s; };
   // groups: built hospitals whose markers would touch on screen
   let groups = {}, groupOf = {};
   function group() { groups = {}; groupOf = {}; const ids = Object.keys(shown).filter(id => shown[id].w), parent = {}; ids.forEach(id => { parent[id] = id; }); const find = a => parent[a] === a ? a : (parent[a] = find(parent[a]));
-    for (let i = 0; i < ids.length; i++) for (let j = i + 1; j < ids.length; j++) { const a = sites[ids[i]], b = sites[ids[j]]; if (Math.hypot(a.x - b.x, a.z - b.z) < ((a.px + b.px) / 2 + 3) * U) parent[find(ids[i])] = find(ids[j]); }
+    /* grouped at the home view and further out only: the first step of zoom splits every group (7 Dec 2026, Matt) */
+    const far = !board.homeUnit || U >= board.homeUnit() * SPLIT;
+    for (let i = 0; i < ids.length; i++) for (let j = i + 1; j < ids.length; j++) { const a = sites[ids[i]], b = sites[ids[j]]; if (far && Math.hypot(a.x - b.x, a.z - b.z) < ((a.px + b.px) / 2 + 3) * U) parent[find(ids[i])] = find(ids[j]); }
     ids.forEach(id => { const r = find(id); (groups[r] = groups[r] || []).push(id); });
     Object.keys(groups).forEach(r => { const g = groups[r]; if (g.length < 2) { delete groups[r]; return; } let x = 0, z = 0, beds = 0, x0 = 1e9, z0 = 1e9, x1 = -1e9, z1 = -1e9; g.forEach(id => { const q = sites[id]; x += q.x; z += q.z; beds += B.bedsOf(shown[id].w); x0 = Math.min(x0, q.x); z0 = Math.min(z0, q.z); x1 = Math.max(x1, q.x); z1 = Math.max(z1, q.z); });
       const pad = Math.max(6, (x1 - x0 + z1 - z0) * 0.35), G = groups[r] = { ids: g, lead: g[0], x: x / g.length, z: z / g.length, beds, box: { x: x0 - pad, y: z0 - pad, width: x1 - x0 + pad * 2, height: z1 - z0 + pad * 2 } }; G.y = S.heightAt(G.x, G.z); g.forEach(id => { groupOf[id] = G; }); }); }
