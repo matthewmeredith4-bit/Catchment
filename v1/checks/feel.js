@@ -45,7 +45,7 @@ const settled = async page => { await sleep(50); for (let i = 0; i < 80; i++) { 
     const screens = [['planning', async () => {}], ['a hospital', async () => { await page.click('#btnToday'); await page.click('[data-site=antrim]'); }], ['the staff tab', async () => { await page.click('.tabs >> text=Staff'); }]];
     let pressed = 0, missing = [], total = 0;
     for (const [name, go] of screens) { await go(); await page.waitForTimeout(150); const list = (await controls(page)).filter(c => c.button && !c.disabled && c.name !== 'trayHandle');
-      for (const c of list) { total++; await page.mouse.move(c.x, c.y); await page.mouse.down(); const on = await page.evaluate(i => { const e = document.querySelector('[data-feel="' + i + '"]'); return !!e && e.classList.contains('pressed'); }, c.i);
+      for (const c of list) { total++; await page.mouse.move(c.x, c.y); await page.mouse.down(); const on = await page.evaluate(c => { /* a stepper redraws its panel as it steps, so fall back to the button under the pointer */ let e = document.querySelector('[data-feel="' + c.i + '"]'); if (!e || !e.isConnected) { const at = document.elementFromPoint(c.x, c.y); e = at && at.closest('button'); } return !!e && e.classList.contains('pressed'); }, c);
         if (on) pressed++; else missing.push(name + ': ' + c.name); await page.mouse.move(c.x < 640 ? c.x + 200 : c.x - 200, c.y < 400 ? c.y + 160 : c.y - 160, { steps: 3 }); await page.mouse.up(); } }
     const times = await page.evaluate(() => window.__press), worst = Math.max(0, ...times);
     ok(total > 20 && pressed === total, 'every button shows a pressed state on pointer down (' + pressed + ' of ' + total + ')' + (missing.length ? ': ' + missing.slice(0, 5).join('; ') : ''));
@@ -63,7 +63,7 @@ const settled = async page => { await sleep(50); for (let i = 0; i < 80; i++) { 
     await page.mouse.move(bc.x - 240, bc.y + 120, { steps: 4 }); const stillPressed = await page.evaluate(() => document.getElementById('btnClear').classList.contains('pressed')); await page.mouse.up(); await page.waitForTimeout(80);
     ok(wasPressed && !stillPressed && await page.isHidden('#dialog'), 'dragging off a pressed button cancels it (Clear asked nothing)');
     // focus rings: keyboard only
-    await page.click('#btnUndo', { force: true }).catch(() => {}); await page.click('.tabs >> text=Hospitals'); const afterClick = await page.evaluate(() => { const a = document.activeElement; return a && a !== document.body ? getComputedStyle(a).outlineStyle : 'none'; });
+    await page.click('#btnUndo', { force: true }).catch(() => {}); await page.click('#trayTools [data-tab=hospitals]'); const afterClick = await page.evaluate(() => { const a = document.activeElement; return a && a !== document.body ? getComputedStyle(a).outlineStyle : 'none'; });
     await page.keyboard.press('Tab'); const afterTab = await page.evaluate(() => { const a = document.activeElement, cs = getComputedStyle(a); return { style: cs.outlineStyle, width: cs.outlineWidth, offset: cs.outlineOffset, tag: a.tagName }; });
     ok(afterClick === 'none' && afterTab.style === 'solid' && afterTab.width === '2px' && afterTab.offset === '2px', 'focus rings appear only for the keyboard: none after a click, a 2 px ring 2 px out after Tab (' + afterClick + ' / ' + afterTab.style + ' ' + afterTab.width + ')');
     // a disabled control still answers: a shake and the reason
@@ -82,7 +82,7 @@ const settled = async page => { await sleep(50); for (let i = 0; i < 80; i++) { 
     const sp = await page.evaluate(() => Array.from(document.querySelectorAll('.speed')).map(b => b.offsetWidth)); await page.click('.speed[data-speed="4"]'); const sp2 = await page.evaluate(() => Array.from(document.querySelectorAll('.speed')).map(b => b.offsetWidth));
     ok(play0 === play1 && play0 === playBusy && pause0 === pause1 && pause1 === pause2 && sp.join() === sp2.join(), 'no button changes width when its label changes (Play ' + play0 + ' / running ' + playBusy + ' / Edit plan ' + play1 + ' px; Pause ' + pause0 + ' / Play ' + pause1 + ' px)');
     // numbers: a dotted underline on every tappable number, opening its source and grade; the budget rolls
-    await page.click('#btnPlay'); await page.waitForSelector('#btnToday'); await page.click('.tabs >> text=Ambulances'); const fig = await page.evaluate(() => { const f = document.querySelector('#panel .fig'); const cs = getComputedStyle(f); return { line: cs.textDecorationLine, style: cs.textDecorationStyle }; });
+    await page.click('#btnPlay'); await page.waitForSelector('#btnToday'); await page.click('#trayTools [data-tab=ambulances]'); const fig = await page.evaluate(() => { const f = document.querySelector('#panel .fig'); const cs = getComputedStyle(f); return { line: cs.textDecorationLine, style: cs.textDecorationStyle }; });
     await page.click('#panel .fig'); const tag = await page.textContent('#figTag');
     ok(fig.line === 'underline' && fig.style === 'dotted' && /Grade [ABCD]/.test(tag), 'a tappable number carries a dotted underline and opens its source and grade'); await page.keyboard.press('Escape'); ok(await page.isHidden('#figTag'), 'Escape closes the source tag');
     await page.click('#btnClear'); await page.click('#dialogYes'); const mid = []; for (let i = 0; i < 8; i++) { mid.push(await page.evaluate(() => document.getElementById('budget').textContent)); await page.waitForTimeout(40); } await page.waitForTimeout(500); const end = await page.evaluate(() => document.getElementById('budget').textContent);
@@ -95,7 +95,7 @@ const settled = async page => { await sleep(50); for (let i = 0; i < 80; i++) { 
     ok(s0.mode === 'side' && s0.size === 380 && s1.size === 44 && s2.size === 380, 'desktop: the sheet is a 380 px side panel that folds to a 44 px strip and back (' + [s0.size, s1.size, s2.size].join(' → ') + ')');
     // settings: opens as a sheet, Escape closes it; theme switches at once
     await page.click('#btnSettings'); await page.waitForSelector('#settings:not([hidden])'); const rows = await page.$$eval('#settings .set-row', r => r.map(x => x.querySelector('.set-name').firstChild.textContent)); const how = await page.isVisible('#setHow');
-    ok(rows.join() === 'Sound,Haptics,Reduce motion,Theme' && how, 'settings: sound, haptics, reduced motion, theme and "How to play" (' + rows.join(', ') + ')');
+    ok(rows.join() === 'Sound,Haptics,Reduce motion,Stop at every issue,Theme' && how, 'settings: sound, haptics, reduced motion, theme and "How to play" (' + rows.join(', ') + ')');
     await page.click('[data-theme-pick=paper]'); const th1 = await page.evaluate(() => document.documentElement.dataset.theme + ' ' + getComputedStyle(document.documentElement).getPropertyValue('--paper').trim()); await page.click('[data-theme-pick=lowpoly]'); const th2 = await page.evaluate(() => document.documentElement.dataset.theme + ' ' + getComputedStyle(document.documentElement).getPropertyValue('--paper').trim());
     ok(/^paper #F7F4EA/i.test(th1) && /^lowpoly #F3EEE3/i.test(th2), 'the theme switches at once and is one block of colour variables (' + th1 + ' / ' + th2 + ')'); if (THEME) await page.click('[data-theme-pick=' + THEME + ']');
     await page.keyboard.press('Escape'); ok(await page.isHidden('#settings'), 'Escape closes settings');
@@ -114,7 +114,7 @@ const settled = async page => { await sleep(50); for (let i = 0; i < 80; i++) { 
     let h = await handleXY(page); const pt = y => [{ x: h.x, y, id: 1, radiusX: 4, radiusY: 4, force: 1 }];
     await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: pt(h.y) }); for (let i = 1; i <= 10; i++) { await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: pt(h.y - i * 10) }); await sleep(30); }
     const during = await sheet(page); await sleep(200); await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }); await settled(page); s = await sheet(page);
-    ok(Math.abs(during.size - (Z.half + 100)) <= 2 && s.state === 'half', 'the sheet follows the finger 1:1 (100 px up moved it ' + (during.size - Z.half) + ' px) and a slow, short drag snaps back to the nearest state (' + s.state + ')');
+    ok(Math.abs(during.size - (Z.half + 100)) <= 2 && s.state === 'full', 'the sheet follows the finger 1:1 (100 px up moved it ' + (during.size - Z.half) + ' px) and a slow, deliberate pull goes on to the next height (' + s.state + '; since Run 2, 6 Dec 2026: it used to spring back)'); await page.evaluate(() => window.CatchmentSheet.set('half')); await settled(page);
     // position snap: a slow drag most of the way to full lands on full
     h = await handleXY(page); await swipe(page, cdp, h.x, h.y, h.y - (Z.full - Z.half) * 0.7, 900, 14); await sleep(150); await settled(page); s = await sheet(page);
     ok(s.state === 'full' && s.size === Z.full, 'a slow drag past halfway snaps to full (' + s.size + ' px)');
@@ -148,7 +148,7 @@ const settled = async page => { await sleep(50); for (let i = 0; i < 80; i++) { 
     // tap targets, screen by screen
     const check = async name => { await page.waitForTimeout(150); const bad = tooSmall(await controls(page)); ok(!bad.length, 'phone, ' + name + ': every control is at least 44 x 44 px' + (bad.length ? ' (' + bad.slice(0, 8).join('; ') + ')' : '')); };
     await page.evaluate(() => window.CatchmentSheet.set('full')); await settled(page); await check('planning (empty board)');
-    await page.tap('#btnToday'); for (const tab of ['Hospitals', 'Ambulances', 'GPs', 'Staff', 'Social care', 'Mental health']) { await page.evaluate(() => window.CatchmentSheet.set('half')); await settled(page); await page.click('.tabs >> text=' + tab); await page.evaluate(() => window.CatchmentSheet.set('full')); await settled(page); await check('the ' + tab + ' tab'); }
+    await page.tap('#btnToday'); for (const tab of ['Hospital', 'Ambulance', 'GP', 'Staff', 'Care', 'Mental health']) { await page.evaluate(() => window.CatchmentSheet.set('half')); await settled(page); await page.click('.tabs >> text=' + tab); await page.evaluate(() => window.CatchmentSheet.set('full')); await settled(page); await check('the ' + tab + ' tab'); }
     await page.evaluate(() => window.CatchmentSheet.set('half')); await settled(page); await page.tap('#btnSettings'); await page.waitForSelector('#settings:not([hidden])'); await settled(page); await check('settings'); await page.tap('#setClose');
     await page.tap('#btnPlay'); await page.waitForSelector('#replay:not([hidden])', { timeout: 90000 }); await page.waitForTimeout(400); await check('a run');
     // alerts: at most two slips at a time, and never over the tray or the sheet
@@ -157,8 +157,8 @@ const settled = async page => { await sleep(50); for (let i = 0; i < 80; i++) { 
     ok(slips.n >= 1 && slips.n <= 2 && slips.low <= slips.tray, 'with a banner, a flash and three headlines at once, ' + slips.n + ' slips show (at most two), all above the tray');
     if (await page.isVisible('#bannerOk')) await page.tap('#bannerOk'); await page.tap('#btnSkip'); await page.waitForSelector('#cardLine'); await settled(page); await check('the report');
     await page.context().close(); }
-  { const page = await open(PHONE, ''); await page.waitForSelector('#menu:not([hidden])'); await page.waitForTimeout(300); const bad = tooSmall(await controls(page)); ok(!bad.length, 'phone, the menu: every control is at least 44 x 44 px' + (bad.length ? ' (' + bad.join('; ') + ')' : ''));
-    const s = await sheet(page); ok(s.layer === 'menu' && s.state === 'half', 'the menu\'s mode cards are in the sheet at half height'); await page.context().close(); }
+  { const page = await open(PHONE, ''); await page.waitForSelector('#menuBar:not([hidden])'); await page.waitForTimeout(300); const bad = tooSmall(await controls(page)); ok(!bad.length, 'phone, the menu: every control is at least 44 x 44 px' + (bad.length ? ' (' + bad.join('; ') + ')' : ''));
+    const s = await sheet(page); ok(s.layer === 'menu' && s.state === 'gone', 'on the menu the sheet is off the screen: the mode buttons are on the map'); await page.context().close(); }
 
   // ---------------------------------------------------------------- reduced motion
   { const page = await open(PHONE, '#design', { reducedMotion: 'reduce' }); await page.waitForSelector('#btnToday');

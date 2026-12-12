@@ -49,7 +49,7 @@ const mapBox = page => page.evaluate(() => { const r = document.getElementById('
     ok(top <= 150, 'phone: the top bar, goal and strip take ' + Math.round(top) + ' px (at most 150)');
     const first = await page.evaluate(() => { const p = document.querySelector('#panel p'); const r = p.getBoundingClientRect(), s = document.getElementById('side').getBoundingClientRect(); return r.bottom <= s.bottom + 1 && r.top >= s.top - 1; });
     ok(first, 'phone: the first instruction is shown whole in the panel');
-    await page.click('#btnToday'); for (const tab of ['Hospitals', 'Ambulances', 'GPs', 'Staff', 'Social care', 'Mental health']) { await page.click('.tabs >> text=' + tab); await page.waitForTimeout(80);
+    await page.click('#btnToday'); for (const tab of ['Hospital', 'Ambulance', 'GP', 'Staff', 'Care', 'Mental health']) { await page.click('.tabs >> text=' + tab); await page.waitForTimeout(80);
       const s = await small(page, 44); ok(!s.length, 'phone, ' + tab + ' tab: every control is at least 44 px' + (s.length ? ' (' + s.slice(0, 8).join('; ') + ')' : '')); }
     // #8 the staff numbers are shown whole
     await page.click('.tabs >> text=Staff'); const clipped = await page.evaluate(() => Array.from(document.querySelectorAll('#panel input[type=number], #panel input[inputmode]')).filter(i => i.scrollWidth > i.clientWidth + 1).map(i => i.id || i.value));
@@ -61,15 +61,16 @@ const mapBox = page => page.evaluate(() => { const r = document.getElementById('
     // keyboard: a hospital can be built without a pointer
     await page.click('#btnClear'); await page.keyboard.press('Escape'); ok(!(await page.isVisible('#dialog')), 'Escape closes the confirmation');
     await page.click('#btnClear'); await page.click('#dialogYes');
-    await page.focus('[data-site]'); await page.keyboard.press('Enter'); await page.waitForSelector('#btnBuild'); await page.focus('#btnBuild'); await page.keyboard.press('Enter');
+    await page.click('#trayTools [data-tab=hospitals]'); /* possible sites show only while the Hospital tool is on */
+    await page.focus('[data-site]'); await page.keyboard.press('Enter'); /* one press builds (7 Dec 2026) */
     ok(await page.evaluate(() => Object.keys(window.catchmentState.hospitals).length === 1), 'keyboard: Tab to a site, Enter, then Build places a hospital');
     await page.click('#btnMethod'); await page.waitForSelector('#sheet:not([hidden])'); await page.keyboard.press('Escape'); ok(!(await page.isVisible('#sheet')), 'Escape closes Sources and method');
     await page.context().close(); }
   // the browser's Back button returns to the menu; behind the menu nothing can be reached with Tab
-  { const page = await open({ name: 'desktop', width: 1280, height: 800 }, ''); await page.waitForSelector('#menu:not([hidden])');
+  { const page = await open({ name: 'desktop', width: 1280, height: 800 }, ''); await page.waitForSelector('#menuBar:not([hidden])');
     ok(await page.evaluate(() => document.getElementById('top').inert === true), 'menu: the screen behind it is out of reach of the keyboard');
     await page.click('[data-mode=design]'); await page.waitForSelector('#btnToday'); ok(/Design/.test(await page.title()), 'the page title names the mode (' + await page.title() + ')');
-    await page.goBack(); await page.waitForTimeout(300); ok(await page.isVisible('#menu'), 'the browser\'s Back button returns to the menu');
+    await page.goBack(); await page.waitForTimeout(300); ok(await page.isVisible('#menuBar'), 'the browser\'s Back button returns to the menu');
     await page.context().close(); }
   // COVID-19 shows no deaths anywhere (brief of 5 Dec 2026)
   { const page = await open({ name: 'desktop', width: 1280, height: 800 }, '#covid'); await page.waitForSelector('#covidPreview'); let text = await page.evaluate(() => document.body.innerText);

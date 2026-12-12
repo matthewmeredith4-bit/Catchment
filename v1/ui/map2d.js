@@ -37,7 +37,7 @@ window.addEventListener('pointerup', up); window.addEventListener('pointercancel
 svg.addEventListener('wheel', ev => { if (!live()) return; ev.preventDefault(); zoomAt(ev.clientX, ev.clientY, Math.exp(-ev.deltaY * (ev.ctrlKey ? 0.01 : 0.0018))); }, { passive: false });
 
 // ---- keys: arrows pan, + and − zoom (when nothing that takes typing has the focus)
-document.addEventListener('keydown', ev => { if (!live() || (X.board && X.board.active) || ev.altKey || ev.ctrlKey || ev.metaKey) return; const t = ev.target; if (t && t.closest && t.closest('input, select, textarea, [contenteditable]')) return; if (document.body.dataset.layer) return;
+document.addEventListener('keydown', ev => { if (!live() || (X.board && X.board.active) || ev.altKey || ev.ctrlKey || ev.metaKey) return; const t = ev.target; if (t && t.closest && t.closest('input, select, textarea, [contenteditable]')) return; if (/^(dialog|settings|sheet)$/.test(document.body.dataset.layer || '')) return; /* a page or a question is open; the menu and a year-end panel leave the map live */
   const c = V.current(), r = svg.getBoundingClientRect(), step = c.width * 0.12;
   if (ev.key === '+' || ev.key === '=') zoomAt(r.left + r.width / 2, r.top + r.height / 2, 1.25);
   else if (ev.key === '-' || ev.key === '_') zoomAt(r.left + r.width / 2, r.top + r.height / 2, 0.8);

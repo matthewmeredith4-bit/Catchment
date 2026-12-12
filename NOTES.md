@@ -1,5 +1,78 @@
 # Catchment notes
 
+## 7 Dec 2026: Matt's answers to runs 2 and 3
+
+**Decided and built.**
+- One tap on a ring builds a hospital (Hospital tool on). It can still be moved or removed before Start, and Undo takes it back.
+- Station counts show only with the Ambulance tool on.
+- Dragging on a hospital changes general beds only; steps stay at 10 general, 2 intensive care, 4 maternity (both already so).
+- Phone menu keeps the row of four buttons, with each description on a long press (already so). Frame A stays.
+- Hospitals group at the home view and split at the first step of zoom; tapping a count zooms in.
+- The Giant's Causeway is always shown; the cranes and the other landmarks still wait for a zoom.
+- The 3D model throughout; `?flow=paper3d` stays behind its flag and is not the default.
+- Linked highlighting no longer reads the words. Whatever names a hospital is marked with which hospital it is (`data-hosp`), so "County Antrim" in a line of text lights nothing. A trust's name no longer lights its hospitals.
+
+**Left as they are (Matt).** The flaky 2D frame-rate line in `perf.js` and the 504 from the University of Kent source.
+
+**Still open.** Matt will test the sheet's swipe on his iPhone and report separately; it is assumed fixed until then. Viewing on a phone is lower priority for now.
+
+## 6 Dec 2026, run 3: map and menu visuals
+
+Built from `docs/briefs/2026-12-06-playtest-run3.md`. Detail in `PROGRESS.md` (session 10, run 3). The look is written up in `docs/design/design-plan.md`; the frames and the reason for the choice are in `docs/design/style-frames/run3/`.
+
+**What changed.** Only what the game looks like and how it moves. The "tile on a paper table" is gone: Northern Ireland's outline fills the screen, the sea has no edge and fades with distance, and the land across the border fades out instead of being greyed. The terrain is finer (0.75 km, ten height bands) and the blank patches are fixed. The menu has no card: four plain buttons on the live map (bottom on a phone, left on a wide screen), Settings as an icon, and the title's one line on tap. You can drag, turn and zoom the map from the first second. Choosing a mode is one camera flight to north-up. New landmarks (a puffin and the West Light on Rathlin, Dunluce Castle, bent beeches at the Dark Hedges) appear when you zoom in. Possible sites are hidden until the Hospital tool is on, then shown as flat rings. Hospital markers are a fixed size on screen in five bands by beds, sit on their true positions, and group into one marker with a count when they would touch. The compass is always there in play with a turn button either side. Pointing at anything that names a hospital lights that hospital everywhere else (`v1/ui/link.js`).
+
+**Model in plain English.** Unchanged. The results guard passes without being regenerated.
+
+**The experiment (`?flow=paper3d`).** Plan on the paper map, then the map lifts into the model for the run. It works, but I would not make it the default: the run-2 tools (dragging beds on a hospital, the rings, the change markers) now work the same in planning and in the run, and the switch changes the framing just as the player presses Start. It is a dozen lines behind the flag, kept so Matt can try it.
+
+**Known weaknesses.** On a phone held upright Northern Ireland is wider than the screen is, so there is a lot of sea above and below it on the menu. The flight and the frame rate were measured in a headless browser, not on a real phone. Linked highlighting matches hospitals by name in the text, so a county name that is also a hospital's town (Antrim, Armagh, Down is not affected) can light that hospital. The paper map (2D) keeps its own layout and stays north-up. Rathlin is drawn from a coarse outline.
+
+**Questions for Matt.**
+1. Menu on a phone: is the row of four buttons along the bottom right, or would you rather a short column so each can show its one-line description without a long press?
+2. Frame A (sea fading to pale haze) is built. Would you rather C (deeper sea, more contrast)? See `docs/design/style-frames/run3/`.
+3. Hospitals group into one marker with a count when they touch. Around Belfast that is most of the time at the home view. Good, or should Belfast separate sooner?
+4. Landmarks show only once you zoom in (always on the menu). Right amount, or should the cranes and the Causeway always show?
+5. `?flow=paper3d`: try it. Keep the model throughout (my recommendation), or plan on paper?
+
+## 6 Dec 2026, run 2: controls and panels
+
+Built from `docs/briefs/2026-12-06-playtest-run2.md`. Detail in `PROGRESS.md` (session 10, run 2).
+
+**What changed.** Only how the game is handled. Values are changed in place with steppers that speed up when held, a number you can type, and by dragging up or down on a selected hospital. The planning tabs are one tray of tools (Hospital, Ambulance, GP, Care, Mental health, Staff): with Ambulance or GP on, a tap on the map adds one and a long press takes one away. Every station shows its count, the Ambulance tool shows an 8-minute reach ring, and anything changed since the last run carries a marker ("+40 beds"). The staffing table has plain headers. The bottom sheet now answers a finger properly: three separate faults were found and fixed.
+
+**Model in plain English.** Unchanged. The results guard passes without being regenerated.
+
+**Known weaknesses.** The sheet fixes were tested with touch emulation at iPhone sizes, not on a real iPhone. Station counts make a phone-sized map busy around Belfast. The reach ring is small (4 km), because that is what 8 minutes is in the engine's travel times. Building storeys change every 100 beds, so a small drag changes the marker before the building.
+
+**Questions for Matt.**
+1. Does the sheet now swipe properly on your iPhone? If not, where does your finger start and what does the sheet do?
+2. A hospital still takes two taps (site, then "Build a hospital here"). Should one tap build it?
+3. Station counts are always shown in plan mode, as asked. Too busy on a phone? They could show only with the Ambulance tool on.
+4. Should dragging on a hospital change general beds only, or the ward last touched in the sheet?
+5. Is 10 the right step for general beds, and should intensive care (2) and maternity (4) keep theirs?
+
+## 6 Dec 2026, run 1: Northern Ireland mode, 2016 to 2026
+
+Built from `docs/briefs/2026-12-06-playtest-run1.md`. The record, with the full back-test table, is `PROGRESS.md` (session 10, run 1).
+
+**What changed.** Northern Ireland mode is now a review of the real system from 2016/17 to 2025/26. It starts from the network of April 2016 (built from the bank), plays the real events on their real dates, and each year end offers real options from a catalogue of 23 (`bank/ni_options.csv`), several at a time, paid from two pots: building money that lapses each year, and running money. A big scheme can borrow and is repaid from later running budgets. The year end is a floating panel over a live map with the biggest problems pinned, and it shows the real figure for every year beside the player's. Pacing is slower (about a week a second), with at most four issue stops a year and headlines one at a time. Bugs 11, 12 and 13 are fixed, each with a check written first. The "I don't care what it costs" call is gone.
+
+**Model in plain English.** The engine is the same; it now has a calendar. The player is graded against "what really happened": the same model given the real changes to beds and social care each April. Nothing was refitted.
+
+**Back-test.** The model of the real path against real figures, 12-hour share in A&E: 3.0% against 1.0% in 2016/17, 3.3% against 6.8% in 2019/20, 27.3% against 12.4% in 2021/22, 15.5% against 21.6% in 2025/26. Direction right, size loose: too high at the start, a pandemic spike that is far too sharp, then about a third too low. Category 2 is about 30 minutes too slow before 2022. The planned-surgery list ends near 310,000 against a real 83,000, because waiting list initiatives are not modelled. All of this is shown in Sources and method.
+
+**What data was missing.** For 2016: beds by hospital, GP capacity (only a headcount), A&E spaces, intensive care, maternity, theatres, crisis teams and crewed ambulances; today's are used and the game says so. By year: Category 2 and crew hours lost before 2019/20, and delayed-discharge bed-days for all but two years; the game shows "no published figure". Health's share of the Executive's borrowing limit is not published.
+
+**Known weaknesses.** Doing nothing scores better than the real path, because the real system lost about 8% of its beds and the model has no staff leaving. Only beds and social care follow the real path. Eleven catalogue options cannot be applied by the model and are greyed.
+
+**Questions for Matt.**
+1. "Do nothing" grades as better than what really happened. Is that acceptable until staff leaving is modelled (v1.1), or should the par hold 2016's beds too so the comparison is only about the player's choices?
+2. The back-test is loose in the early years because the calibration is frozen on 2025/26. Leave it frozen, or allow one refit against the ten-year series?
+3. Waiting list initiatives are the biggest missing lever (the model's list is nearly four times the real one by 2026). Model them next?
+4. The borrowing limit is the whole Executive's. Keep it as a ceiling, or assume a share for health (it would be a grade D figure)?
+5. Issue stops wait for a tap in year 1 only. Right, or should they always wait?
+
 ## 5 Dec 2026: design build (the 3D board and the feel)
 
 Built from `docs/briefs/2026-12-05-design-build.md` against `docs/design/design-plan.md`, without stopping to ask. The record is `PROGRESS.md` (session 9, 43 decisions); the report to read first is `docs/reviews/2026-12-05-design-report.md`, which ends with a ten-minute "Try this first" list.

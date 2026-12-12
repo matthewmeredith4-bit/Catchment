@@ -25,19 +25,39 @@ async function noCover(page, label) {
   for (const vp of [{ name: 'desktop', width: 1280, height: 800 }, { name: 'phone', width: 390, height: 844 }]) {
     const page = await browser.newPage({ viewport: { width: vp.width, height: vp.height } }); page.on('pageerror', e => errors.push(vp.name + ': ' + e.message)); page.on('console', m => { if (m.type() === 'error') errors.push(vp.name + ': ' + m.text()); });
     // A2: the menu, one card per mode, Outbreak opens a sub-menu
-    await page.goto(URL); await page.waitForSelector('#menu:not([hidden])');
-    const cards = await page.$$eval('#menuCards .menu-card', b => b.map(x => x.textContent));
-    ok(cards.length === 4 && /^Design/.test(cards[0]) && /^Northern Ireland/.test(cards[1]) && /^Daily/.test(cards[2]) && /^Outbreak/.test(cards[3]) && /Beta/.test(cards[3]), vp.name + ': the game opens on a menu with four mode cards, each a name and one line');
-    ok(!(await page.$('#menu .tutorial')), vp.name + ': no tutorial screen');
-    await page.click('[data-mode=outbreak]'); const subs = await page.$$eval('#menuOutbreaks .menu-card', b => b.map(x => x.textContent));
-    ok(subs.length === 3 && /COVID-19/.test(subs[0]) && /mosquito/.test(subs[1]) && /1348/.test(subs[2]), vp.name + ': Outbreak opens a sub-menu: ' + subs.map(s => s.split(' Beta')[0]).join(' / '));
+    await page.goto(URL); await page.waitForSelector('#menuBar:not([hidden])');
+    const cards = await page.$$eval('#menuCards .menu-card', b => b.map(x => x.getAttribute('aria-label')));
+    ok(cards.length === 4 && /^Design\. \S/.test(cards[0]) && /^Northern Ireland\. \S/.test(cards[1]) && /^Daily \(Beta\)\. \S/.test(cards[2]) && /^Outbreak \(Beta\)\. \S/.test(cards[3]), vp.name + ': the game opens on a menu with four mode buttons, each a name and one line');
+    ok(!(await page.$('#menuBar .tutorial')), vp.name + ': no tutorial screen');
+    // 6 Dec 2026: no card. The buttons sit on the live map (bottom on a phone, left on a wide screen), Settings is an icon, and the title carries the one line about the game
+    const lay = await page.evaluate(() => { const r = e => e.getBoundingClientRect(), bar = r(document.getElementById('menuCards')), sheet = document.getElementById('side'), gear = r(document.getElementById('menuSettings')), map = r(document.getElementById('mapstage'));
+      return { bar: [bar.left, bar.top, bar.right, bar.bottom], w: innerWidth, h: innerHeight, sheetShown: sheet ? getComputedStyle(sheet).visibility !== 'hidden' && r(sheet).width > 2 && r(sheet).top < innerHeight - 2 : false, gear: [gear.left, gear.top, gear.width], map: [map.width, map.height], sub: !!document.querySelector('.menu-sub'), about: getComputedStyle(document.getElementById('menuAbout')).opacity, top: getComputedStyle(document.getElementById('top')).display }; });
+    ok(!lay.sheetShown && lay.top === 'none' && lay.map[0] >= lay.w - 1 && lay.map[1] >= lay.h - 1, vp.name + ': the menu has no card or panel: the map fills the screen (' + lay.map.map(Math.round).join(' x ') + ' of ' + lay.w + ' x ' + lay.h + ')');
+    ok(lay.w < 700 ? lay.bar[3] > lay.h - 40 && lay.bar[1] > lay.h * 0.75 : lay.bar[2] < lay.w * 0.3 && lay.bar[0] < 40, vp.name + ': the mode buttons are ' + (lay.w < 700 ? 'along the bottom' : 'down the left'));
+    ok(lay.gear[0] > lay.w - 70 && lay.gear[1] < 30 && lay.gear[2] >= 44, vp.name + ': Settings is an icon at the top right'); ok(!lay.sub && lay.about === '0', vp.name + ': no subheading under the title');
+    await page.click('#menuTitleBtn'); await page.waitForTimeout(350); const about = await page.evaluate(() => { const a = document.getElementById('menuAbout'); return { o: getComputedStyle(a).opacity, t: a.textContent }; });
+    ok(about.o === '1' && about.t === 'Run Northern Ireland\'s health system on its real map, and see what your choices change.', vp.name + ': tapping the title shows the one line: "' + about.t + '"'); await page.click('#menuTitleBtn');
+    if (vp.width >= 700) { await page.hover('[data-mode=ni]'); await page.waitForTimeout(150); const line = await page.evaluate(() => { const l = document.getElementById('menuLine'); return l.hidden ? '' : l.textContent; }); ok(/2016 to 2026/.test(line), vp.name + ': hovering a mode shows its one line: "' + line + '"'); await page.mouse.move(vp.width - 200, vp.height - 100); }
+    else { await page.dispatchEvent('[data-mode=daily]', 'pointerdown', { pointerType: 'touch', bubbles: true }); await page.waitForTimeout(650); const line = await page.evaluate(() => { const l = document.getElementById('menuLine'); return l.hidden ? '' : l.textContent; }); await page.dispatchEvent('[data-mode=daily]', 'pointerup', { pointerType: 'touch', bubbles: true }); await page.dispatchEvent('[data-mode=daily]', 'click'); await page.waitForTimeout(150);
+      ok(/crisis/.test(line) && await page.evaluate(() => window.CatchmentV1UI.state.game === 'menu'), vp.name + ': a long press on a mode shows its one line and does not start it: "' + line + '"'); }
+    // 6 Dec 2026: nothing from a game is shown over the menu
+    const slips = await page.evaluate(() => { const X = window.CatchmentV1UI; X.slip({ kind: 'bad', paper: 'Test', text: 'A headline that must not show' }); if (X.cardSlip) X.cardSlip('stroke'); return document.querySelectorAll('.news-item').length; });
+    ok(slips === 0, vp.name + ': no headline or card slip can appear while the menu is open');
+    await page.click('[data-mode=outbreak]'); const subs = await page.$$eval('#menuOutbreaks .menu-card:not(.back)', b => b.map(x => x.getAttribute('aria-label')));
+    ok(subs.length === 3 && /COVID-19/.test(subs[0]) && /mosquito/.test(subs[1]) && /1348/.test(subs[2]), vp.name + ': Outbreak opens its three scenarios: ' + subs.map(s => s.split(' (Beta)')[0]).join(' / '));
     await page.screenshot({ path: path.join(OUT, 'ui-menu-' + vp.name + '.png') });
-    for (const m of ['design', 'ni', 'daily', 'covid', 'wnv', 'plague1348']) { await page.goto('about:blank'); await page.goto(URL + '#' + m); await page.waitForTimeout(150); const vis = await page.isVisible('#btnMenu'); await page.click('#btnMenu'); const back = await page.isVisible('#menu');
+    for (const m of ['design', 'ni', 'daily', 'covid', 'wnv', 'plague1348']) { await page.goto('about:blank'); await page.goto(URL + '#' + m); await page.waitForTimeout(150); const vis = await page.isVisible('#btnMenu'); await page.click('#btnMenu'); const back = await page.isVisible('#menuBar');
       ok(vis && back, vp.name + ': ' + m + ' has a way back to the menu'); }
     // A3: clear with confirmation and full refund; undo the last change
-    await page.goto(URL + '#design'); await page.click('#btnToday');
+    await page.goto(URL + '#design');
+    // bug 13 (6 Dec 2026): Design starts with no social care; today's levels come only with Load NI today, and Clear takes them away again
+    const care = () => page.evaluate(() => window.catchmentState.care.care_home_places + window.catchmentState.care.home_care_packages);
+    ok((await care()) === 0, vp.name + ': Design starts with 0 care home places and 0 home care packages');
+    ok(await page.evaluate(() => { const t = document.querySelector('#trayTools [data-tab=care]'); return !!t && t.classList.contains('hint') && /Social care/.test(document.getElementById('planIntro').textContent); }), vp.name + ': the first hint points at the Social care tab');
+    await page.click('#btnToday'); ok((await care()) > 30000, vp.name + ': Load NI today brings today\'s social care with it');
+    await page.click('#btnClear'); await page.click('#dialogYes'); ok((await care()) === 0, vp.name + ': Clear takes social care back to 0'); await page.click('#btnUndo'); ok((await care()) > 30000, vp.name + ': and Undo brings it back');
     const spent = async () => { await page.waitForTimeout(600); /* the budget number rolls to its new value */ return page.evaluate(() => document.getElementById('budget').textContent); };
-    const full = await spent(); await page.click('[data-site=ballymena]'); await page.click('#btnBuild');
+    const full = await spent(); await page.click('[data-site=ballymena]'); /* one tap builds (7 Dec 2026) */
     ok(await page.evaluate(() => !!window.catchmentState.hospitals.ballymena), vp.name + ': a hospital built at Ballymena');
     await page.click('#btnUndo'); ok(await page.evaluate(() => !window.catchmentState.hospitals.ballymena) && (await spent()) === full, vp.name + ': Undo takes back the last item placed (' + full + ')');
     await page.click('#btnClear'); const q = await page.textContent('#dialogText'); ok(/sure|Clear the board\?/.test(q), vp.name + ': Clear asks first: "' + q + '"');
@@ -47,6 +67,9 @@ async function noCover(page, label) {
     await page.click('#btnUndo'); ok(await page.evaluate(() => Object.keys(window.catchmentState.hospitals).length > 5), vp.name + ': and a clear can be undone');
     // A1: during a run, alerts sit in their own strip and never cover the controls
     await page.click('#btnPlay'); await page.waitForSelector('#banner:not([hidden])', { timeout: 120000 });
+    // Run 3: linked highlighting. The banner names a hospital: pointing at it picks that hospital out on the map and on the timeline
+    { const linked = await page.evaluate(() => { const X = window.CatchmentV1UI, b = document.getElementById('banner'), ids = X.link.of(b); b.dispatchEvent(new PointerEvent('pointerover', { bubbles: true, pointerType: 'mouse' })); const out = { ids, lit: X.link.ids(), site: !!document.querySelector('.site.built[data-lit]'), tick: !!document.querySelector('#ticks i[data-lit]') }; X.link.clear(); out.cleared = !document.querySelector('[data-lit]'); const p = document.createElement('p'); p.textContent = 'County ' + X.siteName(ids[0]) + ' is a place, not a hospital.'; document.getElementById('sheetBody').appendChild(p); p.dispatchEvent(new PointerEvent('pointerover', { bubbles: true, pointerType: 'mouse' })); out.place = X.link.ids().length; p.remove(); X.link.clear(); return out; });
+      ok(linked.ids.length === 1 && linked.lit[0] === linked.ids[0] && linked.site && linked.tick && linked.cleared && linked.place === 0, vp.name + ': pointing at the banner lights its hospital on the map and its mark on the timeline, and a place name in plain text lights nothing (' + JSON.stringify(linked) + ')'); }
     await page.evaluate(() => { window.CatchmentV1UI.flash('A long test alert that wraps over several lines on a narrow phone screen, to make sure it still cannot reach the controls below the map however long it gets.'); if (window.CatchmentV1UI.news) { window.CatchmentV1UI.news.show({ kind: 'bad', paper: 'Test', text: 'A test headline' }); window.CatchmentV1UI.news.show({ kind: 'call', paper: 'Call', text: 'A test call' }); } });
     await noCover(page, vp.name + ', first-overflow banner, a flash and headlines');
     await page.screenshot({ path: path.join(OUT, 'ui-alerts-' + vp.name + '.png') });

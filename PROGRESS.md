@@ -5,7 +5,128 @@ Build brief: `BRIEF.md` (also filed in `docs/briefs/2026-11-30-v1-core-build.md`
 
 **Where things stand (3 Dec 2026):** session 7 added the opening menu, Northern Ireland mode with yearly decisions, headlines and calls, the Daily puzzle, the COVID-19 measures game and the 1348 novelty (Outbreak, Beta), trust focus, hospital health bars and info cards; see session 7 and its Decisions for Matt. Before that, v1 reached its finish line: Layers 0 to 7 are built and their eight checks pass, a full 10-year run ends in a report card, and the verification run on estimates and sources is clean (`docs/verification.md`). The calibration is frozen (`v1/calibration.json`). Nothing beyond Layer 7 is to be built; see the v1.1 list in session 6.
 
+**6 Dec 2026:** Northern Ireland mode is now a review of 2016/17 to 2025/26 from the April 2016 network; see Session 10, run 1.
+
 **Read the newest numbers.** Where sessions disagree, the session 7 section (next) is current. Earlier sections are kept as a record of what was true then.
+
+## Session 10, follow-up (7 Dec 2026): Matt's answers to runs 2 and 3
+
+Display only; the results guard is unchanged.
+
+| Decision | Change | Where |
+| --- | --- | --- |
+| One tap builds | The press on a ring arms it and the tap's own click builds, so a brush or a pinch builds nothing; the "Build a hospital here" button stays as the fallback when the budget refuses | `v1/ui/app.js` (`buildAt`) |
+| Station counts | Only with the Ambulance tool on | `v1/ui/tools.js` |
+| Groups | Hold at the home view and further out; split below 0.85 of the home view (one press of + is 0.8) | `v1/ui/board3d/things.js` (`SPLIT`) |
+| Causeway | Always shown; the rest wait for a zoom | `v1/ui/board3d/landmarks.js` |
+| Linked highlighting | By marked ids (`data-hosp`: headlines, banner, flash, key moments, moved-patient lines, timeline marks, year marks, problems, pins, labels), never by words | `v1/ui/link.js`, `app.js` (`siteTag`), `news.js`, `ni.js` |
+
+Checks added: counts hidden under other tools (`controls.js`); groups split at the first zoom step and the Causeway shown at home (`board3d.js`); a place name in plain text lights nothing (`ui.js`).
+
+## Session 10, run 3 (6 Dec 2026): map and menu visuals (brief in `docs/briefs/2026-12-06-playtest-run3.md`)
+
+Display only. `node v1/checks/guard.js` passes with the baseline untouched.
+
+| Item | What was built | Where |
+| --- | --- | --- |
+| 0 Design first | Design plan rewritten for the new direction; three frames (A haze, B paper, C deep sea) on phone and desktop; A chosen and why; a five-frame sequence of the menu-to-mode flight | `docs/design/design-plan.md`, `docs/design/style-frames/run3/` |
+| Motion system | One set of tokens (`--instant` to `--flight`, `--ease`, `--spring`, `--glide`) mirrored in `motion.js`; the camera flight; linked highlighting | `v1/ui/tokens.css`, `v1/ui/motion.js`, `v1/ui/link.js` |
+| 1 Menu | No card. Four mode buttons on the map, description on hover or long press, Beta tags, Settings icon, title line on tap; the map is live behind it | `v1/ui/menu.js`, `body.html`, `style.css` |
+| 2 No notifications on the menu | Headlines, slips, banners and flashes refuse to show while the menu is up; checked | `news.js`, `cards.js`, `checks/ui.js` |
+| 3 Rest of Ireland | Not greyed: land carries on 16 km past the border and fades into the haze | `tools/make_terrain.js`, `board3d/scene.js` |
+| 4 NI fills the screen | No slab, table or board edge; sea rings fade to the background colour; camera fits NI's outline | `board3d/scene.js`, `board.js` |
+| 5 Terrain | 0.75 km cells (280 × 231), ten bands, land mask and coast from the heights, 169 KB | `v1/terrain.json` |
+| 6 Landmarks | Puffin, Rathlin West Light, Dunluce Castle, Dark Hedges (bent), beside the Causeway and the cranes; grow in when zoomed in; a tap names them | `board3d/landmarks.js` |
+| 7 Possible sites | Hidden unless the Hospital tool is on; flat rings; nearest to the pointer picked out (2D and 3D) | `board3d/things.js`, `app.js` |
+| 8 Markers | 14, 18, 22, 25, 28 px by beds (to 150, 300, 500, 800, more) at true positions; labels try four places; touching markers group with a count, tap to zoom | `board3d/things.js`, `labels.js`, `checks/board3d.js` |
+| 9 Turning | Right-drag, Ctrl-drag, Q/E, two turn buttons; compass always shown in play; every mode starts north-up; Daily's angle fixed | `board3d/board.js` |
+| 10 Experiment | `?flow=paper3d`: paper map for planning, lifts into the model for the run. Kept behind the flag only; not recommended as the default | `board3d/board.js` |
+
+### Decisions and deviations
+- The marker bands are screen sizes, not model figures, so they are constants in `things.js`, not bank rows.
+- Linked highlighting is done by name at the moment of pointing (no tagging pass), so it costs nothing during a run. It covers headlines, the banner, panel lines, table rows, timeline marks, labels and hospitals. Numbers already count to their new value (session 9).
+- The paper map (2D) stays north-up and keeps its nudged layout; turning is 3D only, as the brief says.
+- Found and fixed on the way: a comment had swallowed the line that sets the page's open layer (since run 1); "Load NI today" flashed a change marker on everything; the 3D canvas did not follow its stage when the top bar went away.
+- The plague theme and the Outbreak tint have their own haze colour.
+- From the finish screenshots (`docs/reviews/2026-12-06-playtest/run3/`): a landmark steps aside when a hospital stands within about 40 px of it, and landmarks are off in the Daily; the Daily's lettering by each hospital is drawn as the board's own labels (it was stretched map text and looked blurred); the planning text says rings, not squares.
+- Verification run: clean except two rows whose source (a University of Kent PDF) answered 504 on the night; `docs/verification.md` is left at the last clean run.
+
+### Checks
+Layers 0 to 7, ui, layout, ni_mode, daily, outbreak, controls, guard (unchanged), feel, a11y, board3d, perf and the verification run: see the end of this run in `NOTES.md`. The 2D frame-rate line in `perf.js` swings between about 49 and 56 on this machine on both the old and the new build, so it takes the best of three.
+
+## Session 10, run 2 (6 Dec 2026): controls and panels (brief in `docs/briefs/2026-12-06-playtest-run2.md`)
+
+Display only: the results guard passes unchanged. One new bank row (`v1_amb_reach_min`, the 8-minute response standard, used only to draw a ring) and one new check, `v1/checks/controls.js`.
+
+1. **Values changed in place.** There was no slider in the hospital panel: each value was a small − / number / + row, and a held button did nothing. Each row is now a stepper (`X.row` in `v1/ui/app.js`): hold − or + and it repeats, faster the longer it is held (it stops at zero and when a change is refused); the number can be tapped and typed; general beds step by 10 (they stepped by 25). One hold, or one drag, is one step for Undo. The panel is redrawn after every change, so a hold finds its button again by the row's label. **On the map:** drag up or down on the selected hospital (its mark, or its building on the 3D board) to add or remove general beds a step at a time; the building's storeys follow, and a marker shows the change. The sheet stays on the selected hospital.
+2. **Swiping the sheet: three causes found, all fixed** (`v1/ui/sheet.js`), each shown failing first with real touch input sent through the browser's own touch pipeline at two iPhone sizes:
+   - a layer at half height (the menu, a year-end round) was dead to a finger: its styles forbade touch scrolling, and the drag code stood aside because the layer "scrolls". Such a swipe now moves the sheet; the year-end panel, which is meant to be used at half height, scrolls under a finger at any height.
+   - an unhurried swipe sprang back: only a flick faster than 450 px a second, or a drag past halfway to the next height, counted. Now a flick over 250 px a second or a pull of 44 px goes to the next height that way.
+   - a pull down from the top of a full, scrolled-to-top sheet was claimed only after 6 px, by which time Safari on iOS has begun its own scroll and will not give it back. It is now claimed on the first move.
+   The whole head drags (it did already, including from its buttons). A double tap on the grip switches between the slim sheet and half height. The slim sheet has bottom padding for the phone's own swipe-up area. **Not tested on a real iPhone:** the checks use Chromium's touch emulation at iPhone sizes.
+3. **One build tray.** The tabs are tools, in this order: Hospital, Ambulance, GP, Care, Mental health, Staff (`v1/ui/tools.js`). The highlight slides from tool to tool; the tray is no longer rebuilt. With Ambulance or GP on, the areas a tap can act on are outlined; a tap adds one there and a long press takes one away. Everything changed since the last run (or since the board was loaded) carries a small marker on the map until the next run: "+40 beds", "+2 ambulances", "New · 250 beds", "Removed". The same tools and markers serve "Commission a capital scheme" in Northern Ireland mode. Care, Mental health and Staff are NI-wide, so they have no place on the map and no marker.
+4. **Ambulances.** In plan mode every station carries its count (a quiet number until the Ambulance tool is on, then a chip with the ambulance mark). With the tool on, a faint ring round each station shows how far a crew gets in 8 minutes by the engine's own straight-line travel times (3 minutes fixed plus 48 km/h: 4 km), in 2D and as a disc on the 3D ground. The station list stays in the sheet.
+5. **Staffing table.** A real table: Staff group · Have · Need · Gap · From abroad (a year) · Extra training places (a year). "Pay for every post the design needs", with "What is this?" giving one line on tap. "Fill gaps with agency staff" stays and reads "costs 29% more". The posts paid for, group by group, moved into a fold under the table so nothing was lost. "dearer" is gone from the page (it was also in a land label).
+6. Mental health tab: untouched.
+
+### Decisions and deviations
+- **A hospital still takes two taps** (tap a site, then "Build a hospital here"): the first tap also shows the site's facts, and an empty hospital left by a stray tap would fail validation. Ambulances and GPs place on one tap. Question for Matt below.
+- General beds step by 10, as the brief's example; the other wards keep their steps.
+- The feel principles that need new art or camera work (cards unfolding from a marker, flights on every phase change, linked highlighting everywhere) are Run 3's motion system; this run covers its three named points: controls act on the map with a live preview, the sheet follows the finger, and the tray morphs.
+
+## Session 10, run 1 (6 Dec 2026): Northern Ireland mode becomes 2016 to 2026 (brief in `docs/briefs/2026-12-06-playtest-run1.md`)
+
+First of three runs from Matt's playtest. Design mode is unchanged except bug 13; the Daily was not touched.
+
+### Phase A: data (all in the bank, changelog row for each)
+- **The 2016 network** (`v1/tools/make_2016.js` → `v1/systems/ni_2016.json`): today's sites sized back to April 2016. Acute beds use the published 2016/17 average on the same four-trust basis as today's (ratio 1.0846, so 4,029 beds against 3,732), care home packages and home care clients are the published counts, and the planned-surgery list starts at the real 67,898.
+- **Not published for 2016, so today's is kept and the game says so** (the file's `unknown_2016` list, shown in Sources and method): GP capacity (only a headcount is published, and scaling by it gave 1.3 million unmet appointments, which the record does not support), A&E spaces, intensive care, maternity, theatres, crisis teams, crewed ambulances. Beds are not published site by site for 2016 either, so every hospital is scaled by the one ratio.
+- **Real figures by year** (`C.NI.realYear`): 12-hour share and the list for every year; Category 2 mean from 2019/20 (the categories began that year); crew hours lost from 2019/20; delayed discharge bed-days for 2017/18 and 2025/26 only. Where there is none the bank holds a "not published" marker row and the game shows "no published figure".
+- **Real events** (`v1/ni_events.json`, dates from bank rows): flu winters, storms, the December 2019 strike, both periods without an Executive (rule R34), COVID-19 from its real first week.
+- **Options catalogue** (`bank/ni_options.csv`, validated by `scripts/check_bank.py`): 23 options from real NI documents, each with source, year, grade, lever, costs, pros, cons and trigger. Eleven are "not modelled": they are shown greyed with their source and listed in `docs/FEATURES.md`.
+- **Money by year**: building money is the Department's real capital budget in 2025/26 prices (£330m, 297, 344, 281, 431, 399, 405, 504, 412, 377m). Running money is tied at both ends to what the model says the real network cost (April 2016's and today's) and follows the real resource budget's ups and downs in between (£3,383m … £3,336m), because the model prices everything at today's wages and has no drugs bill. The borrowing limit is the Executive's Reinvestment and Reform Initiative limit, deflated (£271m to £227m); it is the whole Executive's, as health's share is not published.
+
+### Phase B: the 13 items
+1. **Clock and par.** The engine takes `spec.clock` (`v1/engine/era.js`); every game year starts on its own 1 April. The par is the real path run through the model (`C.NI.par`: real bed and care changes applied each April, real events, the pandemic). Back-test below and in Sources and method.
+2. **Basket.** `C.NI.chooseMany`; running totals for both pots as options are ticked; the save holds a list per round and old saves (one option a round) still load.
+3. **Options from the catalogue**, filtered by year, ranked by what went wrong, 4 to 6 (`v1_ni_options_shown`) plus "do nothing"; each card says why it is offered, its source and grade, for and against, and the expected effect.
+4. **"Commission a capital scheme"** replaces "Go back to planning": the map opens with only the hospital and ambulance tools, the scheme is priced as it is placed and waits its build time.
+5. **Two pots.** Building money arrives each April and lapses; running money can never pay for building; a scheme over the year's building money borrows up to the limit and later running budgets repay it (`v1_ni_loan_interest` 4%, `v1_ni_loan_years` 10, both grade D). A yearly saving is shown as a saving. Each later year end reports what each earlier choice did.
+6. **Floating year-end panel**: side column on desktop, card over the lower screen on a phone, the map dimmed but live; the 3 to 5 biggest problems pinned on the map; a fold-away table of real figures beside the player's for every year so far.
+7. **Pacing.** Slowest speed is about a week a second; at most `v1_ni_issue_stops_max` (4) issue stops a year by severity, waiting for a tap in year 1 and passing on their own afterwards ("Stop at every issue" in Settings); a thin year line with tappable marks.
+8. **Headlines** queue: one at a time, 12 seconds apart (`--news-gap`), repeats merged, none during an issue stop or the round, swipe or tap to dismiss, the year's headlines listed on the panel.
+9. **Smoothness.** The clock runs on requestAnimationFrame; no automatic camera moves while it runs (the pulse stays).
+10. **The "I don't care what it costs" call is removed** (text, code and both bank rows retired); "keep it open" stays, at most one call every `v1_ni_call_gap_years`.
+11. **Skip** is "Skip to year end": this year only, ignored while busy. Failing check written first.
+12. **Skip from any year** leads to that year's round or the report card (checked for all ten years, desktop and phone).
+13. **Design mode and Clear start with no social care**, and a hint points at the Social care tab.
+
+### Back-test, 2016 to 2026: the real decisions in the model against real figures (seed 1; model / real; – = not published)
+| Year | Over 12 h in A&E (%) | Category 2 mean (min) | List at year end | Crew hours lost | Beds held by delays |
+|---|---|---|---|---|---|
+| 2016/17 | 3.0 / 1.0 | 52 / – | 68,416 / 71,483 | 52,900 / – | 397 / – |
+| 2017/18 | 2.8 / 2.6 | 53 / – | 83,645 / 80,570 | 51,846 / – | 414 / 126 |
+| 2018/19 | 3.1 / 3.7 | 54 / – | 107,100 / 87,450 | 53,086 / – | 412 / – |
+| 2019/20 | 3.3 / 6.8 | 54 / 23 | 134,377 / 96,935 | 53,815 / 40,701 | 402 / – |
+| 2020/21 | 9.3 / 7.4 | 60 / 25 | 174,390 / 114,950 | 70,589 / 41,845 | 347 / – |
+| 2021/22 | 27.3 / 12.4 | 79 / 37 | 200,230 / 125,712 | 128,288 / 74,580 | 442 / – |
+| 2022/23 | 10.6 / 16.3 | 65 / 37 | 226,511 / 121,879 | 86,375 / 103,795 | 437 / – |
+| 2023/24 | 11.1 / 18.5 | 66 / 48 | 253,650 / 107,125 | 88,950 / 118,337 | 454 / – |
+| 2024/25 | 14.2 / 21.1 | 71 / 58 | 281,277 / 102,633 | 102,004 / 127,305 | 459 / – |
+| 2025/26 | 15.5 / 21.6 | 74 / 81 | 309,695 / 82,568 | 107,566 / 122,191 | 456 / 470 |
+
+**Read honestly:** the direction is right and the size is not. The frozen calibration was fitted to 2025/26, not to these years, and was not refitted. The 12-hour share starts too high, spikes far too high in 2021/22 (the pandemic wave lands harder on the model's A&Es than it did), then runs about a third below the real figure. Category 2 is 30 minutes too slow before 2022 because 2016's ambulances, A&E spaces and theatres are not published and today's are used. The list grows on the do-nothing trend with no waiting list initiatives (not modelled), so it ends near 310,000 against a real 83,000. The 2017/18 delayed-discharge figure is on an older counting basis than 2025/26.
+
+### Known weaknesses (new)
+- **"Do nothing" beats the real path** (BACC, "Better than what really happened", index about 0.92): the real system lost about 8% of its beds over the decade and the model has no staff leaving, so simply keeping 2016's beds wins. The grade says so plainly; it is not a verdict on anyone.
+- Only beds and social care move along the real path; every other real decision of the decade is absent from the par.
+- The borrowing limit is the whole Executive's, so it is generous for health alone.
+- Eleven catalogue options cannot be applied by the model and are shown greyed.
+- One research figure (the NIAS corporate plan's ambulance number behind `v1_ni_option_ambulances`) could not be opened and is graded D.
+- Some Department of Health source links contain a minister's surname in the URL itself; the game shows the document title, never the name.
+
+### Checks
+`v1/checks/ni_mode.js` was rewritten (headless: clock, 2016 network, budgets, events, options, basket, pots, loans, R34, calls, year ends, real figures, back-test, six strategies on two seeds; browser, desktop and phone: pace, issue stops, headline queue, Skip from every year, floating panel, pins, basket, figures table, capital scheme, saves old and new). `v1/checks/ui.js` gained the bug 13 checks. The verification run is clean: the real events the mode now reads brought six source links into scope that did not open, so five were moved to official pages that do (Department of Health, Public Health Agency, NIAS; values unchanged, changelog rows added; the paramedic course length rose from grade D to A on a published NIAS page) and the nursing union's site, which answers 404 to automated requests, is counted with the links that refuse automated access. Also fixed: the page could be scrolled out of place when focus moved to a card below the screen on a phone. The results guard was regenerated once at the end: only Northern Ireland mode's values moved (the mode now starts from a different network on a different clock); every Design, Daily and Outbreak value is unchanged.
 
 ## Session 9 (design build, 5 Dec 2026): running log (brief in `docs/briefs/2026-12-05-design-build.md`)
 

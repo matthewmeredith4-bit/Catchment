@@ -12,7 +12,8 @@ C.travelMin = (D, d) => { const brk = D.n('travel_break_km'); return D.n('travel
 // Share of a zone's people in NI's most deprived 20% (NIMDM 2017): the town's own row, or its council area's.
 C.zoneDeprivation = function (D, z) { const own = C.DEP_ZONES.indexOf(z.id) >= 0, l = D.map.lgd.find(x => x.id === z.lgd);
   return D.row(own ? 'v1_dep_zone_' + z.id : 'v1_dep_lgd_' + l.slug); };
-C.buildZones = function (D, years) {
+C.buildZones = function (D, years, spec) {
+  const era = C.clock(spec);
   const ni = D.bands('pop_bands'), niTot = ni.reduce((a, b) => a + b, 0), mapTot = D.map.zones.reduce((a, z) => a + z.pop, 0);
   const u65 = ni[0] + ni[1] + ni[2], mid = ni[3] + ni[4], span = D.n('pop_growth_span_years');
   const slug = {}; D.map.lgd.forEach(l => { slug[l.id] = l.slug; });
@@ -24,6 +25,7 @@ C.buildZones = function (D, years) {
       const T = pop * Math.pow(gT, y), P65 = pop * s65 * Math.pow(g65, y), P85 = pop * s85 * Math.pow(g85, y), U = T - P65, M = P65 - P85;
       byYear.push([U * ni[0] / u65, U * ni[1] / u65, U * ni[2] / u65, M * ni[3] / mid, M * ni[4] / mid, P85]);
     }
+    if (era) { const e = C.eraPopulation(D, years, y => byYear[y]); return { i, id: z.id, name: z.name, lgd: z.lgd, trust: z.trust, dep: C.zoneDeprivation(D, z), lon: z.lon, lat: z.lat, spread: z.spread_km, pop, byYear: e.byYear }; }
     return { i, id: z.id, name: z.name, lgd: z.lgd, trust: z.trust, dep: C.zoneDeprivation(D, z), lon: z.lon, lat: z.lat, spread: z.spread_km, pop, byYear };
   });
 };
@@ -37,7 +39,7 @@ C.startSim = function (spec, D, opts) {
   const years = opts.years || D.n('sim_years'), daysPerYear = C.UNITS.daysPerYear, days = opts.days || Math.round(years * daysPerYear), startDay = opts.startDay || 0;
   const events = opts.events || [], keep = opts.keep || (() => true), sink = opts.sink || (e => { events.push(e); });
   const sim = { D, spec, opts, years, days, daysPerYear, day: 0, year: 0, doy: 0, rng: C.makeRng(((spec.seed || 1) + startDay * 7919) >>> 0), nodes: [], byId: {}, providers: {}, stats: {}, events, firsts: {}, startDay };
-  sim.zones = C.buildZones(D, years);
+  sim.zones = C.buildZones(D, years, spec); const era = C.clock(spec); sim.doy0 = era ? era.doy0 | 0 : 0; sim.todayIdx = era ? Math.min(years, D.n('era_years')) : 0; // todayIdx: the year whose people are NI today's
   sim.site = id => { const s = D.map.sites.find(x => x.id === id); if (!s) throw new Error('Unknown site "' + id + '". Hospitals can only go on the allowed sites in v1/map.json.'); return s; };
   sim.zoneIndex = id => { const i = sim.zones.findIndex(z => z.id === id); if (i < 0) throw new Error('Unknown zone "' + id + '"'); return i; };
   // Travel minutes from every zone to a point (R01). The zone's own spread stops a zone-centre site scoring zero.
@@ -88,7 +90,7 @@ C.startSim = function (spec, D, opts) {
   sim.nodes.forEach(n => { if (n.def.ready) n.def.ready(n, sim); });
 
   sim.day = startDay; sim.emit('meta', { system: spec.name || 'unnamed', seed: spec.seed || 1, days, years, zones: sim.zones.length, from_day: startDay || undefined, nodes: sim.nodes.filter(n => n.id).map(n => ({ id: n.id, type: n.type, name: n.name, lon: n.lon, lat: n.lat, has: n.describe ? n.describe() : undefined })) });
-  const step = d => { sim.day = d; const dd = Math.max(0, d); sim.year = Math.min(years - 1, Math.floor(dd / daysPerYear)); sim.doy = ((d % daysPerYear) + daysPerYear) % daysPerYear;
+  const step = d => { sim.day = d; const dd = Math.max(0, d); sim.year = Math.min(years - 1, Math.floor(dd / daysPerYear)); sim.doy = (((d + sim.doy0) % daysPerYear) + daysPerYear) % daysPerYear;
     for (const ph of C.phases) for (const n of sim.nodes) if (n.def[ph]) n.def[ph](n, sim); };
   sim.step = step;
   // Warm-up: run the weeks before the first day unlogged, so wards start full of patients rather than empty.

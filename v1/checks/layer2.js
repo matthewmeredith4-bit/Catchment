@@ -43,11 +43,11 @@ const clone = o => JSON.parse(JSON.stringify(o)), n = v => Math.round(v).toLocal
     page.on('pageerror', e => errors.push(String(e))); page.on('console', m => { if (m.type() === 'error' && !/fonts|ERR_/.test(m.text())) errors.push(m.text()); });
     await page.goto('file://' + path.join(__dirname, '../index.html') + '#design'); await page.click('#btnToday');
     ok(/Running budget: £[\d,]+m of £[\d,]+m a year/.test(await page.textContent('#wages')), 'page shows the running budget: ' + await page.textContent('#wages'));
-    await page.click('.tabs >> text=GPs'); await page.fill('#panel .row input', '4500'); await page.keyboard.press('Tab');
+    await page.click('#trayTools [data-tab=gps]'); await page.fill('#panel .row input', '4500'); await page.keyboard.press('Tab');
     const lim = await page.textContent('#gpLimit'); ok(/Only 33% of posts filled/.test(lim), 'GP spam on the page hits the staff limit: "' + lim + '"');
-    await page.click('.tabs >> text=Staff'); await page.click('text=Fund every post the design needs'); ok(/over the running budget/.test(await page.textContent('#msg')), 'and funding them all is refused: "' + await page.textContent('#msg') + '"');
+    await page.click('.tabs >> text=Staff'); await page.click('text=Pay for every post the design needs'); ok(/over the running budget/.test(await page.textContent('#msg')), 'and funding them all is refused: "' + await page.textContent('#msg') + '"');
     fs.mkdirSync(path.join(__dirname, '../out'), { recursive: true }); await page.screenshot({ path: path.join(__dirname, '../out/layer2-staff.png') });
-    await page.click('.tabs >> text=GPs'); await page.fill('#panel .row input', '0'); await page.keyboard.press('Tab');
+    await page.click('#trayTools [data-tab=gps]'); await page.fill('#panel .row input', '0'); await page.keyboard.press('Tab');
     await page.click('#btnPlay'); await page.waitForSelector('#banner:not([hidden])', { timeout: 60000 });
     const banner = (await page.textContent('#banner')).replace('Carry on', '').trim(); ok(/Too few GPs/.test(banner), 'zero GPs on the page: the replay stops and says "' + banner + '"');
     await page.screenshot({ path: path.join(__dirname, '../out/layer2-no-gps.png') });

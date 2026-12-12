@@ -25,7 +25,7 @@ const URL = 'file://' + path.join(__dirname, '../index.html') + (process.env.BOA
           if (r.height < 43.5 || r.width < 43.5) { const k = (e.id || e.textContent.trim().slice(0, 24) || e.tagName) + ' ' + Math.round(r.width) + 'x' + Math.round(r.height); if (!seen.has(k)) { seen.add(k); small.push(k); } } });
         const sideways = document.documentElement.scrollWidth > vw + 1 ? document.documentElement.scrollWidth - vw : 0; return { small, sideways }; }); };
     const step = async (name, fn) => { try { await fn(); } catch (e) { A.unreached.push(name + ': ' + String(e.message).split('\n').slice(0, 12).join(' | ').slice(0, 900)); } };
-    const menu = async () => { await page.goto(URL); await page.reload(); await page.waitForSelector('#menu:not([hidden])'); };
+    const menu = async () => { await page.goto(URL); await page.reload(); await page.waitForSelector('#menuBar:not([hidden])'); };
     const skipToReport = async () => { for (let i = 0; i < 400; i++) { if (await page.evaluate(() => !!document.getElementById('cardLine') || !!document.getElementById('covidScore'))) return;
       if (await page.isVisible('#bannerOk')) await tap('#bannerOk'); else if (await page.isVisible('#decision')) { if (await page.isVisible('#callHold')) await tap('#callHold'); await tap('#decision [data-option=nothing]'); } else if (await page.isVisible('#btnSkip')) await page.tap('#btnSkip', { timeout: 1500 }).catch(() => {}); await page.waitForTimeout(250); } throw new Error('no report'); }; // (a decision round can open between the look and the tap: the next turn of the loop answers it)
 
@@ -33,7 +33,7 @@ const URL = 'file://' + path.join(__dirname, '../index.html') + (process.env.BOA
     // ---- Design
     await step('design-empty', async () => { await tap('[data-mode=design]'); await shot('design-empty'); });
     await step('design-site', async () => { await page.evaluate(() => document.querySelector('[data-site]').dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }))); await shot('design-site-chosen');
-      await tap('#btnBuild'); for (let i = 0; i < 4; i++) await tap('#panel .row button[aria-label=more]'); await shot('design-hospital-built'); });
+      for (let i = 0; i < 4; i++) await tap('#panel .row button[aria-label=more]'); await shot('design-hospital-built'); });
     await step('design-clear', async () => { await tap('#btnClear'); await shot('design-clear-dialog'); await tap('#dialogYes'); });
     await step('design-ni-today', async () => { await tap('#btnToday'); await shot('design-ni-today'); });
     for (const tab of ['Ambulances', 'GPs', 'Staff', 'Social care', 'Mental health']) await step('design-tab-' + tab, async () => { await tap('.tabs >> text=' + tab); await shot('design-tab-' + tab.toLowerCase().replace(/ /g, '-')); });

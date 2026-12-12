@@ -10,10 +10,15 @@
 const M = window.CatchmentMotion, $ = id => document.getElementById(id);
 const el = $('side'), handle = $('trayHandle'), head = $('sheetHead'), body = $('sheetBody'), scrim = $('scrim'), tray = $('tray');
 const ORDER = ['hidden', 'peek', 'half', 'full'];
+// the sheet itself never scrolls (its body and layers do): focus moving to something inside it must not shift it out of place
+el.addEventListener('scroll', () => { if (el.scrollTop) el.scrollTop = 0; if (el.scrollLeft) el.scrollLeft = 0; });
+// nor does the page: the part of the sheet below the screen must not let focus or a script scroll the top bar and map away
+const pin = () => { const d = document.scrollingElement || document.documentElement; if (d.scrollTop || d.scrollLeft) window.scrollTo(0, 0); if (document.body.scrollTop) document.body.scrollTop = 0; };
+window.addEventListener('scroll', pin, { passive: true }); document.body.addEventListener('scroll', pin, { passive: true });
 // layers, top-most first. modal: covers the head too and blocks what is behind it. state: the height it asks for.
 const LAYERS = [
   { id: 'dialog', modal: true, state: 'fit' }, { id: 'settings', modal: true, state: 'fit' }, { id: 'sheet', modal: true, state: 'full' },
-  { id: 'decision', modal: true, state: 'full' }, { id: 'menu', modal: true, state: 'half', min: 'half' }, { id: 'infocard', modal: false, state: 'fit' }
+  { id: 'decision', cover: true, state: 'half' }, { id: 'menu', gone: true, state: 'gone' }, /* the menu's buttons are on the map: the sheet steps right off the screen */ { id: 'infocard', modal: false, state: 'fit' }
 ];
 const S = { state: 'half', mode: 'bottom', size: 0, layer: null, base: 'half', listeners: [], dragging: false };
 let anim = null, fitSize = 0, lastSettled = -1;
@@ -22,9 +27,9 @@ const vw = () => window.innerWidth, vh = () => window.innerHeight;
 const cssPx = name => parseFloat(getComputedStyle(document.documentElement).getPropertyValue(name)) || 0;
 const sideMode = () => vw() >= 1000 || (vh() <= 520 && vw() >= 560);
 function sizes() {
-  if (S.mode === 'side') { const narrow = vw() < 1000, half = narrow ? Math.round(vw() * 0.46) : cssPx('--side'); return { hidden: cssPx('--strip'), peek: cssPx('--strip'), half, full: narrow ? half : Math.min(cssPx('--side-wide'), Math.round(vw() * 0.5)) }; }
+  if (S.mode === 'side') { const narrow = vw() < 1000, half = narrow ? Math.round(vw() * 0.46) : cssPx('--side'); return { gone: 0, hidden: cssPx('--strip'), peek: cssPx('--strip'), half, full: narrow ? half : Math.min(cssPx('--side-wide'), Math.round(vw() * 0.5)) }; }
   const full = Math.round(vh() * 0.92), peek = document.body.classList.contains('replaying') ? 108 : cssPx('--peek');
-  return { hidden: 22, peek, half: Math.max(peek + 60, Math.round(vh() * 0.45)), full };
+  return { gone: 0, hidden: 22, peek, half: Math.max(peek + 60, Math.round(vh() * 0.45)), full };
 }
 const sizeOf = st => st === 'fit' ? fitSize : sizes()[st];
 
@@ -82,9 +87,10 @@ function measureFit(layer) {
 function layers() {
   const top = LAYERS.find(l => { const n = $(l.id); return n && !n.hidden; }) || null, was = S.layer;
   if ((top && top.id) === (was && was.id)) { if (top && top.state === 'fit') { const f = measureFit(top); if (Math.abs(f - fitSize) > 2 && S.state === 'fit') { fitSize = f; settle('fit'); } } return; }
-  S.layer = top; el.dataset.layer = top ? top.id : ''; el.classList.toggle('layer-modal', !!(top && top.modal)); document.body.dataset.layer = top ? top.id : '';
-  LAYERS.forEach(l => { const n = $(l.id); if (n) { n.classList.toggle('layer-top', l === top); if (l === top) n.style.top = l.modal ? '' : head.offsetHeight + 'px'; } }); // a card sits under the head: where the head ends is measured, not styled
+  S.layer = top; el.dataset.layer = top ? top.id : ''; el.classList.toggle('layer-modal', !!(top && (top.modal || top.cover))); /* `cover`: the layer takes the whole sheet (no head above it) but the map stays live: the year-end panel */ document.body.dataset.layer = top ? top.id : '';
+  LAYERS.forEach(l => { const n = $(l.id); if (n) { n.classList.toggle('layer-top', l === top); if (l === top) n.style.top = l.modal || l.cover ? '' : head.offsetHeight + 'px'; } }); // a card sits under the head: where the head ends is measured, not styled
   if (!top) { settle(S.base); return; }
+  if (top.gone) { settle('gone'); return; }
   if (S.mode === 'side') { settle(top.state === 'full' ? 'full' : 'half'); return; }
   if (top.state === 'fit') { fitSize = measureFit(top); settle('fit'); } else settle(top.state);
   const n = $(top.id); if (n) n.scrollTop = 0;
@@ -94,6 +100,8 @@ new MutationObserver(layers).observe(el, { attributes: true, attributeFilter: ['
 // ---- dragging. Touch uses touch events (so a pull down from the top of a scrolled-to-top full sheet can be taken
 // from the browser's own scrolling); mouse and pen use pointer events.
 const drag = { on: false, id: null, x0: 0, y0: 0, size0: 0, state0: 'half', samples: [], scroller: null };
+const FLICK = 250, PULL = 44; // px a second, and px: what counts as a flick, and as a deliberate pull
+const nativeScroll = n => getComputedStyle(n).touchAction !== 'none';
 const interactive = t => t.closest && t.closest('input, select, textarea, [contenteditable], .no-sheet-drag');
 function scrollerOf(t) { for (let n = t; n && n !== el; n = n.parentNode) { if (n.nodeType === 1 && n.scrollHeight > n.clientHeight + 1 && /auto|scroll/.test(getComputedStyle(n).overflowY)) return n; } return null; }
 // times come from the input events themselves, so a flick is read correctly even if the page was busy when it arrived
@@ -106,9 +114,14 @@ function move(x, y, ev) {
   if (!drag.armed) return;
   const d = S.mode === 'side' ? drag.x0 - x : drag.y0 - y, cross = S.mode === 'side' ? Math.abs(y - drag.y0) : Math.abs(x - drag.x0);
   if (!drag.on) {
+    // a pull down from the top of content that scrolls: claim it on the very first move, or the browser (Safari on iOS
+    // above all) starts its own scroll and later moves can no longer be taken back
+    if (drag.scroller && S.mode !== 'side' && d < 0 && drag.scroller.scrollTop <= 0 && cross <= Math.abs(d) && ev && ev.cancelable) ev.preventDefault();
     if (Math.abs(d) < 6) return; if (cross > Math.abs(d)) { drag.armed = false; return; }
-    // inside something that scrolls: the sheet moves only when that content is at its top and the pull is downwards
-    if (drag.scroller && S.mode !== 'side' && !(drag.scroller.scrollTop <= 0 && d < 0)) { drag.armed = false; return; }
+    // inside something that scrolls by touch: the sheet moves only when that content is at its top and the pull is downwards.
+    // Content that cannot scroll by touch at this height (a layer at half height has touch-action none) moves the sheet
+    // instead: before 6 Dec 2026 such a swipe did nothing at all, which is why swiping the menu or a round felt dead.
+    if (drag.scroller && S.mode !== 'side' && nativeScroll(drag.scroller) && !(drag.scroller.scrollTop <= 0 && d < 0)) { drag.armed = false; return; }
     if (S.mode === 'side' && !handleHit) { drag.armed = false; return; }
     drag.on = true; S.dragging = true; el.classList.add('dragging'); if (anim) { anim.stop(); anim = null; } clip(sizes().full);
   }
@@ -124,9 +137,12 @@ function end(ev) {
   const s = drag.samples, b = s[s.length - 1], recent = s.filter(q => b[0] - q[0] <= 100), a = recent.length > 1 ? recent[0] : s[Math.max(0, s.length - 2)], dt = Math.max(8, b[0] - a[0]), v = stamp(ev) - b[0] > 80 ? 0 : -(b[1] - a[1]) / dt * 1000; // px a second, positive = opening
   // a layer that can be closed (a confirmation, settings, a long page, a card) closes on a swipe down
   if (S.layer && S.layer.id !== 'menu' && S.layer.id !== 'decision' && (v < -450 || S.size < drag.size0 * 0.6)) { const n = $(S.layer.id), c = n.querySelector('[data-close], .close, #dialogNo, #cardClose, #sheetClose'); swallowClick = -1e9; if (c) c.click(); else n.hidden = true; swallowClick = performance.now(); if (S.layer) settle(S.state); return; }
-  let to;
-  if (Math.abs(v) > 450) { const i = ORDER.indexOf(drag.state0), j = Math.max(0, Math.min(ORDER.length - 1, i + (v > 0 ? 1 : -1))); to = ORDER[j]; if (S.mode === 'side' && to === 'hidden') to = 'peek'; }
-  else to = nearest(S.size);
+  // where it settles: a flick, or a pull of a thumb's width, goes to the next height that way (further if the finger
+  // carried it past that one); anything less springs back. Before 6 Dec 2026 only a fast flick (450 px a second) or a
+  // drag past halfway counted, so an ordinary, unhurried swipe sprang back.
+  let to; const moved = S.size - drag.size0, flick = Math.abs(v) > FLICK;
+  if (flick || Math.abs(moved) > PULL) { const step = (flick ? v : moved) > 0 ? 1 : -1, i = ORDER.indexOf(drag.state0), j = Math.max(0, Math.min(ORDER.length - 1, i + step)); to = ORDER[j]; const near = nearest(S.size); if ((ORDER.indexOf(near) - j) * step > 0) to = near; }
+  else to = drag.state0;
   if (S.mode === 'side' && to === 'hidden') to = 'peek';
   set(to, { velocity: v, user: true });
 }
@@ -142,8 +158,17 @@ window.addEventListener('pointerup', ev => { if (ev.pointerType === 'touch' || e
 el.addEventListener('click', ev => { if (performance.now() - swallowClick < 350) { ev.stopPropagation(); ev.preventDefault(); } }, true);
 
 // the grip: a tap steps through the heights (keyboard: Enter or Space)
-handle.addEventListener('click', () => {
-  const st = S.state === 'fit' ? nearest(S.size) : S.state;
+// A double tap switches between the slim state and half height, whatever it was showing.
+let lastTap = -1e9, beforeTap = 'half', tapAt = [0, 0];
+// (the first tap has already set the sheet moving, so the second lands where the grip was, on whatever is there now:
+// it is recognised by time and place, on the way down, and goes no further)
+function secondTap(ev) { if (S.mode === 'side' || performance.now() - lastTap > 320 || (ev.clientX || ev.clientY) && Math.hypot(ev.clientX - tapAt[0], ev.clientY - tapAt[1]) > 30) return false;
+  lastTap = -1e9; ev.stopPropagation(); ev.preventDefault(); set(beforeTap === 'peek' || beforeTap === 'hidden' ? 'half' : 'peek', { user: true }); return true; }
+document.addEventListener('click', ev => { if (ev.target.closest && !ev.target.closest('#trayHandle')) secondTap(ev); }, true);
+handle.addEventListener('click', ev => {
+  const st = S.state === 'fit' ? nearest(S.size) : S.state, t = performance.now();
+  if (secondTap(ev)) return;
+  lastTap = t; beforeTap = st; tapAt = [ev.clientX, ev.clientY];
   if (S.mode === 'side') { set(st === 'peek' || st === 'hidden' ? 'half' : 'peek', { user: true }); return; }
   set(st === 'hidden' ? 'peek' : st === 'peek' ? 'half' : st === 'half' ? 'full' : 'half', { user: true });
 });

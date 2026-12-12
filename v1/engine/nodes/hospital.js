@@ -99,7 +99,7 @@ C.registerNode('hospital', {
     node.surgical.los = node.general.los;
     // the waiting list starts at NI's real list, shared between hospitals by theatres, and split between stays and day cases as demand is
     const allT = sim.nodes.reduce((a, h) => a + (h.type === 'hospital' ? h.theatres : 0), 0), D0 = sim.D, days0 = D0.n('theatre_cases_elective') * D0.n('day_case_share'), stayShare = D0.n('real_planned_stays') / (D0.n('real_planned_stays') + days0);
-    if (allT > 0 && node.theatres > 0) { const mine = D0.n('list_start') * node.theatres / allT; node.list.stay = Math.round(mine * stayShare); node.list.day = Math.round(mine * (1 - stayShare)); }
+    if (allT > 0 && node.theatres > 0) { const mine = (sim.spec.list_start != null ? +sim.spec.list_start : D0.n('list_start')) * node.theatres / allT; node.list.stay = Math.round(mine * stayShare); node.list.day = Math.round(mine * (1 - stayShare)); }
     // hospitals with general beds within transfer range, nearest first
     const reach = sim.D.n('transfer_max_min'), tm = h => C.travelMin(sim.D, C.km(node.lon, node.lat, h.lon, h.lat) + node.site.road_km + h.site.road_km);
     node.near = sim.nodes.filter(h => h.type === 'hospital' && h !== node && h.general.beds > 0 && tm(h) <= reach).sort((a, b) => tm(a) - tm(b));

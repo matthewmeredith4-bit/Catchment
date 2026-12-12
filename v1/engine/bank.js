@@ -38,7 +38,7 @@ C.loadData = function (figures, map, rules) {
     Object.keys(figures).filter(id => /^v1_covid_adm_week_/.test(id)).forEach(id => D.row(id)); // the COVID-19 replay reads these by id
     if (C.takesComplex) Object.keys(C.HOSPITAL_TRUST).forEach(h => C.takesComplex(D, { real: [h] }, { ed: 1, icu: 1 }));
     return missing.filter((x, i) => missing.indexOf(x) === i); };
-  D.bankIds = () => { D.check(); return Object.keys(used); };
+  D.bankIds = () => { D.check(); const ids = Object.keys(used); if (D.ni2016 && C.NI && C.NI.bankIds) C.NI.bankIds(D).forEach(id => { if (figures[id] && ids.indexOf(id) < 0) ids.push(id); }); return ids; };
   return D;
 };
 // Node only: read the bank and map from disk.
@@ -47,6 +47,8 @@ C.loadDataFromDisk = function () {
   const D = C.loadData(C.parseCSV(p('../../bank/figures.csv')), JSON.parse(p('../map.json')), C.parseCSV(p('../../bank/rules.csv')));
   D.par = JSON.parse(p('../systems/ni_today.json'));
   D.templates = JSON.parse(p('../report_templates.json'));
+  // Northern Ireland mode: the April 2016 network with its real path, budgets and events (v1/tools/make_2016.js), and the options catalogue
+  const has = f => fs.existsSync(path.join(__dirname, f)); if (has('../systems/ni_2016.json')) D.ni2016 = JSON.parse(p('../systems/ni_2016.json')); D.options = has('../../bank/ni_options.csv') ? Object.values(C.parseCSV(p('../../bank/ni_options.csv'))) : [];
   D.daily = { measures: JSON.parse(p('../daily/measures.json')), crises: JSON.parse(p('../daily/crises.json')), puzzles: require('fs').existsSync(require('path').join(__dirname, '../daily/puzzles.json')) ? JSON.parse(p('../daily/puzzles.json')) : { puzzles: [] } };
   const miss = D.check(); if (miss.length) throw new Error('bank/figures.csv is missing rows the engine needs: ' + miss.join(', '));
   return D;

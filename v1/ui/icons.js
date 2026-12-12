@@ -16,6 +16,8 @@ const P = {
   plus: '<path d="M12 5.5v13M5.5 12h13"/>',
   minus: '<path d="M5.5 12h13"/>',
   spinner: '<path d="M12 3.5a8.5 8.5 0 1 0 8.5 8.5"/>',
+  turnl: '<path d="M19 13a7 7 0 1 1-2.6-5.4"/><path d="M17 3.500v4.500h-4.500"/>',
+  turnr: '<path d="M5 13a7 7 0 1 0 2.600-5.400"/><path d="M7 3.500v4.500h4.500"/>',
   compass: '<circle cx="12" cy="12" r="8.5"/><path d="M12 5.5 14.2 12 12 18.5 9.8 12Z"/><path d="M9.8 12h4.4"/>',
   // the run
   play: '<path d="M8 5.5v13l10.5-6.5Z"/>',

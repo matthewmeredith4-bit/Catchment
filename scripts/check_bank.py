@@ -124,11 +124,50 @@ for n, r in enumerate(rules, start=2):
     if not (r["evidence_url"] or "").startswith("http"):
         err(f"rules.csv '{i}': evidence_url must start with http")
 
+# The options catalogue for Northern Ireland mode (bank/ni_options.csv): every option names its source, its grade,
+# the engine lever it uses (or "not modelled"), the bank rows behind its cost, its pros and cons and what triggers it.
+OPT_COLS = ["id", "name", "years_available", "source_title", "source_year", "source_section", "source_url",
+            "grade", "lever", "cost_figure_ids", "pros", "cons", "trigger", "effect_evidence", "notes"]
+OPT_LEVERS = {"beds_agency", "staff_train_nurses", "staff_intl", "home_care", "care_home_places", "gps_train",
+              "mh_teams", "pharmacy_first", "pause_planned", "ring_fence_surgical", "ambulances", "capital_scheme",
+              "not modelled"}
+OPT_TRIGGERS = {"ae_long_waits", "ambulance_delays", "delayed_discharge", "waiting_list", "staff_shortage",
+                "gp_access", "mental_health_crisis", "budget", "any"}
+options = load("ni_options.csv", OPT_COLS)
+seen_opt = set()
+for n, r in enumerate(options, start=2):
+    i = (r["id"] or "").strip()
+    if not i:
+        err(f"ni_options.csv line {n}: empty id")
+        continue
+    if i in seen_opt:
+        err(f"ni_options.csv line {n}: duplicate id '{i}'")
+    seen_opt.add(i)
+    for col in ("name", "source_title", "source_year", "source_section", "pros", "cons", "effect_evidence"):
+        if not (r[col] or "").strip():
+            err(f"ni_options.csv '{i}': {col} is empty")
+    if not (r["source_url"] or "").startswith("http"):
+        err(f"ni_options.csv '{i}': source_url must start with http")
+    if r["grade"] not in GRADES:
+        err(f"ni_options.csv '{i}': grade '{r['grade']}' must be A, B, C or D")
+    if r["lever"] not in OPT_LEVERS:
+        err(f"ni_options.csv '{i}': lever '{r['lever']}' is not an engine lever or 'not modelled'")
+    if r["trigger"] not in OPT_TRIGGERS:
+        err(f"ni_options.csv '{i}': trigger '{r['trigger']}' is not a known problem")
+    yrs = (r["years_available"] or "").split("-")
+    if len(yrs) != 2 or not all(y.isdigit() for y in yrs) or not 2016 <= int(yrs[0]) <= int(yrs[1]) <= 2026:
+        err(f"ni_options.csv '{i}': years_available must be like 2016-2026, inside 2016 to 2026")
+    for u in [x.strip() for x in (r["cost_figure_ids"] or "").split(";") if x.strip()]:
+        if u not in fig:
+            err(f"ni_options.csv '{i}': cost figure id '{u}' is not in figures.csv")
+if options:
+    notes.append(f"Options catalogue: {len(options)} options, {sum(1 for r in options if r['lever'] == 'not modelled')} not modelled.")
+
 for n, r in enumerate(changelog, start=2):
     if not (r["date"] or "").strip() or not (r["reason"] or "").strip():
         err(f"changelog.csv line {n}: date and reason are required")
-    if r["file"] not in ("figures.csv", "rules.csv", "changelog.csv"):
-        err(f"changelog.csv line {n}: file must be figures.csv, rules.csv or changelog.csv")
+    if r["file"] not in ("figures.csv", "rules.csv", "changelog.csv", "ni_options.csv"):
+        err(f"changelog.csv line {n}: file must be figures.csv, rules.csv, changelog.csv or ni_options.csv")
 for name in ("figures.csv", "rules.csv", "changelog.csv"):
     if changelog and not any(r["file"] == name for r in changelog):
         err(f"changelog.csv: no entry for {name}")

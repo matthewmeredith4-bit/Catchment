@@ -6,7 +6,7 @@
 body[data-board='3d'] #map { position: absolute; left: 0; top: 0; padding: 0; transform-origin: 0 0; transition: none; overflow: visible; pointer-events: none; }
 body[data-board='3d'] #map * { pointer-events: auto; }
 body[data-board='3d'] #map .places, body[data-board='3d'] #map .station,
-body[data-board='3d'] #map .van, body[data-board='3d'] #map .van-cab, body[data-board='3d'] #map .queue-dot, body[data-board='3d'] #map .overflow-count, body[data-board='3d'] #map .health-bar { display: none; }
+body[data-board='3d'] #map .van, body[data-board='3d'] #map .van-cab, body[data-board='3d'] #map .queue-dot, body[data-board='3d'] #map .overflow-count, body[data-board='3d'] #map .dly-label, body[data-board='3d'] #map .dly-count, body[data-board='3d'] #map .health-bar { display: none; }
 body[data-board='3d'] #map .map-land, body[data-board='3d'] #map .map-water, body[data-board='3d'] #map .map-road { fill: transparent; stroke: none; pointer-events: none; }
 body[data-board='3d'] #map .zone { fill: transparent; stroke: none; }
 body[data-board='3d'] #map .zone.sel { stroke: var(--accent); stroke-width: 2; fill: color-mix(in srgb, var(--accent) 18%, transparent); }
@@ -23,6 +23,7 @@ body[data-layer=menu] #map .trust-area { display: none; }
 .board-label.water { font-family: var(--serif); font-style: italic; color: color-mix(in srgb, var(--ink) 70%, var(--water)); }
 .board-label.town { color: color-mix(in srgb, var(--ink) 80%, transparent); } .board-label.town.big { font-size: var(--t14); font-weight: 550; }
 .board-label.hospital { font-weight: 600; }
+.board-label.count { min-width: 20px; text-align: center; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--on-accent); background: var(--accent); padding: 1px 6px; border-radius: var(--r-pill); text-shadow: none; box-shadow: var(--shadow-card); }
 .board-label.pressure { font-weight: 650; font-variant-numeric: tabular-nums; background: var(--panel); padding: 1px 6px; border-radius: var(--r-pill); box-shadow: var(--shadow-card); text-shadow: none; }
 body[data-board='2d'] .board-labels { display: none; }
 

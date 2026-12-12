@@ -11,11 +11,13 @@ function render() { const box = $('settings'), canBuzz = !!navigator.vibrate;
     + row('setSound', 'Sound', 'Soft taps and a quiet background. Off unless you turn it on.', P.get('sound') === true)
     + row('setHaptics', 'Haptics', canBuzz ? 'A light tick for moments that matter.' : 'Not available in this browser (Android phones only).', canBuzz && P.get('haptics') !== false)
     + row('setMotion', 'Reduce motion', 'Glides become cuts; pulses and springs stop.', P.get('reducedMotion') === true || M.reduced())
+    + row('setIssues', 'Stop at every issue', 'Northern Ireland mode stops at each issue in the first year, then carries on by itself. Turn this on to be stopped every year.', P.get('issuePause') === true)
     + '<div class="set-row"><span class="set-name">Theme<span class="set-note">The low-poly model, or the paper map.</span></span><span class="seg" role="group" aria-label="Theme">' + THEMES.map(t => '<button type="button" data-theme-pick="' + t[0] + '" class="' + (theme() === t[0] ? 'on' : '') + '" aria-pressed="' + (theme() === t[0]) + '">' + t[1] + '</button>').join('') + '</span></div>'
     + '<div class="set-foot"><button type="button" id="setHow">' + I.label('help', 'How to play') + '</button><button type="button" id="setClose" class="main" data-close>Done</button></div>';
   $('setHaptics').disabled = !canBuzz;
   $('setSound').onchange = e => { P.set('sound', e.target.checked); if (e.target.checked) { Snd.play('click'); if (state.mode === 'replay' && state.playing) Snd.ambience(true); } else Snd.ambience(false); };
   $('setHaptics').onchange = e => { P.set('haptics', e.target.checked); if (e.target.checked) Feel.haptic('bump'); };
+  $('setIssues').onchange = e => { P.set('issuePause', e.target.checked ? true : undefined); };
   $('setMotion').onchange = e => { P.set('reducedMotion', e.target.checked); M.setReduced(e.target.checked); };
   box.querySelectorAll('[data-theme-pick]').forEach(b => { b.onclick = () => { X.setTheme(b.dataset.themePick); render(); }; });
   $('setHow').onclick = () => { box.hidden = true; X.guide.start(true); };

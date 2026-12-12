@@ -27,7 +27,7 @@ const theatresOf = spec => (spec.nodes || []).reduce((a, n) => a + (n.type === '
 C.runningBudget = D => D._runBudget || (D._runBudget = Math.round((C.GROUPS.reduce((a, g) => a + C.staffExisting(D)[g] * C.wage(D, g), 0) + C.careCost(C.careToday(D), D).total
   + theatresOf(D.par) * D.n('cost_theatre_year') + D.n('par_escalation_bed_days') * C.escalationBedDay(D) / 1e6) * D.n('budget_headroom')));
 // What a design commits each year: staff, social care and theatres. What is left pays for escalation beds as they are needed.
-C.runningPlan = function (spec, D, day) { const staff = C.staffPlan(spec, D, day), care = C.careCost(C.carePlan(spec, D), D), theatres = theatresOf(spec) * D.n('cost_theatre_year'), cost = staff.cost + care.total + theatres, budget = C.runningBudget(D);
+C.runningPlan = function (spec, D, day) { const staff = C.staffPlan(spec, D, day), care = C.careCost(C.carePlan(spec, D), D), theatres = theatresOf(spec) * D.n('cost_theatre_year'), cost = staff.cost + care.total + theatres, budget = C.runningBudgetOf(spec, D, day);
   return { staff: staff.cost, care: care.total, theatres, cost, budget, left_for_escalation: Math.max(0, budget - cost) }; };
 // Elasticity used, held so that a 10% rise in supply changes delays by no more than the rule's bounds (effect unit: % change).
 C.careElasticity = function (D, key, rule) { const e = D.n(key), R = D.rules[rule] || {}, lo = parseFloat(R.min_effect), hi = parseFloat(R.max_effect);
@@ -41,7 +41,7 @@ C.registerNode('social_care', {
   create(cfg, sim) { const D = sim.D, plan = C.carePlan(sim.spec, D), cost = C.careCost(plan, D);
     const need = y => { const p = sim.zones.reduce((a, z) => { z.byYear[y].forEach((v, b) => { a[b] += v; }); return a; }, [0, 0, 0, 0, 0, 0]), dot = r => r.reduce((a, v, b) => a + v * p[b], 0) / C.UNITS.perThousand;
       return { ch: dot(D.bands('rate_care_home_resident')), hc: dot(D.bands('rate_home_care_client')) }; };
-    const node = { plan, cost, need, base: need(0), today: C.careToday(D), year: -1, mult: 1, extraNeed: 0, effects: { ae_rise: 0, admissions_day: 0, deaths_day: 0 } }; sim.care = node; return node; },
+    const node = { plan, cost, need, base: need(sim.todayIdx || 0), today: C.careToday(D), year: -1, mult: 1, extraNeed: 0, effects: { ae_rise: 0, admissions_day: 0, deaths_day: 0 } }; sim.care = node; return node; },
   calendar(node, sim) {
     // The weeks before day 1 run at NI today's social care: the design's levels take over on day 1, so a cut (or a boost)
     // shows in the log as it happens: delays build up over the following weeks, wards fill, then A&E.

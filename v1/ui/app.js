@@ -3,13 +3,13 @@
 // Styling lives in style.css as classes and variables (Matt restyles later); this file sets classes, never inline styles.
 (function () {
 'use strict';
-const C = window.CatchmentV1, E = window.CATCHMENT_V1_EMBED, D = C.loadData(E.figures, E.map, E.rules); D.par = E.par; D.templates = E.templates; D.daily = E.daily;
+const C = window.CatchmentV1, E = window.CATCHMENT_V1_EMBED, D = C.loadData(E.figures, E.map, E.rules); D.par = E.par; D.ni2016 = E.ni2016; D.options = E.options || []; D.templates = E.templates; D.daily = E.daily;
 const $ = id => document.getElementById(id), svg = $('map'), NS = 'http://www.w3.org/2000/svg';
 const M = window.CatchmentMotion, I = window.CatchmentIcons, Feel = window.CatchmentFeel, Sheet = window.CatchmentSheet;
 const el = (tag, attrs, parent) => { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); (parent || svg).appendChild(e); return e; };
 const fmt = n => Math.round(n).toLocaleString('en-GB'), money = m => '£' + fmt(m) + 'm';
 const esc = t => String(t == null ? '' : t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
-const STEP = { ed: 5, general: 25, icu: 2, maternity: 4, surgical: 10, theatres: 1 }, WARD = { ed: 'A&E spaces', general: 'General beds', icu: 'Intensive care beds', maternity: 'Maternity beds', theatres: 'Operating theatres', surgical: 'Planned-surgery beds (kept free of emergencies)' };
+const STEP = { ed: 5, general: 10, icu: 2, maternity: 4, surgical: 10, theatres: 1 }, WARD = { ed: 'A&E spaces', general: 'General beds', icu: 'Intensive care beds', maternity: 'Maternity beds', theatres: 'Operating theatres', surgical: 'Planned-surgery beds (kept free of emergencies)' };
 const EMPTY = () => ({ ed: 0, general: 0, icu: 0, maternity: 0, surgical: 0, theatres: 0 });
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 // game speeds: replay days a second at 1x, 2x, 4x (a 10-year run takes about two minutes at 1x)
@@ -41,21 +41,24 @@ E.map.zones.forEach(z => { const p = px(z.lon, z.lat); const c = zoneEls[z.id] =
   c.addEventListener('keydown', ev => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); c.dispatchEvent(new MouseEvent('click', { bubbles: true })); } });
   c.addEventListener('click', ev => { if (state.mode === 'plan' && state.tab !== 'hospitals') { state.sel = z.id; draw(); ev.stopPropagation(); } else if (X.zoneClick) { X.zoneClick(z.id); ev.stopPropagation(); } }); el('title', {}, c).textContent = z.name + ': ' + fmt(z.pop) + ' people'; });
 E.map.sites.forEach(s => { const p = px(s.lon, s.lat); const r = siteEls[s.id] = el('rect', { x: p[0] - 8, y: p[1] - 8, width: 16, height: 16, class: 'site', 'data-site': s.id, tabindex: 0, role: 'button', 'aria-label': 'Hospital site: ' + s.name }, gSites);
-  el('title', {}, r).textContent = s.name; r.addEventListener('pointerdown', ev => { ev.stopPropagation(); siteDown(s.id, ev); });
+  el('title', {}, r).textContent = s.name; r.addEventListener('pointerdown', ev => { ev.stopPropagation(); siteDown(s.id, ev); }); r.addEventListener('click', () => { if (armed === s.id) buildAt(s.id); armed = null; });
   // keyboard: Enter or Space chooses the site, as a tap does (no drag)
-  r.addEventListener('keydown', ev => { if (ev.key !== 'Enter' && ev.key !== ' ') return; ev.preventDefault(); siteDown(s.id, ev); drag = null; const again = siteEls[s.id]; if (again && again.focus) again.focus(); }); });
+  r.addEventListener('keydown', ev => { if (ev.key !== 'Enter' && ev.key !== ' ') return; ev.preventDefault(); siteDown(s.id, ev); drag = null; if (armed === s.id) buildAt(s.id); armed = null; const again = siteEls[s.id]; if (again && again.focus) again.focus(); }); });
 // ---- B3: marks are sized for the screen (not the map), and hospitals too close to read are nudged apart with a leader line
 let U = 1;
 const unit = () => { if (X.board && X.board.active) return X.board.unit(); const vb = X.view ? X.view.target() : svg.viewBox.baseVal, r = svg.getBoundingClientRect(); const u = r.width > 1 && r.height > 1 ? Math.max(vb.width / r.width, vb.height / r.height) : 0; return u > 0 && isFinite(u) ? u : (U || 1); };
 let POS = {};
 function layout(ids) { U = unit(); POS = {}; HATCH.forEach(h => h.setAttribute('patternTransform', 'rotate(45) scale(' + U.toFixed(3) + ')'));
   const P = ids.map(id => { const s = E.map.sites.find(k => k.id === id), p = px(s.lon, s.lat); return { id, x0: p[0], y0: p[1], x: p[0], y: p[1] }; }), need = 36 * U, max = 64 * U;
-  for (let it = 0; it < 200; it++) { let any = false;
+  /* on the 3D board every hospital stands at its true position (close ones are grouped there, board3d/things.js); only the flat map nudges */
+  for (let it = 0; it < (X.board && X.board.active ? 0 : 200); it++) { let any = false;
     for (let i = 0; i < P.length; i++) for (let j = i + 1; j < P.length; j++) { let dx = P[j].x - P[i].x, dy = P[j].y - P[i].y, d = Math.hypot(dx, dy); if (d >= need) continue; if (d < 1e-6) { dx = 1; dy = .3; d = 1; } const k = (need - d) / 2 / d * .7; P[i].x -= dx * k; P[i].y -= dy * k; P[j].x += dx * k; P[j].y += dy * k; any = true; }
     P.forEach(q => { const dx = q.x - q.x0, dy = q.y - q.y0, d = Math.hypot(dx, dy); if (d > max) { q.x = q.x0 + dx / d * max; q.y = q.y0 + dy / d * max; } }); if (!any) break; }
   P.forEach(q => { POS[q.id] = q; }); }
 const pos = id => { const q = POS[id]; if (q) return [q.x, q.y]; const s = E.map.sites.find(k => k.id === id); return px(s.lon, s.lat); };
-const markSize = w => w ? (10 + Math.sqrt(w.general + w.icu + w.maternity + w.ed) * 0.55) * U : 11 * U;
+const markSize = w => w ? (10 + Math.sqrt(w.general + w.icu + w.maternity + w.ed) * 0.55) * U : 13 * U;
+// possible sites show only while the Hospital tool is on, in a mode where the player may build (6 Dec 2026)
+X.sitesOpen = () => state.mode === 'plan' && state.game !== 'menu' && (state.tab === 'hospitals' || !!state.moving) && !X.planPanel;
 X.sitePos = pos; X.unit = () => U; let rz = null; window.addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => { if (state.game !== 'menu') draw(); }, 120); });
 X.px = px; X.el = el; X.gOver = gOver; X.siteEls = siteEls; X.zoneEls = zoneEls; X.svg = svg;
 
@@ -114,16 +117,21 @@ X.confirm = function (text, yes, no, onYes) { const d = $('dialog'); $('dialogTe
   const y = document.createElement('button'); y.id = 'dialogYes'; y.className = 'main'; y.textContent = yes; y.onclick = () => { d.hidden = true; onYes(); };
   b.appendChild(n); b.appendChild(y); d.hidden = false; };
 // tapping the bare map lets go of what was selected and drops the sheet to its slim state
-function nearestSite(ev) { if (!ev.clientX && !ev.clientY) return null; let best = null, bd = 22; E.map.sites.forEach(st => { const e = siteEls[st.id]; if (!e || e.style.display === 'none') return; const r = e.getBoundingClientRect(), d = Math.hypot(r.left + r.width / 2 - ev.clientX, r.top + r.height / 2 - ev.clientY); if (d < bd) { bd = d; best = st.id; } }); return best; }
-svg.addEventListener('click', ev => { if (ev.target !== svg && ev.target !== land && !(ev.target.classList && ev.target.classList.contains('trust-area'))) return; if (X.view.dragged && X.view.dragged()) return; if (state.game === 'menu') return; const nearSite = nearestSite(ev); if (nearSite) { siteDown(nearSite, ev); drag = null; return; } if (state.sel && !state.moving) { state.sel = null; draw(); } if (Sheet.mode === 'bottom' && (Sheet.state === 'half' || Sheet.state === 'full') && !Sheet.layer) Sheet.set('peek', { user: true }); });
+function nearestSite(ev, within) { if (!ev.clientX && !ev.clientY) return null; let best = null, bd = within || 22; E.map.sites.forEach(st => { const e = siteEls[st.id]; if (!e || e.style.display === 'none') return; const r = e.getBoundingClientRect(), d = Math.hypot(r.left + r.width / 2 - ev.clientX, r.top + r.height / 2 - ev.clientY); if (d < bd) { bd = d; best = st.id; } }); return best; }
+/* the flat map: the possible site nearest the pointer is picked out */ let nearWas = null; svg.addEventListener('pointermove', ev => { if ((X.board && X.board.active) || !X.sitesOpen()) return; const n = nearestSite(ev, 44); if (n === nearWas) return; if (nearWas && siteEls[nearWas]) siteEls[nearWas].classList.remove('near'); nearWas = n; if (n && !state.hospitals[n]) siteEls[n].classList.add('near'); });
+svg.addEventListener('click', ev => { if (ev.target !== svg && ev.target !== land && !(ev.target.classList && ev.target.classList.contains('trust-area'))) return; if (X.view.dragged && X.view.dragged()) return; if (state.game === 'menu') return; const nearSite = nearestSite(ev); if (nearSite) { siteDown(nearSite, ev); drag = null; if (armed === nearSite) buildAt(nearSite); armed = null; return; } if (state.sel && !state.moving) { state.sel = null; draw(); } if (Sheet.mode === 'bottom' && (Sheet.state === 'half' || Sheet.state === 'full') && !Sheet.layer) Sheet.set('peek', { user: true }); });
 
 // ---- moving a hospital before play: drag it to another site, or use the Move button and tap a site
 let drag = null;
-function siteDown(id, ev) {
+/* One tap builds (7 Dec 2026, Matt): with the Hospital tool on, a tap on a ring puts a hospital there. The press arms it and the tap's own click builds, so a finger that only brushes a ring builds nothing. It can still be moved or removed before Start, and Undo takes it back. */
+let armed = null;
+function buildAt(id) { if (state.mode !== 'plan' || state.hospitals[id]) return; X.tryChange(() => { state.hospitals[id] = EMPTY(); }, () => { delete state.hospitals[id]; }); }
+function siteDown(id, ev) { armed = null;
   if (state.mode !== 'plan') { state.sel = id; state.report = false; draw(); return; }
   if (X.siteClick && X.siteClick(id)) return;
   if (state.moving && state.sel && state.hospitals[state.sel] && !state.hospitals[id]) { moveHospital(state.sel, id); return; }
-  state.tab = 'hospitals'; state.sel = id; state.moving = false; if (state.hospitals[id] && !X.noMoving) drag = { from: id, moved: false }; draw();
+  const wasSelected = state.sel === id && state.tab === 'hospitals'; if (!state.hospitals[id] && X.sitesOpen() && !state.moving) armed = id;
+  state.tab = 'hospitals'; state.sel = id; state.moving = false; if (state.hospitals[id] && !X.noMoving) drag = { from: id, moved: false }; if (X.siteDownExtra) X.siteDownExtra(id, ev, wasSelected); draw();
 }
 function moveHospital(from, to) { const w = state.hospitals[from], r = state.real[from]; X.tryChange(() => { delete state.hospitals[from]; delete state.real[from]; state.hospitals[to] = w; if (r) state.real[to] = r; state.sel = to; state.moving = false; }, () => { delete state.hospitals[to]; delete state.real[to]; state.hospitals[from] = w; if (r) state.real[from] = r; state.sel = from; }); }
 svg.addEventListener('pointermove', ev => { if (!drag) return; drag.moved = true; const pt = svgPoint(ev); let g = $('ghost'); if (!g) g = el('rect', { id: 'ghost', width: 16, height: 16, class: 'ghost' }, gOver); g.setAttribute('x', pt.x - 8); g.setAttribute('y', pt.y - 8); });
@@ -134,14 +142,34 @@ X.cancelDrag = () => { drag = null; const g = $('ghost'); if (g) g.remove(); };
 function svgPoint(ev) { if (X.board && X.board.active) return X.board.ground(ev); const p = svg.createSVGPoint(); p.x = ev.clientX; p.y = ev.clientY; return p.matrixTransform(svg.getScreenCTM().inverse()); }
 
 // ---- side panels
-const row = (label, value, onMinus, onPlus, onSet) => { const d = document.createElement('div'); d.className = 'row'; d.innerHTML = '<span>' + label + '</span><span><button class="small" aria-label="fewer">−</button> <input type="number" min="0" value="' + value + '"> <button class="small" aria-label="more">+</button></span>';
-  const b = d.querySelectorAll('button'); b[0].onclick = onMinus; b[1].onclick = onPlus; d.querySelector('input').onchange = e => onSet(Math.max(0, Math.round(+e.target.value || 0))); return d; };
+// A value changed in place (6 Dec 2026): a stepper that speeds up while it is held, and a number that can be tapped and typed.
+// The panel is redrawn after every change, so a hold finds its button again by the row's label rather than keeping the element.
+const row = (label, value, onMinus, onPlus, onSet) => { const d = document.createElement('div'); d.className = 'row stepper'; d.dataset.key = label;
+  d.innerHTML = '<span>' + label + '</span><span class="step"><button class="small step-btn" data-dir="-1" aria-label="fewer">−</button><input type="number" inputmode="numeric" min="0" value="' + value + '" aria-label="' + String(label).replace(/<[^>]*>/g, '').replace(/"/g, '') + '"><button class="small step-btn" data-dir="1" aria-label="more">+</button></span>';
+  const b = d.querySelectorAll('button'); b[0]._step = onMinus; b[1]._step = onPlus;
+  b.forEach(x => { x.onclick = () => { if (performance.now() - hold.last < 450) return; x._step(); refocus(label, x.dataset.dir); }; }); // the keyboard and assistive tech; a pointer is handled by the hold below
+  const i = d.querySelector('input'); i.onchange = e => onSet(Math.max(0, Math.round(+e.target.value || 0))); i.onfocus = () => i.select(); return d; };
+const stepBtn = (key, dir) => Array.from(document.querySelectorAll('.row.stepper')).filter(r => r.dataset.key === key).map(r => r.querySelector('button[data-dir="' + dir + '"]'))[0] || null;
+const refocus = (key, dir) => { const again = stepBtn(key, dir); if (again && document.activeElement !== again) again.focus({ preventScroll: true }); };
+const hold = { timer: 0, last: -1e9, key: null, dir: 0, n: 0, undo: 0 };
+const HOLD_FIRST = 380, HOLD_START = 150, HOLD_FASTEST = 34, HOLD_GAIN = 0.86; // ms: the wait before repeating, then each repeat a little sooner
+function holdStop() { clearTimeout(hold.timer); hold.timer = 0; if (hold.key !== null) { const b = stepBtn(hold.key, hold.dir); if (b) b.classList.remove('held'); if (state.history.length > hold.undo + 1) { state.history.length = hold.undo + 1; draw(); } /* one hold is one step to undo */ } hold.key = null; }
+function holdStep() { const b = stepBtn(hold.key, hold.dir); if (!b || b.disabled) return false; const inp = b.parentElement.querySelector('input'), was = inp ? inp.value : null; b._step(); hold.last = performance.now();
+  // the button under the finger stays the same element: it takes its twin's place in the redrawn panel, so its pressed look never blinks
+  const twin = stepBtn(hold.key, hold.dir); if (twin && twin !== b) { b._step = twin._step; twin.replaceWith(b); }
+  const after = stepBtn(hold.key, hold.dir), now = after ? after.parentElement.querySelector('input').value : null; if (after) after.classList.add('held'); return now !== null && now !== was; } // stops at zero, and when a change is refused
+document.addEventListener('pointerdown', ev => { const b = ev.target.closest && ev.target.closest('.row.stepper button[data-dir]'); if (!b || ev.button > 0) return; ev.preventDefault(); holdStop(); hold.key = b.closest('.row').dataset.key; hold.dir = b.dataset.dir; hold.n = 0; hold.undo = state.history.length; hold.downAt = performance.now();
+  const again = () => { if (hold.key === null) return; if (!holdStep()) { holdStop(); return; } hold.n++; hold.timer = setTimeout(again, Math.max(HOLD_FASTEST, HOLD_START * Math.pow(HOLD_GAIN, hold.n))); };
+  // the first step waits a moment so the pressed look is on screen before the panel is redrawn
+  hold.timer = setTimeout(() => { if (hold.key === null) return; if (!holdStep()) { holdStop(); return; } if (X.haptic) X.haptic('tick'); hold.timer = setTimeout(again, HOLD_FIRST); }, 0); }, true);
+['pointerup', 'pointercancel', 'blur'].forEach(n => window.addEventListener(n, () => { if (hold.key !== null) { if (hold.last < hold.downAt) holdStep(); /* a tap quicker than the first step still counts once */ hold.last = performance.now(); holdStop(); } }, true));
+X.holding = () => hold.key !== null;
 X.row = row;
 let volumes = {};
 function preview() { volumes = {}; try { if (Object.keys(state.hospitals).length) C.simulate(X.spec(), D, { days: 1, keep: e => { if (e.t === 'volume') volumes[e.at] = e; return false; } }); } catch (e) { /* an unfinished design has no volumes yet */ } }
 X.panels.hospitals = function (box) {
   const id = state.sel, t = tags[id];
-  if (!t) { box.innerHTML = '<h2>Hospitals</h2><p id="planIntro">' + (X.planIntro || 'Tap <b>Load NI today</b> to start from the real network, or tap a square on the map to build your own: the squares are the ' + E.map.sites.length + ' sites where a hospital may go. Then press <b>Play 10 years</b>.') + '</p><p class="soft">Complex cases (stroke, heart attack, major trauma) go to the nearest hospital that has both A&E and intensive care. Their outcomes are worse at hospitals that see few of them a year: Northern Ireland has more small hospitals than its population can keep busy (Bengoa review, 2016).</p><p class="soft">Planned surgery needs theatres, and a stay needs a bed. Emergencies take general beds first, so planned stays are cancelled when wards are full and the waiting list grows. Planned-surgery beds are kept free of emergencies; a hospital with theatres and no A&E is a hub and gets more done.</p>'; return; }
+  if (!t) { box.innerHTML = '<h2>Hospitals</h2><p id="planIntro">' + (X.planIntro || 'Tap <b>Load NI today</b> to start from the real network, or tap a ring on the map to build your own: the rings are the ' + E.map.sites.length + ' sites where a hospital may go. Then press <b>Play 10 years</b>.' + (state.game === 'design' ? ' Social care starts at nothing: set it with the <b>Care</b> tool.' : '')) + '</p><p class="soft">Complex cases (stroke, heart attack, major trauma) go to the nearest hospital that has both A&E and intensive care. Their outcomes are worse at hospitals that see few of them a year: Northern Ireland has more small hospitals than its population can keep busy (Bengoa review, 2016).</p><p class="soft">Planned surgery needs theatres, and a stay needs a bed. Emergencies take general beds first, so planned stays are cancelled when wards are full and the waiting list grows. Planned-surgery beds are kept free of emergencies; a hospital with theatres and no A&E is a hub and gets more done.</p>'; return; }
   const w = state.hospitals[id], d = C.describeHospital(w || {});
   box.innerHTML = '<h2>' + t.name + '</h2><p class="soft">' + fmt(t.pop_nearby) + ' people within ' + t.reach_min + ' minutes · ' + t.land + ' · ' + t.road + ' · ' + fmt(t.staff_pool) + ' working-age people in reach</p>';
   if (X.cardButton) box.appendChild(X.cardButton('hospital'));
@@ -167,10 +195,14 @@ X.panels.ambulances = function (box) {
 // the tools (the planning tabs) live in the action tray as round buttons; they are rebuilt only when they change
 const TAB_ICON = { hospitals: 'hospital', ambulances: 'ambulance', gps: 'gp', gp: 'gp', staff: 'staff', care: 'care', mental: 'mental' };
 let traySig = '';
-function drawTray(plan) { const box = $('trayTools'), show = plan && !X.planPanel, sig = show ? X.tabs.map(t => t[0]).join() + '|' + state.tab : '';
-  box.hidden = !show; if (sig === traySig) return; traySig = sig; box.innerHTML = ''; if (!show) return;
-  X.tabs.forEach(t => { const b = document.createElement('button'); b.innerHTML = I.label(TAB_ICON[t[0]] || 'info', t[1]); b.className = state.tab === t[0] ? 'on' : ''; b.dataset.tab = t[0]; b.setAttribute('aria-pressed', state.tab === t[0] ? 'true' : 'false');
-    b.onclick = () => { state.tab = t[0]; state.sel = null; state.moving = false; if (Sheet.state === 'hidden' || Sheet.state === 'peek') Sheet.set('half'); draw(); }; box.appendChild(b); }); }
+function drawTray(plan) { const box = $('trayTools'), show = plan && !X.planPanel, careHint = state.game === 'design' && state.care && !state.care.care_home_places && !state.care.home_care_packages, tabs = X.tabs.filter(t => !X.tabFilter || X.tabFilter(t[0])), sig = show ? tabs.map(t => t[0]).join() : '';
+  box.hidden = !show; if (!show) { if (traySig) { traySig = ''; box.innerHTML = ''; } return; }
+  // the tools are built once and then only restyled: the highlight slides from the old tool to the new one (it morphs; nothing is swapped)
+  if (sig !== traySig) { traySig = sig; box.innerHTML = '<span class="tool-pill" aria-hidden="true"></span>';
+    tabs.forEach(t => { const b = document.createElement('button'); b.innerHTML = I.label(TAB_ICON[t[0]] || 'info', t[1]); b.dataset.tab = t[0];
+      b.onclick = () => { state.tab = t[0]; state.sel = null; state.moving = false; if (Sheet.state === 'hidden' || Sheet.state === 'peek') Sheet.set('half'); draw(); }; box.appendChild(b); }); }
+  let on = null; box.querySelectorAll('button').forEach(b => { const is = state.tab === b.dataset.tab; b.className = (is ? 'on' : '') + (careHint && b.dataset.tab === 'care' && !is ? ' hint' : ''); b.setAttribute('aria-pressed', is ? 'true' : 'false'); if (is) on = b; });
+  const pill = box.querySelector('.tool-pill'); if (pill) { if (on) { const first = pill.hidden || !pill.style.width; pill.hidden = false; if (first) pill.style.transition = 'none'; pill.style.width = on.offsetWidth + 'px'; pill.style.transform = 'translateX(' + on.offsetLeft + 'px)'; if (first) { void pill.offsetWidth; pill.style.transition = ''; } } else pill.hidden = true; } }
 // the one primary button: its label and icon change, its width does not (the width is fixed in the stylesheet)
 function setPlay(label, icon) { const b = $('btnPlay'), key = icon + '|' + label; if (b.dataset.key === key) return; b.dataset.key = key; b.classList.remove('busy', 'done'); delete b.dataset.icon; b.innerHTML = I.label(icon, label); b.classList.toggle('long', label.length > 14); b.classList.toggle('back', icon === 'back'); }
 X.setPlay = setPlay;
@@ -189,7 +221,9 @@ function sheetWant(plan) { if (state.game === 'menu') return; const tall = !plan
   else if (tall) { if (state.report && !wasReport) $('infocard').hidden = true; Sheet.want('report|' + state.game, 'full'); } else if (state.sel) Sheet.want('day|' + state.game, 'half'); else Sheet.want('run|' + state.game, 'peek'); }
 const siteName = id => (E.map.sites.find(s => s.id === id) || { name: id }).name;
 const siteTrust = id => (E.map.sites.find(s => s.id === id) || {}).trust;
-X.siteName = siteName; X.siteTrust = siteTrust;
+/* a hospital's name in a line of text, marked with which hospital it is so linked highlighting (ui/link.js) never has to guess from the words */
+const siteTag = id => '<span data-hosp="' + id + '">' + X.esc(siteName(id)) + '</span>';
+X.siteName = siteName; X.siteTrust = siteTrust; X.siteTag = siteTag;
 function draw() {
   if (state.game === 'menu') return;
   const plan = state.mode === 'plan'; if (plan) preview();
@@ -198,9 +232,9 @@ function draw() {
   X.headerExtra.forEach(f => f());
   layout(Object.keys(state.hospitals).filter(id => X.inFocus(siteTrust(id)) && !(X.siteHidden && X.siteHidden(id))));
   E.map.sites.forEach(st => { const e = siteEls[st.id], w = state.hospitals[st.id], size = markSize(w), p = pos(st.id);
-    e.setAttribute('x', p[0] - size / 2); e.setAttribute('y', p[1] - size / 2); e.setAttribute('width', size); e.setAttribute('height', size);
+    e.setAttribute('x', p[0] - size / 2); e.setAttribute('y', p[1] - size / 2); e.setAttribute('width', size); e.setAttribute('height', size); e.setAttribute('rx', w ? 0 : size / 2); /* a possible site is a ring, a hospital a square */
     const hide = X.siteHidden ? X.siteHidden(st.id) : false;
-    e.setAttribute('class', 'site' + (w ? ' built' : '') + (state.sel === st.id ? ' sel' : '') + (X.inFocus(st.trust) ? '' : ' dim') + (X.siteClass ? X.siteClass(st.id) : '')); e.style.display = !hide && (plan || w) ? '' : 'none'; });
+    e.setAttribute('class', 'site' + (w ? ' built' : '') + (state.sel === st.id ? ' sel' : '') + (X.inFocus(st.trust) ? '' : ' dim') + (X.siteClass ? X.siteClass(st.id) : '')); e.style.display = !hide && (w || X.sitesOpen()) ? '' : 'none'; });
   Object.keys(zoneEls).forEach(z => { const q = E.map.zones.find(k => k.id === z); zoneEls[z].setAttribute('class', 'zone' + (state.sel === z ? ' sel' : '') + (X.inFocus(q.trust) ? '' : ' dim')); });
   gOver.innerHTML = '';
   Object.keys(POS).forEach(id => { const q = POS[id]; if (Math.hypot(q.x - q.x0, q.y - q.y0) < 5 * U) return; el('path', { d: 'M' + q.x0.toFixed(1) + ',' + q.y0.toFixed(1) + 'L' + q.x.toFixed(1) + ',' + q.y.toFixed(1), class: 'leader' }, gOver); el('circle', { cx: q.x0, cy: q.y0, r: 1.6 * U, class: 'leader-dot' }, gOver); });
@@ -227,7 +261,7 @@ function draw() {
   sheetWant(plan);
   summary(plan);
   if (X.afterDraw) X.afterDraw();
-  if (X.board && X.board.active) X.board.sync(plan);
+  if (X.board && X.board.flow) X.board.flow(plan); if (X.board && X.board.active) X.board.sync(plan);
 }
 
 // the map in words, for a screen reader: each trust area, its hospitals and how many are over capacity today
@@ -248,7 +282,7 @@ function indexLog(res) { return addToLog(newLog(res.summary.years * 365), res.ev
 X.newLog = newLog; X.addToLog = addToLog;
 const FIRST_TEXT = { outbreak_patients: 'The outbreak\'s first patients reached hospital', escalation_money_out: 'The money for escalation beds ran out for the year', ae_overflow: 'A&E first overflowed', beds_full: 'First patients left waiting in A&E for a bed', icu_full: 'Intensive care first full', crews_waiting: 'Ambulance crews first kept waiting outside a full A&E', mh_waiting: 'First person in a mental health crisis left waiting in A&E for a psychiatric bed', ops_cancelled: 'First planned operations cancelled because emergencies had the beds', care_short: 'First people assessed as needing care went without', running_hot: 'First hospital ran hot (over 100%, on escalation beds)', gp_swamped: 'GP practices first could not see everyone', staff_short: 'First ward short of staff' };
 X.FIRST_TEXT = FIRST_TEXT;
-X.ticks = function () { $('ticks').innerHTML = ''; state.run.log.firsts.forEach(e => { const i = document.createElement('i'); i.style.left = (e.d / state.run.log.days * 100) + '%'; /* position along the bar is data, not styling */ i.title = (FIRST_TEXT[e.what] || e.what) + ': ' + dateOf(e.d); $('ticks').appendChild(i); }); };
+X.ticks = function () { $('ticks').innerHTML = ''; state.run.log.firsts.forEach(e => { const i = document.createElement('i'); i.style.left = (e.d / state.run.log.days * 100) + '%'; /* position along the bar is data, not styling */ i.title = (FIRST_TEXT[e.what] || e.what) + ': ' + dateOf(e.d); if (e.at) i.dataset.hosp = e.at; $('ticks').appendChild(i); }); };
 function play() {
   if (X.playMode) return X.playMode();
   const spec = X.spec(), errs = C.validate(spec, D); if (errs.length) { X.say(errs.join(' ')); return; }
@@ -259,25 +293,33 @@ X.startReplay = function (res, log) {
   state.run = { res, log }; state.mode = 'replay'; state.sel = null; state.playing = true; state.seenFirst = false; state.report = false;
   const f = res.summary && res.summary.firsts.ae_overflow; state.day = state.day0 || 0; $('scrub').max = log.days - 1;
   X.ticks(); $('btnJump').hidden = !f || !!X.noFirstStop; draw(); tick(); if (X.onReplay) X.onReplay(); };
-X.lastDay = () => state.run.log.until != null ? state.run.log.until : state.run.log.days - 1;
-let timer = null;
-let lastTick = 0;
-function tick() { clearTimeout(timer); if (state.mode !== 'replay' || !state.playing) return;
-  // days to move = speed (days a second) x the real time since the last tick, so a slow redraw does not slow the clock
-  const now = Date.now(), dt = Math.max(50, Math.min(250, now - lastTick)); lastTick = now;
-  const f = state.run.res.summary && state.run.res.summary.firsts.ae_overflow, last = X.lastDay(), next = Math.min(last, state.day + Math.max(1, Math.round(state.speed * dt / 1000)));
+X.lastDay = () => X.lastDayOf ? X.lastDayOf() : state.run.log.until != null ? state.run.log.until : state.run.log.days - 1; // a mode that plays a year at a time says where its log ends (bug 12)
+// The clock runs on requestAnimationFrame (6 Dec 2026): days advance by real time x speed, the page is redrawn only when
+// the day changes (and at most every DRAW_MS, so a fast speed batches days as before), and state.dayT is how far through
+// the current day the clock is, for anything that glides between days. A hold (a key moment) pauses the clock, not the page.
+let raf = 0, lastT = 0, acc = 0, holdUntil = 0, lastDraw = 0; const DRAW_MS = 40;
+const speedOf = k => (X.speeds || SPEEDS)[k]; X.SPEEDS = SPEEDS;
+function tick() { cancelAnimationFrame(raf); raf = 0; if (state.mode !== 'replay' || !state.playing) return; lastT = 0; raf = requestAnimationFrame(frame); }
+function frame(t) { raf = 0; if (state.mode !== 'replay' || !state.playing) return; const dt = lastT ? Math.max(0, Math.min(250, t - lastT)) : 16; lastT = t;
+  if (t < holdUntil) { raf = requestAnimationFrame(frame); return; }
+  acc += state.speed * (state.day < (state.slowUntil || 0) ? 0.3 : 1) * dt / 1000; const steps = Math.floor(acc); state.dayT = acc - steps;
+  if (steps < 1 || t - lastDraw < DRAW_MS) { raf = requestAnimationFrame(frame); return; }
+  acc -= steps; lastDraw = t; advance(steps, t); if (state.playing && state.mode === 'replay' && !raf) raf = requestAnimationFrame(frame); }
+function advance(steps, t) {
+  const f = state.run.res.summary && state.run.res.summary.firsts.ae_overflow, last = X.lastDay(), next = Math.min(last, state.day + steps);
   // slow down and stop at the key moment: the first A&E overflow
   if (f && !state.seenFirst && next >= f.d && !X.noFirstStop) { state.day = f.d; state.seenFirst = true; state.playing = false; state.sel = f.at; showBanner(f); draw(); return; }
   // key moments (an event starting, or something happening for the first time): flash a line and slow down for a while
-  const L = state.run.log; for (let d = state.day + 1; d <= next; d++) { if (X.dayHooks.some(h => h(d) === 'stop')) { state.day = d; state.playing = false; draw(); return; }
+  const L = state.run.log; for (let d = state.day + 1; d <= next; d++) { if (X.dayHooks.some(h => h(d) === 'stop')) { state.day = d; state.playing = false; acc = 0; draw(); return; }
+    if (X.ownStops) continue; // a mode that shows its own key moments (Northern Ireland mode's issue stops)
     const evs = (L.events[d] || []).filter(e => e.name !== 'norovirus' || !state.seenNoro), fs = L.firsts.filter(f => f.d === d && f.what !== 'ae_overflow');
-    if (evs.length || fs.length) { if (evs.some(e => e.name === 'norovirus')) state.seenNoro = true; flash(evs.length ? evs[0].label + (evs[0].at ? ' at ' + siteName(evs[0].at) : evs[0].trust ? ' (' + evs[0].trust.replace('_', ' ') + ' trust)' : '') + ': ' + evs[0].text : (FIRST_TEXT[fs[0].what] || fs[0].what) + (fs[0].at ? ' at ' + siteName(fs[0].at) : '') + '.');
-      if (fs.length && X.onFirst) X.onFirst(fs[0]); state.slowUntil = d + 20; state.day = d; draw(); timer = setTimeout(tick, 600); return; } }
-  state.day = next; if (next >= last) { state.playing = false; if (X.onEnd) X.onEnd(); else state.report = true; } draw(); if (state.playing) timer = setTimeout(tick, state.day < (state.slowUntil || 0) ? 160 : 50); }
+    if (evs.length || fs.length) { if (evs.some(e => e.name === 'norovirus')) state.seenNoro = true; flash(evs.length ? evs[0].label + (evs[0].at ? ' at ' + siteName(evs[0].at) : evs[0].trust ? ' (' + evs[0].trust.replace('_', ' ') + ' trust)' : '') + ': ' + evs[0].text : (FIRST_TEXT[fs[0].what] || fs[0].what) + (fs[0].at ? ' at ' + siteName(fs[0].at) : '') + '.', evs.length ? evs[0].at : fs[0].at);
+      if (fs.length && X.onFirst) X.onFirst(fs[0]); state.slowUntil = d + 20; state.day = d; acc = 0; holdUntil = t + 600; draw(); return; } }
+  state.day = next; if (next >= last) { state.playing = false; acc = 0; if (X.onEnd) X.onEnd(); else state.report = true; } draw(); }
 X.tick = tick;
-function flash(text) { const f = $('flash'); if (!f) return; f.textContent = text; f.hidden = false; f.classList.remove('on'); void f.offsetWidth; f.classList.add('on'); clearTimeout(flash.t); flash.t = setTimeout(() => { f.hidden = true; }, 3200); }
+function flash(text, hosp) { const f = $('flash'); if (!f) return; f.textContent = text; if (hosp) f.dataset.hosp = hosp; else delete f.dataset.hosp; /* the hospital it names, for linked highlighting (ui/link.js) */ f.hidden = false; f.classList.remove('on'); void f.offsetWidth; f.classList.add('on'); clearTimeout(flash.t); flash.t = setTimeout(() => { f.hidden = true; }, 3200); }
 X.flash = flash;
-function showBanner(f) { const b = $('banner'); b.hidden = false; b.innerHTML = '<b>A&E first overflowed on ' + dateOf(f.d) + ' at ' + siteName(f.at) + '.</b> ' + C.whyText(f) + ' <button class="small" id="bannerOk">Carry on</button>'; $('bannerOk').onclick = () => { b.hidden = true; state.playing = true; tick(); }; if (X.onFirst) X.onFirst({ what: 'ae_overflow', at: f.at, d: f.d }); }
+function showBanner(f) { const b = $('banner'); b.hidden = false; b.dataset.hosp = f.at; b.innerHTML = '<b>A&E first overflowed on ' + dateOf(f.d) + ' at ' + siteName(f.at) + '.</b> ' + C.whyText(f) + ' <button class="small" id="bannerOk">Carry on</button>'; $('bannerOk').onclick = () => { b.hidden = true; state.playing = true; tick(); }; if (X.onFirst) X.onFirst({ what: 'ae_overflow', at: f.at, d: f.d }); }
 
 // ---- hospital health (A9): one value per hospital from the log, comfortable / stretched / overflowing
 const HEALTH = ['comfortable', 'stretched', 'overflowing'];
@@ -317,7 +359,7 @@ function drawDay() { const L = state.run.log, d = Math.min(state.day, L.days - 1
   $('statusDate').textContent = X.dateLabel ? X.dateLabel(d) : dateOf(d); $('statusKey').textContent = area + (X.statusKey ? X.statusKey(d) : (load ? Math.round(long / load * 100) : 0) + '% of A&E patients waiting over 12 hours' + (hot ? ' · ' + hot + ' hospital' + (hot > 1 ? 's' : '') + ' over 100% full' : ''));
   const pb = $('btnPause'), pk = state.playing ? 'pause' : 'play'; if (pb.dataset.key !== pk) { pb.dataset.key = pk; pb.innerHTML = I.label(pk, state.playing ? 'Pause' : 'Play', true); pb.dataset.tip = state.playing ? 'Pause' : 'Play'; }
   $('topDate').textContent = $('statusDate').textContent; $('topScore').textContent = (load ? Math.round(long / load * 100) : 0) + '% over 12 hours';
-  document.querySelectorAll('.speed').forEach(b => { b.classList.toggle('on', SPEEDS[b.dataset.speed] === state.speed); b.setAttribute('aria-pressed', SPEEDS[b.dataset.speed] === state.speed ? 'true' : 'false'); });
+  document.querySelectorAll('.speed').forEach(b => { b.classList.toggle('on', speedOf(b.dataset.speed) === state.speed); b.setAttribute('aria-pressed', speedOf(b.dataset.speed) === state.speed ? 'true' : 'false'); });
 }
 // The waiting times grade is made of three waits. Tapping the grade shows each part, its weight and how it compares with NI today.
 function partsHtml(g) { if (!g.parts) return ''; const P = g.parts, pc = v => (v * 100).toFixed(1) + '%', line = (name, p, show) => '<tr><td>' + name + '</td><td>' + show(p.you) + '</td><td>' + show(p.ni_today) + '</td><td>x' + p.ratio.toFixed(2) + '</td><td>' + Math.round(p.weight * 100) + '%</td></tr>';
@@ -332,7 +374,7 @@ function replayPanel(box) { const R = state.run, s = R.res.summary, sc = R.res.s
   if (state.report || !state.sel) { box.innerHTML = (state.focus ? X.areaReport(state.focus) : '') + '<p class="report-kicker">Report after ' + s.years + ' years</p><h2 class="report-head" id="reportHead">' + sc.rank + '</h2>' + (R.res.card ? '<p id="cardLine">' + R.res.card.line + '</p>' : '') + (X.reportTop ? X.reportTop(R) : '') + '<table><tr><th></th><th>Grade</th><th>You</th><th>' + (X.parLabel || 'NI today') + '</th></tr>' + Object.keys(sc.grades).map(k => { const g = sc.grades[k], sh = v => k === 'waits' ? (v * 100).toFixed(1) + '%' : k === 'cost' ? '£' + fmt(v) : k === 'fairness' ? v.toFixed(2) : fmt(v); return '<tr><td>' + g.label + '<br><span class="soft">' + g.unit + '</span></td><td class="grade' + (k === 'waits' ? ' tappable' : '') + '" id="grade_' + k + '">' + g.grade + '</td><td>' + sh(g.you) + '</td><td>' + X.figRule('R13,R14,R21', sh(g.ni_today), 'Northern Ireland\'s real network run through the same model and the same ten years. The model is checked against real figures on the Sources and method sheet.') + '</td></tr>'; }).join('') + '</table><p class="soft">In every row a lower number is better. Grades run from A (much better than ' + (X.parLabel || 'NI today') + ') to E.</p>' + partsHtml(sc.grades.waits)
       + '<p id="firstOverflow">' + (f ? '<b>A&E first overflowed on ' + dateOf(f.d) + ' at ' + siteName(f.at) + '.</b> ' + C.whyText(f) : 'A&E never overflowed.') + '</p>'
       + (R.res.card ? '<p id="legacyLine"><b>' + R.res.card.legacy.replace(/^Legacy: /, 'Legacy: </b>') + '</p>' : '')
-      + (X.reportExtra ? X.reportExtra(R) : '') + '<p class="soft">Key moments: ' + (R.log.firsts.map(e => (FIRST_TEXT[e.what] || e.what) + ' (' + dateOf(e.d) + (e.at ? ', ' + siteName(e.at) : '') + ')').join('; ') || 'none') + '.</p><p class="soft">Tap a hospital to see its day. Tap the waiting times grade to see its three parts. Tap a trust area on the map to see its own report. Grades compare your system with Northern Ireland\'s real network run through the same 10 years.</p>';
+      + (X.reportExtra ? X.reportExtra(R) : '') + '<p class="soft">Key moments: ' + (R.log.firsts.map(e => (FIRST_TEXT[e.what] || e.what) + ' (' + dateOf(e.d) + (e.at ? ', ' + siteTag(e.at) : '') + ')').join('; ') || 'none') + '.</p><p class="soft">Tap a hospital to see its day. Tap the waiting times grade to see its three parts. Tap a trust area on the map to see its own report. Grades compare your system with Northern Ireland\'s real network run through the same 10 years.</p>';
     const gw = $('grade_waits'); if (gw) { gw.title = 'Tap to see the three waits'; gw.onclick = () => { state.showParts = !state.showParts; $('waitsParts').hidden = !state.showParts; }; } return; }
   X.dayPanel(box); const b = document.createElement('button'); b.textContent = 'Show report'; b.onclick = () => { state.sel = null; state.report = true; draw(); }; box.appendChild(b);
 }
@@ -361,7 +403,7 @@ X.dayPanel = function (box) { const R = state.run, w = R.log.ward[state.day][sta
   box.innerHTML = '<h2>' + siteName(state.sel) + '</h2><p class="soft">' + (X.dateLabel ? X.dateLabel(state.day) : dateOf(state.day)) + '</p>'
     + '<p id="healthLine"><b>' + HEALTH[H.level][0].toUpperCase() + HEALTH[H.level].slice(1) + '</b> (pressure ' + Math.round(H.value * 100) + ' of 100' + (H.level === 2 ? '' : '; at 100 it is overflowing') + '). <button class="small" id="btnHealthWhy">What does this mean?</button></p>'
     + '<div id="healthWhy"' + (state.showHealth ? '' : ' hidden') + ' class="soft"><p>The bar above each hospital shows how hard pressed it is: the longer the bar, the worse. <b>Comfortable</b>: beds under ' + X.fig('p12_occ0', Math.round(D.n('p12_occ0') * 100) + '%') + ' full, where waits stay short. <b>Stretched</b>: beds fuller than that, so A&E patients start to wait for a bed (rule R13). <b>Overflowing</b>: A&E cannot see everyone, patients are waiting in A&E for a bed, or the hospital is over 100% on escalation beds.</p>'
-    + '<p>When a hospital overflows its patients go three places: they <b>queue</b> in A&E (today ' + H.queue + '), <b>ambulances are held</b> outside waiting to hand over (today ' + H.vans + ' on average, a handover taking about ' + ((w.amb || [0, 0])[1]) + ' minutes), and patients are <b>moved to the next hospital</b> with a bed (today ' + out.reduce((a, m) => a + m.n, 0) + (out.length ? ', to ' + out.map(m => siteName(m.to)).join(', ') : '') + '; dashed arrows on the map).' + (inn.length ? ' It took in ' + inn.reduce((a, m) => a + m.n, 0) + ' from ' + inn.map(m => siteName(m.from)).join(', ') + '.' : '') + '</p></div>' + cutaway(w, H) + '<table>'
+    + '<p>When a hospital overflows its patients go three places: they <b>queue</b> in A&E (today ' + H.queue + '), <b>ambulances are held</b> outside waiting to hand over (today ' + H.vans + ' on average, a handover taking about ' + ((w.amb || [0, 0])[1]) + ' minutes), and patients are <b>moved to the next hospital</b> with a bed (today ' + out.reduce((a, m) => a + m.n, 0) + (out.length ? ', to ' + out.map(m => siteTag(m.to)).join(', ') : '') + '; dashed arrows on the map).' + (inn.length ? ' It took in ' + inn.reduce((a, m) => a + m.n, 0) + ' from ' + inn.map(m => siteTag(m.from)).join(', ') + '.' : '') + '</p></div>' + cutaway(w, H) + '<table>'
     + '<tr><td>A&E</td><td>' + w.ed[0] + ' patients, room to see ' + w.ed[1] + (w.ed[3] ? '<br><b>' + w.ed[3] + ' more than it could see</b>' : '') + (w.ed[2] ? '<br>' + w.ed[2] + ' waiting in A&E for a bed' : '') + '</td></tr>'
     + '<tr><td>General beds</td><td>' + w.g[0] + ' of ' + w.g[1] + ' full' + (w.hot ? '<br><b id="hotLine">Running hot: ' + w.hot + ' patients in escalation beds (' + Math.round(w.g[0] / w.g[1] * 100) + '%).</b> Patients admitted today face a higher risk, and nurses each carry more patients, covered by agency staff at a premium' : '') + (w.g[2] ? '<br>' + w.g[2] + ' held by patients waiting for a care home place or home care' : '') + '</td></tr><tr><td>Intensive care</td><td>' + w.i[0] + ' of ' + w.i[1] + '</td></tr>' + (w.list && (w.list[0] + w.list[1] > 0 || w.s[1] > 0) ? '<tr><td>Planned surgery</td><td id="plannedLine">' + w.ops[0] + ' stays and ' + w.ops[1] + ' day cases done today' + (w.ops[2] ? '<br><b>' + w.ops[2] + ' cancelled: emergencies had the beds</b>' : '') + '<br>' + fmt(w.list[0] + w.list[1]) + ' waiting here' + (w.s[1] ? '<br>Planned-surgery beds: ' + w.s[0] + ' of ' + w.s[1] : '') + '</td></tr>' : '') + '<tr><td>Maternity</td><td>' + w.m[0] + ' of ' + w.m[1] + '</td></tr>'
     + '<tr><td>Over 12 hours</td><td>' + X.figRule('R13', w.long + ' patients', 'Patients who waited over 12 hours in A&E today. The model works this out from how full the beds are.') + '</td></tr>' + (w.mh ? '<tr><td>Mental health</td><td id="mhLine">' + w.mh + ' people in crisis waiting here for a psychiatric bed</td></tr>' : '') + '<tr><td>Ambulances outside</td><td>' + (w.amb ? w.amb[0] + ' waiting on average today; a handover takes about ' + X.figRule('R20,R21', w.amb[1] + ' minutes', 'How long a crew waits to hand a patient over today. The model works this out from how full A&E is.') : '–') + '</td></tr></table>' + (o ? '<p><b>Why A&E overflowed today.</b> ' + C.whyText(o) + '</p>' : '');
@@ -373,18 +415,18 @@ $('btnToday').onclick = () => X.load(E.par);
 $('btnClear').onclick = () => X.confirm('Clear the board? Everything you have placed is removed and its full cost refunded. You can undo this.', 'Clear the board', 'Keep it', () => X.load({ nodes: [] }));
 $('btnUndo').onclick = () => X.undo();
 $('btnPause').onclick = () => { state.playing = !state.playing; $('banner').hidden = true; if (state.day >= X.lastDay() && state.playing) { if (X.onEnd && state.run.log.until != null) { X.onEnd(); return; } state.day = 0; } draw(); tick(); };
-$('btnSkip').onclick = () => { state.day = X.lastDay(); state.seenFirst = true; state.playing = false; $('banner').hidden = true; if (X.onEnd) X.onEnd(); else state.report = true; draw(); };
+$('btnSkip').onclick = () => { if (!state.run) return; if (X.onSkip) { X.onSkip(); return; } state.day = X.lastDay(); state.seenFirst = true; state.playing = false; $('banner').hidden = true; if (X.onEnd) X.onEnd(); else state.report = true; draw(); };
 $('btnJump').onclick = () => { const f = state.run.res.summary && state.run.res.summary.firsts.ae_overflow; if (!f) return; state.day = f.d; state.playing = false; state.seenFirst = true; state.sel = f.at; state.report = false; showBanner(f); draw(); };
 $('scrub').oninput = e => { state.day = Math.min(+e.target.value, X.lastDay()); state.playing = false; state.report = false; draw(); };
-document.querySelectorAll('.speed').forEach(b => { b.onclick = () => { state.speed = SPEEDS[b.dataset.speed]; if (!state.playing && state.mode === 'replay') { state.playing = true; tick(); } draw(); }; });
+document.querySelectorAll('.speed').forEach(b => { b.onclick = () => { state.speed = speedOf(b.dataset.speed); if (!state.playing && state.mode === 'replay') { state.playing = true; tick(); } draw(); }; });
 $('speed').onchange = e => { state.speed = +e.target.value; };
 // the sheet's height by hand for the modes that ask (kept from the old tray): tall = full
 X.tray = function (tall) { if (tall) Sheet.set('full'); else if (Sheet.state === 'full') Sheet.set('half'); };
 X.sheet = Sheet;
 Sheet.on((st, was, resized) => { if (resized && state.game !== 'menu' && Sheet.mode === 'side') { clearTimeout(rz); rz = setTimeout(draw, 60); } }); // the map's room changed
-$('btnSkip').innerHTML = I.label('skip', 'Skip to end', true); $('btnMenu').innerHTML = I.label('menu', 'Menu', true); $('btnSettings').innerHTML = I.label('settings', 'Settings', true);
+X.skipLabel = t => { $('btnSkip').innerHTML = I.label('skip', t || 'Skip to end', true); $('btnSkip').title = t || 'Skip to the end'; $('btnSkip').dataset.tip = t || 'Skip to end'; }; X.skipLabel(); $('btnMenu').innerHTML = I.label('menu', 'Menu', true); $('btnSettings').innerHTML = I.label('settings', 'Settings', true);
 $('scrub')._bubble = d => (X.dateLabel ? X.dateLabel(d) : dateOf(d));
 $('statusKey').onclick = () => { const s = $('status'); s.hidden = !s.hidden; $('statusKey').setAttribute('aria-expanded', s.hidden ? 'false' : 'true'); };
-X.draw = draw; X.play = play; X.D = D; X.E = E; X.fmt = fmt; X.money = money; X.EMPTY = EMPTY;
+X.STEP = STEP; X.draw = draw; X.play = play; X.D = D; X.E = E; X.fmt = fmt; X.money = money; X.EMPTY = EMPTY;
 window.addEventListener('load', () => { if (X.boot) X.boot(); else { state.game = 'design'; draw(); } });
 })();

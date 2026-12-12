@@ -2,10 +2,12 @@
 (function () {
 'use strict';
 const C = window.CatchmentV1, X = window.CatchmentV1UI, D = X.D, state = X.state, fmt = X.fmt, money = X.money;
-state.care = C.careToday(D);
+// a design starts with no social care (bug 13, 6 Dec 2026): today's levels belong to NI today's network, 2016's to Northern Ireland mode
+const NONE = () => ({ care_home_places: 0, home_care_packages: 0 });
+state.care = NONE();
 X.tabs.push(['care', 'Social care']);
 X.specExtra.push(spec => { spec.social_care = Object.assign({}, state.care); });
-X.loadExtra.push(spec => { state.care = C.carePlan(spec, D); });
+X.loadExtra.push(spec => { state.care = spec.social_care ? C.carePlan(spec, D) : NONE(); });
 const STEP = { care_home_places: 500, home_care_packages: 1000 };
 X.panels.care = function (box) {
   const K = state.care, cost = C.careCost(K, D), today = C.careToday(D), R = C.runningPlan(X.spec(), D);

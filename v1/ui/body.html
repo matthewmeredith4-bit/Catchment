@@ -13,14 +13,22 @@
       <div id="board" class="board" hidden></div>
       <svg id="map" role="img" aria-label="Map of Northern Ireland with allowed hospital sites"></svg>
       <p id="mapSummary" class="sr" aria-live="polite"></p>
-      <button id="btnCompass" class="icon-btn compass" title="Back to all of Northern Ireland, north up" hidden></button>
+      <div id="turnTools" class="turn-tools"><button id="btnTurnL" class="icon-btn" title="Turn the map left (Q)" hidden></button><button id="btnCompass" class="icon-btn compass" title="North up" hidden></button><button id="btnTurnR" class="icon-btn" title="Turn the map right (E)" hidden></button></div>
     </div>
     <div id="alerts" class="alerts" aria-live="polite">
       <div id="banner" class="alert alert-banner" hidden></div>
       <div id="flash" class="alert alert-flash" hidden role="status"></div>
       <div id="news" class="news"></div>
     </div>
-    <div id="menuTitle" class="menu-title-block" hidden><h1 class="menu-title">Catchment</h1><p class="menu-sub">Northern Ireland's health system, on its real map.</p></div>
+    <div id="menuTitle" class="menu-title-block" hidden><h1 class="menu-title"><button id="menuTitleBtn" class="plain" aria-expanded="false" aria-controls="menuAbout">Catchment</button></h1><p id="menuAbout" class="menu-about">Run Northern Ireland's health system on its real map, and see what your choices change.</p></div>
+    <button id="menuSettings" class="icon-btn menu-settings" title="Settings" hidden></button>
+    <nav id="menuBar" class="menu-bar" aria-label="Choose a mode" hidden>
+      <p id="menuLine" class="menu-line" aria-live="polite" hidden></p>
+      <div id="menuCards" class="menu-modes"></div>
+      <div id="menuOutbreaks" class="menu-modes" hidden></div>
+      <p id="menuResume" class="menu-resume" hidden></p>
+    </nav>
+    <div id="landmarkTip" class="landmark-tip" hidden></div>
   </div>
   <div id="scrim" class="scrim"></div>
   <div id="tray" class="tray" role="toolbar" aria-label="Tools">
@@ -51,14 +59,7 @@
       <div id="sideFoot" class="side-foot"><button id="btnLearned" class="quiet">What you've learned</button><button id="btnMethod" class="quiet">Sources and method</button><button id="btnSave" class="quiet">Save</button></div>
     </div>
     <div id="infocard" class="sheet-layer infocard" hidden role="region" aria-label="Info card"></div>
-    <div id="menu" class="sheet-layer menu" role="dialog" aria-label="Choose a mode">
-      <div class="menu-inner">
-        <div id="menuCards" class="menu-cards"></div>
-        <div id="menuOutbreaks" class="menu-sub-list" hidden></div>
-        <p id="menuResume" class="menu-resume" hidden></p>
-        <p class="menu-foot"><button id="menuSettings" class="quiet">Settings</button></p>
-      </div>
-    </div>
+    <div id="menu" class="menu-flag" aria-hidden="true" hidden></div><!-- a flag only: shown while the menu is open (its buttons are on the map, in #menuBar) -->
     <section id="decision" class="sheet-layer decision" hidden aria-label="Decision round"><div class="decision-inner" id="decisionInner"></div></section>
     <section id="sheet" class="sheet-layer page" hidden aria-label="Sources and method"></section>
     <section id="settings" class="sheet-layer settings" hidden role="dialog" aria-label="Settings"></section>
