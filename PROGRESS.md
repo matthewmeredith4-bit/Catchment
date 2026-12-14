@@ -9,6 +9,26 @@ Build brief: `BRIEF.md` (also filed in `docs/briefs/2026-11-30-v1-core-build.md`
 
 **Read the newest numbers.** Where sessions disagree, the session 7 section (next) is current. Earlier sections are kept as a record of what was true then.
 
+## Session 11 (14 Dec 2026): opening, play during the years, scenarios, map on zoom, hospital buildings, Daily fix (brief in `docs/briefs/2026-12-14-tycoon-and-opening.md`)
+
+Four pieces of work, three of them built side by side and merged.
+
+**Design flow (`v1/ui/design.js`, `v1/ui/share.js`, `v1/scenarios.json`, check `v1/checks/design.js`).**
+- Runs are worked out in slices (`X.runAsync`) so the page never freezes; the par run is kept (`X.parFor`) and worked out quietly on the menu. A sliced run gives the engine's own result (checked).
+- "If nothing changes": the par run replayed at 20 seconds for ten years, an end card from its own yearly results, then "Your turn". Shown once per device; `?nothing=1` forces it; automated checks see it only when asked.
+- Changes part-way through: `targets` (what was asked, and when) become engine steps (`stepsOf`): non-hospital parts change on the day, hospitals after `build_weeks_minor` or `build_weeks_major`; closing is immediate. The engine's `C.applyChange` does the rest. New engine option `opts.builtSpec` (score.js): the cost grade counts everything built at any point. The guard is unchanged.
+- Headline score: `sc.points` rescaled to 100. No new weights.
+- Scenarios: lengths are bank rows `v1_scn_west_years`, `v1_scn_list_years`, `v1_scn_response_years` (grade D, design). Stars at the bank's existing grade B and grade A ratios. Par = today's network, same seed and length.
+- First screen cut to one line; `details` holds the rest. Matt's "social care starts at nothing" line stays on the first screen.
+
+**Map (`v1/ui/board3d/scene.js`, `detail.js`, `labels.js`, `landmarks.js`, `board.js`; tools `make_terrain.js`, `make_detail.js`; data `v1/detail.js`).** Scenery only; `map.json` untouched. `v1/detail.js` (370 KB) loads beside three.js and must be hosted beside `index.html`. Regenerating it needs `npm install --no-save @mapbox/vector-tile pbf@3`. `perf.js`'s 3D download budget raised from 3 MB to 3.5 MB.
+
+**Hospital buildings (`v1/ui/board3d/things.js`).** Display only. `board3d.js`'s marker-size assertion now allows markers to grow on the ground when zoomed in.
+
+**Daily (`v1/engine/daily.js`, `v1/ui/daily.js`, `v1/tools/make_daily.js`, `v1/daily/*`).** Seven new grade D design rows (`v1_dly_*`) for the release rules; puzzles from #15 remade (386), #1 to #14 byte-identical. Audit after: 0 dead turns, 61 different best lines.
+
+**Checks.** See the end of this session's notes in `NOTES.md` for what passed on the merged build.
+
 ## Session 10, follow-up (7 Dec 2026): Matt's answers to runs 2 and 3
 
 Display only; the results guard is unchanged.

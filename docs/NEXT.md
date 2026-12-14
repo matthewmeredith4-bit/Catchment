@@ -13,3 +13,12 @@ The game is a v1 health-system simulation of Northern Ireland on a 3D map: Desig
 7. **Care, Mental health and Staff choices show nothing on the map**: give each a visible change.
 8. **Upright phone**: Northern Ireland should fill the screen (sea above and below now).
 9. Bigger jobs (one overnight run each, only if Catchment survives the cull): the Daily redesign and the immersion pass (laptop opening, inbox and news pressure, the Mater and the Royal, ICU surge and staff absence in outbreaks).
+
+## After the 14 Dec 2026 build (session 11)
+
+Done from the list above: 6 (town houses), 7 (Care, Mental health and Staff show on the map) and the Daily redesign in 9. Still open: 1, 2, 3, 5, 8.
+
+10. **Play it on a real phone** (Matt): the new map's frame rate was only measured with software graphics.
+11. **Ambulances on the real roads**: route them along `board.geo.lines` (they follow the old simplified roads, which are no longer drawn).
+12. **Hosting**: `v1/detail.js` must be published beside `v1/index.html`.
+13. Ideas not yet chosen: `docs/FEATURES.md`, section 8.

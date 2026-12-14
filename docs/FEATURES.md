@@ -303,3 +303,20 @@ Raised by Matt after the go-live. Nothing here is built; build an item only when
 | **Less text on the first screen** | The planning panel opens with one line and one action; the rest on tap | Display only | Suggested |
 | **Short scenarios** | Five-minute set pieces from real NI data ("A winter in the west", "Clear the list") with one goal and a star rating, in place of the full ten years as the only way in | Existing | Suggested |
 | **Shareable result** | A result card with the map and score to post | Display only | Suggested |
+
+**Built 14 Dec 2026** (session 11): the "if nothing changes" opening (ten years), detail on zoom, the tycoon look (first version), play during the years, one headline score, the one-line first screen, three short scenarios, the share card. Rows above stay for reference.
+
+## 8. Suggested 14 Dec 2026, on how the game fundamentally works: not yet chosen
+
+| Idea | What it is | Model |
+|---|---|---|
+| **Staff as the binding constraint** | Staff leaving and vacancy, so money alone stops working and "do nothing" no longer beats the real path | New (v1.1 list) |
+| **Flow you can trace** | Tap a queuing ambulance and follow the cause back: full A&E, full wards, beds held, no care place | Existing (R13, R20, R21, R24) |
+| **Published targets** | Score against the 4-hour and 12-hour standards and the Category 2 standard as well as NI today | New sourced rows |
+| **Evidence grade on every lever** | The A to D grade shown on the option, so "how sure are we?" is part of the choice | Existing |
+| **One-page brief of a plan** | What changed, cost, result against doing nothing, sources; and a link that reopens the plan | Existing |
+| **Scenario ladder** | One idea per scenario (discharge, consolidation, staffing, hubs, winter), Design opening after | Existing |
+| **Dilemmas shown neutrally** | For example a small A&E: outcomes against journeys, both sides sourced | Existing |
+| **Two plans side by side** | Compare A and B on the same seed | Existing |
+| **Ambulances on the real roads** | Route moving ambulances along the drawn roads (`board.geo.lines`) | Display only |
+| **Twenty-year opening** | NISRA projections to the 2040s | New rows |

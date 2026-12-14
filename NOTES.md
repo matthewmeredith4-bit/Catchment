@@ -1,5 +1,40 @@
 # Catchment notes
 
+## 14 Dec 2026: the opening, play during the years, scenarios, the map on zoom, hospital buildings, the Daily
+
+Built from Matt's two messages of 14 Dec (`docs/briefs/2026-12-14-tycoon-and-opening.md`). Detail in `PROGRESS.md` (session 11).
+
+**What changed.**
+- **"If nothing changes".** The first visit to Design runs Northern Ireland's real network forward ten years with nothing changed, in about 20 seconds on the map, then shows three lines (A&E patients over 12 hours 20% to 32%; the planned-surgery list about 82,000 to 375,000; beds held by people waiting for care 466 to 534) and hands over: fix today's system, or build from scratch. It can be replayed from the planning panel.
+- **Play during the years.** "Change something" pauses a run where it is; change the system and carry on. Staff, care, GPs and ambulances change on the day; more beds open after 26 weeks and a hospital on a new site after 52 (the bank's build times); building money already spent is not refunded.
+- **One score.** The report leads with one number out of 100 (NI today scores 50); the four grades sit under it. During a run the top bar sets the day's figure beside NI today's for the same day.
+- **First screen.** One line and one action; how hospitals work is on tap.
+- **Scenarios** (new menu button): A year in the west, Clear the list, Every minute. Today's network, one to three years, one measure, up to three stars.
+- **Share.** Every report has a result card (map, score, grades) for the phone's share sheet, or a download.
+- **The map.** Smooth land on a 0.5 km grid coloured by height and slope; real roads, railways, rivers, coast, woods, town shapes and 611 place names from OpenStreetMap; three zoom bands down to street level; a hedged field patchwork close up; the Giant's Causeway rebuilt.
+- **Hospitals** are buildings (ward tower, door canopy, H sign, A&E bay, wings, helipad) that go up under a crane; ambulances drive the roads; GP surgeries, care homes, home-care cars, crisis bases and staff at the door show when zoomed in or with their tool on.
+- **The Daily.** An audit found 289 of 400 puzzles with a turn where no card did anything, and one card winning almost every day. From puzzle #15: one card a turn, the neighbouring trusts modelled so that patients sent next door cost waits there, and a generator that rejects any puzzle with a dead turn. Puzzles #1 to #14 are unchanged.
+
+**Model in plain English.** The main model is unchanged: the results guard holds without being regenerated. Two additions. A run changed part-way counts everything built at any point in its cost grade. The Daily now treats the other four trusts as one pool of beds from their real rows; patients a divert or transfer sends there raise 12-hour waits there by the same rule (R13) and those count against the player.
+
+**Back-test.** Unchanged. The opening is the back-test's own no-action run, shown.
+
+**Known weaknesses.**
+- The opening shows ten years, not twenty: the bank's projections stop at 2036. It is likely too kind, because the model has no staff leaving; the end card says so.
+- Changes part-way through open instantly at the end of their build time, with no cost phasing; a hospital still being built is drawn as built in planning.
+- Moving ambulances follow the game's eleven simplified roads, which are no longer drawn, so close up they cross fields beside the real roads.
+- Buildings, trees and fields are generated inside real shapes; care homes, surgeries and crisis bases stand where the population is, not at real addresses.
+- Frame rate was measured in a headless browser with software graphics, not on a phone. The 3D download grew from 2.66 MB to about 3.1 MB.
+- Daily stakes are sometimes small and the trusts are unevenly spread across days. It stays Beta.
+- A scenario's whole-NI grades can read oddly beside its stars (they are for all of Northern Ireland over a short run).
+
+**Questions for Matt.**
+1. Hospital markers now grow when zoomed in (your 6 Dec rule was the same size at every zoom). Keep?
+2. Ten years in the opening, or add NISRA rows to the 2040s for twenty?
+3. Should a first-time player be sent straight into the opening without tapping Design?
+4. In the Daily, is it right that a divert's extra waits in neighbouring trusts count against you?
+5. Five menu buttons now. Park Daily or Outbreak, or keep all five?
+
 ## 7 Dec 2026: Matt's answers to runs 2 and 3
 
 **Decided and built.**
