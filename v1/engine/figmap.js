@@ -26,6 +26,7 @@ C.FIGMAP = {
   // Northern Ireland mode, 5 Dec 2026: the limits on quick beds and the cap on major-event rounds
   ni_agency_nurse_headroom: 'v1_ni_agency_nurse_headroom', ni_nurse_vacancy_rate: 'v1_ni_nurse_vacancy_rate', ni_intl_nurses_per_year: 'v1_ni_intl_nurses_per_year', ni_bed_open_months_england: 'v1_ni_bed_open_months_england', occ_bagust_safe: 'v1_occ_bagust_safe', occ_madsen_hr_110: 'v1_occ_madsen_hr_110', ni_major_rounds_max: 'v1_ni_major_rounds_max', ni_pause_days: 'v1_ni_pause_days',
   build_weeks_minor: 'build_weeks_minor',
+  scn_west_years: 'v1_scn_west_years', scn_list_years: 'v1_scn_list_years', scn_response_years: 'v1_scn_response_years', // short scenarios (ui/design.js)
   // Northern Ireland mode, 6 Dec 2026 (playtest run 1): the 2016 to 2026 clock
   era_years: 'v1_ni_era_years', era_pop_total: 'ni_population_total_mid_2016', era_pop_65: 'ni_population_65plus_mid_2016', era_pop_85: 'ni_population_85plus_mid_2016',
   ni_call_gap_years: 'v1_ni_call_gap_years', ni_loan_interest: 'v1_ni_loan_interest', ni_loan_years: 'v1_ni_loan_years', ni_option_care_places: 'v1_ni_option_care_places', ni_option_ringfence_beds: 'v1_ni_option_ringfence_beds', ni_option_ambulances: 'v1_ni_option_ambulances', build_weeks_major: 'build_weeks_major', ni_options_shown: 'v1_ni_options_shown', ni_issue_stops_max: 'v1_ni_issue_stops_max', amb_reach_min: 'v1_amb_reach_min',

@@ -6,7 +6,8 @@ const tot = (sim, k) => (sim.stats[k] || { total: 0 }).total;
 C.summarise = function (sim) {
   const D = sim.D, st = sim.stats, years = sim.years, lgds = D.map.lgd.map(l => l.id);
   let popYears = 0; for (let y = 0; y < years; y++) sim.zones.forEach(z => { popYears += z.byYear[y].reduce((a, b) => a + b, 0); });
-  const capital = C.capital(sim.spec, D).total, run = Object.keys(st).filter(k => k.indexOf('cost_') === 0).reduce((a, k) => a + st[k].total, 0);
+  const capital = C.capital((sim.opts && sim.opts.builtSpec) || sim.spec, D).total, // builtSpec: everything built at any point of a run changed part-way (Design mode), so closing a hospital never refunds its building
+    run = Object.keys(st).filter(k => k.indexOf('cost_') === 0).reduce((a, k) => a + st[k].total, 0);
   const deaths = tot(sim, 'urgent_deaths') + tot(sim, 'deaths_wait') + tot(sim, 'deaths_unmet_care') + tot(sim, 'deaths_running_hot'), seen = tot(sim, 'ed_seen');
   const rate = l => { const c = (st.urgent_cases || { byLgd: {} }).byLgd[l] || 0, d = (st.urgent_deaths || { byLgd: {} }).byLgd[l] || 0; return c ? d / c : 0; };
   const overall = tot(sim, 'urgent_cases') ? tot(sim, 'urgent_deaths') / tot(sim, 'urgent_cases') : 0, by = {}; let worst = null;

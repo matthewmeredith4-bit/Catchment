@@ -7,7 +7,8 @@
 'use strict';
 const X = window.CatchmentV1UI, state = X.state, $ = id => document.getElementById(id);
 const CARDS = [
-  { id: 'design', name: 'Design', line: 'Build NI\'s health system from scratch and run it for 10 years.', goal: 'Goal: beat Northern Ireland today on lives, waiting times, cost and fairness over 10 years.' },
+  { id: 'design', name: 'Design', line: 'See where Northern Ireland is heading, then fix today\'s system or build your own and run it for 10 years.', goal: 'Goal: a better score than Northern Ireland today after 10 years.' },
+  { id: 'scenario', name: 'Scenarios', line: 'Short challenges on today\'s system: one area or one problem, a year or three, up to three stars.' },
   { id: 'ni', name: 'Northern Ireland', line: 'Run the real system from 2016 to 2026. Each year, choose from the options that were really on the table.', goal: 'Goal: do better than Northern Ireland really did, 2016 to 2026, on lives, waiting times, cost and fairness.' },
   { id: 'daily', name: 'Daily', beta: true, line: 'One crisis, three days, four cards. The same puzzle for everyone, new each day.', goal: '' },
   { id: 'outbreak', name: 'Outbreak', beta: true, line: 'Three scenarios: COVID-19, a mosquito-borne virus, the Black Death.' }
@@ -24,7 +25,7 @@ X.store = {
   del(k) { try { window.localStorage.removeItem('catchment_' + k); } catch (e) { /* storage unavailable */ } }
 };
 // Clears what one mode set up, so the next starts clean.
-const HOOKS = ['playMode', 'onEnd', 'onReplay', 'backHandler', 'replayPanel', 'reportTop', 'parLabel', 'playLabel', 'budgetLabel', 'buildBudget', 'refuse', 'siteClick', 'siteHidden', 'siteClass', 'planTop', 'noFirstStop', 'noMoving', 'removeLabel', 'planIntro', 'budgetText', 'trayTall', 'budgetWhy', 'backLabel', 'dateLabel', 'statusKey', 'zoneClick', 'afterDraw', 'saveState', 'planPanel', 'speeds', 'onSkip', 'ownStops', 'lastDayOf', 'tabFilter', 'onLeave'];
+const HOOKS = ['playMode', 'onEnd', 'onReplay', 'backHandler', 'replayPanel', 'reportTop', 'parLabel', 'playLabel', 'budgetLabel', 'buildBudget', 'refuse', 'siteClick', 'siteHidden', 'siteClass', 'planTop', 'noFirstStop', 'noMoving', 'removeLabel', 'planIntro', 'budgetText', 'trayTall', 'budgetWhy', 'backLabel', 'dateLabel', 'statusKey', 'zoneClick', 'afterDraw', 'saveState', 'planPanel', 'speeds', 'onSkip', 'ownStops', 'lastDayOf', 'tabFilter', 'onLeave', 'planFoot', 'reportHead', 'topPar'];
 X.enterMode = function (id) { const was = state.game; if (X.onLeave) X.onLeave();
   HOOKS.forEach(h => { delete X[h]; }); X.dayHooks.length = 0;
   document.body.classList.remove('at-menu');
@@ -34,7 +35,7 @@ X.enterMode = function (id) { const was = state.game; if (X.onLeave) X.onLeave()
   state.game = id; state.mode = 'plan'; state.run = null; state.playing = false; state.report = false; state.sel = null; state.tab = 'hospitals'; state.history = []; state.outbreak = ''; state.day0 = 0; state.speed = X.SPEEDS[1]; X.skipLabel();
   ['btnToday', 'btnClear', 'btnUndo', 'btnPlay', 'btnSave', 'budget', 'wages'].forEach(k => { $(k).hidden = false; });
   X.setFocus(null); X.load({ nodes: [] }, true); state.history = [];
-  const card = CARDS.concat(OUTBREAKS).find(c => c.id === id) || {}; $('modeName').innerHTML = card.name ? card.name + (card.beta || OUTBREAKS.includes(card) ? ' <span class="beta">Beta</span>' : '') : '';
+  const card = CARDS.concat(OUTBREAKS, X.scenarios || []).find(c => c.id === id) || {}; $('modeName').innerHTML = card.name ? card.name + (card.beta || OUTBREAKS.includes(card) ? ' <span class="beta">Beta</span>' : '') : '';
   X.goal = card.goal || ''; $('goalText').textContent = X.goal; $('goalLine').hidden = !X.goal; document.title = 'Catchment' + (card.name ? ' · ' + card.name : '');
   // the browser's Back button returns to the menu: entering a mode from the menu adds one history entry
   try { if ((location.hash || '').slice(1) !== id) { if (was === 'menu' && history.pushState) history.pushState(null, '', '#' + id); else if (history.replaceState) history.replaceState(null, '', '#' + id); } } catch (e) { /* file:// pages may refuse */ }
@@ -43,7 +44,7 @@ X.enterMode = function (id) { const was = state.game; if (X.onLeave) X.onLeave()
 // one mode button: its drawing, its name, a small Beta tag, and its one line (shown on hover, focus or a long press)
 const HOLD_MS = 450;
 function modeButton(c, act) { const b = document.createElement('button'); b.className = 'menu-card mode-btn'; b.dataset.mode = c.id; b.setAttribute('aria-label', (c.full || c.name) + (c.beta ? ' (Beta)' : '') + '. ' + c.line);
-  b.innerHTML = '<span class="vignette" aria-hidden="true">' + (X.vignette ? X.vignette(c.id) || X.vignette('outbreak') : '') + '</span><span class="name">' + c.name + (c.beta ? ' <span class="beta">Beta</span>' : '') + '</span>';
+  b.innerHTML = '<span class="vignette" aria-hidden="true">' + (X.vignette ? X.vignette(c.id) || X.vignette(/^scn_/.test(c.id) ? 'scenario' : 'outbreak') : '') + '</span><span class="name">' + c.name + (c.beta ? ' <span class="beta">Beta</span>' : '') + '</span>';
   const line = on => { const l = $('menuLine'); if (on) { l.textContent = c.line; l.hidden = false; l.dataset.for = c.id; } else if (l.dataset.for === c.id) { l.hidden = true; l.dataset.for = ''; } };
   let t = null, held = false; // a long press shows the line and does not start the mode
   b.addEventListener('pointerenter', ev => { if (ev.pointerType === 'mouse') line(true); }); b.addEventListener('pointerleave', () => { clearTimeout(t); if (!held) line(false); });
@@ -65,10 +66,14 @@ X.showMenu = function () { clearTimeout(X._t); clearTimeout(leaveMenu.t); docume
   if (state.focus && X.setFocus) X.setFocus(null); state.sel = null;
   ['menuBar', 'menuTitle', 'menuSettings'].forEach(k => { $(k).hidden = false; $(k).classList.remove('leaving'); }); $('menuOutbreaks').hidden = true; $('menuCards').hidden = false; $('menuLine').hidden = true; $('menuAbout').classList.remove('on'); $('menuTitleBtn').setAttribute('aria-expanded', 'false'); $('menu').hidden = false;
   const cards = $('menuCards'), sub = $('menuOutbreaks'); cards.innerHTML = ''; sub.innerHTML = '';
-  const outbreaks = on => { sub.hidden = !on; cards.hidden = on; $('menuLine').hidden = true; const f = (on ? sub : cards).querySelector(on ? 'button' : '[data-mode=outbreak]'); if (f && document.activeElement && document.activeElement.closest && document.activeElement.closest('#menuBar')) f.focus(); };
-  CARDS.forEach(c => cards.appendChild(modeButton(c, () => { if (c.id === 'outbreak') outbreaks(true); else X.enterMode(c.id); })));
-  OUTBREAKS.forEach(o => sub.appendChild(modeButton(Object.assign({ beta: true }, o, { name: o.short || o.name, full: o.name }), () => X.enterMode(o.id))));
-  const back = document.createElement('button'); back.className = 'menu-card mode-btn back'; back.id = 'menuBack'; back.innerHTML = '<span class="vignette" aria-hidden="true">' + window.CatchmentIcons.icon('back') + '</span><span class="name">Back</span>'; back.onclick = () => outbreaks(false); sub.appendChild(back);
+  // a button that opens a short list (the outbreaks, the scenarios): the list takes the buttons' place, with Back
+  let from = 'outbreak';
+  const list = (which, on) => { if (on) { from = which; sub.innerHTML = '';
+      if (which === 'outbreak') OUTBREAKS.forEach(o => sub.appendChild(modeButton(Object.assign({ beta: true }, o, { name: o.short || o.name, full: o.name }), () => X.enterMode(o.id))));
+      else (X.scenarios || []).forEach(o => { const b = modeButton(Object.assign({}, o, { full: o.name }), () => X.enterMode(o.id)), n = o.stars(); if (n && X.starsHtml) b.querySelector('.name').insertAdjacentHTML('beforeend', ' ' + X.starsHtml(n)); sub.appendChild(b); });
+      const back = document.createElement('button'); back.className = 'menu-card mode-btn back'; back.id = 'menuBack'; back.innerHTML = '<span class="vignette" aria-hidden="true">' + window.CatchmentIcons.icon('back') + '</span><span class="name">Back</span>'; back.onclick = () => list(from, false); sub.appendChild(back); }
+    sub.hidden = !on; cards.hidden = on; $('menuLine').hidden = true; const f = (on ? sub : cards).querySelector(on ? 'button' : '[data-mode=' + from + ']'); if (f && document.activeElement && document.activeElement.closest && document.activeElement.closest('#menuBar')) f.focus(); };
+  CARDS.forEach(c => cards.appendChild(modeButton(c, () => { if (c.id === 'outbreak' || c.id === 'scenario') list(c.id, true); else X.enterMode(c.id); })));
   const saved = X.store.get('save'), r = $('menuResume');
   r.hidden = !saved; if (saved) { r.innerHTML = '<button id="btnResume" title="Saved ' + saved.when + '">Resume ' + (CARDS.concat(OUTBREAKS).find(c => c.id === saved.game) || { name: saved.game }).name + '</button><button id="btnForget" class="quiet small">Forget it</button>';
     $('btnResume').onclick = () => X.resume(saved); $('btnForget').onclick = () => { X.store.del('save'); X.showMenu(); }; }

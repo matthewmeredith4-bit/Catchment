@@ -1,0 +1,36 @@
+{
+  "note": "Short scenarios (ui/design.js). Each starts from Northern Ireland's real network today and is scored on one measure against that same network left alone for the same months, same seed. How long each plays is a bank row (years_key). Stars: one for doing better than today's network, two and three at the bank's grade B and grade A ratios.",
+  "scenarios": [
+    {
+      "id": "scn_west",
+      "name": "A year in the west",
+      "line": "One year, the Western trust area. Fewer A&E patients waiting over 12 hours than today's network manages.",
+      "goal": "Goal: in the Western trust area, fewer A&E patients waiting over 12 hours this year than today's network left alone.",
+      "years_key": "scn_west_years",
+      "focus": "western",
+      "measure": "area_long_waits",
+      "what": "of A&E patients in the Western trust area waited over 12 hours",
+      "intro": "This is Northern Ireland today. You have one year and the Western trust area: Altnagelvin and the South West Acute. Tap a hospital to change it, or use Staff and Care, then press <b>Play</b>."
+    },
+    {
+      "id": "scn_list",
+      "name": "Clear the list",
+      "line": "Three years. Finish with a shorter planned-surgery waiting list than today's network would have.",
+      "goal": "Goal: after three years, a shorter planned-surgery waiting list than today's network left alone.",
+      "years_key": "scn_list_years",
+      "measure": "list_end",
+      "what": "people on the planned-surgery waiting list at the end",
+      "intro": "This is Northern Ireland today. Planned surgery needs theatres and beds that emergencies cannot take. Tap a hospital to add theatres or planned-surgery beds, then press <b>Play</b>."
+    },
+    {
+      "id": "scn_response",
+      "name": "Every minute",
+      "line": "One year. A quicker ambulance response to Category 2 calls than today's network manages.",
+      "goal": "Goal: over one year, a quicker average Category 2 ambulance response than today's network left alone.",
+      "years_key": "scn_response_years",
+      "measure": "cat2_min",
+      "what": "minutes, the average Category 2 ambulance response",
+      "intro": "This is Northern Ireland today. Ambulances are slow mostly because crews wait outside full A&Es to hand over. Add ambulances with the Ambulance tool, or free beds so crews can hand over, then press <b>Play</b>."
+    }
+  ]
+}
