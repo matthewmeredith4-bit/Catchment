@@ -22,3 +22,4 @@ Done from the list above: 6 (town houses), 7 (Care, Mental health and Staff show
 11. **Ambulances on the real roads**: route them along `board.geo.lines` (they follow the old simplified roads, which are no longer drawn).
 12. **Hosting**: `v1/detail.js` must be published beside `v1/index.html`.
 13. Ideas not yet chosen: `docs/FEATURES.md`, section 8.
+14. **3D frame time**: `perf.js` fails its 3D script-time line at the 95th percentile (28 to 30 ms against 22 ms) since the map detail. Profile `v1/ui/board3d/detail.js` and `labels.js` (611 place names) and bring it back under budget.

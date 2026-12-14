@@ -25,6 +25,7 @@ Built from Matt's two messages of 14 Dec (`docs/briefs/2026-12-14-tycoon-and-ope
 - Moving ambulances follow the game's eleven simplified roads, which are no longer drawn, so close up they cross fields beside the real roads.
 - Buildings, trees and fields are generated inside real shapes; care homes, surgeries and crisis bases stand where the population is, not at real addresses.
 - Frame rate was measured in a headless browser with software graphics, not on a phone. The 3D download grew from 2.66 MB to about 3.1 MB.
+- **`perf.js` fails on the merged build.** The 3D board's script time per frame is over budget at the 95th percentile (28 to 30 ms against 22 ms, on a 4x-slowed processor) with the new map detail; the average is within budget on a quiet machine. The 2D frame-rate line also fails (36 to 52 against 55), as it did before this build. Every other check passes; the guard is unchanged.
 - Daily stakes are sometimes small and the trusts are unevenly spread across days. It stays Beta.
 - A scenario's whole-NI grades can read oddly beside its stars (they are for all of Northern Ireland over a short run).
 
