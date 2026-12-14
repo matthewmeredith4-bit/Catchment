@@ -288,3 +288,18 @@ These are in the options catalogue (`bank/ni_options.csv`) with their sources, a
 | Reconfigure small hospitals using the expert panel's criteria | 2016 to 2026 | Systems, Not Structures: Changing Health and Social Care (Expert Panel report) (2016) | no published NI effect size |
 | Agency framework: approved suppliers at capped rates | 2022 to 2026 | Reduction in spending on off-contract nurses, midwives and healthcare support workers (DoH news) (2025) | DoH: off-contract spend down £120m since the framework started in May 2023 (to Dec 2025); effect on staffed beds not published |
 | Support for unpaid carers | 2017 to 2026 | Power to People: proposals to reboot adult care and support in NI (2017) | no published NI effect size |
+
+## 7. Matt's ideas, 14 Dec 2026 (tycoon look, detail on zoom, "do nothing" opening): Idea
+
+Raised by Matt after the go-live. Nothing here is built; build an item only when Matt asks for it by name.
+
+| Idea | What it is | Model | Status |
+|---|---|---|---|
+| **"If nothing changes" opening** | The game opens by running today's network forward with no action, fast, on the map: pressure spreads, the year counter runs, then one line of result and "Your turn". The run already exists (the no-action back-test: long waits 19% to about 28% by year 10) | Existing (R28). Ten years is covered by the bank (NISRA projections to 2036); twenty needs new NISRA rows to the 2040s and must be labelled a projection | Idea (Matt) |
+| **Detail that arrives as you zoom** | Three zoom bands. Far: NI's shape, counties, hospitals. Middle: main roads, rivers, woods, town shapes, town names. Near: streets, fields, buildings, landmarks such as the Giant's Causeway. Smoother land than now (finer grid, smooth shading). Real shapes from OpenStreetMap (open licence, credit shown) so places are where you expect | Display only | Idea (Matt) |
+| **Tycoon look** | Hospitals as recognisable buildings that grow with beds and wings; ambulances drive the roads; patients seen arriving; money and waiting figures tick; a build makes a small scene (scaffold, then open) | Display only | Idea (Matt) |
+| **Play during the years** | The player keeps acting while the ten years run (pause, build, move staff), in place of build once then watch. The engine can already pause and take changes (`C.applyChange`) | Existing | Suggested (review 14 Dec) |
+| **One headline score** | One number against NI today on screen; the four grades stay on tap | Existing | Suggested |
+| **Less text on the first screen** | The planning panel opens with one line and one action; the rest on tap | Display only | Suggested |
+| **Short scenarios** | Five-minute set pieces from real NI data ("A winter in the west", "Clear the list") with one goal and a star rating, in place of the full ten years as the only way in | Existing | Suggested |
+| **Shareable result** | A result card with the map and score to post | Display only | Suggested |
