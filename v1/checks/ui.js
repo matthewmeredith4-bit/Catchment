@@ -27,7 +27,7 @@ async function noCover(page, label) {
     // A2: the menu, one card per mode, Outbreak opens a sub-menu
     await page.goto(URL); await page.waitForSelector('#menuBar:not([hidden])');
     const cards = await page.$$eval('#menuCards .menu-card', b => b.map(x => x.getAttribute('aria-label')));
-    ok(cards.length === 4 && /^Design\. \S/.test(cards[0]) && /^Northern Ireland\. \S/.test(cards[1]) && /^Daily \(Beta\)\. \S/.test(cards[2]) && /^Outbreak \(Beta\)\. \S/.test(cards[3]), vp.name + ': the game opens on a menu with four mode buttons, each a name and one line');
+    ok(cards.length === 5 && /^Design\. \S/.test(cards[0]) && /^Scenarios\. \S/.test(cards[1]) && /^Northern Ireland\. \S/.test(cards[2]) && /^Daily \(Beta\)\. \S/.test(cards[3]) && /^Outbreak \(Beta\)\. \S/.test(cards[4]), vp.name + ': the game opens on a menu with five mode buttons (Scenarios added 14 Dec 2026), each a name and one line');
     ok(!(await page.$('#menuBar .tutorial')), vp.name + ': no tutorial screen');
     // 6 Dec 2026: no card. The buttons sit on the live map (bottom on a phone, left on a wide screen), Settings is an icon, and the title carries the one line about the game
     const lay = await page.evaluate(() => { const r = e => e.getBoundingClientRect(), bar = r(document.getElementById('menuCards')), sheet = document.getElementById('side'), gear = r(document.getElementById('menuSettings')), map = r(document.getElementById('mapstage'));
