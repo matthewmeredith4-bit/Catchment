@@ -48,7 +48,8 @@ const still = async page => { for (let i = 0; i < 60; i++) { const a = await vie
     ok(hi <= 60.01 && hi > 50 && v.tilt >= 19.99 && v.tilt < 30, 'Shift-drag tilts, and only between 20° and 60° (' + hi.toFixed(0) + '° and ' + v.tilt.toFixed(0) + '°)');
     await page.mouse.move(box.x, box.y);
     for (let i = 0; i < 30; i++) await page.mouse.wheel(0, -600); v = await still(page); const closest = v.d; for (let i = 0; i < 30; i++) await page.mouse.wheel(0, 600); v = await still(page);
-    ok(closest > 50 && v.d < home.d * 1.3, 'zoom stops at a close view of one hospital and at a little beyond all of NI (' + Math.round(closest) + ' to ' + Math.round(v.d) + ')');
+    /* 14 Dec 2026: the closest view is now street level (about five metres to a pixel), where buildings and trees show; it was a view of one hospital */
+    ok(closest > 20 && closest < 60 && v.d < home.d * 1.3, 'zoom stops at street level and at a little beyond all of NI (' + Math.round(closest) + ' to ' + Math.round(v.d) + ')');
     await page.evaluate(() => document.activeElement && document.activeElement.blur()); a = await still(page); await page.keyboard.press('q'); v = await still(page); ok(Math.abs(Math.abs(v.az - a.az) - 30) < 1 || Math.abs(Math.abs(v.az - a.az) - 330) < 1, 'Q turns it by key');
     await page.keyboard.press('+'); const z = await still(page); ok(z.d < v.d, '+ zooms by key');
     ok(await page.isVisible('#btnCompass') && await page.isVisible('#btnTurnL') && await page.isVisible('#btnTurnR'), 'the compass and the two turn buttons are always there during play'); const t0 = Date.now(); const before = await still(page); await page.click('#btnCompass'); await sleep(150); const mid = await view(page); v = await still(page);
@@ -107,6 +108,18 @@ const still = async page => { for (let i = 0; i < 60; i++) { const a = await vie
   // ---- reduced motion: the camera cuts, the model does not turn
   { const { ctx, page } = await open({ viewport: { width: 1280, height: 800 }, reducedMotion: 'reduce' }, '?board=3d'); const a0 = (await view(page)).az; await sleep(500); ok((await view(page)).az === a0, 'reduced motion: the menu model holds still');
     await page.click('[data-mode=design]'); await sleep(300); await page.mouse.move(400, 400); await page.mouse.wheel(0, -600); await sleep(300); await page.click('#btnCompass'); await sleep(60); const v = await view(page); ok(Math.abs(v.tilt - 35) < 0.5 && Math.abs(v.az) < 0.5, 'reduced motion: the compass cuts straight back'); await ctx.close(); }
+
+  // ---- detail arrives as you zoom (14 Dec 2026): the real geography from v1/detail.js, in three bands
+  { const { ctx, page } = await open({ viewport: { width: 1280, height: 800 } }, '?board=3d'); await page.click('[data-mode=design]'); await sleep(900); await still(page);
+    const read = () => page.evaluate(() => { const X = window.CatchmentV1UI, b = X.board, d = b.detail, L = d && d.lines, on = k => !!(L[k] && L[k].fill.visible && L[k].fill.material.opacity > 0.3); return !d ? null : { u: b.unit(), m: on('m'), a: on('a'), b: on('b'), c: on('c'), w: on('w'), state: d.state(), blocks: b.scene.towns.visible, labels: Array.from(document.querySelectorAll('.board-label.town.on')).length, small: Array.from(document.querySelectorAll('.board-label.town.small.on')).length, places: b.geo.places.length, cover: b.scene.cover.size }; });
+    const go = (lon, lat, unit) => page.evaluate(([lon, lat, unit]) => { const X = window.CatchmentV1UI, q = X.px(lon, lat), h = document.getElementById('mapstage').clientHeight; X.board.fly({ x: q[0], z: q[1], d: unit * h / (2 * Math.tan(15 * Math.PI / 180)), az: 0, tilt: 35 }, 0, true); }, [lon, lat, unit]);
+    const far = await read(); ok(!!far && far.places > 300, 'the real geography loads with the model (' + (far ? far.places + ' place names' : 'v1/detail.js did not load') + ')');
+    if (far) { ok(far.m && far.a && !far.b && !far.c && far.blocks && far.state.buildings === 0 && far.state.chunks === 0, 'far: motorways and main roads only, towns as a few blocks, no buildings made (' + far.u.toFixed(2) + ' map units a pixel)');
+      await go(-6.2, 54.6, 0.3); await sleep(500); const mid = await read(); ok(mid.b && mid.w && !mid.c && mid.state.buildings === 0 && mid.labels > far.labels, 'middle: B roads and rivers join, more towns are named, still no buildings (' + far.labels + ' → ' + mid.labels + ' names)');
+      await go(-5.93, 54.6, 0.05); for (let i = 0; i < 40 && (await read()).state.pending; i++) await sleep(150); await sleep(300); const near = await read(); ok(near.c && near.state.buildings === 1 && near.state.trees === 1 && near.state.chunks > 0 && !near.blocks && near.small > 0, 'near: minor roads, buildings and trees for the part in view (' + near.state.chunks + ' patches), districts and villages named (' + near.small + ')');
+      const px = await page.evaluate(() => { const X = window.CatchmentV1UI, cv = X.board.scene.cover, at = (lon, lat) => { const q = X.px(lon, lat), d = cv.ctx.getImageData(Math.floor(cv.x(q[0])), Math.floor(cv.y(q[1])), 1, 1).data; return [d[0] > 127, d[1] > 127, d[2] > 127]; }; return { neagh: at(-6.42, 54.6), sea: at(-5.3, 54.9), belfast: at(-5.95, 54.59), farm: at(-6.6, 54.45) }; });
+      ok(px.neagh[0] && px.sea[0] && !px.belfast[0] && px.belfast[2] && !px.farm[0] && !px.farm[2], 'the ground is painted from the real shapes: Lough Neagh and the sea are water, Belfast is built-up, farmland is neither'); }
+    await ctx.close(); }
 
   ok(errors.length === 0, 'no errors in the browser console' + (errors.length ? ': ' + errors.slice(0, 3).join(' | ') : ''));
   await browser.close(); console.log(failed ? '\n3D board check FAILED (' + failed + ')' : '\n3D board check passed'); process.exit(failed ? 1 : 0);
