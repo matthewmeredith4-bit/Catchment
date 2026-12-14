@@ -20,6 +20,7 @@ let THREE = null, R = null, S = null, cam = null, things = null, labels = null;
 const view = { x: FULL.width / 2, z: FULL.height / 2, d: 1500, az: 0, tilt: TILT0 }, inset = { r: 0, b: 0 };
 // the home view is framed on Northern Ireland's own outline (with Rathlin), not on the flat map's whole sheet
 const HOME = () => { if (!S) return FULL; const b = S.box, n = 9; return { x: b[0] - 4, y: b[1] - n, width: b[2] - b[0] + 8, height: b[3] - b[1] + n + 4 }; };
+const NEAREST = 0.024; // the closest view: this many map units to a screen pixel (about five metres), close enough to pick out streets
 let dirty = true, running = false, anims = [], homeD = 1500, lastDrag = -1e9, frameMs = [], lastT = 0;
 
 // ---- which board?
@@ -41,14 +42,16 @@ function colours() { const mix = (a, b, t) => { const A = new THREE.Color(a), Bc
     shore: css('--shore') || mix(land, '#E8DFC4', 0.6), haze: css('--haze') || mix(water, paper, 0.7), border: mix(ink, land, 0.25), sky: '#FFFBF2', ground: mix(paper, '#B9B09C', 0.5), sun: '#FFF4E0' }; }
 
 // ---- start and stop
-function loadThree() { return new Promise((ok, no) => { if (window.THREE) return ok(window.THREE); const s = document.createElement('script'); s.src = (window.CatchmentBase || '') + 'vendor/three.min.js'; s.onload = () => ok(window.THREE); s.onerror = () => no(new Error('three.js did not load')); document.head.appendChild(s); }); }
+const script = src => new Promise((ok, no) => { const s = document.createElement('script'); s.src = (window.CatchmentBase || '') + src; s.onload = ok; s.onerror = no; document.head.appendChild(s); });
+// three.js, and with it the real geography the model draws as you zoom in (v1/detail.js: a separate file, like three.js, so the flat map never downloads it). The model still works without the geography.
+function loadThree() { const geo = window.CatchmentDetail ? Promise.resolve() : script('detail.js').catch(() => {}); return (window.THREE ? Promise.resolve() : script('vendor/three.min.js')).then(() => geo, () => { throw new Error('three.js did not load'); }).then(() => window.THREE); }
 board.start = function () { if (board.active || board.starting) return Promise.resolve(board.active); board.starting = true;
   return loadThree().then(T3 => { THREE = T3; if (!R) build(); activate(true); board.starting = false; return true; }).catch(e => { board.starting = false; board.why = e.message; activate(false); return false; }); };
 board.stop = function () { activate(false); };
 function build() {
   R = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' }); R.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2)); R.shadowMap.enabled = true; R.shadowMap.type = THREE.PCFSoftShadowMap; R.shadowMap.autoUpdate = false;
   holder.appendChild(R.domElement); R.domElement.setAttribute('aria-hidden', 'true');
-  const C = board.colours = colours(); S = B.buildScene(THREE, X, window.CatchmentTerrain, C); cam = new THREE.PerspectiveCamera(FOV, 1, 20, 9000);
+  const C = board.colours = colours(); S = B.buildScene(THREE, X, window.CatchmentTerrain, C, { maxTexture: R.capabilities.maxTextureSize, anisotropy: Math.min(8, R.capabilities.getMaxAnisotropy()) }); board.detail = B.buildDetail ? B.buildDetail(THREE, X, S, C, board) : null; cam = new THREE.PerspectiveCamera(FOV, 1, 20, 9000);
   things = board.things = B.buildThings(THREE, X, S, C, board); labels = B.buildLabels ? B.buildLabels(X, S, board) : null; if (B.buildLandmarks) board.landmarks = B.buildLandmarks(THREE, X, S, C, board);
   board.scene = S; board.three = THREE; board.camera = cam; board.renderer = R; board.view = view; board.ready = true; board.shadows();
   R.domElement.addEventListener('webglcontextlost', ev => { ev.preventDefault(); board.why = 'the graphics context was lost'; activate(false); });
@@ -70,7 +73,7 @@ board.ground = ev => groundAt(ev.clientX, ev.clientY) || { x: -1e6, y: -1e6 };
 board.homeUnit = () => 2 * homeD * Math.tan(FOV / 2 * DEG) / (stage.clientHeight || 1);
 board.unit = () => 2 * view.d * Math.tan(FOV / 2 * DEG) / (stage.clientHeight || 1); // map units to a screen pixel at the point looked at
 board.project = (x, y, z) => { const v = new THREE.Vector3(x, y, z).project(cam), w = stage.clientWidth, h = stage.clientHeight; return { x: (v.x * 0.5 + 0.5) * w, y: (-v.y * 0.5 + 0.5) * h, front: v.z < 1 }; };
-function clampView() { view.tilt = Math.max(TILT_MIN, Math.min(TILT_MAX, view.tilt)); view.d = Math.max(homeD * 0.085, Math.min(homeD * 1.25, view.d)); view.x = Math.max(-40, Math.min(FULL.width + 40, view.x)); view.z = Math.max(-40, Math.min(FULL.height + 40, view.z)); view.az = ((view.az + 180) % 360 + 360) % 360 - 180; }
+function clampView() { view.tilt = Math.max(TILT_MIN, Math.min(TILT_MAX, view.tilt)); view.d = Math.max(Math.min(homeD * 0.085, NEAREST * (stage.clientHeight || 800) / (2 * Math.tan(FOV / 2 * DEG))), Math.min(homeD * 1.25, view.d)); view.x = Math.max(-40, Math.min(FULL.width + 40, view.x)); view.z = Math.max(-40, Math.min(FULL.height + 40, view.z)); view.az = ((view.az + 180) % 360 + 360) % 360 - 180; }
 // the distance and centre that fit a box of the map into the free part of the screen, at a given turn and tilt
 function fit(b, az, tilt) { const keep = Object.assign({}, view), w = stage.clientWidth || 1, h = stage.clientHeight || 1, fw = Math.max(80, w - inset.r), fh = Math.max(80, h - inset.b), pad = Math.min(fw, fh) < 500 ? 0.97 : 0.92;
   view.az = az; view.tilt = tilt; view.x = b.x + b.width / 2; view.z = b.y + b.height / 2; const pts = [[b.x, b.y], [b.x + b.width, b.y], [b.x, b.y + b.height], [b.x + b.width, b.y + b.height]];
@@ -86,7 +89,7 @@ function fly(to, ms, instant) { if (glide) glide.stop(); glide = null; glideTo =
 let follow = true; board.following = () => follow;
 const FLIGHT = M.T.flight || 1100; // the menu-to-mode flight
 function home(instant, ms) { const flat = PAPER3D && state.mode === 'plan' && state.game !== 'menu', f = fit(HOME(), 0, flat ? FLAT : TILT0); if (flat) { follow = true; fly(f, 600, instant); return; } homeD = f.d; follow = true; fly(f, ms || 600, instant); }
-board.home = home; board.fly = fly; board.fit = fit;
+board.home = home; board.fly = fly; board.fit = fit; board.gliding = () => !!glide;
 // ---- experiment (?flow=paper3d, Run 3 item 10): plan on the paper map, then the map lifts into the model for the run and lies flat again for planning
 board.flow = function (plan) { if (!PAPER3D) return; const want = board.wanted();
   if (want && !board.active && !board.starting) board.start().then(ok => { if (!ok || state.game === 'menu') return; const f = fit(HOME(), 0, TILT0); Object.assign(view, fit(HOME(), 0, FLAT)); place(); invalidate(); homeD = f.d; follow = true; fly(f, FLIGHT); });
@@ -129,7 +132,7 @@ function frame(now) { const dt = Math.min(100, now - (lastT || now)), c0 = perfo
   if (anims.length) { anims = anims.filter(f => f(now, dt) !== false); dirty = true; }
   if (things && things.tick(now, dt)) dirty = true;
   if (board.landmarks && board.landmarks.tick(dt)) dirty = true;
-  if (dirty) { dirty = false; place(); overlay(); if (things) things.camera(view); if (board.landmarks) board.landmarks.scale(board.unit()); R.render(S.scene, cam); board.frames = (board.frames || 0) + 1; if (labels) labels.place(); compass(); if (dt > 0 && dt < 100) { frameMs.push(dt); if (frameMs.length > 120) frameMs.shift(); } }
+  if (dirty) { dirty = false; place(); overlay(); if (things) things.camera(view); if (board.detail) board.detail.camera(board.unit(), view); if (board.landmarks) board.landmarks.scale(board.unit()); R.render(S.scene, cam); board.frames = (board.frames || 0) + 1; if (labels) labels.place(); compass(); if (dt > 0 && dt < 100) { frameMs.push(dt); if (frameMs.length > 120) frameMs.shift(); } }
   costMs.push(performance.now() - c0); if (costMs.length > 600) costMs.shift();
   if (anims.length || dirty || (things && things.busy()) || (state.playing && state.mode !== 'plan' && !window.CatchmentMotion.reduced())) requestAnimationFrame(frame); else { running = false; lastT = 0; } }
 const costMs = []; board.frameTimes = () => frameMs.slice(); board.frameCost = () => costMs.slice(); // the script time each frame took (drawing included up to the hand-over to the graphics card)

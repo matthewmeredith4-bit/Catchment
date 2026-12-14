@@ -49,10 +49,11 @@ async function run(browser, board) {
   else { note('3D frame rate here is software drawing, not judged: ' + d3.fps + ' a second'); ok(d3.costAvg <= 12 && d3.costP95 <= 22, '3D: each frame\'s script time leaves room for 45 a second on a 4×-slowed processor (' + d3.costAvg + ' ms average, ' + d3.costP95 + ' ms at the 95th percentile; the budget is 22 ms)'); }
   ok(d2.paint != null && d2.paint < 2500 && d3.paint < 2500, 'first paint within 2.5 s on the slowed processor (2D ' + d2.paint + ' ms, 3D ' + d3.paint + ' ms)');
   // what a first visit downloads
-  const size = f => fs.statSync(path.join(ROOT, f)).size, fonts = fs.readdirSync(path.join(ROOT, 'fonts')).filter(f => /\.woff2$/.test(f)).reduce((a, f) => a + size('fonts/' + f), 0), page = size('index.html'), three = size('vendor/three.min.js'), total2 = page + fonts, total3 = total2 + three;
-  out.bytes = { page, fonts, three, total2, total3 };
-  console.log('download: page ' + Math.round(page / 1024) + ' KB, fonts ' + Math.round(fonts / 1024) + ' KB, three.js ' + Math.round(three / 1024) + ' KB (3D only): ' + (total3 / 1048576).toFixed(2) + ' MB before compression');
-  ok(total3 < 3 * 1048576, 'a first visit downloads under 3 MB, uncompressed (' + (total3 / 1048576).toFixed(2) + ' MB with the 3D board, ' + (total2 / 1048576).toFixed(2) + ' MB without)');
+  const size = f => fs.statSync(path.join(ROOT, f)).size, fonts = fs.readdirSync(path.join(ROOT, 'fonts')).filter(f => /\.woff2$/.test(f)).reduce((a, f) => a + size('fonts/' + f), 0), page = size('index.html'), three = size('vendor/three.min.js'), detail = size('detail.js'), total2 = page + fonts, total3 = total2 + three + detail;
+  out.bytes = { page, fonts, three, detail, total2, total3 };
+  console.log('download: page ' + Math.round(page / 1024) + ' KB, fonts ' + Math.round(fonts / 1024) + ' KB, three.js ' + Math.round(three / 1024) + ' KB and the map detail ' + Math.round(detail / 1024) + ' KB (3D only): ' + (total3 / 1048576).toFixed(2) + ' MB before compression');
+  /* the 3D board's budget went from 3 MB to 3.5 MB on 14 Dec 2026, when the real map detail (v1/detail.js, OpenStreetMap) joined three.js as a file only the 3D board loads; the flat map's download is held where it was */
+  ok(total2 < 2.33 * 1048576 && total3 < 3.5 * 1048576, 'a first visit downloads under 3.5 MB with the 3D board and 2.33 MB without, uncompressed (' + (total3 / 1048576).toFixed(2) + ' MB with the 3D board, ' + (total2 / 1048576).toFixed(2) + ' MB without)');
   if (process.argv.includes('--json')) fs.writeFileSync(path.join(ROOT, 'out', 'perf.json'), JSON.stringify(out, null, 1));
   console.log(failed ? '\nPerformance check FAILED (' + failed + ')' : '\nPerformance check passed'); process.exit(failed ? 1 : 0);
 })().catch(e => { console.error(e); process.exit(1); });
