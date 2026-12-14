@@ -9,6 +9,11 @@
 //                              12-hour share comes out
 //   crew hours lost          = ambulance arrivals x (handover minutes - the 15-minute standard), handover scaled by rule R20
 //                              from the trust's real handover time (December 2025)
+// From puzzle #dly_v2_from (the 14 Dec 2026 redesign) the neighbouring trusts are modelled too, as one pool built from their real
+// rows: patients a divert or a mutual-aid transfer sends next door fill the neighbours' beds, and rule R13 gives the extra 12-hour
+// waits there, which count in the score ("the patients do not vanish"). So moving patients helps only as far as the neighbours
+// have more room than this trust. A crisis marked "regional" (flu) reaches the neighbours as well. Those puzzles are played one
+// card a turn, with the turns 12 hours apart. Earlier puzzles keep the rules they were published with.
 // A puzzle is scored on one of the two: patients waiting over 12 hours, or ambulance crew hours lost, over the 72 hours.
 // The solver tries every line of play, so the best line is known; release rules decide which puzzles are published
 // (v1/tools/make_daily.js writes v1/daily/puzzles.json).
@@ -18,23 +23,28 @@ const DAY = 86400000, Y = C.Daily = {};
 Y.epoch = D => Date.parse(D.figures[C.FIGMAP.daily_epoch || 'v1_daily_epoch'].value + 'T00:00:00Z');
 Y.number = (D, iso) => Math.floor((Date.parse(iso + 'T00:00:00Z') - Y.epoch(D)) / DAY) + 1;
 Y.dateOf = (D, n) => new Date(Y.epoch(D) + (n - 1) * DAY).toISOString().slice(0, 10);
-Y.turnHours = D => [0, D.n('dly_turn2_hour'), D.n('dly_turn3_hour'), D.n('dly_turn4_hour')];
-Y.TURNS = ['Hour 0', 'Hour 12', 'Day 2', 'Day 3'];
+// the rules a puzzle is played under: v2 from puzzle #dly_v2_from (a puzzle with no number, as in the checks' back-test, is v2)
+Y.v2 = (D, pz) => !pz || pz.n == null || pz.n >= D.n('dly_v2_from');
+Y.turnHours = (D, pz) => [0, D.n('dly_turn2_hour'), D.n('dly_turn3_hour'), D.n(pz && Y.v2(D, pz) ? 'dly_turn4_hour_v2' : 'dly_turn4_hour')];
+Y.TURNS = ['Hour 0', 'Hour 12', 'Day 2', 'Day 3']; // puzzles before the redesign
+Y.turnNames = (D, pz) => pz && Y.v2(D, pz) ? Y.turnHours(D, pz).map(h => 'Hour ' + h) : Y.TURNS;
+Y.turnCards = (D, pz) => D.n(pz && Y.v2(D, pz) ? 'dly_turn_cards_v2' : 'dly_turn_cards');
 Y.card = (D, id) => D.daily.measures.cards.find(c => c.id === id);
 Y.crisis = (D, id) => D.daily.crises.crises.find(c => c.id === id);
 const edHospitals = (D, trust) => Object.keys(C.HOSPITAL_TRUST).filter(h => (!trust || C.HOSPITAL_TRUST[h] === trust) && D.figures['site_' + h + '_t1_att']);
 // The trust as it really is (all grade A rows): the puzzle's starting point.
-Y.base = function (D, trust) { D._dlyBase = D._dlyBase || {}; if (D._dlyBase[trust]) return D._dlyBase[trust];
-  const hs = edHospitals(D, trust), all = edHospitals(D), sum = (list, f) => list.reduce((a, h) => a + f(h), 0), r = (h, k) => D.row('v1_hosp_' + h + '_' + k);
+// (`others`: the same sums over every other trust's hospitals, the neighbours a divert or a transfer leans on)
+Y.base = function (D, trust, others) { const memo = trust + (others ? '|others' : ''); D._dlyBase = D._dlyBase || {}; if (D._dlyBase[memo]) return D._dlyBase[memo];
+  const all = edHospitals(D), own = edHospitals(D, trust), hs = others ? all.filter(h => own.indexOf(h) < 0) : own, sum = (list, f) => list.reduce((a, h) => a + f(h), 0), r = (h, k) => D.row('v1_hosp_' + h + '_' + k);
   const att = sum(hs, h => D.row('site_' + h + '_t1_att')), long = sum(hs, h => D.row('site_' + h + '_t1_12h')), attNI = sum(all, h => D.row('site_' + h + '_t1_att'));
   const beds = sum(hs, h => r(h, 'acute_beds_available')), occ = sum(hs, h => r(h, 'acute_beds_occupied')), nonel = sum(hs, h => r(h, 'acute_non_elective')), inpat = sum(hs, h => r(h, 'acute_inpatients')), nonelNI = sum(all, h => r(h, 'acute_non_elective'));
   const p = long / att, p0 = D.n('p12_p0'), k = D.n('p12_k'), E = nonel / 365, P = (inpat - nonel) / 365;
   const b = { trust, hospitals: hs, att_day: att / 365, p12: p, beds, occupied: occ, fill: occ / beds, adm_day: E, planned_day: P, mu: (E + P) / 24 / occ, flu_share: nonel / nonelNI,
     fill_star: D.n('p12_occ0') + Math.sqrt(Math.max(0, (p - p0) / k)), // where on rule R13's curve this trust really sits
-    escalation: D.row('ni_service_pressures_dashboard_snapshot_escalation_beds_above_funded_' + trust), complex: D.row('ni_service_pressures_dashboard_snapshot_medically_optimised_complex_discharge_patients_' + trust),
+    escalation: others ? 0 : D.row('ni_service_pressures_dashboard_snapshot_escalation_beds_above_funded_' + trust), complex: others ? 0 : D.row('ni_service_pressures_dashboard_snapshot_medically_optimised_complex_discharge_patients_' + trust),
     amb_day: D.n('dly_ni_arrivals') / 365 * att / attNI, handover: sum(hs, h => D.row('site_' + h + '_t1_att') * r(h, 'handover_dec2025_min')) / att,
     ni_lost_min: D.n('dly_ni_hours_lost') * 60 / D.n('dly_ni_arrivals') };
-  return (D._dlyBase[trust] = b); };
+  return (D._dlyBase[memo] = b); };
 // What each card would do in this trust: sizes from the bank, for the card's face and for the model.
 Y.size = function (D, trust, id) { const b = Y.base(D, trust);
   if (id === 'escalation') return { beds: Math.round(b.escalation * D.n('dly_escalation_share')), lead: D.n('dly_escalation_lead_h'), hours: D.n('dly_overtime_hours') };
@@ -49,22 +59,23 @@ Y.size = function (D, trust, id) { const b = Y.base(D, trust);
   return {}; };
 // The crisis, hour by hour: what it does to admissions, A&E visits, beds, discharges and roads.
 Y.script = function (D, pz) { const H = D.n('dly_hours'), b = Y.base(D, pz.trust), z = () => new Array(H).fill(0);
-  const s = { adm: z(), att: z(), closed: z(), staff: z(), cut: z(), burst: z(), roads: z(), text: [] };
-  pz.effects.forEach(e => { const cr = Y.crisis(D, e.crisis), ef = cr.effects[e.effect || 0], from = e.start, to = Math.min(H, ef.dur ? from + ef.dur : ef.to), when = (from ? 'From ' + Y.clock(from) : 'From the start') + (to < H ? ' until ' + Y.clock(to) : '');
+  const s = { adm: z(), att: z(), closed: z(), staff: z(), cut: z(), burst: z(), roads: z(), nbAdm: z(), nbAtt: z(), text: [] }, nb = Y.base(D, pz.trust, true);
+  const clock = Y.v2(D, pz) ? h => 'Hour ' + h : Y.clock; // the redesigned puzzles name every time by its hour, as the turns are
+  pz.effects.forEach(e => { const cr = Y.crisis(D, e.crisis), ef = cr.effects[e.effect || 0], from = e.start, to = Math.min(H, ef.dur ? from + ef.dur : ef.to), when = (from ? 'From ' + clock(from) : 'From the start') + (to < H ? ' until ' + clock(to) : '');
     let n = 0, line = '';
-    if (ef.kind === 'surge') { const extra = D.n('dly_flu_peak_week_adm') / 7 * b.flu_share; for (let t = from; t < to; t++) { s.adm[t] += extra / 24; s.att[t] += D.n(ef.att); } line = when + ': about ' + Math.round(extra) + ' more emergency admissions a day and ' + Math.round(D.n(ef.att) * 100) + '% more A&E visits.'; }
+    if (ef.kind === 'surge') { const extra = D.n('dly_flu_peak_week_adm') / 7 * b.flu_share; for (let t = from; t < to; t++) { s.adm[t] += extra / 24; s.att[t] += D.n(ef.att); if (cr.regional) { s.nbAdm[t] += D.n('dly_flu_peak_week_adm') / 7 * nb.flu_share / 24; s.nbAtt[t] += D.n(ef.att); } } line = when + ': about ' + Math.round(extra) + ' more emergency admissions a day and ' + Math.round(D.n(ef.att) * 100) + '% more A&E visits.'; }
     else if (ef.kind === 'beds') { n = ef.n ? D.n(ef.n) : Math.round(b.beds * D.n(ef.share)); for (let t = from; t < to; t++) s[ef.staff ? 'staff' : 'closed'][t] += n; line = when + ': ' + n + ' beds closed ' + (ef.staff ? 'for lack of staff.' : 'by infection (more staff cannot reopen them).'); }
     else if (ef.kind === 'discharge') { for (let t = from; t < to; t++) { s.cut[t] = 1 - (1 - s.cut[t]) * (1 - D.n(ef.cut)); if (ef.roads) s.roads[t] = 1; } line = when + ': ' + Math.round(D.n(ef.cut) * 100) + '% fewer discharges' + (ef.roads ? ', and roads closed: no diverts or transfers.' : '.'); }
-    else if (ef.kind === 'burst') { n = D.n(ef.n) * D.n(ef.share); for (let t = from; t < Math.min(H, from + 2); t++) s.burst[t] += n / 2; line = (from ? 'At ' + Y.clock(from) : 'Now') + ': ' + D.n(ef.n) + ' casualties, ' + Math.round(n) + ' of them needing a bed.'; }
-    s.text.push({ crisis: cr.id, name: cr.name, from, to, kind: ef.kind, line }); });
+    else if (ef.kind === 'burst') { n = D.n(ef.n) * D.n(ef.share); for (let t = from; t < Math.min(H, from + 2); t++) s.burst[t] += n / 2; line = (from ? 'At ' + clock(from) : 'Now') + ': ' + D.n(ef.n) + ' casualties, ' + Math.round(n) + ' of them needing a bed.'; }
+    s.text.push({ crisis: cr.id, name: cr.name, from, to, kind: ef.kind, line, n, staff: !!ef.staff, roads: !!ef.roads, regional: !!cr.regional }); });
   return s; };
 Y.clock = h => h < 24 ? 'Hour ' + h : 'Day ' + (Math.floor(h / 24) + 1) + (h % 24 ? ', hour ' + (h % 24) : '');
 // Everything the hour loop needs, read from the bank once for a puzzle.
 const CTX = new WeakMap();
 Y.ctx = function (D, pz) { let c = CTX.get(pz); if (c) return c; const R = D.rules.R20 || {}, b = Y.base(D, pz.trust), size = {}; D.daily.measures.cards.forEach(k => { size[k.id] = Y.size(D, pz.trust, k.id); });
-  c = { H: D.n('dly_hours'), b, sc: Y.script(D, pz), TH: Y.turnHours(D), lo: parseFloat(R.min_effect), hi: parseFloat(R.max_effect), hi0: D.n('handover_intercept'), hs: D.n('handover_slope'), std: D.n('handover_standard_min'), size,
+  c = { H: D.n('dly_hours'), b, nb: Y.base(D, pz.trust, true), v2: Y.v2(D, pz), sc: Y.script(D, pz), TH: Y.turnHours(D, pz), lo: parseFloat(R.min_effect), hi: parseFloat(R.max_effect), hi0: D.n('handover_intercept'), hs: D.n('handover_slope'), std: D.n('handover_standard_min'), size,
     tau: D.n('dly_pause_bed_days') * 24, pauseH: D.n('dly_pause_days') * 24, niShare: D.n('dly_ni_12h_share'), admitted: D.n('dly_amb_arrival_admitted'), p0: D.n('p12_p0'), k: D.n('p12_k'), pmax: D.n('p12_max'), occ0: D.n('p12_occ0'),
-    maxT: D.n('dly_turn_cards'), maxC: D.n('dly_max_cards'), crew: pz.metric === 'crew' };
+    maxT: Y.turnCards(D, pz), maxC: D.n('dly_max_cards'), crew: pz.metric === 'crew' };
   CTX.set(pz, c); return c; };
 // Play a line: [[card id, turn 0..3], ...]. Returns the 72-hour total and, if asked, the hour-by-hour series.
 Y.sim = function (D, pz, line, keep) {
@@ -81,22 +92,27 @@ Y.sim = function (D, pz, line, keep) {
     else if (m[0] === 'mutual') { mutAt = t + z.lead; mutN = z.patients; }
     else if (m[0] === 'cohort') { cohFrom = t; cohTo = t + z.hours; cohN = z.crews; }
     else if (m[0] === 'release') { relFrom = t; relCap = z.cap_min; } }
-  let N = b.occupied, F = 0, waits = 0, crew = 0, postponed = 0, diverted = 0, mutDone = false; const series = keep ? [] : null;
+  let N = b.occupied, F = 0, waits = 0, crew = 0, postponed = 0, diverted = 0, mutDone = false, next = 0; const series = keep ? [] : null;
+  const nb = x.nb, curve = f => Math.min(x.pmax, x.p0 + x.k * Math.pow(Math.max(0, f - x.occ0), 2)); let Nn = nb.occupied, Nn0 = nb.occupied; // the neighbours' beds: with this line's transfers, and without them
   for (let t = 0; t < H; t++) {
     const div = t >= divFrom && t < divTo && !sc.roads[t] ? divShare : 0, em = b.adm_day / 24 + sc.adm[t];
     N += (em + sc.burst[t]) * (1 - div) + b.planned_day / 24 - b.mu * (1 - sc.cut[t]) * N - (t >= d2aFrom ? d2aRate : 0);
-    if (!mutDone && mutAt >= 0 && t >= mutAt && !sc.roads[t]) { N -= mutN; mutDone = true; }
+    let moved = (em + sc.burst[t]) * div; const nbIn = nb.adm_day / 24 + sc.nbAdm[t] + nb.planned_day / 24;
+    if (!mutDone && mutAt >= 0 && t >= mutAt && !sc.roads[t]) { N -= mutN; mutDone = true; moved += mutN; }
+    Nn += nbIn - nb.mu * Nn + moved; Nn0 += nbIn - nb.mu * Nn0;
     const pr = t >= pauseFrom && t < pauseTo ? pauseRate : 0; F += pr - F / x.tau; postponed += pr;
     // staff: overtime (with the escalation card), agency nurses and medics first reopen beds closed for lack of staff, then staff the escalation beds
     const want = t >= addFrom ? addBeds : 0, cover = (t >= addFrom && t < otTo ? addBeds : 0) + (t >= agFrom && t < agTo ? agBeds : 0) + (t >= milFrom ? milBeds : 0), reopened = Math.min(sc.staff[t], cover), shut = sc.staff[t] - reopened, extra = Math.min(want, cover - reopened);
     const K = b.beds - sc.closed[t] - shut + extra, fill = Math.max(0, N - F) / K, f = fill - b.fill + b.fill_star;
     const p = Math.min(x.pmax, x.p0 + x.k * Math.pow(Math.max(0, f - x.occ0), 2)), att = b.att_day / 24 * (1 + sc.att[t]), away = Math.min(att, em * div / x.admitted);
-    const w = (att - away) * p + away * x.niShare; waits += w; diverted += away;
+    let w, there = 0; if (x.v2) { const attN = nb.att_day / 24 * (1 + sc.nbAtt[t]), pn = curve(Nn / nb.beds - nb.fill + nb.fill_star), pn0 = curve(Nn0 / nb.beds - nb.fill + nb.fill_star); there = (attN + away) * pn - attN * pn0; w = (att - away) * p + there; next += there; }
+    else w = (att - away) * p + away * x.niShare;
+    waits += w; diverted += away;
     let hand = std + (b.handover - std) * lostPct(p) / lost0; if (t >= relFrom) hand = Math.min(hand, relCap);
     const arr = b.amb_day / 24 * (1 + sc.att[t]); let c = div ? arr * b.ni_lost_min / 60 : arr * Math.max(0, hand - std) / 60; if (t >= cohFrom && t < cohTo) c = Math.max(0, c - cohN);
-    crew += c; if (keep) series.push({ h: t, need: N - F, beds: K, extra, shut, fill, share: p, waits: w, crew: c, handover: div ? null : hand });
+    crew += c; if (keep) series.push({ h: t, need: N - F, beds: K, extra, shut, fill, share: p, waits: w, there, crew: c, handover: div ? null : hand, div: div > 0 });
   }
-  return { value: x.crew ? crew : waits, waits, crew, postponed, diverted, series }; };
+  return { value: x.crew ? crew : waits, waits, crew, postponed, diverted, next, series }; };
 // Every legal line: each card at most once, at most dly_turn_cards a turn and dly_max_cards in all.
 Y.lines = function (D, pz) { const x = Y.ctx(D, pz), maxT = x.maxT, maxC = x.maxC, out = [], cur = [], per = [0, 0, 0, 0];
   (function go(i) { if (i === pz.hand.length) { out.push(cur.slice()); return; } go(i + 1);
@@ -123,7 +139,7 @@ Y.greedy = function (D, pz) { const x = Y.ctx(D, pz), line = []; let v = Y.sim(D
 Y.solo = function (D, pz) { const v0 = Y.sim(D, pz, []).value, out = {}; pz.hand.forEach(c => { let g = -Infinity, at = 0; for (let t = 0; t < 4; t++) { const x = v0 - Y.sim(D, pz, [[c, t]]).value; if (x > g + 1e-9) { g = x; at = t; } } out[c] = { gain: g, turn: at }; }); return out; };
 // Marks for each move of a line, as in chess: !! ! (none) ? ??, with a reason worked out by re-running the model without the move.
 Y.annotate = function (D, pz, line) { const L = sortLine(line), total = Y.sim(D, pz, L).value, unit = pz.metric === 'crew' ? 'crew hours lost' : 'patients waiting over 12 hours', small = D.n('dly_ann_blunder');
-  const maxT = D.n('dly_turn_cards'), rd = x => Math.round(x);
+  const maxT = Y.turnCards(D, pz), TN = Y.turnNames(D, pz), rd = x => Math.round(x);
   return L.map((m, i) => { const rest = L.filter((_, j) => j !== i), without = Y.sim(D, pz, rest).value, gain = without - total;
     // the best single move that could have filled this slot: any unused card at this turn, or this card at another turn
     let alt = { g: gain, c: m[0], t: m[1] }; const used = rest.map(x => x[0]), room = t => rest.filter(x => x[1] === t).length < maxT;
@@ -134,12 +150,32 @@ Y.annotate = function (D, pz, line) { const L = sortLine(line), total = Y.sim(D,
     else if (best && m[1] > 0 && early < gain * (1 - D.n('dly_ann_brilliant'))) mark = '!!'; else if (best) mark = '!';
     else if (gain < alt.g * D.n('dly_ann_mistake')) mark = '?';
     const name = Y.card(D, m[0]).name; let why;
-    if (gain < small) why = 'Without it the result is the same: ' + name.toLowerCase() + ' changed nothing here.';
+    if (gain < -small) why = 'It made things worse by ' + rd(-gain) + ': the neighbouring trusts were as full as this one.';
+    else if (gain < small) why = 'Without it the result is the same: ' + name.toLowerCase() + ' changed nothing here.';
     else why = 'Without it, ' + rd(gain) + ' more ' + (pz.metric === 'crew' ? 'crew hour' + (rd(gain) === 1 ? '' : 's') + ' would have been lost.' : 'patient' + (rd(gain) === 1 ? '' : 's') + ' would have waited over 12 hours.');
     if (mark === '!!') why += ' Played at Hour 0 it would have saved only ' + rd(Math.max(0, early)) + '.';
-    else if (!best && alt.c === m[0]) why += ' At ' + Y.TURNS[alt.t] + ' it would have saved ' + rd(alt.g) + '.';
+    else if (!best && alt.c === m[0]) why += ' At ' + TN[alt.t] + ' it would have saved ' + rd(alt.g) + '.';
     else if (!best) why += ' ' + Y.card(D, alt.c).name + ' at this turn would have saved ' + rd(alt.g) + '.';
     return { card: m[0], turn: m[1], mark, gain, alt, why }; }); };
+// What one move of a line does, by re-running the model without it: the change in this trust and in the neighbouring trusts.
+Y.effect = function (D, pz, line, card) { const w = Y.sim(D, pz, line, true), o = Y.sim(D, pz, line.filter(m => m[0] !== card), true), crew = pz.metric === 'crew', m = line.find(x => x[0] === card), t = Y.turnHours(D, pz)[m[1]], z = Y.size(D, pz.trust, card), H = D.n('dly_hours'), sc = Y.ctx(D, pz).sc;
+  const hours = f => w.series.filter(f).length, lead = z.lead != null ? z.lead : z.notice != null ? z.notice : 0;
+  return { gain: o.value - w.value, here: crew ? o.crew - w.crew : (o.waits - o.next) - (w.waits - w.next), there: crew ? 0 : w.next - o.next, moved: w.diverted - o.diverted, postponed: w.postponed - o.postponed,
+    late: t + lead >= H, roads: (card === 'divert' || card === 'mutual') && sc.roads.slice(t + lead, card === 'divert' ? t + z.hours : H).some(Boolean), staffShut: sc.staff.some(n => n > 0), bedHours: hours((p, i) => p.extra > (o.series[i].extra || 0) + 1e-9 || p.shut < o.series[i].shut - 1e-9), from: t + lead }; };
+// The release audit of the 14 Dec 2026 redesign (every rule's size is a bank row). Returns the rules a puzzle fails.
+Y.audit = function (D, pz) { const fails = [], v0 = pz.base != null ? pz.base : Y.sim(D, pz, []).value, calm = Y.sim(D, Object.assign({}, pz, { effects: [] }), []).value, one = 1, solo = Y.solo(D, pz), best = pz.lines[0];
+  // a card that changes nothing: not on its own at any turn, and not after any other single card
+  const moves = c => { for (let t = 0; t < 4; t++) if (Math.abs(v0 - Y.sim(D, pz, [[c, t]]).value) >= one) return true;
+    return pz.hand.some(o => { if (o === c) return false; for (let t = 0; t < 3; t++) { const a = Y.sim(D, pz, [[o, t]]).value; for (let u = t + 1; u < 4; u++) if (Math.abs(a - Y.sim(D, pz, [[o, t], [c, u]]).value) >= one) return true; } return false; }); };
+  const dead = pz.hand.filter(c => !moves(c)); if (dead.length > D.n('dly_max_dead')) fails.push('more than ' + D.n('dly_max_dead') + ' card that changes nothing (' + dead.join(', ') + ')');
+  for (let t = 0; t < 4; t++) { const pre = best.filter(m => m[1] < t), used = pre.map(m => m[0]), v = Y.sim(D, pz, pre).value, n = pz.hand.filter(c => used.indexOf(c) < 0 && v - Y.sim(D, pz, pre.concat([[c, t]])).value >= one).length;
+    if (n < D.n('dly_min_choices')) { fails.push('a turn with fewer than ' + D.n('dly_min_choices') + ' cards that help (turn ' + (t + 1) + ')'); break; } }
+  if ([0, 1, 2, 3].some(t => !best.some(m => m[1] === t))) fails.push('the best line holds a turn');
+  const top = Math.max(...pz.hand.map(c => solo[c].gain)); if (top > D.n('dly_max_card_share') * (v0 - pz.best)) fails.push('one card does most of the work');
+  if (v0 - calm < D.n('dly_min_crisis_rise') * calm) fails.push('the crisis hardly shows');
+  if (pz.hand.some(c => Math.round(v0 - solo[c].gain) <= pz.target)) fails.push('one card reaches the target');
+  if (Math.round(pz.best) > pz.target) fails.push('the target cannot be reached');
+  return { fails, dead, calm }; };
 Y.stars = (pz, value) => Math.round(value) <= Math.round(pz.best) ? 3 : Math.round(value) <= pz.target ? 2 : 1;
 // The share line: spoiler-free (stars, one square a turn, no card names). Emoji appear here and nowhere else in the game.
 Y.share = function (D, pz, line, stars) { const bestKeys = pz.lines.map(l => l.map(m => m[0] + '@' + m[1]));
@@ -156,7 +192,13 @@ Y.candidate = function (D, n, attempt) {
   if (wd >= D.n('dly_two_effects_from_day')) { const second = pick0(lib.filter(c => c.id !== first.id && !(c.effects[0].kind === 'discharge' && first.effects[0].kind === 'discharge'))); effects.push({ crisis: second.id, start: pick(second.effects[0].starts) }); }
   const size = wd >= D.n('dly_hard_from_day') ? D.n('dly_cards_hard') : wd >= D.n('dly_mid_from_day') ? D.n('dly_cards_mid') : D.n('dly_cards_easy');
   const all = D.daily.measures.cards.map(c => c.id), hand = [pick(WINDOW)]; if (metric === 'crew') CREW.forEach(c => { if (hand.indexOf(c) < 0) hand.push(c); });
-  const rest = all.filter(c => hand.indexOf(c) < 0); while (hand.length < size && rest.length) hand.push(rest.splice(Math.floor(rng.next() * rest.length), 1)[0]);
+  const rest = all.filter(c => hand.indexOf(c) < 0);
+  if (Y.v2(D, { n })) { // from the redesign: a hand is drawn from the cards that can work on this puzzle's measure, with at most one that cannot
+    const kind = id => Y.card(D, id).kind, works = all.filter(c => kind(c) !== 'none' && (metric === 'crew' || CREW.indexOf(c) < 0 || c === 'divert')), cannot = all.filter(c => works.indexOf(c) < 0);
+    hand.length = 0; if (metric === 'crew') CREW.forEach(c => hand.push(c)); const pool = works.filter(c => hand.indexOf(c) < 0);
+    if (rng.next() < 0.6 || size - hand.length > pool.length) hand.push(pick(cannot));
+    while (hand.length < size && pool.length) hand.push(pool.splice(Math.floor(rng.next() * pool.length), 1)[0]); }
+  else while (hand.length < size && rest.length) hand.push(rest.splice(Math.floor(rng.next() * rest.length), 1)[0]);
   hand.sort((a, b) => all.indexOf(a) - all.indexOf(b));
   return { n, iso, weekday: wd, trust, metric, effects, hand, attempt }; };
 const X_TRUSTS = D => { const o = {}; Object.keys(C.HOSPITAL_TRUST).forEach(h => { o[C.HOSPITAL_TRUST[h]] = 1; }); return o; };
@@ -170,11 +212,12 @@ Y.assess = function (D, pz) { const base = Y.sim(D, pz, []).value, sol = Y.solve
   if (!traps.length) fails.push('no trap card');
   // a decision that depends on timing: some move of a best line, played at Hour 0 instead, is worse by one or more
   const timed = sol.lines.some(l => l.some((m, i) => { if (m[1] === 0) return false; const alt = l.map((x, j) => j === i ? [x[0], 0] : x); if (alt.filter(x => x[1] === 0).length > D.n('dly_turn_cards')) return true; return Y.sim(D, pz, alt).value - sol.value >= 1; }));
-  if (!timed) fails.push('no decision depends on timing');
+  if (!timed && !Y.v2(D, pz)) fails.push('no decision depends on timing');
   if (base - sol.value < D.n('dly_min_gap')) fails.push('the cards hardly matter');
-  const out = Object.assign({}, pz, { base, best: sol.value, target, obvious: obv, greedy: gr, lines: sol.lines, traps, searched: sol.count }); 
+  const out = Object.assign({}, pz, { base, best: sol.value, target, obvious: obv, greedy: gr, lines: sol.lines, traps, searched: sol.count });
+  if (Y.v2(D, pz)) { const a = Y.audit(D, out); a.fails.forEach(f => fails.push(f)); out.calm = a.calm; out.dead = a.dead; }
   return { pz: out, fails }; };
-Y.generate = function (D, n, maxTries) { let firstFails = null; for (let a = 0; a < (maxTries || 200); a++) { const r = Y.assess(D, Y.candidate(D, n, a)); if (a === 0) firstFails = r.fails; if (!r.fails.length) { r.pz.first_try = a === 0; return { pz: r.pz, tries: a + 1, firstFails }; } } return { pz: null, tries: maxTries || 200, firstFails }; };
+Y.generate = function (D, n, maxTries) { let firstFails = null; for (let a = 0; a < (maxTries || 600); a++) { const r = Y.assess(D, Y.candidate(D, n, a)); if (a === 0) firstFails = r.fails; if (!r.fails.length) { r.pz.first_try = a === 0; return { pz: r.pz, tries: a + 1, firstFails }; } } return { pz: null, tries: maxTries || 600, firstFails }; };
 // The puzzle for a number: from the published list, or made on the spot beyond it (the same for everyone either way).
 Y.get = function (D, n) { const list = (D.daily.puzzles && D.daily.puzzles.puzzles) || [], hit = list.find(p => p.n === n); if (hit) return hit; const g = Y.generate(D, n); return g.pz; };
 })(typeof module !== 'undefined' ? require('./ns') : window.CatchmentV1);

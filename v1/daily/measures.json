@@ -3,6 +3,7 @@
  "cards": [
   {
    "id": "escalation",
+   "short": "More beds, staffed on overtime for a day.",
    "name": "Open escalation beds",
    "kind": "beds",
    "tag": "beds",
@@ -20,6 +21,7 @@
   },
   {
    "id": "pause",
+   "short": "Frees beds tomorrow by putting off planned operations.",
    "name": "Pause planned operations",
    "kind": "pause",
    "tag": "beds",
@@ -38,6 +40,7 @@
   },
   {
    "id": "d2a",
+   "short": "Speeds up discharges to care homes. Slow to show.",
    "name": "Discharge push",
    "kind": "d2a",
    "tag": "discharge",
@@ -56,11 +59,12 @@
   },
   {
    "id": "divert",
+   "short": "Sends 999 ambulances to neighbouring trusts for {dly_divert_hours} hours.",
    "name": "Ambulance divert",
    "kind": "divert",
    "tag": "ambulances",
    "does": "For {dly_divert_hours} hours, 999 ambulances take patients to neighbouring trusts, a major incident's casualties included. It cannot run while roads are closed.",
-   "cost": "The patients do not vanish: they wait at the next hospital, and the journey is longer.",
+   "cost": "The patients do not vanish: they fill the neighbours' beds, and the extra long waits there count against you.",
    "ev": "Northern Ireland's escalation guidance allows a full redirection only in extreme circumstances and for a set time. A US study found no measured harm to heart-attack patients from diverts under {dly_divert_hours} hours, and worse outcomes beyond.",
    "keys": [
     "dly_divert_hours",
@@ -72,11 +76,12 @@
   },
   {
    "id": "mutual",
+   "short": "Moves a group of inpatients to neighbouring trusts.",
    "name": "Mutual aid",
    "kind": "mutual",
    "tag": "beds",
    "does": "Neighbouring trusts take a group of inpatients, once. The transfer waits if roads are closed.",
-   "cost": "Patients move further from home, and neighbours have less room.",
+   "cost": "Patients move further from home, and the extra long waits it causes next door count against you.",
    "ev": "The regional guidance sets out a call of the five trusts when one is at its limit. No numbers are published: the size here is an assumption.",
    "keys": [
     "dly_mutual_patients",
@@ -86,6 +91,7 @@
   },
   {
    "id": "agency",
+   "short": "Nurses for beds closed by staff sickness, or for escalation beds.",
    "name": "Call in agency nurses",
    "kind": "agency",
    "tag": "staff",
@@ -101,6 +107,7 @@
   },
   {
    "id": "military",
+   "short": "Medics for closed or escalation beds. Slow to arrive.",
    "name": "Ask for military medics",
    "kind": "military",
    "tag": "staff",
@@ -116,6 +123,8 @@
   },
   {
    "id": "gp",
+   "short": "Evening and weekend GP appointments.",
+   "why_not": "People stuck over 12 hours are waiting for a bed. Fewer visits for minor problems does not free one.",
    "name": "Extra GP appointments",
    "kind": "none",
    "tag": "demand",
@@ -131,6 +140,8 @@
   },
   {
    "id": "appeal",
+   "short": "Asks people to keep A&E for emergencies.",
+   "why_not": "No study has measured a fall in visits after an appeal, and the long waits come from full beds, not from more people arriving.",
    "name": "Public appeal",
    "kind": "none",
    "tag": "demand",
@@ -146,6 +157,8 @@
   },
   {
    "id": "cohort",
+   "short": "One crew minds the waiting patients so other crews can leave.",
+   "why_not": "It frees ambulance crews, not beds: 12-hour waits do not change.",
    "name": "Ambulance cohorting",
    "kind": "cohort",
    "tag": "ambulances",
@@ -160,6 +173,8 @@
   },
   {
    "id": "release",
+   "short": "Every ambulance patient handed over within {dly_release_cap_h} hours.",
+   "why_not": "It moves the wait from the ambulance into the department: 12-hour waits do not change.",
    "name": "Release to rescue",
    "kind": "release",
    "tag": "ambulances",

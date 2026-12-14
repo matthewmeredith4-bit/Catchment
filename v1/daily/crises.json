@@ -1,7 +1,7 @@
 {
   "note": "The Daily's crisis library. Each effect's size is a bank row (engine key in 'key'); 'starts' are the hours an effect can begin (the puzzle's seed picks one, and the player is told at Hour 0). Real events are quoted only as the lesson, with their source rows.",
   "crises": [
-    { "id": "flu", "name": "Flu peak", "open": "Flu is rising fast.",
+    { "id": "flu", "name": "Flu peak", "open": "Flu is rising fast.", "regional": true,
       "effects": [ { "kind": "surge", "adm": "flu", "att": "dly_ed_winter_rise", "starts": [0, 12, 24, 36], "to": 72 } ],
       "lesson": "In the peak week of winter 2022/23, {dly_flu_peak_week_adm} people were admitted to Northern Ireland's hospitals as emergencies with flu, and A&E visits that December were {dly_ed_winter_rise}% up on the year before.", "keys": ["dly_flu_peak_week_adm", "dly_ed_winter_rise"] },
     { "id": "noro", "name": "Norovirus", "open": "Norovirus is on the wards.",
