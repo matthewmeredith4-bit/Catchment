@@ -33,3 +33,25 @@ td.grade.tappable .stamp { outline: 1px dotted var(--soft); outline-offset: 3px;
 .news-item.stamp { border-top: 0; border-radius: var(--r-small); font-family: var(--font); font-weight: 500; font-size: var(--t14); display: flex; align-items: center; gap: var(--s2); }
 .news-item.stamp .news-paper { flex: none; font-family: var(--serif); font-weight: 700; font-size: var(--t14); letter-spacing: 0.08em; font-variant-caps: all-small-caps; color: var(--accent); border: 2px solid var(--accent); border-radius: 3px; padding: 1px 6px; transform: rotate(-4deg); margin: 0; }
 .news-item.stamp .news-paper::before { content: none; }
+
+/* ---- Daily (14 Dec 2026 redesign): the goal as one line and a track, compact cards, what a chosen card does, drawn stars ---- */
+.dly-goal { font-size: var(--t16); margin: var(--s2) 0 2px; }
+.dly-track { position: relative; height: 10px; margin: var(--s2) 0 4px; border-radius: 5px; background: var(--line); }
+.dly-track-goal { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 5px 0 0 5px; background: var(--ok); opacity: .45; border-right: 2px solid var(--ink); }
+.dly-track-none { position: absolute; top: -3px; bottom: -3px; width: 2px; margin-left: -1px; background: var(--soft); }
+.dly-track-you { position: absolute; top: 50%; width: 16px; height: 16px; margin: -8px 0 0 -8px; border-radius: 50%; background: var(--ink); border: 2px solid var(--panel); transition: left var(--standard, 300ms) var(--ease); }
+.dly-track-you.ok { background: var(--built); }
+.dly-track-key { display: flex; justify-content: space-between; gap: var(--s2); margin: 0 0 var(--s1); font-size: var(--t12); font-variant-numeric: tabular-nums; }
+.dly-log { list-style: none; margin: var(--s1) 0; padding: 0; font-size: var(--t14); } .dly-log li { padding: 3px 0; border-top: 1px solid var(--line); } .dly-log .dly-turnname { display: inline-block; min-width: 4.2em; }
+.dly-fx { margin: 2px var(--s3) 4px; padding: 4px var(--s2); font-size: var(--t14); border-left: 3px solid var(--line); background: var(--paper); border-radius: 0 var(--r-small) var(--r-small) 0; }
+.dly-fx.dly-fx-good { border-left-color: var(--built); } .dly-fx.dly-fx-worse { border-left-color: var(--red); } .dly-fx.dly-fx-none { border-left-color: var(--soft); }
+span.dly-fx-good { color: var(--built); font-weight: 550; } span.dly-fx-worse { color: var(--red); font-weight: 550; } span.dly-fx-none { color: var(--soft); }
+.dly-card .dly-size { font-weight: 400; color: var(--soft); }
+.dly-star-row { display: inline-flex; gap: 6px; vertical-align: middle; }
+.dly-star { display: inline-block; width: 1em; height: 1em; background: var(--line); clip-path: polygon(50% 2%, 61% 37%, 98% 37%, 68% 59%, 79% 95%, 50% 73%, 21% 95%, 32% 59%, 2% 37%, 39% 37%); }
+.dly-star.on { background: var(--ink); }
+#dailyPractice .dly-star-row { font-size: var(--t14); }
+/* the strip above the panel: the goal and the area's name never run together (phones clamp the strip to two lines, which drops the gap) */
+.goal-line #goalText:not(:empty) + .focus-name:not([hidden]) { margin-left: var(--s2); }
+.goal-line #goalText:empty { display: none; }
+.dly-sub { font-size: var(--t16); margin: var(--s3) 0 0; } .dly-sparkkey { font-size: var(--t12); margin: 0; }
