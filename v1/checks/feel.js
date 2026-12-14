@@ -12,6 +12,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 
 // every control that can be seen and pressed: [selector-free] centre points, sizes and labels
 const controls = page => page.evaluate(() => { const out = [], vh = innerHeight, vw = innerWidth;
+  document.querySelectorAll('[data-feel]').forEach(e => e.removeAttribute('data-feel')); // a button numbered on an earlier screen and now out of view must not keep a number a new button is given (14 Dec 2026)
   document.querySelectorAll('button, select, input, a[href], [role=button]').forEach((e, i) => { const r = e.getBoundingClientRect(), cs = getComputedStyle(e); if (!r.width || !r.height || cs.visibility === 'hidden' || e.closest('[hidden]') || e.closest('[inert]')) return;
     if (r.bottom < 1 || r.top > vh - 1 || r.right < 1 || r.left > vw - 1) return; if (e.closest('svg') || e.classList.contains('fig')) return; // map marks are checked with the map; a number inside a sentence is an inline target (exempt in WCAG 2.5.8)
     if (e.tagName === 'A' && cs.display === 'inline') return;
