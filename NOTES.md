@@ -22,6 +22,8 @@ Matt: "The Northern Ireland health system's in a bad way. Doing nothing cannot f
 - The end-of-run report shows the headline, the score and the four grades first; the rest folds under "What happened over the 10 years". On a phone it is about 1.4 screens (was 4).
 - The staff table stacks each group (name, then have, need and gap) where it is narrow.
 
+**Checks.** All pass: the bank, layers 0 to 7, ui, layout, Northern Ireland mode, COVID-19, controls, Design, Seven Days, the guard (after its deliberate update), feel, accessibility, the 3D board and performance. The verification run's only two problems are rows citing the University of Kent's unit costs PDF (`v1_cost_gp_year_gbp`, `v1_wage_paramedic_gbp`): Kent's server returned 504 to every page during the run, and the same link passed earlier the same day.
+
 **Done without changes.** Matt tested on his iPhone: the frame rate and the sheet's swipe were fine. The licence and the About sheet wait until the game goes public (Matt).
 
 **Results guard.** Updated on purpose with `node v1/checks/guard.js --update`: 1,675 of 2,398 values moved, all in NI today's ten-year run (five seeds: more planned stays now take beds, so 12-hour waits in year 1 are 20.1% against 19.6% before, nearer the real 21.6%) and Northern Ireland mode's strategies (two seeds: drift and bought operations). The guard does not cover Seven Days or COVID-19; their own checks pass.

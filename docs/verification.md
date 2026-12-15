@@ -1,12 +1,17 @@
 # v1 verification run
 
-Run 2026-12-15 by `node scripts/verify_v1.js`. It checks every bank row the game reads (1032 rows: 508 grade A, 120 grade B, 216 grade C, 188 grade D).
+Run 2026-12-15 by `node scripts/verify_v1.js`. It checks every bank row the game reads (1038 rows: 509 grade A, 120 grade B, 220 grade C, 189 grade D).
 
-## Result: clean
+## Result: 2 problem(s) to fix
 
 - Every row has a source title, a link and a grade; grade C rows show their working; grade D rows say they are assumptions; no placeholders: yes.
-- Source links: 252 distinct, 228 open, 24 refuse automated access (403, 503, 404; open in a browser to check), 0 broken (links into this project's own repository, 10, are checked against the working tree).
+- Source links: 253 distinct, 229 open, 23 refuse automated access (403, 503, 404; open in a browser to check), 1 broken (links into this project's own repository, 10, are checked against the working tree).
 - Rows whose notes ask for a manual check (secondary sources or pages that refused automated access): 10. These are estimates or figures read through a secondary source; each says so in the bank and none is grade A without a primary source.
+
+## Problems
+
+- `v1_cost_gp_year_gbp`: source link fails (504): https://kar.kent.ac.uk/115569/1/The%20unit%20costs%20of%20health%20and%20social%20care%202025_Final%20%281st%20June%202026%29.pdf
+- `v1_wage_paramedic_gbp`: source link fails (504): https://kar.kent.ac.uk/115569/1/The%20unit%20costs%20of%20health%20and%20social%20care%202025_Final%20%281st%20June%202026%29.pdf
 
 ## Rows flagged for a manual check
 
@@ -28,7 +33,6 @@ Run 2026-12-15 by `node scripts/verify_v1.js`. It checks every bank row the game
 - 503 https://itv.com/news/utv/story/2017-01-09/martin-mcguinness-resigns-as-deputy-first-minister
 - 503 https://itv.com/news/utv/2022-02-04/stormont-executive-folds-as-first-ministers-resignation-comes-into-effect
 - 404 https://rcn.org.uk/news-and-events/news/rcn-council-approves-dates-for-industrial-action-and-strike-action-in-northern-ireland
-- 503 https://rcem.ac.uk/wp-content/uploads/2024/03/Northern_Ireland_Emergency_Medicine_Workforce_Census_V4.pdf
 - 403 https://www.qub.ac.uk/courses/undergraduate/medicine-mb-a100
 - 403 https://www.ulster.ac.uk/courses/202526/nursing-adult-35865
 - 403 https://doi.org/10.1136/emermed-2021-211572
