@@ -23,8 +23,12 @@ const LAYERS = [
 const S = { state: 'half', mode: 'bottom', size: 0, layer: null, base: 'half', listeners: [], dragging: false };
 let anim = null, fitSize = 0, lastSettled = -1;
 
-const vw = () => window.innerWidth, vh = () => window.innerHeight;
-const cssPx = name => parseFloat(getComputedStyle(document.documentElement).getPropertyValue(name)) || 0;
+// the screen size and the sheet's CSS sizes are read once and again on a resize, not on every frame: reading them after the
+// day's panel has been rewritten forces the browser to lay the page out again (it was most of a 2D frame on a slowed phone)
+let VW = window.innerWidth, VH = window.innerHeight, CSS = {};
+const vw = () => VW, vh = () => VH;
+const cssPx = name => CSS[name] != null ? CSS[name] : (CSS[name] = parseFloat(getComputedStyle(document.documentElement).getPropertyValue(name)) || 0);
+const remeasure = () => { VW = window.innerWidth; VH = window.innerHeight; CSS = {}; };
 const sideMode = () => vw() >= 1000 || (vh() <= 520 && vw() >= 560);
 function sizes() {
   if (S.mode === 'side') { const narrow = vw() < 1000, half = narrow ? Math.round(vw() * 0.46) : cssPx('--side'); return { gone: 0, hidden: cssPx('--strip'), peek: cssPx('--strip'), half, full: narrow ? half : Math.min(cssPx('--side-wide'), Math.round(vw() * 0.5)) }; }
@@ -84,9 +88,13 @@ function measureFit(layer) {
   const headH = layer.modal ? 0 : head.offsetHeight; node.style.bottom = 'auto'; node.style.height = 'auto'; const h = node.offsetHeight; node.style.bottom = ''; node.style.height = ''; // its natural height, measured
   return Math.max(z.peek, Math.min(layer.modal ? z.full : z.half, headH + h + 12)); // a card never rises past half by itself (the tray and the alerts keep their room); drag it up for more
 }
-function layers() {
+// `recs`: the changes that called it. With the same layer on top, a card that fits its content is measured again only when
+// its own content changed, not when the day's panel underneath or the date in the head was rewritten; a change in the head's
+// height is caught by the ResizeObserver below, which reports after the browser's own layout instead of forcing one.
+const touches = (recs, nodes) => !recs || recs.some(r => nodes.some(n => n && (n === r.target || n.contains(r.target))));
+function layers(recs) {
   const top = LAYERS.find(l => { const n = $(l.id); return n && !n.hidden; }) || null, was = S.layer;
-  if ((top && top.id) === (was && was.id)) { if (top && top.state === 'fit') { const f = measureFit(top); if (Math.abs(f - fitSize) > 2 && S.state === 'fit') { fitSize = f; settle('fit'); } } return; }
+  if ((top && top.id) === (was && was.id)) { if (top && top.state === 'fit' && touches(recs, [$(top.id)])) { const f = measureFit(top); if (Math.abs(f - fitSize) > 2 && S.state === 'fit') { fitSize = f; settle('fit'); } } return; }
   S.layer = top; el.dataset.layer = top ? top.id : ''; el.classList.toggle('layer-modal', !!(top && (top.modal || top.cover))); /* `cover`: the layer takes the whole sheet (no head above it) but the map stays live: the year-end panel */ document.body.dataset.layer = top ? top.id : '';
   LAYERS.forEach(l => { const n = $(l.id); if (n) { n.classList.toggle('layer-top', l === top); if (l === top) n.style.top = l.modal || l.cover ? '' : head.offsetHeight + 'px'; } }); // a card sits under the head: where the head ends is measured, not styled
   if (!top) { settle(S.base); return; }
@@ -95,6 +103,7 @@ function layers() {
   if (top.state === 'fit') { fitSize = measureFit(top); settle('fit'); } else settle(top.state);
   const n = $(top.id); if (n) n.scrollTop = 0;
 }
+if (window.ResizeObserver) { let headH = -1; new ResizeObserver(() => { const h = head.offsetHeight; if (h !== headH) { headH = h; if (S.layer && S.layer.state === 'fit' && !S.layer.modal) layers(); } }).observe(head); }
 new MutationObserver(layers).observe(el, { attributes: true, attributeFilter: ['hidden'], subtree: true, childList: true });
 
 // ---- dragging. Touch uses touch events (so a pull down from the top of a scrolled-to-top full sheet can be taken
@@ -176,6 +185,7 @@ handle.addEventListener('click', ev => {
 scrim.addEventListener('click', () => { if (S.layer && S.layer.modal) { const n = $(S.layer.id), c = n && n.querySelector('[data-close], .close, #dialogNo'); if (c && S.layer.id !== 'decision' && S.layer.id !== 'menu') c.click(); return; } set('peek', { user: true }); });
 
 function relayout() {
+  remeasure();
   const mode = sideMode() ? 'side' : 'bottom';
   if (mode !== S.mode) { S.mode = mode; el.dataset.mode = mode; document.body.dataset.sheetMode = mode; if (!S.layer) { S.base = remembered(); if (mode === 'side' && S.base === 'hidden') S.base = 'half'; } el.style.transform = ''; el.style.width = ''; }
   const z = sizes(); document.documentElement.style.setProperty('--half', z.half + 'px'); document.documentElement.style.setProperty('--full', z.full + 'px');
@@ -186,5 +196,5 @@ window.addEventListener('resize', relayout);
 S.mode = null; relayout(); layers();
 
 window.CatchmentSheet = { el, set, want, get state() { return S.state; }, get mode() { return S.mode; }, get size() { return S.size; }, get layer() { return S.layer && S.layer.id; }, get moving() { return !!anim || drag.on; }, sizes, relayout, remembered,
-  on(f) { S.listeners.push(f); }, refit: layers, resetWant() { lastKey = null; } };
+  on(f) { S.listeners.push(f); }, refit: () => layers(), resetWant() { lastKey = null; } };
 })();
