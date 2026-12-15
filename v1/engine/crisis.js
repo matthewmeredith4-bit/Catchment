@@ -35,12 +35,12 @@ const CTX = new WeakMap();
 Z.ctx = function (D, pz) { let x = CTX.get(pz); if (x) return x;
   const cs = Z.case(D, pz.case), days = Z.days(D), K = days * SPD, b = Y.base(D, pz.trust), nb = Y.base(D, pz.trust, true), sh = pz.shift || 0;
   const eff = cs.effects.map(e => { const mv = e.moves ? sh : 0, a = Math.round((e.from + mv) * SPD), z = Math.min(K, Math.round((e.to + mv) * SPD)), lev = new Float64Array(K);
-    let size = e.ch === 'roads' ? 1 : D.n(e.size); if (e.per) size *= D.n(e.per); // day cases: so many for each planned inpatient admission if (e.inverse) size = 1 - size; if (e.ch === 'staff' || e.ch === 'closed') size = Math.round(size * (e.beds ? 1 : b.beds));
+    let size = e.ch === 'roads' ? 1 : D.n(e.size); if (e.inverse) size = 1 - size; if (e.ch === 'staff' || e.ch === 'closed') size = Math.round(size * (e.beds ? 1 : b.beds));
     for (let k = a; k < z; k++) lev[k] = size * (e.fade ? Math.min(1, (z - k) / (e.fade * SPD)) : 1);
     return { id: e.id, ch: e.ch, a, z, size, lev, regional: !!(e.regional || cs.regional), def: e }; });
   const size = {}; pz.hand.forEach(id => { size[id] = Z.size(D, pz, id); });
   x = { cs, days, turns: Math.min(days, pz.turns || days), K, b, nb, eff, size, sh, tau: D.n('dly_pause_bed_days') * 24, pauseH: D.n('dly_pause_days') * 24, admitted: D.n('dly_amb_arrival_admitted'), p0: D.n('p12_p0'), k: D.n('p12_k'), pmax: D.n('p12_max'), occ0: D.n('p12_occ0'),
-    wPost: D.n('cr_post_weight'), start: D.n('cr_stand_start'), cards: {} };
+    wPost: D.n('cr_post_weight'), dcPer: D.n('cr_daycase_per_inpatient'), start: D.n('cr_stand_start'), cards: {} };
   pz.hand.forEach(id => { const k = Z.card(D, id), cost = {}, gain = {}; AUD.forEach(a => { cost[a] = k.cost && k.cost[a] ? D.n(k.cost[a]) : 0; gain[a] = k.gain && k.gain[a] ? D.n(k.gain[a]) : 0; }); x.cards[id] = { k, cost, gain, targets: (k.targets || []).map(t => eff.findIndex(e => e.id === t)).filter(i => i >= 0) }; });
   x.curve = curveOf(x);
   if (cs.outbreak) { const o = cs.outbreak; x.ob = { a: Math.round((o.from + sh) * SPD), bay: D.n(o.bay), ward: D.n(o.ward), cap: D.n(o.ward) * D.n(o.max_wards), g: Math.pow(1 + D.n(o.growth), 1 / SPD), known: Math.round((o.from + sh + D.n(o.known_days)) * SPD), clear: D.n(o.clear_days) * SPD }; }
@@ -71,7 +71,7 @@ Z.apply = function (D, pz, s, id, day) { const x = Z.ctx(D, pz), c = x.cards[id]
     else if (d === 'd2a') { s.d2aFrom = at; s.d2aRate = z.per_day / 24; }
     else if (d === 'divert') { s.divFrom = t; s.divTo = t + z.hours_s; s.divShare = z.share; }
     else if (d === 'mutual') { s.mutAt = at; s.mutN = z.patients; } }
-  else if (k.kind === 'mod') c.targets.forEach(i => s.mods.push([i, at, z.mult])); // the effect is this much smaller from when the card lands
+  else if (k.kind === 'mod') c.targets.forEach(i => s.mods.push([i, at, z.mult, k.only === 'daycase'])); // the effect is this much smaller from when the card lands (on day-case lists only, if the card says so)
   else if (k.kind === 'cancel') c.targets.forEach(i => { if (t + z.notice_s <= x.eff[i].a) s.mods.push([i, 0, 0]); }); // in place in time, or not at all
   else if (k.kind === 'test') s.known = Math.min(s.known, at);
   else if (k.kind === 'contain') s.contAt = Math.min(s.contAt, at);
@@ -82,10 +82,10 @@ Z.apply = function (D, pz, s, id, day) { const x = Z.ctx(D, pz), c = x.cards[id]
   else if (k.kind === 'triage') { s.triFrom = (day + 1) * SPD; s.triShare = z.share; s.triUse = z.use; } };
 // One three-hour step.
 function step(x, s, k, series) { const b = x.b, nb = x.nb, E = x.eff, M = s.mods;
-  let adm = 0, att = 0, staff = 0, closed = 0, keepD = 1, keepP = 1, roads = 0, nAdm = 0, nAtt = 0, nKeep = 1, dc = 0;
-  for (let i = 0; i < E.length; i++) { const e = E[i]; let v = e.lev[k]; if (!v) continue; for (let j = 0; j < M.length; j++) if (M[j][0] === i && k >= M[j][1]) v *= M[j][2]; if (!v) continue;
+  let adm = 0, att = 0, staff = 0, closed = 0, keepD = 1, keepP = 1, keepC = 1, roads = 0, nAdm = 0, nAtt = 0, nKeep = 1;
+  for (let i = 0; i < E.length; i++) { const e = E[i]; let v = e.lev[k], vc = v; if (!v) continue; for (let j = 0; j < M.length; j++) if (M[j][0] === i && k >= M[j][1]) { vc *= M[j][2]; if (!M[j][3]) v *= M[j][2]; } if (!v && !vc) continue;
     if (e.ch === 'adm') { adm += v; if (e.regional) nAdm += v; } else if (e.ch === 'att') { att += v; if (e.regional) nAtt += v; } else if (e.ch === 'staff') staff += v; else if (e.ch === 'closed') closed += v;
-    else if (e.ch === 'cut') { keepD *= 1 - v; if (e.regional) nKeep *= 1 - v; } else if (e.ch === 'planned') keepP *= 1 - v; else if (e.ch === 'daycase') dc += v; else roads = 1; }
+    else if (e.ch === 'cut') { keepD *= 1 - v; if (e.regional) nKeep *= 1 - v; } else if (e.ch === 'planned') { keepP *= 1 - v; keepC *= 1 - vc; } else roads = 1; } // day-case lists stop with the planned lists
   if (x.ob && k >= x.ob.a) { const o = x.ob; // a ward outbreak: one bay, spreading until it is contained, clear a set time after that
     if (k === o.a && s.inf < o.bay) s.inf = o.bay;
     if (k >= s.contAt + o.clear) s.inf = 0; else if (k < s.contAt && k > o.a) s.inf = Math.min(o.cap, s.inf * (k >= s.growFrom ? 1 + (o.g - 1) * s.growMult : o.g));
@@ -94,9 +94,9 @@ function step(x, s, k, series) { const b = x.b, nb = x.nb, E = x.eff, M = s.mods
   if (x.su && k >= x.su.a) { const u = x.su, cons = k >= s.useFrom ? s.useMult : 1, run = keepP * (1 - (k >= s.triFrom ? s.triUse : 0)), need = (u.em + (1 - u.em) * run) * cons / SPD, inflow = (u.inflow + (k >= s.addFrom ? s.addIn : 0)) / SPD;
     s.stock += inflow - need; // stock and flows in days of normal use
     if (s.stock < 0) { const gap = -s.stock, pl = (1 - u.em) * run * cons / SPD; s.stock = 0; // nothing left: planned operations stop first, then emergency care slows
-      if (gap <= pl) keepP *= 1 - gap / (pl || 1); else { keepP = 0; short = Math.min(1, (gap - pl) / (u.em * cons / SPD)); keepD *= 1 - u.hit * short; } } }
+      if (gap <= pl) { keepP *= 1 - gap / (pl || 1); keepC *= 1 - gap / (pl || 1); } else { keepP = 0; keepC = 0; short = Math.min(1, (gap - pl) / (u.em * cons / SPD)); keepD *= 1 - u.hit * short; } } }
   const div = k >= s.divFrom && k < s.divTo && !roads ? s.divShare : 0, em = b.adm_day / 24 * (1 + adm);
-  const forced = b.planned_day / 24 * (1 - keepP), paused = k >= s.pauseFrom && k < s.pauseTo ? s.pauseRate : 0, chosen = Math.max(paused, b.planned_day / 24 * tri) * keepP, pr = forced + chosen, dcs = b.planned_day / 24 * dc; // day cases stood down are put off too, but use no overnight bed
+  const forced = b.planned_day / 24 * (1 - keepP), paused = k >= s.pauseFrom && k < s.pauseTo ? s.pauseRate : 0, chosen = Math.max(paused, b.planned_day / 24 * tri) * keepP, pr = forced + chosen, dcs = b.planned_day / 24 * x.dcPer * (1 - keepC); // day cases (home the same day) put off count too, but free no bed
   s.N += DT * (em * (1 - div) + b.planned_day / 24 - b.mu * keepD * s.N - (k >= s.d2aFrom ? s.d2aRate : 0));
   let moved = DT * em * div; if (!s.mutDone && k >= s.mutAt && !roads) { s.N -= s.mutN; s.mutDone = true; moved += s.mutN; }
   const nbIn = nb.adm_day / 24 * (1 + nAdm) + nb.planned_day / 24; s.Nn += DT * (nbIn - nb.mu * nKeep * s.Nn) + moved; s.Nn0 += DT * (nbIn - nb.mu * nKeep * s.Nn0);

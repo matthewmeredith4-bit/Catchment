@@ -5,8 +5,8 @@
   "The Northern Ledger",
   "Bann Valley Post",
   "Foyle Evening Star",
-  "The Mourne Courier",
-  "Erne Weekly Herald"
+  "The Mourne Lantern",
+  "The Erne Signal"
  ],
  "callers": [
   "Councillor Peadar Quillfoyle",
@@ -86,8 +86,8 @@
  "calls": {
   "keep_open": {
    "text": "{caller} is on the phone: \"You cannot take {hospital} away from this town. People here will have further to travel and they will never forgive it. Keep it as it is.\"",
-   "give": "Give in: keep {hospital} as it was",
-   "hold": "Hold firm: go ahead with the change"
+   "give": "Keep {hospital} as it was",
+   "hold": "Go ahead with the change"
   }
  }
 }

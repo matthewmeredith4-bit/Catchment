@@ -56,5 +56,13 @@
  },
  "same": [
   "This is NI today's network run through the same ten years, so every measure matches the benchmark: change something and see what moves."
+ ],
+ "lives_better": [
+  "The measure that matters most improved: {best}. But {worst}.",
+  "A gain that matters: {best}. It came with a cost: {worst}.",
+  "Fewer deaths than with NI today's network: {best}. Elsewhere, {worst}."
+ ],
+ "lives_better_all": [
+  "The measure that matters most improved: {best}. And nothing fell short of NI today's network: the closest call was {worst}."
  ]
 }

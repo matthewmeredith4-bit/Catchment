@@ -13,7 +13,7 @@ const TRUST = { belfast: 'Belfast', south_eastern: 'South Eastern', northern: 'N
 let pz = null, cs = null, line = [], day = 0, picked = null, done = null, result = null, practice = false, open = {}, shown = null, shownFor = null, isCase = false, none = null;
 const today = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
 const rd = Math.round, num = n => rd(n).toLocaleString('en-GB'), days = () => Z.days(D), turns = () => Z.turns(D, pz), people = n => rd(n) === 1 ? 'person' : 'people';
-const WHY = 'People delayed over the seven days: those who waited over 12 hours in A&E, here and in the neighbouring trusts if patients were sent there, plus those whose planned operation was put off. The 12-hour waits come from this trust\'s real share, moved by rule R13 as its beds fill.';
+const WHY = 'People delayed over the seven days: those who waited over 12 hours in A&E, here and in the neighbouring trusts if patients were sent there, plus those whose planned operation was put off. Most planned operations are day cases: the patient goes home the same day, so putting one off frees no bed. Northern Ireland does about ' + D.n('cr_daycase_per_inpatient').toLocaleString('en-GB') + ' of them for every operation that needs a bed overnight. The 12-hour waits start from this trust\'s real share and rise as its beds fill.';
 const modelNum = n => X.figRule('R13', num(n), WHY);
 // {key} in a text becomes that bank figure, tappable; {key%} shows a share as a percentage; {key-%} shows what a multiplier takes off
 const val = (k, mode) => { const v = Math.abs(D.n(k)); return mode === '%' ? +(v * 100).toFixed(1) + '%' : mode === '-%' ? +((1 - v) * 100).toFixed(1) + '%' : (+v.toFixed(2)).toLocaleString('en-GB'); };
@@ -86,7 +86,7 @@ const real = () => '<p class="dly-lesson">' + fill(cs.real) + '</p>' + (cs.note 
 function panel(box) { const b = Y.base(D, pz.trust), s = Z.stateAt(D, pz, line, day);
   let h = '<p class="memo-kicker">' + kicker() + '</p><h2 id="crHead">' + esc(cs.open) + '</h2>'
     + '<p id="crModel" class="soft">' + esc(cs.where) + ' Here it happens to the ' + esc(TRUST[pz.trust] || pz.trust) + ' Trust area. ' + (result ? '' : 'You have ' + turns() + ' decisions, one a day; then the rest of the week plays out.') + '</p>'
-    + (pz.noexec ? '<p id="crNoExec" class="cr-setting">No Executive is sitting this week: anything that needs the Department\'s sign-off lands ' + X.fig('cr_noexec_delay_days', X.count(D.n('cr_noexec_delay_days'), 'day')) + ' later.</p>' : '')
+    + (pz.noexec ? '<p id="crNoExec" class="cr-setting">In this week\'s setting, no Executive is sitting: anything that needs the Department\'s sign-off lands ' + X.fig('cr_noexec_delay_days', X.count(D.n('cr_noexec_delay_days'), 'day')) + ' later.</p>' : '')
     + (result ? '' : '<ul id="crThreats" class="dly-threats">' + threats().map(t => '<li>' + esc(t.text) + '</li>').join('') + '</ul>'); // the result leads with the stars
   if (!result) { const cur = Z.sim(D, pz, plan(), true), ok = rd(cur.value) <= pz.target, m = morning();
     h += '<p id="crTarget" class="dly-goal">Goal: <b>' + num(pz.target) + ' or fewer</b> people delayed over the seven days.</p>'

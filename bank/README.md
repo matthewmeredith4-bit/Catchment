@@ -153,6 +153,8 @@ Things that break the check, so are worth avoiding:
   begin `net_`, `site_`, `dem_`, `rate_`, `staff_`, `cost_`, `ni_`, `ts_`,
   `curve_`, `travel_`, `pop_` and `bt_`. Their labels are machine-made from
   the pack's field names, so some read a little stiffly.
+  The pack itself was a private working file and is not published; rows
+  that cite it link here, and each shows its working in its notes.
 - **Run 1 research** (27 Nov 2026): the 2016 baseline and yearly paths
   (beds, workforce, GPs, care homes, budget, population, ambulances), the
   dated events, and the evidence for the GP, handover, training and agency

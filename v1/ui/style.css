@@ -498,3 +498,10 @@ details.more { margin: 0 0 var(--s3); } details.more > summary { cursor: pointer
 
 /* Seven Days' list is nine buttons: on a phone it sits in two rows of five (15 Dec 2026) */
 @media (max-width: 699px) { #menuOutbreaks.wide { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); row-gap: var(--s1); border-radius: 22px; } #menuOutbreaks.wide[hidden] { display: none; } #menuOutbreaks.wide .mode-btn .name { font-size: var(--t12); } }
+
+/* the map's credit (OpenStreetMap's licence asks for it with the map) and the way to About: small, always there, above the sheet */
+.map-credit { position: absolute; left: var(--s2); bottom: calc(var(--map-b, var(--half, 45%)) + var(--s1)); z-index: 4; margin: 0; padding: 2px var(--s2); font-size: var(--t12); line-height: 1.5; color: var(--soft); background: color-mix(in srgb, var(--panel) 80%, transparent); border-radius: var(--r-pill); }
+.map-credit a, .map-credit button { border: 0; background: none; box-shadow: none; color: var(--soft); font: inherit; padding: 0; min-height: 0; text-decoration: underline; text-underline-offset: 2px; }
+body[data-sheet-mode=side] .map-credit, body.at-menu .map-credit { bottom: var(--s2); }
+body[data-sheet-mode=side] .map-credit { left: var(--s2); }
+@media (max-width: 700px) { body.at-menu .map-credit { bottom: auto; top: calc(env(safe-area-inset-top, 0px) + 64px); left: var(--s4); } }

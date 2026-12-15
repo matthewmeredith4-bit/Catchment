@@ -7,3 +7,5 @@
 | `inter-var.woff2` | Inter (variable weight), Latin | everything read in the interface | SIL Open Font License 1.1 |
 
 From the npm packages `@fontsource-variable/fraunces` and `@fontsource-variable/inter` (5 Dec 2026). Chosen over Source Serif 4 with Source Sans 3 and IBM Plex Serif with Sans after comparing all three pairs at 12, 14 and 16 px on a phone screenshot: see decision 1 in `PROGRESS.md`, session 9.
+
+Licence texts: `OFL-Fraunces.txt` and `OFL-Inter.txt` (from the same packages, 16 Dec 2026).

@@ -13,7 +13,7 @@ function render() { const box = $('settings'), canBuzz = !!navigator.vibrate;
     + row('setMotion', 'Reduce motion', 'Glides become cuts; pulses and springs stop.', P.get('reducedMotion') === true || M.reduced())
     + row('setIssues', 'Stop at every issue', 'Northern Ireland mode stops at each issue in the first year, then carries on by itself. Turn this on to be stopped every year.', P.get('issuePause') === true)
     + '<div class="set-row"><span class="set-name">Theme<span class="set-note">The low-poly model, or the paper map.</span></span><span class="seg" role="group" aria-label="Theme">' + THEMES.map(t => '<button type="button" data-theme-pick="' + t[0] + '" class="' + (theme() === t[0] ? 'on' : '') + '" aria-pressed="' + (theme() === t[0]) + '">' + t[1] + '</button>').join('') + '</span></div>'
-    + '<div class="set-foot"><button type="button" id="setHow">' + I.label('help', 'How to play') + '</button><button type="button" id="setClose" class="main" data-close>Done</button></div>';
+    + '<div class="set-foot"><button type="button" id="setHow">' + I.label('help', 'How to play') + '</button><button type="button" id="setAbout">About and credits</button><button type="button" id="setClose" class="main" data-close>Done</button></div>';
   $('setHaptics').disabled = !canBuzz;
   $('setSound').onchange = e => { P.set('sound', e.target.checked); if (e.target.checked) { Snd.play('click'); if (state.mode === 'replay' && state.playing) Snd.ambience(true); } else Snd.ambience(false); };
   $('setHaptics').onchange = e => { P.set('haptics', e.target.checked); if (e.target.checked) Feel.haptic('bump'); };
@@ -21,7 +21,23 @@ function render() { const box = $('settings'), canBuzz = !!navigator.vibrate;
   $('setMotion').onchange = e => { P.set('reducedMotion', e.target.checked); M.setReduced(e.target.checked); };
   box.querySelectorAll('[data-theme-pick]').forEach(b => { b.onclick = () => { X.setTheme(b.dataset.themePick); render(); }; });
   $('setHow').onclick = () => { box.hidden = true; X.guide.start(true); };
+  $('setAbout').onclick = () => about();
   $('setClose').onclick = () => { box.hidden = true; }; }
+// About and credits (16 Dec 2026, before going public): what the game is and is not, privacy, and every licence it owes
+const REPO = 'https://github.com/matthewmeredith4-bit/Catchment', link = (href, text) => '<a href="' + href + '" target="_blank" rel="noopener">' + text + '</a>';
+function about() { const box = $('settings');
+  box.innerHTML = '<h2>About Catchment</h2>'
+    + '<p>Catchment is an educational game about how Northern Ireland\'s health and social care system works. It runs a simplified model of the system: its results show what the model gives for your choices. They are not forecasts, official figures or advice.</p>'
+    + '<p>It is an independent project. It is not made by, linked to or endorsed by the Department of Health, the health and social care trusts, the Northern Ireland Ambulance Service or any other public body. The newspapers, headlines and callers in the game are invented. Where the game names a real hospital, it is a place on the map in a model, never a judgement of the people who work there.</p>'
+    + '<p>Tap any number to see its value, where it comes from and how strong the evidence is: A is a published Northern Ireland figure, B a UK or England figure applied to Northern Ireland, C worked out from other figures, and D an assumption.</p>'
+    + '<p>Found a mistake or a wrong figure? ' + link(REPO + '/issues', 'Report it on GitHub') + '. The code and every figure, with its source, are ' + link(REPO, 'on GitHub') + '.</p>'
+    + '<h3>Privacy</h3><p>No cookies, no tracking and no adverts. Your settings and progress are kept in this browser only. The site is hosted on GitHub Pages, which keeps standard visit logs.</p>'
+    + '<h3>Credits</h3><p>Map: roads, railways, rivers, the coast, loughs, woods, built-up areas and place names © ' + link('https://www.openstreetmap.org/copyright', 'OpenStreetMap contributors') + ', available under the Open Database Licence. Height of the land: SRTM (NASA and USGS) and EU-DEM (produced using Copernicus data and information funded by the European Union), from the open Terrain Tiles set.</p>'
+    + '<p>Figures: contains public sector information licensed under the ' + link('https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/', 'Open Government Licence v3.0') + ' (Department of Health, NISRA, the Northern Ireland Audit Office and others). Every other source is named with its figure.</p>'
+    + '<p>Type: Fraunces (the Fraunces Project Authors) and Inter (the Inter Project Authors), under the SIL Open Font Licence 1.1. 3D: three.js, under the MIT licence. Sounds are made in the browser.</p>'
+    + '<div class="set-foot"><button type="button" id="aboutBack">Back</button><button type="button" class="main" data-close id="aboutClose">Done</button></div>';
+  $('aboutBack').onclick = () => render(); $('aboutClose').onclick = () => { box.hidden = true; }; box.hidden = false; box.scrollTop = 0; }
+X.about = about; $('btnAbout').onclick = about;
 X.setTheme = function (t) { P.set('theme', t); document.documentElement.dataset.theme = t; if (X.onTheme) X.onTheme(t); if (state.game !== 'menu') X.draw(); };
 X.settings = { open() { render(); $('settings').hidden = false; }, close() { $('settings').hidden = true; } };
 if (!document.documentElement.dataset.theme) document.documentElement.dataset.theme = theme();

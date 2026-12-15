@@ -19,7 +19,9 @@ const short = n => n.replace(/ Urban Area.*| City$|^Metropolitan /g, '').replace
 // Belfast is far bigger than any other settlement and has three allowed sites inside it, so it is split into four
 // equal quarters set SPLIT_KM from the centre (a map layout choice: the geometry pack has no finer breakdown).
 const SPLIT_KM = 2.5, zones = [];
-geo.settle.forEach(s => { if (s[0] !== 'Belfast City') { zones.push({ id: slug(short(s[0])), name: short(s[0]), lgd: s[1], pts: [[s[3], s[4], s[2]]], town: [s[3], s[4]] }); return; }
+// the city is named as the hospital site is: Derry/Londonderry (16 Dec 2026, before going public)
+const shown = n => n === 'Derry' ? 'Derry/Londonderry' : n;
+geo.settle.forEach(s => { if (s[0] !== 'Belfast City') { zones.push({ id: slug(short(s[0])), name: shown(short(s[0])), lgd: s[1], pts: [[s[3], s[4], s[2]]], town: [s[3], s[4]] }); return; }
   [['North', 0, 1], ['East', 1, 0], ['South', 0, -1], ['West', -1, 0]].forEach(q => { const lon = +(s[3] + q[1] * SPLIT_KM / (111.32 * Math.cos(s[4] * Math.PI / 180))).toFixed(3), lat = +(s[4] + q[2] * SPLIT_KM / 110.57).toFixed(3);
     zones.push({ id: 'belfast_' + q[0].toLowerCase(), name: 'Belfast ' + q[0], lgd: s[1], pts: [[lon, lat, s[2] / 4]], town: [lon, lat] }); }); });
 const far = {};

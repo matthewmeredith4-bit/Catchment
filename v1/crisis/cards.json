@@ -201,7 +201,7 @@
    "cost": {
     "staff": "cr_cost_small"
    },
-   "ev": "When a London trust lost its systems in 2022 it ran a 'paper hospital' and still managed {cr_paper_diag_share%} of its usual tests. How much a rehearsed plan saves on discharges is an assumption.",
+   "ev": "When a London trust lost its systems in 2022 (its data centres failed in the heat) it ran a 'paper hospital' and still managed {cr_paper_diag_share%} of its usual tests. How much a rehearsed plan saves on discharges is an assumption.",
    "keys": [
     "cr_paper_mult",
     "cr_cost_small",
@@ -271,12 +271,13 @@
    "cost": {
     "dept": "cr_cost_small"
    },
-   "ev": "WannaCry reached {cr_wannacry_trusts} of England's 236 NHS trusts in 2017 by moving between connected systems. How far this attack would spread is an assumption.",
+   "ev": "WannaCry reached {cr_wannacry_trusts} of England's {cr_nhs_trusts_2017} NHS trusts in 2017 by moving between connected systems. How far this attack would spread is an assumption.",
    "keys": [
     "cr_isolate_notice_days",
     "cr_it_spread_cut",
     "cr_cost_small",
-    "cr_wannacry_trusts"
+    "cr_wannacry_trusts",
+    "cr_nhs_trusts_2017"
    ],
    "rows": [],
    "face": "Stops the spread, if played at least {cr_isolate_notice_days} day before it."
@@ -405,7 +406,7 @@
    "id": "daycase",
    "kind": "mod",
    "targets": [
-    "strike_daycase"
+    "strike_planned"
    ],
    "mult": "cr_daycase_mult",
    "name": "Keep day-case lists going",
@@ -423,7 +424,8 @@
     "cr_daycase_per_inpatient",
     "cr_cost_small"
    ],
-   "rows": []
+   "rows": [],
+   "only": "daycase"
   },
   {
    "id": "test",
@@ -559,12 +561,13 @@
    "cost": {
     "dept": "cr_cost_small"
    },
-   "ev": "In the United States, allowed orders rose from {cr_su_inflow%} of normal to 60% once imports and other plants were brought in. That took about two weeks; the {cr_su_request_days} days here is an assumption.",
+   "ev": "In the United States, allowed orders rose from {cr_su_inflow%} of normal to {cr_su_inflow_later%} once imports and other plants were brought in. That took about two weeks; the {cr_su_request_days} days here is an assumption.",
    "keys": [
     "cr_su_request_add",
     "cr_su_request_days",
     "cr_cost_small",
-    "cr_su_inflow"
+    "cr_su_inflow",
+    "cr_su_inflow_later"
    ],
    "rows": [],
    "face": "Adds {cr_su_request_add%} of normal deliveries."
