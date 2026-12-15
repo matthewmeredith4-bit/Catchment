@@ -23,6 +23,35 @@ B.unpack = function (D, X) { const px = X.px, o = px(D.box.w, D.box.n), e = px(D
   Object.keys(D.shapes).forEach(k => { out.shapes[k] = D.shapes[k] ? D.shapes[k].split(' ').map(s => s.split(';').map(line)) : []; });
   return out; };
 
+// ---- the road network as a graph, for the ambulances (things.js). Scenery only: the engine has its own travel times.
+// Every point of every motorway, A, B and minor road is a node; roads that share a point are joined there, and a road
+// that ends just short of another (the map's lines are simplified, so a junction's own point is often gone) is joined
+// to the nearest point of it, as are two roads that cross. A route is the quickest way through, with faster roads preferred.
+B.roadGraph = function (G) {
+  const SPEED = { m: 1, a: 1.25, b: 1.6, c: 2.1 }, JOIN = 1.6, CELL = 4, xs = [], zs = [], adj = [], ids = new Map(), grid = new Map(), lineOf = [];
+  const cellOf = (i, j) => (i + 4096) * 8192 + j + 4096;
+  const node = (p, li) => { const k = p[0].toFixed(2) + ',' + p[1].toFixed(2); let n = ids.get(k); if (n == null) { n = xs.length; ids.set(k, n); xs.push(p[0]); zs.push(p[1]); adj.push([]); lineOf.push(li); const c = cellOf(Math.floor(p[0] / CELL), Math.floor(p[1] / CELL)); let cell = grid.get(c); if (!cell) grid.set(c, cell = []); cell.push(n); } return n; };
+  const link = (a, b, f) => { if (a === b) return; const w = Math.hypot(xs[a] - xs[b], zs[a] - zs[b]) * f; adj[a].push(b, w); adj[b].push(a, w); };
+  const near = (x, z, reach, skipLine) => { let best = -1, bd = reach; const r = Math.ceil(reach / CELL), ci = Math.floor(x / CELL), cj = Math.floor(z / CELL); for (let i = ci - r; i <= ci + r; i++) for (let j = cj - r; j <= cj + r; j++) { const cell = grid.get(cellOf(i, j)); if (!cell) continue; for (let q = 0; q < cell.length; q++) { const n = cell[q]; if (skipLine != null && lineOf[n] === skipLine) continue; const d = Math.hypot(xs[n] - x, zs[n] - z); if (d < bd) { bd = d; best = n; } } } return best; };
+  let li = 0; const ends = [];
+  Object.keys(SPEED).forEach(k => (G.lines[k] || []).forEach(l => { if (l.length < 2) return; li++; let prev = -1; for (let i = 0; i < l.length; i++) { // a long straight is given points along it, so that a side road finds one to join
+      if (i) { const a = l[i - 1], b = l[i], n = Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / (JOIN * 1.5)); for (let s = 1; s < n; s++) { const m = node([a[0] + (b[0] - a[0]) * s / n, a[1] + (b[1] - a[1]) * s / n], li); link(prev, m, SPEED[k]); prev = m; } }
+      const n = node(l[i], li); if (prev >= 0) link(prev, n, SPEED[k]); prev = n; if (i === 0 || i === l.length - 1) ends.push([n, li]); } }));
+  ends.forEach(e => { const n = e[0], o = near(xs[n], zs[n], JOIN, e[1]); if (o >= 0) link(n, o, 2); });
+  // and where two roads cross without sharing a point (a motorway and the road at its junction) they are joined as well
+  for (let n = 0, N = xs.length; n < N; n++) { const o = near(xs[n], zs[n], JOIN * 0.6, lineOf[n]); if (o > n) link(n, o, 2.5); }
+  // the quickest way from one node to every other (Dijkstra with a small heap), kept for each hospital asked about
+  const trees = new Map();
+  const tree = from => { let t = trees.get(from); if (t) return t; const N = xs.length, dist = new Float64Array(N).fill(Infinity), prev = new Int32Array(N).fill(-1), heap = [], hd = [];
+    const push = (n, d) => { let i = heap.length; heap.push(n); hd.push(d); while (i > 0) { const p = (i - 1) >> 1; if (hd[p] <= d) break; heap[i] = heap[p]; hd[i] = hd[p]; i = p; } heap[i] = n; hd[i] = d; };
+    const pop = () => { const top = heap[0], n = heap.pop(), d = hd.pop(), len = heap.length; if (len) { let i = 0; for (;;) { let c = i * 2 + 1; if (c >= len) break; if (c + 1 < len && hd[c + 1] < hd[c]) c++; if (hd[c] >= d) break; heap[i] = heap[c]; hd[i] = hd[c]; i = c; } heap[i] = n; hd[i] = d; } return top; };
+    dist[from] = 0; push(from, 0); while (heap.length) { const d0 = hd[0], n = pop(); if (d0 > dist[n]) continue; const a = adj[n]; for (let i = 0; i < a.length; i += 2) { const m = a[i], d = d0 + a[i + 1]; if (d < dist[m]) { dist[m] = d; prev[m] = n; push(m, d); } } }
+    t = { dist, prev }; trees.set(from, t); return t; };
+  // the way by road from (ax, az) to (bx, bz), as points; null when either end is far from any road or no road joins them
+  const route = (ax, az, bx, bz, reach) => { const a = near(ax, az, reach), b = near(bx, bz, reach); if (a < 0 || b < 0 || a === b) return null; const t = tree(b); if (t.dist[a] === Infinity) return null; const out = [[ax, az]]; let n = a, guard = xs.length; while (n >= 0 && guard-- > 0) { out.push([xs[n], zs[n]]); n = t.prev[n]; } out.push([bx, bz]); return out; };
+  return { route, nodes: () => xs.length, near };
+};
+
 B.buildDetail = function (THREE, X, S, C, board) {
   const D = window.CatchmentDetail; if (!D) return null;
   const G = board.geo = B.unpack(D, X), scene = S.scene, col = h => new THREE.Color(h), mix = (a, b, t) => col(a).lerp(col(b), t), state = X.state, km = S.kmUnit;
