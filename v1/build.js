@@ -4,7 +4,7 @@
 const fs = require('fs'), path = require('path'), C = require('./engine'), r = f => fs.readFileSync(path.join(__dirname, f), 'utf8');
 const D = C.loadDataFromDisk(), figures = {}; Object.keys(C.HOSPITAL_TRUST).map(h => C.HOSPITAL_TRUST[h]).forEach(t => C.Daily.base(D, t)); // the Daily's per-trust rows
 const slim = p => ({ n: p.n, iso: p.iso, weekday: p.weekday, trust: p.trust, metric: p.metric, effects: p.effects, hand: p.hand, best: p.best, target: p.target, lines: p.lines, obvious: p.obvious.value });
-const daily = { measures: D.daily.measures, crises: D.daily.crises, puzzles: { puzzles: D.daily.puzzles.puzzles.map(slim) } };
+const daily = { measures: D.daily.measures, crises: D.daily.crises, puzzles: { puzzles: D.daily.puzzles.puzzles.slice(0, 60).map(slim) } }; // the three-day Daily is parked (15 Dec 2026): its first 60 puzzles ship, later ones are made on the spot
 D.bankIds().forEach(id => { figures[id] = D.figures[id]; });
 // text rows the page quotes directly (not numbers, so the engine never reads them)
 ['v1_covid_inquiry_quote', 'v1_plague_black_death_mortality', 'v1_wnv_ukhsa_detection', 'v1_cv_bd_clyn', 'v1_cv_bd_mortality', 'v1_cv_mask_mandate', 'v1_cv_cta', 'v1_cv_haug_tracing', 'v1_cv_replay_week1', 'v1_daily_epoch'].forEach(id => { figures[id] = D.figures[id]; });

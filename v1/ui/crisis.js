@@ -87,7 +87,7 @@ function panel(box) { const b = Y.base(D, pz.trust), s = Z.stateAt(D, pz, line, 
   let h = '<p class="memo-kicker">' + kicker() + '</p><h2 id="crHead">' + esc(cs.open) + '</h2>'
     + '<p id="crModel" class="soft">' + esc(cs.where) + ' Here it happens to the ' + esc(TRUST[pz.trust] || pz.trust) + ' Trust area.</p>'
     + (pz.noexec ? '<p id="crNoExec" class="cr-setting">No Executive is sitting this week: anything that needs the Department\'s sign-off lands ' + X.fig('cr_noexec_delay_days', X.count(D.n('cr_noexec_delay_days'), 'day')) + ' later.</p>' : '')
-    + '<ul id="crThreats" class="dly-threats">' + threats().map(t => '<li>' + esc(t.text) + '</li>').join('') + '</ul>';
+    + (result ? '' : '<ul id="crThreats" class="dly-threats">' + threats().map(t => '<li>' + esc(t.text) + '</li>').join('') + '</ul>'); // the result leads with the stars
   if (!result) { const cur = Z.sim(D, pz, plan(), true), ok = rd(cur.value) <= pz.target, m = morning();
     h += '<p id="crTarget" class="dly-goal">Goal: <b>' + num(pz.target) + ' or fewer</b> people delayed over the seven days.</p>'
       + '<p id="crLive" class="dly-live' + (ok ? ' ok' : '') + '">On course for <b id="crNumber">' + modelNum(cur.value) + '</b>' + (ok ? ': on target.' : '.') + '</p>' + track(cur.value)

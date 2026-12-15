@@ -1,11 +1,11 @@
 # v1 verification run
 
-Run 2026-12-06 by `node scripts/verify_v1.js`. It checks every bank row the game reads (1022 rows: 510 grade A, 110 grade B, 214 grade C, 188 grade D).
+Run 2026-12-15 by `node scripts/verify_v1.js`. It checks every bank row the game reads (1095 rows: 515 grade A, 124 grade B, 217 grade C, 239 grade D).
 
 ## Result: clean
 
 - Every row has a source title, a link and a grade; grade C rows show their working; grade D rows say they are assumptions; no placeholders: yes.
-- Source links: 245 distinct, 221 open, 24 refuse automated access (403, 503, 404; open in a browser to check), 0 broken (links into this project's own repository, 5, are checked against the working tree).
+- Source links: 262 distinct, 234 open, 28 refuse automated access (503, 403, 404; open in a browser to check), 0 broken (links into this project's own repository, 8, are checked against the working tree).
 - Rows whose notes ask for a manual check (secondary sources or pages that refused automated access): 11. These are estimates or figures read through a secondary source; each says so in the bank and none is grade A without a primary source.
 
 ## Rows flagged for a manual check
@@ -24,17 +24,21 @@ Run 2026-12-06 by `node scripts/verify_v1.js`. It checks every bank row the game
 
 ## Links that refuse automated access
 
+- 503 https://rcem.ac.uk/wp-content/uploads/2021/11/Rules_of_Thumb_for_Medical_and_Practitioner_Staffing_in_EDs.pdf
 - 403 https://dx.doi.org/10.1136/emermed-2021-211572
 - 403 https://doi.org/10.1136/bmj.319.7203.155
+- 503 https://rcem.ac.uk/wp-content/uploads/2023/03/Medical_Workforce_Guidelines_for_Remote_Rural_and_Smaller_Emergency_Departments_2023.pdf
 - 503 https://itv.com/news/utv/story/2017-01-09/martin-mcguinness-resigns-as-deputy-first-minister
 - 503 https://itv.com/news/utv/2022-02-04/stormont-executive-folds-as-first-ministers-resignation-comes-into-effect
 - 404 https://rcn.org.uk/news-and-events/news/rcn-council-approves-dates-for-industrial-action-and-strike-action-in-northern-ireland
+- 503 https://www.ebi.ac.uk/europepmc/webservices/rest/PMC3680424/fullTextXML
 - 403 https://www.qub.ac.uk/courses/undergraduate/medicine-mb-a100
 - 403 https://www.ulster.ac.uk/courses/202526/nursing-adult-35865
 - 403 https://doi.org/10.1136/emermed-2021-211572
 - 403 https://doi.org/10.1001/jama.288.16.1987
 - 403 https://doi.org/10.1136/bmj.m1985
 - 403 https://www.covid19.public-inquiry.uk/chair-statements/module-3-report-chairs-statement/
+- 403 https://www.medtechdive.com/news/baxter-ups-iv-fluid-allocations-amid-supply-shortages/729467/
 - 403 https://covid19.public-inquiry.uk/wp-content/uploads/2024/11/26175504/INQ000421800.pdf
 - 403 https://www.thelancet.com/journals/lanpub/article/PIIS2468-2667(20)30263-2/fulltext
 - 403 https://www.bmj.com/content/369/bmj.m1985

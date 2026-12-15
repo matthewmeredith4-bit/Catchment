@@ -13,6 +13,14 @@ Built from Matt's two messages of 15 Dec (`docs/briefs/2026-12-15-seven-days.md`
 - **A solver proves every week.** 200 daily weeks are published (#15 to #214), plus one week for each case. In every one, playing each day by the forecast falls short of the best line.
 - **Parked, not deleted:** the three-day Daily (`#daily`), the mosquito-borne virus (`#wnv`) and the Black Death (`#plague1348`) still open by link.
 
+**Fixes to the wider game.**
+- **Ambulances follow the roads the map draws.** They are routed along the OpenStreetMap road lines (140 of 150 in a normal run; very short trips inside a town still go straight).
+- **The 3D frame time is back under budget**: 7.7 to 10.2 ms average and 18.1 to 21.9 ms at the 95th percentile across runs, against 22 ms. It was 28 to 30 ms. Labels are no longer rebuilt and re-measured every day, and held ambulances no longer cast a shadow.
+- **The source check has no broken link** (262 links: 234 open, 28 refuse automated checks).
+- The page's download size is back inside its budget: the parked Daily ships its first 60 puzzles and makes later ones on the spot.
+
+**Checks.** Bank, layers 0 to 7, ui, layout, ni_mode, daily, outbreak, controls, design, crisis, guard (unchanged, 2,311 values), feel, a11y and board3d pass. `perf.js` fails on its 2D frame-rate lines only (31.5 to 38.6 frames a second against 55, with a dip of over a second). Yesterday's build gives the same on the same machine today (38.6), so this is the test machine, not a change; it is still unmeasured on a real phone.
+
 **The model in plain English.**
 - The trust is the Daily's model: patients needing a bed against beds, with each trust's real share of 12-hour waits moved by rule R13 as beds fill. With no crisis and no cards, each trust's week gives its real 12-hour waits (checked).
 - A crisis is a short list of effects: extra admissions, extra A&E visits, beds without staff, beds closed, discharges lost, planned admissions that cannot go ahead, roads closed. Two crises have a rule of their own: the outbreak grows each day until contained; the supply runs down until it is gone.
