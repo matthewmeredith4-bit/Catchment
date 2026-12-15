@@ -36,6 +36,7 @@ const URL = 'file://' + path.join(__dirname, '../index.html'), near = (a, b) => 
 { const P = D.crisis.puzzles.puzzles, N = D.crisis.puzzles.cases, t0 = Date.now(), bad = [], mismatch = [], kinds = {}, shapes = {}; let order = true, rot = true, briefs = 0, unspent = 0;
   P.concat(N).forEach((p, i) => { if (i < P.length && p.n !== D.n('cr_first') + i) order = false; if (i > 0 && i < P.length && P[i - 1].case === p.case) rot = false;
     const r = Z.assess(D, { n: p.n, iso: p.iso, case: p.case, trust: p.trust, shift: p.shift, noexec: p.noexec, hand: p.hand });
+    if (r.pz.turns !== p.turns) mismatch.push((p.n || p.case) + ' turns');
     if (r.fails.length) bad.push((p.n || p.case) + ': ' + r.fails.join(', ')); if (!near(r.pz.best, p.best) || r.pz.target !== p.target || !near(r.pz.base, p.base)) mismatch.push(p.n || p.case);
     kinds[p.case] = (kinds[p.case] || 0) + 1; shapes[p.lines[0].map(m => m[0]).join('>')] = 1; if (p.lines[0].some(m => m[0] === 'brief')) briefs++;
     if (Math.round(p.greedy.value) <= Math.round(p.best)) unspent++; });
@@ -43,6 +44,7 @@ const URL = 'file://' + path.join(__dirname, '../index.html'), near = (a, b) => 
   ok(!bad.length, 'every published week passes the release rules' + (bad.length ? ': ' + bad.slice(0, 4).join(' | ') : '') + ' (' + ((Date.now() - t0) / 1000).toFixed(0) + ' s to re-solve them all)');
   ok(!mismatch.length, 'the published best line, target and do-nothing number match a fresh solve' + (mismatch.length ? ' (differ: ' + mismatch.slice(0, 6).join(', ') + ')' : ''));
   ok(rot && Object.keys(kinds).length === Z.cases(D).length, 'one crisis a week, never the same two days running: ' + Object.keys(kinds).map(k => k + ' ' + kinds[k]).join(', '));
+  const lens = {}; P.concat(N).forEach(p => { lens[p.turns] = (lens[p.turns] || 0) + 1; }); ok(P.concat(N).every(p => p.turns >= D.n('cr_min_turns') && p.turns <= Z.days(D) && Math.max(...p.lines[0].map(m => m[1])) < p.turns) && Object.keys(lens).length >= 3, 'how long a week takes depends on its cards: ' + Object.keys(lens).sort().map(k => lens[k] + ' weeks of ' + k + ' decisions').join(', '));
   ok(unspent === 0, 'in every week, playing each day by the forecast falls short of the best line');
   ok(briefs >= P.length * 0.3, 'politics matters: the best line spends a day on an open briefing in ' + briefs + ' of ' + (P.length + N.length) + ' weeks, and spends standing in all of them');
   ok(Object.keys(shapes).length >= 30, 'the answers vary: ' + Object.keys(shapes).length + ' different best lines');
@@ -71,9 +73,10 @@ const URL = 'file://' + path.join(__dirname, '../index.html'), near = (a, b) => 
     const blocked0 = await page.locator('#crHand .cr-blocked').count();
     if (vp.touch) { const small = await page.evaluate(() => Array.from(document.querySelectorAll('#side button:not(.fig), header button')).filter(e => { const r = e.getBoundingClientRect(); return r.width && (r.height < 43.5 || r.width < 43.5); }).map(e => e.textContent.trim().slice(0, 18) + ' ' + Math.round(e.getBoundingClientRect().height))); ok(!small.length, 'phone: every control is at least 44 px' + (small.length ? ' (' + small.slice(0, 5).join('; ') + ')' : '')); }
     let sawBlocked = blocked0 > 0, pips = [];
-    for (let d = 0; d < Z.days(D); d++) { const m = best.find(x => x[1] === d); if (m) await page.click('[data-pick="' + m[0] + '"]'); await page.click(d % 2 ? '#btnDay' : '#btnPlay');
-      if (d < Z.days(D) - 1) { if (await page.locator('#crHand .cr-blocked').count()) sawBlocked = true; pips.push(await page.locator('#crStand .cr-pip.on').count());
-        if (d === 0) { const top = await page.evaluate(() => { const g = document.getElementById('crTarget').getBoundingClientRect(), b = document.getElementById('sheetBody').getBoundingClientRect(); return g.top >= b.top - 2 && g.bottom <= innerHeight; }); ok(top && /Day 2 of/.test(await page.textContent('#crTurn')), vp.name + ': after a day the goal and the next day are in view'); } } }
+    const T = pz.turns; ok(T >= D.n('cr_min_turns') && T <= Z.days(D) && new RegExp('You have ' + T + ' decisions').test(await page.textContent('#crModel')), vp.name + ': the week takes ' + T + ' decisions, as its cards need, and says so');
+    for (let d = 0; d < T; d++) { const m = best.find(x => x[1] === d); if (m) await page.click('[data-pick="' + m[0] + '"]'); await page.click(d % 2 ? '#btnDay' : '#btnPlay');
+      if (d < T - 1) { if (await page.locator('#crHand .cr-blocked').count()) sawBlocked = true; pips.push(await page.locator('#crStand .cr-pip.on').count());
+        if (d === 0) { const top = await page.evaluate(() => { const g = document.getElementById('crTarget').getBoundingClientRect(), b = document.getElementById('sheetBody').getBoundingClientRect(); return g.top >= b.top - 2 && g.bottom <= innerHeight; }); ok(top && /Day 2\. Decision 2 of/.test(await page.textContent('#crTurn')), vp.name + ': after a day the goal and the next day are in view'); } } }
     await page.waitForSelector('#crResult'); const st = await page.evaluate(() => window.CatchmentV1UI.seven());
     ok(near(st.result.value, pz.best) && st.result.stars === 3 && /100%/.test(await page.textContent('#crReach')), vp.name + ': playing the solver\'s best line gives the solver\'s number, 3 stars and 100% of the best possible (' + Math.round(st.result.value) + ')');
     ok(sawBlocked && new Set(pips).size > 1, vp.name + ': standing moved through the week (' + pips.join(' ') + ' pips) and at least one card was refused for lack of it');
@@ -82,12 +85,12 @@ const URL = 'file://' + path.join(__dirname, '../index.html'), near = (a, b) => 
     ok((await page.locator('#crLesson .src-line').count()) >= 2 && /put off/.test(await page.textContent('#crSplit')), vp.name + ': what really happened, with its sources, and the score split into its parts');
     ok((await page.locator('.dly-ring').count()) >= 1, vp.name + ': the trust\'s hospitals are marked on the map');
     // the first answer counts: practise by holding, reload, and the first result is still shown
-    await page.click('#btnPlay'); await page.waitForSelector('#crHand'); await page.click('#btnPlay'); await page.click('#btnRest'); await page.waitForSelector('#crPractice');
-    const st2 = await page.evaluate(() => window.CatchmentV1UI.seven()); ok(st2.practice && st2.result.stars < 3 && st2.done.stars === 3, vp.name + ': practice afterwards (holding to the end of the week) does not change the counted answer');
+    await page.click('#btnPlay'); await page.waitForSelector('#crHand'); for (let d = 0; d < T; d++) await page.click('#btnPlay'); await page.waitForSelector('#crPractice');
+    const st2 = await page.evaluate(() => window.CatchmentV1UI.seven()); ok(st2.practice && st2.result.stars < 3 && st2.done.stars === 3, vp.name + ': practice afterwards (holding every day) does not change the counted answer');
     await page.reload(); await page.waitForSelector('#crResult'); ok((await page.evaluate(() => window.CatchmentV1UI.seven().result.stars)) === 3, vp.name + ': after a reload the first answer is still the one that counts');
     ok((await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)) <= 1, vp.name + ': no sideways scrolling');
     // a named case: playable, replayable, stars kept for the menu
-    { const cs = D.crisis.puzzles.cases[vp.touch ? 3 : 0]; await page.goto(URL + '?board=2d#case_' + cs.case); await page.waitForSelector('#crHand'); for (let d = 0; d < Z.days(D); d++) { const m = cs.lines[0].find(x => x[1] === d); if (m) await page.click('[data-pick="' + m[0] + '"]'); await page.click('#btnPlay'); }
+    { const cs = D.crisis.puzzles.cases[vp.touch ? 3 : 0]; await page.goto(URL + '?board=2d#case_' + cs.case); await page.waitForSelector('#crHand'); for (let d = 0; d < cs.turns; d++) { const m = cs.lines[0].find(x => x[1] === d); if (m) await page.click('[data-pick="' + m[0] + '"]'); await page.click('#btnPlay'); }
       await page.waitForSelector('#crResult'); const o = await page.evaluate(() => window.CatchmentV1UI.seven()); ok(near(o.result.value, cs.best) && o.result.stars === 3 && o.isCase, vp.name + ': the case "' + Z.case(D, cs.case).name + '" plays to its best line (' + Math.round(o.result.value) + ')');
       await page.click('#btnMenu'); await page.click('#menuCards [data-mode=seven]'); ok((await page.locator('#menuOutbreaks [data-mode=case_' + cs.case + '] .star.on, #menuOutbreaks [data-mode=case_' + cs.case + '] .dly-star.on').count()) === 3, vp.name + ': its three stars show on the menu'); }
     // the long case and the parked modes still open

@@ -377,6 +377,54 @@
    "face": "Takes {cr_4x4_mult-%} off the storm's slowdown in discharges."
   },
   {
+   "id": "derogation",
+   "kind": "mod",
+   "targets": [
+    "strike_cut"
+   ],
+   "mult": "cr_derogation_mult",
+   "lead": "cr_derogation_days",
+   "name": "Agree emergency cover",
+   "tag": "staff",
+   "short": "Agree with the union which doctors stay on the wards. Takes a day.",
+   "does": "Asks the union to agree emergency cover (derogations): named doctors stay on duty for emergency and critical care through the strike, so more discharges go ahead. It takes a day to agree.",
+   "cost_text": "Asking for cover strains goodwill with staff who feel they are already stretched.",
+   "cost": {
+    "staff": "cr_cost_small"
+   },
+   "ev": "Before Northern Ireland's strikes in 2024 the trusts and unions agreed cover for emergency and critical services. How much it saves on discharges is an assumption.",
+   "face": "Takes {cr_derogation_mult-%} off the strike's slowdown in discharges, {cr_derogation_days} day after you play it.",
+   "keys": [
+    "cr_derogation_mult",
+    "cr_derogation_days",
+    "cr_cost_small"
+   ],
+   "rows": []
+  },
+  {
+   "id": "consultants",
+   "kind": "mod",
+   "targets": [
+    "strike_planned"
+   ],
+   "mult": "cr_consultant_mult",
+   "name": "Consultants cover the lists",
+   "tag": "staff",
+   "short": "Senior doctors keep some operating lists going.",
+   "does": "Consultants take on the work of the striking doctors on some operating lists, so part of the planned operations go ahead.",
+   "cost_text": "Long days for senior staff.",
+   "cost": {
+    "staff": "cr_cost_small"
+   },
+   "ev": "Consultants covered emergency and some urgent work in the 2024 strikes. How many lists they could keep going is an assumption.",
+   "face": "Brings back {cr_consultant_mult-%} of the planned admissions the strike stands down.",
+   "keys": [
+    "cr_consultant_mult",
+    "cr_cost_small"
+   ],
+   "rows": []
+  },
+  {
    "id": "test",
    "kind": "test",
    "lead": "cr_test_lead_days",

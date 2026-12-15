@@ -14,9 +14,9 @@
    "name": "Ransomware",
    "short": "Ransomware",
    "open": "The trust's computer systems have been encrypted.",
-   "where": "Modelled on the attack on Ireland's health service in May 2021.",
+   "where": "Modelled on the attack on Ireland's health service in May 2021 and the attack on London's pathology laboratories in June 2024.",
    "menu": "A ransomware attack takes the trust back to pen and paper. Modelled on Ireland, 2021.",
-   "real": "On 14 May 2021 a criminal group encrypted {dly_cyber_share_encrypted%} of the Irish health service's computer systems. That morning {cr_hse_hospitals_cancel} of its 54 acute hospitals cancelled services and staff went back to pen and paper. A month later {cr_hse_month1_apps%} of hospital applications were back. When a London trust lost its systems in 2022 it managed {cr_paper_elective_share%} of its usual planned operations and {cr_paper_diag_share%} of its usual tests on paper.",
+   "real": "On 14 May 2021 a criminal group encrypted {dly_cyber_share_encrypted%} of the Irish health service's computer systems. That morning {cr_hse_hospitals_cancel} of its 54 acute hospitals cancelled services and staff went back to pen and paper. A month later {cr_hse_month1_apps%} of hospital applications were back. When a London trust lost its systems in 2022 it managed {cr_paper_elective_share%} of its usual planned operations and {cr_paper_diag_share%} of its usual tests on paper. In June 2024 an attack on the company that runs two London trusts' pathology laboratories cut their blood testing to {cr_synnovis_lab_wk1%} of normal, rising to {cr_synnovis_lab_wk2%} a week later; over the following months {cr_synnovis_outpatient} outpatient appointments and {cr_synnovis_elective} planned procedures were postponed.",
    "note": "Northern Ireland's hospitals were not attacked. This week asks what the same attack would do to one trust here.",
    "keys": [
     "dly_cyber_share_encrypted",
@@ -25,7 +25,11 @@
     "cr_paper_elective_share",
     "cr_paper_diag_share",
     "dly_cyber_discharge_cut",
-    "cr_it_spread_cut"
+    "cr_it_spread_cut",
+    "cr_synnovis_lab_wk1",
+    "cr_synnovis_lab_wk2",
+    "cr_synnovis_outpatient",
+    "cr_synnovis_elective"
    ],
    "effects": [
     {
@@ -333,6 +337,66 @@
     "military"
    ],
    "home": "northern"
+  },
+  {
+   "id": "strike",
+   "name": "Strike days",
+   "short": "Strike",
+   "open": "Resident doctors have called a 48-hour strike.",
+   "regional": true,
+   "where": "Modelled on the resident doctors' strikes in Northern Ireland in 2024, with figures from the strikes in England.",
+   "menu": "A 48-hour strike stands down planned care. Modelled on Northern Ireland, 2024.",
+   "real": "On 6 March 2024 Northern Ireland's resident doctors held their first strike: 24 hours in which most planned operations and clinics across all five trusts did not take place. Belfast Trust alone cancelled {cr_belfast_strike_op} outpatient appointments and {cr_belfast_strike_ip} operations. In one five-day strike in England that summer, {cr_england_strike_resched} appointments were rescheduled and {cr_england_strike_absent} staff were absent at the peak.",
+   "note": "The game takes no side in the dispute: the trust cannot settle pay, only plan for the days.",
+   "keys": [
+    "cr_belfast_strike_op",
+    "cr_belfast_strike_ip",
+    "cr_england_strike_resched",
+    "cr_england_strike_absent",
+    "cr_strike_planned_cut",
+    "dly_strike_discharge_cut"
+   ],
+   "effects": [
+    {
+     "id": "strike_planned",
+     "ch": "planned",
+     "size": "cr_strike_planned_cut",
+     "from": 2,
+     "to": 4,
+     "moves": true,
+     "line": "the strike. {cr_strike_planned_cut%} of planned admissions are stood down."
+    },
+    {
+     "id": "strike_cut",
+     "ch": "cut",
+     "size": "dly_strike_discharge_cut",
+     "from": 2,
+     "to": 4,
+     "moves": true,
+     "line": "with fewer doctors to make decisions, {dly_strike_discharge_cut%} of discharges stop, here and next door."
+    }
+   ],
+   "shifts": [
+    0,
+    1,
+    2
+   ],
+   "cards": [
+    "derogation",
+    "consultants",
+    "brief"
+   ],
+   "pool": [
+    "escalation",
+    "agency",
+    "pause",
+    "d2a",
+    "divert",
+    "mutual",
+    "appeal",
+    "military"
+   ],
+   "home": "belfast"
   }
  ]
 }

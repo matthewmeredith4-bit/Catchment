@@ -12,7 +12,7 @@ const STAND = { dept: 'Department\'s confidence', staff: 'Staff goodwill', publi
 const TRUST = { belfast: 'Belfast', south_eastern: 'South Eastern', northern: 'Northern', southern: 'Southern', western: 'Western' };
 let pz = null, cs = null, line = [], day = 0, picked = null, done = null, result = null, practice = false, open = {}, shown = null, shownFor = null, isCase = false, none = null;
 const today = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
-const rd = Math.round, num = n => rd(n).toLocaleString('en-GB'), days = () => Z.days(D), people = n => rd(n) === 1 ? 'person' : 'people';
+const rd = Math.round, num = n => rd(n).toLocaleString('en-GB'), days = () => Z.days(D), turns = () => Z.turns(D, pz), people = n => rd(n) === 1 ? 'person' : 'people';
 const WHY = 'People delayed over the seven days: those who waited over 12 hours in A&E, here and in the neighbouring trusts if patients were sent there, plus those whose planned operation was put off. The 12-hour waits come from this trust\'s real share, moved by rule R13 as its beds fill.';
 const modelNum = n => X.figRule('R13', num(n), WHY);
 // {key} in a text becomes that bank figure, tappable; {key%} shows a share as a percentage; {key-%} shows what a multiplier takes off
@@ -80,12 +80,12 @@ function morning() { const x = Z.ctx(D, pz), a = day * SPD, b = a + SPD, out = [
   if (x.su) { const s = Z.stateAt(D, pz, line, day); out.push(s.stock > 0.05 ? 'Stock left: ' + (+s.stock.toFixed(1)) + ' days of normal use.' : 'The stock has run out.'); }
   return out; }
 function moveList(title, anns, total, id) { let h = '<div class="dly-col" id="' + id + '"><h3>' + title + ': ' + modelNum(total) + '</h3>';
-  for (let d = 0; d < days(); d++) { const ms = anns.filter(a => a.day === d); h += '<div class="dly-turn"><span class="dly-turnname">Day ' + (d + 1) + '</span>' + (ms.length ? ms.map(a => '<p class="dly-move"><b>' + esc(Z.card(D, a.card).name) + '</b>' + (a.mark ? ' <span class="dly-mark dly-mark-' + (a.mark[0] === '!' ? 'good' : 'bad') + '" title="' + ({ '!': 'A best move', '?': 'A weak move', '??': 'A move that hurt' })[a.mark] + '">' + a.mark + '</span>' : '') + '<span class="dly-why">' + esc(a.why) + '</span></p>').join('') : '<p class="dly-move soft">Held.</p>') + '</div>'; }
+  for (let d = 0; d < turns(); d++) { const ms = anns.filter(a => a.day === d); h += '<div class="dly-turn"><span class="dly-turnname">Day ' + (d + 1) + '</span>' + (ms.length ? ms.map(a => '<p class="dly-move"><b>' + esc(Z.card(D, a.card).name) + '</b>' + (a.mark ? ' <span class="dly-mark dly-mark-' + (a.mark[0] === '!' ? 'good' : 'bad') + '" title="' + ({ '!': 'A best move', '?': 'A weak move', '??': 'A move that hurt' })[a.mark] + '">' + a.mark + '</span>' : '') + '<span class="dly-why">' + esc(a.why) + '</span></p>').join('') : '<p class="dly-move soft">Held.</p>') + '</div>'; }
   return h + '</div>'; }
 const real = () => '<p class="dly-lesson">' + fill(cs.real) + '</p>' + (cs.note ? '<p class="soft">' + esc(cs.note) + '</p>' : '') + cs.keys.map(k => X.srcLine(k)).join('');
 function panel(box) { const b = Y.base(D, pz.trust), s = Z.stateAt(D, pz, line, day);
   let h = '<p class="memo-kicker">' + kicker() + '</p><h2 id="crHead">' + esc(cs.open) + '</h2>'
-    + '<p id="crModel" class="soft">' + esc(cs.where) + ' Here it happens to the ' + esc(TRUST[pz.trust] || pz.trust) + ' Trust area.</p>'
+    + '<p id="crModel" class="soft">' + esc(cs.where) + ' Here it happens to the ' + esc(TRUST[pz.trust] || pz.trust) + ' Trust area. ' + (result ? '' : 'You have ' + turns() + ' decisions, one a day; then the rest of the week plays out.') + '</p>'
     + (pz.noexec ? '<p id="crNoExec" class="cr-setting">No Executive is sitting this week: anything that needs the Department\'s sign-off lands ' + X.fig('cr_noexec_delay_days', X.count(D.n('cr_noexec_delay_days'), 'day')) + ' later.</p>' : '')
     + (result ? '' : '<ul id="crThreats" class="dly-threats">' + threats().map(t => '<li>' + esc(t.text) + '</li>').join('') + '</ul>'); // the result leads with the stars
   if (!result) { const cur = Z.sim(D, pz, plan(), true), ok = rd(cur.value) <= pz.target, m = morning();
@@ -93,8 +93,8 @@ function panel(box) { const b = Y.base(D, pz.trust), s = Z.stateAt(D, pz, line, 
       + '<p id="crLive" class="dly-live' + (ok ? ' ok' : '') + '">On course for <b id="crNumber">' + modelNum(cur.value) + '</b>' + (ok ? ': on target.' : '.') + '</p>' + track(cur.value)
       + standHtml(s.st)
       + (line.length ? '<ul id="crLog" class="dly-log">' + line.map(q => { const fx = effect(line, q[0]); return '<li><span class="dly-turnname">Day ' + (q[1] + 1) + '</span> <b>' + esc(Z.card(D, q[0]).name) + '</b> <span class="dly-fx-' + fx.cls + '">' + fx.head.toLowerCase() + '</span></li>'; }).join('') + '</ul>' : '')
-      + '<p id="crTurn"><b>Day ' + (day + 1) + ' of ' + days() + '.</b> ' + (m.length ? '<span id="crMorning">' + m.map(esc).join(' ') + '</span> ' : '') + 'Choose one card to play today, or hold.</p>'
-      + '<div id="crHand">' + pz.hand.map(id => cardHtml(id, s)).join('') + '</div><p><button type="button" class="main" id="btnDay"></button>' + (day > 0 && day < days() - 1 ? ' <button type="button" class="quiet" id="btnRest">Hold to the end of the week</button>' : '') + '</p>'
+      + '<p id="crTurn"><b>Day ' + (day + 1) + '. Decision ' + (day + 1) + ' of ' + turns() + '.</b> ' + (m.length ? '<span id="crMorning">' + m.map(esc).join(' ') + '</span> ' : '') + 'Choose one card to play today, or hold.' + (day === turns() - 1 ? ' This is the last decision: after it the rest of the week plays out.' : '') + '</p>'
+      + '<div id="crHand">' + pz.hand.map(id => cardHtml(id, s)).join('') + '</div><p><button type="button" class="main" id="btnDay"></button></p>'
       + '<h3 class="dly-sub">The week, day by day</h3><p class="soft dly-sparkkey">Solid: your plan. Dashed: doing nothing. Shaded: the crisis.</p>' + spark(cur.series, none.series)
       + '<details class="more" id="crReal"><summary>What really happened</summary>' + real() + '</details>'
       + '<details class="more" id="crHow"><summary>How standing works</summary><p>Each kind of standing starts at ' + X.fig('cr_stand_start', String(D.n('cr_stand_start'))) + '. A card that costs standing cannot be played once it is spent. Standing never changes how patients fare: it decides only what you may do and when. Its sizes are the game\'s assumptions, not evidence.</p></details>'; }
@@ -114,13 +114,13 @@ function panel(box) { const b = Y.base(D, pz.trust), s = Z.stateAt(D, pz, line, 
   box.querySelectorAll('[data-pick]').forEach(e => { e.onclick = () => { picked = picked === e.dataset.pick ? null : e.dataset.pick; X.draw(); }; });
   box.querySelectorAll('[data-ev]').forEach(e => { e.onclick = () => { open[e.dataset.ev] = !open[e.dataset.ev]; X.draw(); }; });
   const cp = $('btnCopyShare'); if (cp) cp.onclick = () => { const t = (done || result).share; try { navigator.clipboard.writeText(t).then(() => X.say('Copied.'), () => X.say('Select the line to copy it.')); } catch (e) { X.say('Select the line to copy it.'); } };
-  if ($('btnDay')) $('btnDay').onclick = next; if ($('btnRest')) $('btnRest').onclick = () => { picked = null; day = days() - 1; next(); };
-  const last = day === days() - 1, label = result ? (isCase ? 'Play again' : 'Practise again') : (picked ? 'Play it' : 'Hold') + (last ? ' and finish the week' : ' · go to Day ' + (day + 2));
+  if ($('btnDay')) $('btnDay').onclick = next;
+  const last = day === turns() - 1, label = result ? (isCase ? 'Play again' : 'Practise again') : (picked ? 'Play it' : 'Hold') + (last ? ' · play out the week' : ' · go to Day ' + (day + 2));
   X.playLabel = label; X.setPlay(label, 'play'); if ($('btnDay')) $('btnDay').textContent = label; }
 function next() {
   if (result) { X.sheet.set('half'); practice = !isCase; line = []; picked = null; day = 0; result = null; if (!isCase) X.say('Practice: this does not change today\'s answer.'); X.draw(); return; }
   if (picked) line.push([picked, day]); picked = null;
-  if (day < days() - 1) { day++; X.say(''); X.draw(); const g = $('crTarget'), sb = $('sheetBody'); if (g && sb) sb.scrollTop = Math.max(0, g.offsetTop - sb.offsetTop - 6); return; }
+  if (day < turns() - 1) { day++; X.say(''); X.draw(); const g = $('crTarget'), sb = $('sheetBody'); if (g && sb) sb.scrollTop = Math.max(0, g.offsetTop - sb.offsetTop - 6); return; }
   const r = Z.sim(D, pz, line), stars = Z.stars(pz, r.value); result = { line: line.slice(), value: r.value, stars, share: Z.share(D, pz, line, stars) };
   if (isCase) { const old = X.store.get('sevencase_' + pz.case); if (!old || stars > old.stars || (stars === old.stars && r.value < old.value)) X.store.set('sevencase_' + pz.case, { stars, value: r.value, share: result.share }); done = null; }
   else if (!done) { done = { n: pz.n, line: result.line, value: r.value, stars, share: result.share }; X.store.set('seven_' + pz.n, done); }

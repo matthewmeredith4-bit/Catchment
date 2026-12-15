@@ -9,7 +9,7 @@ D.bankIds().forEach(id => { figures[id] = D.figures[id]; });
 // text rows the page quotes directly (not numbers, so the engine never reads them)
 ['v1_covid_inquiry_quote', 'v1_plague_black_death_mortality', 'v1_wnv_ukhsa_detection', 'v1_cv_bd_clyn', 'v1_cv_bd_mortality', 'v1_cv_mask_mandate', 'v1_cv_cta', 'v1_cv_haug_tracing', 'v1_cv_replay_week1', 'v1_daily_epoch'].forEach(id => { figures[id] = D.figures[id]; });
 const rules = D.rules; // every rule, so a tapped number can show the rule behind it
-const cslim = p => ({ n: p.n, iso: p.iso, case: p.case, trust: p.trust, shift: p.shift, noexec: p.noexec, hand: p.hand, base: p.base, best: p.best, target: p.target, lines: p.lines });
+const cslim = p => ({ n: p.n, iso: p.iso, case: p.case, trust: p.trust, shift: p.shift, noexec: p.noexec, turns: p.turns, hand: p.hand, base: p.base, best: p.best, target: p.target, lines: p.lines });
 const crisis = { cases: D.crisis.cases, cards: D.crisis.cards, puzzles: { puzzles: D.crisis.puzzles.puzzles.map(cslim), cases: D.crisis.puzzles.cases.map(cslim) } };
 const embed = { daily, crisis, news: JSON.parse(r('news.json')), cards: JSON.parse(r('cards.json')), map: D.map, par: D.par, ni2016: D.ni2016, options: D.options, templates: D.templates, scenarios: JSON.parse(r('scenarios.json')), figures, rules, built: new Date().toISOString().slice(0, 10) };
 const pre = ['ui/motion.js', 'ui/icons.js', 'ui/feel.js', 'ui/sound.js', 'ui/sheet.js'];

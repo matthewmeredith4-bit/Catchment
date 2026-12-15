@@ -39,7 +39,7 @@ Z.ctx = function (D, pz) { let x = CTX.get(pz); if (x) return x;
     for (let k = a; k < z; k++) lev[k] = size * (e.fade ? Math.min(1, (z - k) / (e.fade * SPD)) : 1);
     return { id: e.id, ch: e.ch, a, z, size, lev, regional: !!(e.regional || cs.regional), def: e }; });
   const size = {}; pz.hand.forEach(id => { size[id] = Z.size(D, pz, id); });
-  x = { cs, days, K, b, nb, eff, size, sh, tau: D.n('dly_pause_bed_days') * 24, pauseH: D.n('dly_pause_days') * 24, admitted: D.n('dly_amb_arrival_admitted'), p0: D.n('p12_p0'), k: D.n('p12_k'), pmax: D.n('p12_max'), occ0: D.n('p12_occ0'),
+  x = { cs, days, turns: Math.min(days, pz.turns || days), K, b, nb, eff, size, sh, tau: D.n('dly_pause_bed_days') * 24, pauseH: D.n('dly_pause_days') * 24, admitted: D.n('dly_amb_arrival_admitted'), p0: D.n('p12_p0'), k: D.n('p12_k'), pmax: D.n('p12_max'), occ0: D.n('p12_occ0'),
     wPost: D.n('cr_post_weight'), start: D.n('cr_stand_start'), cards: {} };
   pz.hand.forEach(id => { const k = Z.card(D, id), cost = {}, gain = {}; AUD.forEach(a => { cost[a] = k.cost && k.cost[a] ? D.n(k.cost[a]) : 0; gain[a] = k.gain && k.gain[a] ? D.n(k.gain[a]) : 0; }); x.cards[id] = { k, cost, gain, targets: (k.targets || []).map(t => eff.findIndex(e => e.id === t)).filter(i => i >= 0) }; });
   x.curve = curveOf(x);
@@ -108,6 +108,7 @@ function step(x, s, k, series) { const b = x.b, nb = x.nb, E = x.eff, M = s.mods
   if (series) series.push({ k, need: s.N - s.F, beds, closed, shut, extra, fill, share: p, waits: w, there, post: DT * pr, roads, div: div > 0, inf: s.inf, stock: s.stock, short, cover }); }
 Z.runDay = function (D, pz, s, day, series) { const x = Z.ctx(D, pz); for (let k = day * SPD; k < (day + 1) * SPD; k++) step(x, s, k, series); return s; };
 Z.value = (D, pz, s) => s.waits + Z.ctx(D, pz).wPost * s.post;
+Z.turns = (D, pz) => Z.ctx(D, pz).turns;
 // Play a line: [[card id, day 0..6], ...]. A move that may not be played (standing spent, result not known) is skipped and listed.
 Z.sim = function (D, pz, line, keep) { const x = Z.ctx(D, pz), s = Z.init(D, pz), series = keep ? [] : null, skipped = [], stand = [];
   for (let d = 0; d < x.days; d++) { line.forEach(m => { if (m[1] !== d) return; const why = Z.blocked(D, pz, s, m[0], d); if (why) skipped.push({ card: m[0], day: d, why }); else Z.apply(D, pz, s, m[0], d); }); if (keep) stand.push(s.st.slice()); Z.runDay(D, pz, s, d, series); }
@@ -117,17 +118,18 @@ Z.stateAt = function (D, pz, line, day) { const s = Z.init(D, pz); for (let d = 
 const sortLine = l => l.slice().sort((a, b) => a[1] - b[1]);
 Z.key = l => sortLine(l).map(m => m[0] + '@' + m[1]).join(' ');
 // The best line: every order of play is tried, one card a day or a held day. Among equals, the fewest cards.
-Z.solve = function (D, pz) { const x = Z.ctx(D, pz), hand = pz.hand.filter(id => x.cards[id].k.kind !== 'none'), /* a card that can do nothing is never part of the answer */ days = x.days, eps = 1e-6; let best = Infinity, ties = [], count = 0; const cur = [];
-  (function go(s, d) { if (d === days) { count++; const v = s.waits + x.wPost * s.post; if (v < best - eps) { best = v; ties = [cur.slice()]; } else if (v < best + eps && ties.length < 50) ties.push(cur.slice()); return; }
+Z.solve = function (D, pz) { const x = Z.ctx(D, pz), hand = pz.hand.filter(id => x.cards[id].k.kind !== 'none'), /* a card that can do nothing is never part of the answer */ days = x.turns, eps = 1e-6; let best = Infinity, ties = [], count = 0; const cur = [];
+  (function go(s, d) { if (d === days) { count++; for (let e = days; e < x.days; e++) Z.runDay(D, pz, s, e); /* after the last decision the week plays out */ const v = s.waits + x.wPost * s.post; if (v < best - eps) { best = v; ties = [cur.slice()]; } else if (v < best + eps && ties.length < 50) ties.push(cur.slice()); return; }
     for (let i = -1; i < hand.length; i++) { if (i < 0) { go(Z.runDay(D, pz, clone(s), d), d + 1); continue; }
       const id = hand[i]; if (Z.blocked(D, pz, s, id, d)) continue; const n = clone(s); Z.apply(D, pz, n, id, d); cur.push([id, d]); go(Z.runDay(D, pz, n, d), d + 1); cur.pop(); } })(Z.init(D, pz), 0);
   const few = Math.min(...ties.map(l => l.length)); return { value: best, lines: ties.filter(l => l.length === few), count }; };
 // The day-by-day line: each morning play the card that most improves the week as forecast with no later plays; hold if none does.
 Z.greedy = function (D, pz) { const x = Z.ctx(D, pz), line = []; let s = Z.init(D, pz);
   const rest = (st, d) => { const c = clone(st); for (let e = d; e < x.days; e++) Z.runDay(D, pz, c, e); return c.waits + x.wPost * c.post; };
-  for (let d = 0; d < x.days; d++) { const hold = rest(s, d); let top = null;
+  for (let d = 0; d < x.turns; d++) { const hold = rest(s, d); let top = null;
     pz.hand.forEach(id => { if (Z.blocked(D, pz, s, id, d)) return; const n = clone(s); Z.apply(D, pz, n, id, d); const g = hold - rest(n, d); if (g > 0.5 && (!top || g > top.g)) top = { id, g, n }; });
     if (top) { line.push([top.id, d]); s = top.n; } Z.runDay(D, pz, s, d); }
+  for (let e = x.turns; e < x.days; e++) Z.runDay(D, pz, s, e);
   return { value: Z.value(D, pz, s), line }; };
 // What one move of a line did, by re-running the week without it.
 Z.effect = function (D, pz, line, id) { const w = Z.sim(D, pz, line), o = Z.sim(D, pz, line.filter(m => m[0] !== id)), m = line.find(q => q[0] === id), sk = w.skipped.find(q => q.card === id);
@@ -156,7 +158,7 @@ Z.annotate = function (D, pz, line) { const L = sortLine(line), total = Z.sim(D,
 Z.stars = (pz, value) => Math.round(value) <= Math.round(pz.best) ? 3 : Math.round(value) <= pz.target ? 2 : 1;
 Z.reach = (pz, value) => Math.max(0, Math.min(100, Math.round((pz.base - value) / Math.max(1e-9, pz.base - pz.best) * 100)));
 // The share line: spoiler-free (stars, one square a day, no card names). Emoji appear here and nowhere else in the game.
-Z.share = function (D, pz, line, stars) { const ann = Z.annotate(D, pz, line), days = Z.days(D), sq = []; // green: the move helped; yellow: it changed nothing, hurt, or a better one was open
+Z.share = function (D, pz, line, stars) { const ann = Z.annotate(D, pz, line), days = Z.ctx(D, pz).turns, sq = []; // green: the move helped; yellow: it changed nothing, hurt, or a better one was open
   for (let d = 0; d < days; d++) { const m = ann.find(q => q.day === d); sq.push(!m ? '⬜' : m.mark[0] === '?' ? '🟨' : '🟩'); }
   return 'Catchment Seven Days ' + (pz.n ? '#' + pz.n : '(' + Z.case(D, pz.case).name + ')') + ' ' + '⭐'.repeat(stars) + '☆'.repeat(3 - stars) + ' ' + sq.join(''); };
 // ---- making weeks ----
@@ -173,17 +175,21 @@ Z.candidate = function (D, n, attempt, caseId) { const lib = Z.cases(D), rng = C
   const order = D.crisis.cards.cards.map(c => c.id); hand.sort((a, b) => order.indexOf(a) - order.indexOf(b));
   return { n: caseId ? null : n, iso: caseId ? null : Z.dateOf(D, n), case: cs.id, trust, shift, noexec, hand, attempt }; };
 // The release rules. Returns the finished week and the list of rules it fails (empty = release it).
-Z.assess = function (D, pz) { const x = Z.ctx(D, pz), base = Z.sim(D, pz, []).value, calm = Z.sim(D, Object.assign({}, pz, { case: 'calm' }), []).value, sol = Z.solve(D, pz), gr = Z.greedy(D, pz), fails = [], one = 1;
+Z.assess = function (D, pz) {
+  // how many decisions a week has depends on its cards: it ends on the day of the last card the best line needs (at least
+  // cr_min_turns), and the rest of the week plays out on its own. Found by solving with a decision every day, then fixed.
+  if (!pz.turns) { const sol = Z.solve(D, pz), last = Math.max(...sortLine(sol.lines[0]).map(m => m[1]), -1); return Z.assess(D, Object.assign({}, pz, { turns: Math.min(Z.days(D), Math.max(D.n('cr_min_turns'), last + 1)) })); }
+  const x = Z.ctx(D, pz), base = Z.sim(D, pz, []).value, calm = Z.sim(D, Object.assign({}, pz, { case: 'calm' }), []).value, sol = Z.solve(D, pz), gr = Z.greedy(D, pz), fails = [], one = 1;
   const rb = Math.round(sol.value), rg = Math.round(gr.value), target = Math.max(rb, Math.min(rg - 1, Math.round(sol.value + D.n('dly_target_share') * (gr.value - sol.value)))), best = sortLine(sol.lines[0]);
   if (rg - rb < D.n('dly_min_gap')) fails.push('playing each day by the forecast does as well as the best line');
   if (sol.lines.length > D.n('cr_max_best_lines')) fails.push('too many best lines');
-  if (x.days - best.length > D.n('cr_max_holds')) fails.push('the best line holds too many days');
+  if (x.turns - best.length > D.n('cr_max_holds')) fails.push('the best line holds too many days');
   if (base - calm < D.n('dly_min_crisis_rise') * calm) fails.push('the crisis hardly shows');
   if (base - sol.value < D.n('cr_min_saving') * (base - calm)) fails.push('the cards hardly matter');
   // every day on the best line offers a real choice: two or more cards that may be played and would help
-  for (let d = 0; d < D.n('cr_choice_days'); d++) { const pre = best.filter(m => m[1] < d), v = Z.sim(D, pz, pre).value, s = Z.stateAt(D, pz, pre, d), n = pz.hand.filter(c => !Z.blocked(D, pz, s, c, d) && (best.some(m => m[0] === c && m[1] === d) || v - Z.sim(D, pz, pre.concat([[c, d]])).value >= one)).length;
+  for (let d = 0; d < Math.min(x.turns, D.n('cr_choice_days')); d++) { const pre = best.filter(m => m[1] < d), v = Z.sim(D, pz, pre).value, s = Z.stateAt(D, pz, pre, d), n = pz.hand.filter(c => !Z.blocked(D, pz, s, c, d) && (best.some(m => m[0] === c && m[1] === d) || v - Z.sim(D, pz, pre.concat([[c, d]])).value >= one)).length;
     if (n < D.n('dly_min_choices')) { fails.push('a day with fewer than ' + D.n('dly_min_choices') + ' cards that help (day ' + (d + 1) + ')'); break; } }
-  const solo = pz.hand.map(c => { let g = -Infinity; for (let d = 0; d < x.days; d++) { const r = Z.sim(D, pz, [[c, d]]); if (!r.skipped.length) g = Math.max(g, base - r.value); } return g; }), top = Math.max(...solo);
+  const solo = pz.hand.map(c => { let g = -Infinity; for (let d = 0; d < x.turns; d++) { const r = Z.sim(D, pz, [[c, d]]); if (!r.skipped.length) g = Math.max(g, base - r.value); } return g; }), top = Math.max(...solo);
   if (top > D.n('cr_max_card_share') * (base - sol.value)) fails.push('one card does most of the work');
   if (Math.round(base - top) <= target) fails.push('one card reaches the target');
   if (!best.some(m => { const c = x.cards[m[0]]; return AUD.some(a => c.cost[a] > 0); })) fails.push('the best line never spends standing');
