@@ -36,11 +36,28 @@ C.NI.day = g => g.h.sim.next;
 C.NI.done = g => C.NI.day(g) >= g.h.sim.days;
 // the budget year a day falls in (game years are budget years: each starts on 1 April)
 const yearOf = (g, day) => Math.max(0, Math.min(g.years - 1, Math.floor(day / Y)));
+// What happened anyway. Each 1 April the network changes as Northern Ireland's really did that year (the 2016 file's
+// "path": beds at each site, GPs, care home places and home care packages), whatever the player decides; the player's own
+// changes sit on top. Doing nothing therefore follows the real path, as the par does: it cannot undo the real decline.
+C.NI.drift = function (D, spec, y) { const now = C.NI.realSpec(D, y), was = C.NI.realSpec(D, y - 1), s = clone(spec), site = (q, at) => q.nodes.find(n => n.type === 'hospital' && n.site === at);
+  s.nodes.forEach(n => { if (n.type === 'hospital') { const a = site(now, n.site), b = site(was, n.site); if (a && b) ['general', 'surgical'].forEach(k => { const d = (a.wards[k] | 0) - (b.wards[k] | 0); if (d) n.wards[k] = Math.max(0, (n.wards[k] | 0) + d); }); } });
+  const gps = q => q.nodes.reduce((a, n) => a + (n.type === 'gp_practice' ? +n.gps : 0), 0), r = gps(now) / gps(was);
+  if (r !== 1) s.nodes.forEach(n => { if (n.type === 'gp_practice') n.gps = +(n.gps * r).toFixed(3); });
+  s.social_care = Object.assign({}, s.social_care); ['care_home_places', 'home_care_packages'].forEach(k => { const d = (now.social_care[k] || 0) - (was.social_care[k] || 0); if (d) s.social_care[k] = Math.max(0, (s.social_care[k] || 0) + d); });
+  return s; };
+// The real year's changes, once, on the first day of each game year after the first.
+// Returns the event the replay shows (or null).
+function realDrift(g, now) { const y = Math.floor(now / Y); if (now % Y || y < 1 || (g.drifted | 0) >= y) return null; g.drifted = y;
+  const D = g.D, a = C.NI.realSpec(D, y), b = C.NI.realSpec(D, y - 1), beds = q => hospitals(q).reduce((t, h) => t + (h.wards.general | 0) + (h.wards.surgical | 0), 0), sc = k => (a.social_care[k] || 0) - (b.social_care[k] || 0);
+  g.spec = C.NI.drift(D, g.spec, y);
+  const say = (n, one, many) => n === 0 ? null : fmtK(Math.abs(n)) + (n < 0 ? ' fewer ' : ' more ') + (Math.abs(n) === 1 ? one : many), parts = [say(beds(a) - beds(b), 'hospital bed', 'hospital beds'), say(sc('care_home_places'), 'care home place', 'care home places'), say(sc('home_care_packages'), 'home care package', 'home care packages')].filter(Boolean);
+  return { d: now, name: 'real_path', label: 'What really changed this year', text: 'As in reality, ' + C.NI.label(D, y) + ' starts with ' + (parts.length ? parts.join(', ').replace(/, ([^,]*)$/, ' and $1') : 'no change to beds or care places') + ' across Northern Ireland. This happens whatever you decide; your own changes come on top.', until: now }; }
 // Run to the next year end, stopping on the way only for changes that were waiting (a ward opening, recruits arriving).
 C.NI.run = function (g) {
   const end = (Math.floor(C.NI.day(g) / Y) + 1) * Y;
   for (;;) { const now = C.NI.day(g); if (now >= end || C.NI.done(g)) break;
-    const due = g.pending.filter(p => p.day <= now); if (due.length) { due.forEach(p => { g.spec = p.apply(clone(g.spec)); g.pending.splice(g.pending.indexOf(p), 1); g.applied.push({ d: now, label: p.label, id: p.id }); }); C.applyChange(g.h, g.spec); }
+    const drift = realDrift(g, now), due = g.pending.filter(p => p.day <= now); if (due.length) due.forEach(p => { g.spec = p.apply(clone(g.spec)); g.pending.splice(g.pending.indexOf(p), 1); g.applied.push({ d: now, label: p.label, id: p.id }); });
+    if (drift || due.length) C.applyChange(g.h, g.spec); if (drift) g.h.sim.emit('event', drift);
     g.h.runTo(Math.min(end, ...g.pending.map(p => Math.max(p.day, now + 1)))); }
   g.lastStop = { kind: C.NI.done(g) ? 'end' : 'year', d: C.NI.day(g) }; return g.lastStop;
 };
@@ -49,7 +66,7 @@ C.NI.yearMetrics = function (sim, y) { const st = sim.stats, by = k => (st[k] &&
   const cost = Object.keys(st).filter(k => k.indexOf('cost_') === 0).reduce((a, k) => a + st[k].byYear[y], 0);
   return { year: y + 1, deaths: Math.round(by('urgent_deaths') + by('deaths_wait') + by('deaths_unmet_care') + by('deaths_running_hot')), long_wait_share: by('ed_load') ? +(by('ed_long') / by('ed_load')).toFixed(4) : 0,
     list_end: (sim.waitingList.ends[y] != null ? sim.waitingList.ends[y] : Math.round(sim.waitingList.last || 0)), cat2_min: +(by('amb_resp2_sum') / Y).toFixed(1), delayed_beds: Math.round(by('delayed_bed_days') / Y), mh_days: Math.round(by('mh_wait_days')),
-    crew_hours_lost: Math.round(by('amb_lost_hours')), hot_bed_days: Math.round(by('hot_bed_days')), running_cost_m: Math.round(cost), planned_done: Math.round(by('planned_done') + by('daycase_done')), gp_unmet: Math.round(by('gp_unmet')) }; };
+    crew_hours_lost: Math.round(by('amb_lost_hours')), hot_bed_days: Math.round(by('hot_bed_days')), running_cost_m: Math.round(cost), planned_done: Math.round(by('planned_done') + by('daycase_done')), bought: Math.round(by('planned_bought')), gp_unmet: Math.round(by('gp_unmet')) }; };
 // ---- NI's real figure for each measure in each year (bank ids only; a year with no published figure gives null, and the
 // game says "no published figure": nothing is ever filled in)
 const fyId = y => (2016 + y) + '_' + String(2017 + y).slice(2);
@@ -165,6 +182,9 @@ const LEVERS = {
   pause_planned(g, x) { const D = g.D, days = D.n('ni_pause_days'); if (!x.crisis) return null;
     return { kind: 'measure', places: [], name: 'Pause non-urgent planned operations for ' + Math.round(days / 7) + ' weeks', line: 'Planned operations fall by ' + Math.round(D.n('ev_strike_planned_cut') * 100) + '% for ' + days + ' days, which frees beds and staff for emergencies. Every operation put off stays on the waiting list.', delay: 'at once',
       keys: ['ni_pause_days', 'ev_strike_planned_cut', 'dly_pause_adm_england', 'dly_pause_beds_england'], rules: [], change: spec => { spec.measures = (spec.measures || []).concat([{ type: 'pause', start: x.day, days }]); return spec; } }; },
+  buy_ops(g, x) { const D = g.D, m = D.n('ni_option_wli_gbp_m'), each = D.n('wli_cost_per_patient'), n = Math.round(m * 1e6 / each);
+    return { kind: 'measure', places: [], name: 'Buy about ' + fmtK(n) + ' extra operations for the longest waits', line: 'Extra theatre sessions and independent-sector operations over the next year, paid once from this year\'s running money (£' + m + 'm, about £' + fmtK(each) + ' a patient). It treats people already waiting but adds no lasting capacity, so the list grows back once the money is spent.', delay: 'over the next year',
+      keys: ['ni_option_wli_gbp_m', 'wli_cost_per_patient'], rules: ['R30'], oneOffRunning: m, change: spec => { spec.measures = (spec.measures || []).concat([{ type: 'buy_ops', start: x.day, days: Y, n }]); return spec; } }; },
   ring_fence_surgical(g, x) { const D = g.D, n = D.n('ni_option_ringfence_beds'), at = x.cancelAt; if (!at) return null; const h = hospitals(g.spec).find(q => q.site === at); if (!h || h.wards.general < n * 2) return null;
     return { kind: 'planned', places: [at], name: 'Keep ' + n + ' beds at ' + siteName(D, at) + ' for planned surgery only', line: 'Emergencies can no longer take these beds, so fewer operations are cancelled. The same ' + n + ' beds are lost to emergency patients, so A&E waits there can rise. No new building.', delay: 'at once',
       keys: ['hub_gain', 'hub_list_effect'], rules: ['R16'], change: spec => { const q = hospitals(spec).find(k => k.site === at); if (q && q.wards.general >= n) { q.wards.general -= n; q.wards.surgical = (q.wards.surgical | 0) + n; } return spec; } }; },
@@ -291,6 +311,7 @@ C.NI.effects = function (g, y) { const D = g.D, sim = g.h.sim, m = C.NI.yearMetr
       out.push({ lever: 'home_care', text: 'Your extra ' + (now.home_care_packages > base.home_care_packages ? fmtK(now.home_care_packages - base.home_care_packages) + ' home care packages' : '') + (now.home_care_packages > base.home_care_packages && now.care_home_places > base.care_home_places ? ' and ' : '') + (now.care_home_places > base.care_home_places ? fmtK(now.care_home_places - base.care_home_places) + ' care home places' : '') + ' freed about ' + fmtK(freed) + ' beds a day, worth about £' + saving.toFixed(1) + 'm of bed-days this year.', keys: ['cost_general_bed_day'], rules: ['R24', 'R15'] }); } }
   ['beds_agency', 'staff_train_nurses', 'staff_intl', 'capital_scheme'].forEach(k => (kinds[k] || []).forEach(d => (d.places || []).slice(0, 1).forEach(at => { const a = g.hosp[y + ':' + at], b = g.hosp[(y - 1) + ':' + at]; if (!a) return;
     out.push({ lever: k, at, text: siteName(D, at) + ', where ' + (k === 'capital_scheme' ? 'your capital scheme' : 'your extra beds') + (d.arrives >= y * Y ? ' opened on ' + C.NI.date(D, d.arrives) : ' are open') + ', averaged ' + Math.round(a.fill / a.days * 100) + '% full and overflowed on ' + Math.round(a.over / a.days * 100) + '% of days' + (b ? ' (last year: ' + Math.round(b.over / b.days * 100) + '%)' : '') + '.', rules: ['R13'] }); })));
+  if (kinds.buy_ops && m.bought > 0) out.push({ lever: 'buy_ops', text: 'The extra operations you paid for: ' + fmtK(m.bought) + ' this year, taken off the longest lists. The list ended the year at ' + fmtK(m.list_end) + (p ? ' (last year: ' + fmtK(p.list_end) + ')' : '') + '.', rules: ['R30'] });
   if (kinds.gps_train && p) out.push({ lever: 'gps_train', text: 'With your extra GPs at work, ' + fmtK(m.gp_unmet) + ' appointments could not be given (last year: ' + fmtK(p.gp_unmet) + ').', rules: ['R17'] });
   if (kinds.mh_teams && p) out.push({ lever: 'mh_teams', text: 'With your extra crisis teams, people in crisis waited ' + fmtK(m.mh_days) + ' days in A&E for a psychiatric bed (last year: ' + fmtK(p.mh_days) + ').', rules: [] });
   if (kinds.ambulances && p) out.push({ lever: 'ambulances', text: 'With your extra crews, Category 2 calls took ' + m.cat2_min.toFixed(0) + ' minutes on average (last year: ' + p.cat2_min.toFixed(0) + ').', rules: ['R20', 'R21'] });
@@ -311,8 +332,12 @@ C.NI.answerCall = function (g, call, giveIn) { const day = C.NI.day(g); g.calls.
   g.gaveIn.push({ d: day, id: call.id, name: call.name, yearly: Math.round(C.runningPlan(s, g.D, day).cost - C.runningPlan(before, g.D, day).cost) }); };
 
 // ---- the par: what Northern Ireland really did. The 2016 network with each year's real changes applied on 1 April
-// (the 2016 file's "path"), through the same model, seed and events. Its staff are, by definition, the staff it needs.
-C.NI.realSpec = function (D, y, seed) { const s = C.NI.startSpec(D, seed), P = y > 0 ? D.ni2016.path[y - 1] : null; if (!P) return s;
+// (the 2016 file's "path"), and the operations the real waiting list money bought, through the same model, seed and events.
+// Its staff are, by definition, the staff it needs.
+// The real money for reducing the list (waiting list initiatives), as operations bought over each financial year.
+C.NI.realBought = D => Object.keys(C.FIGMAP).filter(k => /^ni_wli_\d{4}_\d{2}$/.test(k)).map(k => ({ y: +k.slice(7, 11) - D.ni2016.clock.start, m: D.n(k) })).filter(w => w.m > 0)
+  .map(w => ({ type: 'buy_ops', start: w.y * Y, days: Y, n: Math.round(w.m * 1e6 / D.n('wli_cost_per_patient')), real: true }));
+C.NI.realSpec = function (D, y, seed) { const s = C.NI.startSpec(D, seed), P = y > 0 ? D.ni2016.path[y - 1] : null; s.measures = C.NI.realBought(D); if (!P) return s;
   const gp0 = s.nodes.reduce((a, n) => a + (n.type === 'gp_practice' ? +n.gps : 0), 0);
   s.nodes.forEach(n => { if (n.type === 'hospital') { const b = P.beds.find(q => q.site === n.site); if (b) { n.wards.general = b.general; n.wards.surgical = b.surgical; } } if (n.type === 'gp_practice') n.gps = +(n.gps * P.gps / gp0).toFixed(3); });
   s.social_care = clone(P.social_care); s.staff = { existing: C.staffNeed(s, D) }; return s; };

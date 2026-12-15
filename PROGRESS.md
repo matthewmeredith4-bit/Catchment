@@ -952,12 +952,18 @@ Brief: `docs/briefs/2026-12-16-seven-days-followup.md`. The main engine's result
   - `feel.js`: the hint texts.
   - `ni_mode.js`: Skip during a round is clicked by script, because it is now put away.
   - `crisis.js`: a fixed clock for future weeks.
-- **Open:**
-  - merge to `main`;
-  - a real-phone test;
-  - Northern Ireland mode's calibration (doing nothing beats the model's real path);
-  - COVID-19 runs on today's network;
-  - clutter on small screens.
+- **Open then, done last (below):** merge to `main`; a real-phone test (Matt: fine); Northern Ireland mode's calibration; COVID-19 on today's network; clutter on small screens.
+
+### Last the same day: doing nothing cannot fix it (engine change, guard updated)
+
+Matt: "Doing nothing cannot fix it. The model needs fixed for that." Plain-English account in `NOTES.md`.
+- **Lists share spare theatre time** (`v1/engine/nodes/waiting_list.js`, `pool`): once a week, a hospital with fewer than `v1_list_pool_weeks` (4, grade D) weeks of work booked takes patients from the longest lists elsewhere, stays only to hospitals with beds. Cause found with a per-hospital trace: the Royal (36 theatres) and Altnagelvin (20) emptied their own lists by year 3 and planned throughput fell about 20% (97,900 to 77,000 operations a year). `C.electiveCap` (hospital.js) is the one place a hospital's daily theatre capacity is worked out. Design's list: year-1 growth 6,450 (was about 9,600); layer 4's back-test band still holds; the frozen uplift was not refitted.
+- **What happened anyway** (`v1/engine/nimode.js`, `C.NI.drift`, `realDrift`): on each 1 April after the first, the player's spec takes the real year's change in beds per site, GPs and care places from the 2016 file's path, logged as an event "What really changed this year". Staff are not drifted: real staff numbers grew while beds fell.
+- **Operations bought** (`waiting_list.js`, `buy`; measure `buy_ops`): a year's operations taken off the longest lists at `opt_wl_long_wait_cost_per_patient`, paid from the running money and tallied as `cost_bought_operations` and `planned_bought`. The real path (`C.NI.realBought`) buys with `v1_ni_wli_2021_22` to `2024_25` (derived from the May 2024 framework's £45m, grade C) and the 2025/26 £50m; the catalogue's `opt_waiting_list_initiative` is now lever `buy_ops` (£26m, about 3,100 operations), with a year-end effect line.
+- **Back-test 2016 to 2026 (seed 1), model / real:** 12-hour share 2016/17 4.0% / 1.0%, 2019/20 5.6% / 6.8%, 2021/22 30.4% / 12.4%, 2022/23 16.5% / 16.3%, 2025/26 20.1% / 21.6%; list March 2026 107,058 / 82,568 (was 309,695). Strategies, seeds 1 and 2: nothing and staff "About as good as", beds "Better", balanced "About as good as" (seed 1) and "Better" (seed 2).
+- **COVID-19 on its own network** (`v1/engine/covid_measures.js`, `M.network`): the 2019/20 network from the real path, a clock starting 1 January 2019 with `era_year` 3 (so the people are 2019's; `C.eraPopulation` takes the offset and always reaches today's year), the March 2019 list (`cv_list_start`), Northern Ireland mode's budgets, events and pandemic dropped. Pandemic-years A&E pressure 15.7% (was about 24%). `v1/ui/covid.js` loads this network and says so.
+- **Bank:** `v1_list_pool_weeks`, `ni_ecf_2024_wli_non_recurrent_since_2021_gbp_m` (252), `ni_ecf_2024_wli_list_reduction_since_2021_gbp_m` (45), `v1_ni_wli_2021_22_gbp_m` to `v1_ni_wli_2024_25_gbp_m`; R30's game formula; `check_bank.py` knows lever `buy_ops`; all logged in `changelog.csv`.
+- **Open:** the real list fell further after 2022 than the money in the bank explains (`docs/NEXT.md` 26); a licence (later, Matt).
 
 ## Session 12 (15 Dec 2026): Seven Days
 

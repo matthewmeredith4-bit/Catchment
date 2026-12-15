@@ -92,7 +92,13 @@ M.costs = function (D, c) { const s = setting(D, c);
   return { strictWeeks: strict / 7, lightWeeks: light / 7, termDays: term, econ: (strict / 7) * D.n('cv_lockdown_cost_week') + (light / 7) * D.n('cv_lockdown_cost_week') * D.n('cv_light_cost_share'),
     referralWeeks: (strict / 7 + light / 14) * (1 - D.n('cv_referrals_weeks_factor')) }; };
 // The hospital side: NI's 2020 network, with the projected admissions, planned surgery and any extra beds, run through the engine
-M.spec = function (D, c, seed, mult) { const spec = clone(D.par); spec.name = 'COVID-19 measures'; spec.seed = seed || 1; spec.outbreak = 'covid'; spec.covid = { mult: mult || null, planned: c.planned || 'real' };
+// The network COVID-19 met: Northern Ireland's as it stood before the pandemic, from the 2016 file's real path (beds at each
+// site, GPs, care places), with the people of those years. The run starts on 1 January of the year before the first week of
+// real data (day covid_start_day), so its first year is 2019; NI-mode-only parts (its budgets, events and pandemic) are dropped.
+M.network = function (D, seed) { const k = D.ni2016.clock, start = new Date(D.figures[C.FIGMAP.cv_replay_week1].value + 'T00:00:00Z').getUTCFullYear() - Math.floor(D.n('covid_start_day') / C.UNITS.daysPerYear), from = start - k.start;
+  const s = C.NI.realSpec(D, from, seed); ['budget', 'locks', 'events', 'outbreak', 'outbreak_start', 'measures'].forEach(x => { delete s[x]; });
+  s.clock = { start, doy0: 0, era_year: from }; s.list_start = D.n('cv_list_start'); s.name = 'Northern Ireland before COVID-19'; return s; };
+M.spec = function (D, c, seed, mult) { const spec = M.network(D, seed); spec.name = 'COVID-19 measures'; spec.seed = seed || 1; spec.outbreak = 'covid'; spec.covid = { mult: mult || null, planned: c.planned || 'real' };
   const H = spec.nodes.filter(n => n.type === 'hospital');
   // intensive care: as happened it grew to the most beds open on one day (DoH dashboard); the full plan went further
   { const now = H.reduce((a, h) => a + (h.wards.icu || 0), 0), extra = Math.max(0, D.n(c.icu === 'surge' || c.icu === 'field' ? 'cv_icu_surge_w1' : 'covid_icu_beds_peak') - now); let left = extra;
@@ -105,7 +111,7 @@ const longWaits = (res, D) => { const st = res.sim.stats, y0 = Math.floor(D.n('c
 const plannedDone = res => { const st = res.sim.stats, t = k => (st[k] && st[k].total) || 0; return t('planned_done') + t('daycase_done'); };
 const cache = {};
 function baseline(D, seed) { const k = 's' + seed; if (cache[k]) return cache[k];
-  const yrs = M.years(D), none = C.simulate(Object.assign(clone(D.par), { seed }), D, { years: yrs, keep: () => false }), real = C.simulate(M.spec(D, M.REAL(), seed, null), D, { years: yrs, keep: () => false });
+  const yrs = M.years(D), none = C.simulate(M.network(D, seed), D, { years: yrs, keep: () => false }), real = C.simulate(M.spec(D, M.REAL(), seed, null), D, { years: yrs, keep: () => false });
   return (cache[k] = { none: plannedDone(none), real: plannedDone(real), realLong: longWaits(real, D) }); }
 // Play: run the engine, then score against what happened. Score parts are ratios to the real pandemic (1 = as happened).
 M.play = function (D, c, opts) { opts = opts || {}; const seed = opts.seed || 1, P = M.project(D, c), lo = M.project(D, c, 'low'), hi = M.project(D, c, 'high');

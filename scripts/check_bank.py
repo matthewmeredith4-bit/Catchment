@@ -129,7 +129,7 @@ for n, r in enumerate(rules, start=2):
 OPT_COLS = ["id", "name", "years_available", "source_title", "source_year", "source_section", "source_url",
             "grade", "lever", "cost_figure_ids", "pros", "cons", "trigger", "effect_evidence", "notes"]
 OPT_LEVERS = {"beds_agency", "staff_train_nurses", "staff_intl", "home_care", "care_home_places", "gps_train",
-              "mh_teams", "pharmacy_first", "pause_planned", "ring_fence_surgical", "ambulances", "capital_scheme",
+              "mh_teams", "pharmacy_first", "pause_planned", "ring_fence_surgical", "ambulances", "capital_scheme", "buy_ops",
               "not modelled"}
 OPT_TRIGGERS = {"ae_long_waits", "ambulance_delays", "delayed_discharge", "waiting_list", "staff_shortage",
                 "gp_access", "mental_health_crisis", "budget", "any"}

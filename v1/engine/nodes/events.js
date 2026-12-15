@@ -11,6 +11,7 @@ C.EVENTS = {
   strike: { label: 'Industrial action', text: 'A strike day: emergency care is covered, but many planned operations are cancelled.' },
   cyber: { label: 'Cyber attack on hospital systems', text: 'Hospital computer systems are attacked: planned work runs at half speed for months while systems are rebuilt.' },
   storm: { label: 'Red-warning storm', text: 'A red-warning storm: one trust cancels its planned operations for the day.' },
+  buy_ops: { label: 'Extra operations bought', text: 'Extra theatre sessions and independent-sector operations, paid for one year, treat the longest waits on the planned-surgery list.' },
   pause: { label: 'Planned operations paused', text: 'Non-urgent planned operations are paused to free beds and staff. Every one put off stays on the waiting list.' },
   budget: { label: 'In-year cost pressures', text: 'Unfunded cost pressures appear mid-year: less money is left for escalation beds.' }
 };

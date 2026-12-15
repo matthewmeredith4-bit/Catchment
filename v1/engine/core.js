@@ -25,7 +25,7 @@ C.buildZones = function (D, years, spec) {
       const T = pop * Math.pow(gT, y), P65 = pop * s65 * Math.pow(g65, y), P85 = pop * s85 * Math.pow(g85, y), U = T - P65, M = P65 - P85;
       byYear.push([U * ni[0] / u65, U * ni[1] / u65, U * ni[2] / u65, M * ni[3] / mid, M * ni[4] / mid, P85]);
     }
-    if (era) { const e = C.eraPopulation(D, years, y => byYear[y]); return { i, id: z.id, name: z.name, lgd: z.lgd, trust: z.trust, dep: C.zoneDeprivation(D, z), lon: z.lon, lat: z.lat, spread: z.spread_km, pop, byYear: e.byYear }; }
+    if (era) { const e = C.eraPopulation(D, years, y => byYear[y], era.era_year | 0); return { i, id: z.id, name: z.name, lgd: z.lgd, trust: z.trust, dep: C.zoneDeprivation(D, z), lon: z.lon, lat: z.lat, spread: z.spread_km, pop, byYear: e.byYear }; }
     return { i, id: z.id, name: z.name, lgd: z.lgd, trust: z.trust, dep: C.zoneDeprivation(D, z), lon: z.lon, lat: z.lat, spread: z.spread_km, pop, byYear };
   });
 };
@@ -39,7 +39,7 @@ C.startSim = function (spec, D, opts) {
   const years = opts.years || D.n('sim_years'), daysPerYear = C.UNITS.daysPerYear, days = opts.days || Math.round(years * daysPerYear), startDay = opts.startDay || 0;
   const events = opts.events || [], keep = opts.keep || (() => true), sink = opts.sink || (e => { events.push(e); });
   const sim = { D, spec, opts, years, days, daysPerYear, day: 0, year: 0, doy: 0, rng: C.makeRng(((spec.seed || 1) + startDay * 7919) >>> 0), nodes: [], byId: {}, providers: {}, stats: {}, events, firsts: {}, startDay };
-  sim.zones = C.buildZones(D, years, spec); const era = C.clock(spec); sim.doy0 = era ? era.doy0 | 0 : 0; sim.todayIdx = era ? Math.min(years, D.n('era_years')) : 0; // todayIdx: the year whose people are NI today's
+  sim.zones = C.buildZones(D, years, spec); const era = C.clock(spec); sim.doy0 = era ? era.doy0 | 0 : 0; sim.todayIdx = era ? Math.max(0, D.n('era_years') - (era.era_year | 0)) : 0; // todayIdx: the year whose people are NI today's
   sim.site = id => { const s = D.map.sites.find(x => x.id === id); if (!s) throw new Error('Unknown site "' + id + '". Hospitals can only go on the allowed sites in v1/map.json.'); return s; };
   sim.zoneIndex = id => { const i = sim.zones.findIndex(z => z.id === id); if (i < 0) throw new Error('Unknown zone "' + id + '"'); return i; };
   // Travel minutes from every zone to a point (R01). The zone's own spread stops a zone-centre site scoring zero.

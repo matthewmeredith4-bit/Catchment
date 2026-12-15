@@ -1,5 +1,23 @@
 # Catchment notes
 
+## 16 Dec 2026, last: doing nothing can no longer fix Northern Ireland
+
+Matt: "The Northern Ireland health system's in a bad way. Doing nothing cannot fix it. The model needs fixed for that." Before this, making no decisions in Northern Ireland mode ranked "Better than the model of what really happened". Three causes, three fixes, all in the engine (the results guard was updated on purpose, see below).
+
+**1. Idle theatres (a model fault, fixed everywhere).** Each hospital kept its own waiting list. The Royal and Altnagelvin, which have the most theatres, cleared their own lists by year 3 and then left theatres idle while other lists grew. So the engine's list grew about three times faster than Northern Ireland's, and fewer planned patients took beds, which made A&E look better than it should in later years. Now, once a week, a hospital with less than 4 weeks of work booked takes the next patients from the longest lists elsewhere, as NI's regional day procedure centres and regional prioritisation do (new row `v1_list_pool_weeks`, grade D for the number). In Design, the list now grows by 6,450 in year 1 (the frozen fit was 9,636 a year, a trend that includes the pandemic; before it, 2016 to 2020, the real list grew about 7,300 a year).
+
+**2. What happened anyway (Northern Ireland mode).** The real path cut about 8% of acute beds and some care places between 2016 and 2026, but a player who did nothing kept 2016's beds. Now, each 1 April, beds at each site, GPs, care home places and home care packages change as they really did that year, in every game, whatever the player decides; the player's changes sit on top. The replay shows it as "What really changed this year". Doing nothing therefore follows what really happened. It cannot undo the decline.
+
+**3. Real money for the list (Northern Ireland mode).** The model of what really happened now buys the operations the real waiting list money bought: about £45m of £252m went on reducing lists from 2021 to 2024 (Updated Elective Care Framework, May 2024, p.4), and £50m in 2025/26. At the bank's £8,387 a patient that is about 1,800 a year for three years and 6,000 in 2025/26. Doing nothing does not get them. The catalogue's "waiting list initiative" option is now playable: £26m buys about 3,100 operations over a year (the 2025/26 plan's figures).
+
+**Result.** Doing nothing now ranks "About as good as the model of what really happened" (the same A&E waits and deaths as the real path, a slightly longer list), seeds 1 and 2. Opening beds or balancing options ranks "Better". The back-test improved: 12-hour A&E waits in 2025/26 are 20.1% in the model against 21.6% real (15.5% before), and the list ends at 107,058 against 82,568 real (309,695 before). Where it still misses is in Sources and method: the model starts 2016/17 with too many 12-hour waits, its 2021/22 is far too high, and the real list fell further after 2022 than the money in the bank explains.
+
+**COVID-19 on the network it met.** The COVID-19 game ran on today's hospitals and people while it said "as they were in 2020", so its A&E pressure read about 24%. It now runs on Northern Ireland's network as it stood before the pandemic (2019/20, from the 2016 file's real path) with the people of 2019 to 2022 (`C.CovidMeasures.network`; a clock can now start later than 2016 with `era_year`). Its pandemic-years A&E pressure is now 15.7%; the real Type 1 figures were 7.4% (2020/21), 12.4% (2021/22) and 16.3% (2022/23). The score is unchanged in kind: every part is a ratio to the same model run with the real measures. No "hypothetical return" version was needed: the real virus, measures and network are all in the bank.
+
+**Done without changes.** Matt tested on his iPhone: the frame rate and the sheet's swipe were fine. The licence and the About sheet wait until the game goes public (Matt).
+
+**Results guard.** Updated on purpose with `node v1/checks/guard.js --update`: Design and every scenario change (planned operations and everything that follows from beds), Northern Ireland mode's runs change (drift, bought operations), and COVID-19 changes (its network). Seven Days does not use the day-by-day engine and is unchanged.
+
 ## 16 Dec 2026, later: getting ready to go public
 
 From Matt's question: "if this was put public tomorrow, what still needs fixing? Sort that out now." Three reviews: content and licensing, technical, and a first-time player's walkthrough on a phone and a desktop. Their fixes are below; the detail is in `PROGRESS.md` (session 13).

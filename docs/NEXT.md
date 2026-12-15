@@ -38,14 +38,8 @@ Done 15 Dec 2026: 11 (ambulances on the real roads) and 14 (3D frame time, now 1
 
 Done the same day: 2 (wards full where there is no A&E), 3 (the COVID-19 note shown once), 4 (the Daily is deleted), and the launch review's fixes (see `NOTES.md`).
 
-20. **Go live: merge `claude/keen-gates-yvihyy` into `main`** (Matt's decision). Until then the public site is the 12 Dec version.
-21. **A real phone** (Matt): the sheet's swipe on an iPhone, the 3D frame rate, the autosave on reload, and the "Short of staff" line after adding beds.
-22. **Northern Ireland mode's calibration**: even making no decisions ranks "Better than the model of what really happened". The model's real path overshoots the real waiting list (309,695 against 82,568 by March 2026). Look at the 2016 path's list growth (rule R30's uplift from a 2016 start) before trusting the rank.
-23. **COVID-19 on the 2020 network and demand**: it runs on today's network, so 2020's A&E pressure reads about 24% against 6 to 9% in Northern Ireland mode. Consider the 2019/20 network from `v1/systems/ni_2016.json` plus the real changes to 2020.
-24. **Small-screen clutter**:
-    - ambulance counts around Belfast;
-    - labels in the ransomware close-up;
-    - the phone report (about three screens);
-    - the six-column staff table.
-25. **A licence for Matt's code** (MIT or all rights reserved), and whether About names him.
+Done on 16 Dec 2026 (last, see `NOTES.md`): 20 (merged into `main`, so the public site is this version), 21 (Matt's iPhone: frame rate and swipe fine), 22 (doing nothing follows the real path; lists share spare theatre time; the real waiting list money is in the real path), 23 (COVID-19 runs on the 2019/20 network and people) and 24 (the clutter).
+
+25. **A licence for Matt's code** (MIT or all rights reserved), and whether About names him. Matt (16 Dec 2026): later, once the game is sorted and before it is promoted.
+26. **The real list after 2022**: the real inpatient and day case list fell from 125,712 (March 2022) to 82,568 (March 2026), more than the list-reduction money in the bank explains (validation of lists and recovered core capacity are not modelled). Year-by-year waiting list initiative money for 2016/17 to 2020/21 would also help the early years.
 

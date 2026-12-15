@@ -39,6 +39,10 @@ C.trustDelayPerInpatient = function (D, trust) { const hs = Object.keys(C.HOSPIT
   return D.row('ni_delayed_discharge_bed_days_latest_12m_by_trust_' + trust) / hs.reduce((a, h) => a + D.row('v1_hosp_' + h + '_acute_inpatients'), 0); };
 // NI reference values: the same ratios over every real hospital in the bank.
 C.niProfile = D => D._niProf || (D._niProf = C.realProfile(D, [].concat.apply([], Object.keys(C.SITE_HOSPITALS).map(s => C.SITE_HOSPITALS[s]))));
+// A hospital's planned operations a day at full theatre time: its theatres at NI's cases per theatre, more at a hub
+// with no A&E of its own (rule R16, within the rule's bounds). The waiting list (nodes/waiting_list.js) uses it too.
+C.electiveCap = function (node, D) { const R = D.rules.R16 || {}, gain = node.ed.spaces > 0 ? 1 : Math.max(parseFloat(R.min_effect) || 1, Math.min(parseFloat(R.max_effect) || 2, 1 + D.n('hub_gain')));
+  return node.theatres * D.n('theatre_cases_year') * gain / C.UNITS.daysPerYear; };
 // How much planned (elective) work a hospital attracts, against the NI average: its real hospitals' elective share of inpatients.
 // Omagh, Lagan Valley and Downe do almost none: their beds hold medical patients from the big hospitals' catchments.
 // A hospital the player builds has no real counterpart and gets the NI average.
@@ -206,8 +210,7 @@ C.registerNode('hospital', {
   elective(node, sim) {
     const D = sim.D, L = node.list, d = node.day, sh = D.n('planned_surgical_share'); L.stay += node.in.planned; L.day += node.in.daycase; d.ops = [0, 0, 0];
     if (node.theatres <= 0) return;
-    const R = D.rules.R16 || {}, gain = node.ed.spaces > 0 ? 1 : Math.max(parseFloat(R.min_effect) || 1, Math.min(parseFloat(R.max_effect) || 2, 1 + D.n('hub_gain')));
-    const evP = (sim.ev && sim.ev.planned[node.id] != null ? sim.ev.planned[node.id] : 1) * (sim.ob ? sim.ob.planned : 1), want = node.theatres * D.n('theatre_cases_year') * gain * evP / C.UNITS.daysPerYear, /* events (strike, cyber attack, storm) cut planned work */ cap = Math.floor(want) + (sim.rng.next() < want % 1 ? 1 : 0);
+    const evP = (sim.ev && sim.ev.planned[node.id] != null ? sim.ev.planned[node.id] : 1) * (sim.ob ? sim.ob.planned : 1), want = C.electiveCap(node, D) * evP, /* events (strike, cyber attack, storm) cut planned work */ cap = Math.floor(want) + (sim.rng.next() < want % 1 ? 1 : 0);
     const emerg = Math.min(cap, sim.rng.binomial((d.seenAdmit || 0) + (d.seenIcu || 0), D.n('emergency_surgery_share'))); let slots = cap - emerg;
     // today's list of planned stays: the theatre time left for overnight cases (the rest is for day cases), over the share of stays that need theatre
     const booked = Math.min(L.stay, Math.round(slots * (1 - D.n('day_case_share')) / sh)), beds = C.bucketFree(node.surgical) + C.bucketFree(node.general), go = Math.min(booked, beds), cancelled = booked - go;

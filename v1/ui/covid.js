@@ -1,4 +1,5 @@
-// COVID-19 in 2020 (Outbreak, Beta): choose the measures; hospitals stay as they were in 2020. The projection of admissions is
+// COVID-19 from 2020 (the long case under Seven Days): choose the measures; the hospitals are Northern Ireland's as they stood
+// before the pandemic (2019/20, from the 2016 file's real path) with the people of those years. The projection of admissions is
 // instant (engine/covid_measures.js); Play runs the hospitals through it and replays the result on the map. COVID-19 deaths are
 // not modelled or counted (golden rule 4). Every measure's effect, range, source and grade are one tap away.
 (function () {
@@ -15,7 +16,7 @@ function preview() { const P = M.project(D, choice), lo = M.project(D, choice, '
     + 'Lockdown weeks: ' + fmt(cs.strictWeeks) + ' strict, ' + fmt(cs.lightWeeks) + ' lighter (real ' + fmt(cr.strictWeeks) + ' and ' + fmt(cr.lightWeeks) + '). Economic cost of lockdowns about ' + money(cs.econ) + ' (real about ' + money(cr.econ) + '). '
     + 'School days lost per pupil about ' + fmt(cs.termDays * D.n('cv_school_days_lost') / cr.termDays) + ' (real ' + fmt(D.n('cv_school_days_lost')) + ').</p>'; }
 function panel(box) {
-  box.innerHTML = '<h2>Your measures</h2><p class="soft">The hospitals are fixed as they were in 2020. Choose the measures, then Play: the game projects COVID-19 admissions from the real weekly figures and runs the hospitals through them. Tap Evidence to see each effect, its range and grade.</p>'
+  box.innerHTML = '<h2>Your measures</h2><p class="soft">The hospitals, beds and care places are Northern Ireland\'s as they stood before the pandemic (2019/20), with the people of those years; they are fixed in this mode. Choose the measures, then Play: the game projects COVID-19 admissions from the real weekly figures and runs the hospitals through them. Tap Evidence to see each effect, its range and grade.</p>'
     + preview() + M.MEASURES.map(m => '<div class="measure"><label for="m_' + m.id + '">' + esc(m.name) + '</label><select id="m_' + m.id + '" class="measure-select" data-measure="' + m.id + '">' + m.options.map(o => '<option value="' + o[0] + '"' + (choice[m.id] === o[0] ? ' selected' : '') + '>' + esc(o[1]) + '</option>').join('') + '</select> <button class="small measure-ev" data-ev="' + m.id + '">Evidence</button>' + evidence(m) + '</div>').join('')
     + '<h3>Not modelled</h3>' + M.NOT_MODELLED.map(m => '<div class="measure not-modelled" id="nm_' + m.id + '"><b>' + esc(m.name) + '.</b> ' + esc(m.why) + (m.keys.length ? ' <button class="small measure-ev" data-ev="' + m.id + '">Evidence</button>' + evidence(m) : '') + '</div>').join('')
     + '<p class="soft">How the model works: each measure cuts R (how many people, on average, each infected person passes the virus to) by a published share; a lower R shrinks admissions with each round of infection and a higher one grows them, reaching hospital about ' + D.n('cv_lag_days') + ' days later, and fades with a half-life of ' + D.n('cv_effect_halflife_weeks') + ' weeks (an assumption, grade D). Admissions can move at most ' + D.n('cv_max_ratio') + ' times either way (grade D). Immunity is simple: by mid-2021 about ' + X.fig('cv_seroprev_3', D.n('cv_seroprev_3') + '%') + ' of people in Northern Ireland had been infected, and an earlier infection cut the risk of another by ' + X.fig('cv_reinfection_protection', D.n('cv_reinfection_protection') + '%') + '. If your measures leave fewer people infected early on, fewer are immune later, so later waves are a little bigger; and the other way round. Costs of test and trace and of border controls are not counted: there is no NI figure.</p>';
@@ -36,7 +37,7 @@ function report(box) { const R = result, w = { admissions: D.n('cv_w_admissions'
     + '<p class="soft">Tap a hospital to see its day. Press Change the measures to try again.</p>';
   $('btnCovidParts').onclick = () => { showParts = !showParts; X.draw(); }; }
 X.modes.covid = { start() {
-  X.load(D.par, true); state.history = []; state.outbreak = 'covid'; choice = M.REAL(); result = null; open = {};
+  X.load(M.network(D, state.seed || 1), true); state.history = []; state.outbreak = 'covid'; choice = M.REAL(); result = null; open = {};
   X.showStrip('<span id="outbreakNote">' + esc(X.outbreakNote.covid) + '</span>');
   ['btnToday', 'btnClear', 'btnUndo', 'budget', 'wages'].forEach(k => { $(k).hidden = true; });
   X.planPanel = panel; X.noMoving = true; X.siteClick = () => { X.say('The hospitals are fixed in this mode. Choose the measures instead.'); return true; };
