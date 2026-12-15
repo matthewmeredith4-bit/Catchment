@@ -469,7 +469,7 @@ body.booting #mapwrap, body.booting .sheet, body.booting .tray { opacity: 0; } b
 .coach { pointer-events: none; position: fixed; z-index: 55; max-width: min(280px, calc(100vw - 16px)); background: var(--ink); color: var(--paper); border-radius: var(--r-card); padding: var(--s2) var(--s2) var(--s2) var(--s3); font-size: var(--t14); font-weight: 500; display: flex; align-items: center; gap: var(--s1); box-shadow: var(--shadow-lift); }
 .coach.on { animation: tip-in var(--standard) var(--ease); }
   .coach button.quiet { pointer-events: auto; color: var(--paper); text-decoration-color: currentColor; min-height: var(--tap); flex: none; }
-.places { transition: opacity var(--standard) var(--ease); } body.replaying .places { opacity: .45; }
+.places { transition: opacity var(--standard) var(--ease); } body.replaying .places { opacity: .45; } .places .off { display: none; }
 
 /* ---- after the first fresh-eyes review (5 Dec 2026) */
 /* figures line up in columns; ordinary text keeps its own spacing (tabular figures were widening every hyphen) */
@@ -4069,7 +4069,29 @@ const g = X.el('g', { class: 'places', 'aria-hidden': 'true' }); svg.insertBefor
 NAMES.forEach(n => { const p = X.px(n.lon, n.lat), t = X.el('text', { x: p[0].toFixed(1), y: p[1].toFixed(1), 'text-anchor': 'middle', 'font-size': n.s, 'stroke-width': 2.5, class: 'place ' + n.k }, g); t.textContent = n.t; t.dataset.size = n.s; });
 // names never fall below about 9 px on the screen (any larger and they collide on a phone): they grow in map units as the map gets smaller
 function sizeNames() { const u = X.unit(); g.querySelectorAll('text').forEach(t => { const s = Math.max(+t.dataset.size, 8.5 * u); t.setAttribute('font-size', s.toFixed(1)); t.setAttribute('stroke-width', (s * 0.2).toFixed(1)); }); }
+// A name never runs off the edge of the map that can be seen, nor under the sheet or a floating control; it steps up or down a
+// line to keep clear of a hospital, a station or another name, and is left off if it cannot (clutter review).
+// Worked out again only when the view, the screen or the marks change, never on a replay's clock draw.
+let namesKey = '', namesT = 0;
+function placeNames() { clearTimeout(namesT); if (live() && V.current() !== V.target()) { namesT = setTimeout(placeNames, 120); return; } // while the view glides, wait for it to rest
+  const T = Array.from(g.querySelectorAll('text')), c = V.current(), sh = document.body.dataset.sheet || '';
+  const key = [c.x, c.y, c.width, c.height, X.unit(), sh, state.game, state.mode, state.tab, state.focus, Object.keys(state.hospitals).join(), Object.keys(state.stations).map(z => state.stations[z] ? z : '').join(), !!(X.sitesOpen && X.sitesOpen()), live()].join('|');
+  if (key === namesKey) return; namesKey = key; sizeNames(); T.forEach(t => { t.removeAttribute('transform'); t.classList.remove('off'); }); if (!live()) return;
+  const F = X.freeArea(), st = $('mapstage').getBoundingClientRect(), rel = r => [r.left - st.left, r.top - st.top, r.right - st.left, r.bottom - st.top];
+  const hit = (a, b) => a[0] < b[2] && a[2] > b[0] && a[1] < b[3] && a[3] > b[1], marks = F.blocks.slice(), boxes = T.map(t => rel(t.getBoundingClientRect()));
+  svg.querySelectorAll('.site, .station').forEach(e => { if (e.style.display === 'none') return; const r = e.getBoundingClientRect(); if (r.width) marks.push(rel(r)); });
+  const k = X.unit() || 1, inside = r => r[0] >= F.left + 2 && r[2] <= F.right - 2 && r[1] >= F.top + 2 && r[3] <= F.bottom - 2 && !F.blocks.some(q => hit(q, r)); // k: map units to a screen pixel
+  const over = r => marks.reduce((a, q) => a + Math.max(0, Math.min(r[2], q[2]) - Math.max(r[0], q[0])) * Math.max(0, Math.min(r[3], q[3]) - Math.max(r[1], q[1])), 0);
+  // where it is, a line up or down, a little to either side: the first spot that is clear, else the one least covered; a name
+  // that is mostly covered, or would be cut by an edge or a control wherever it goes, is left off
+  T.forEach((t, i) => { const b = boxes[i], w = b[2] - b[0], h = b[3] - b[1], line = h * 0.95; let best = null;
+    for (const [dx, dy] of [[0, 0], [0, -line], [0, line], [-w * 0.3, 0], [w * 0.3, 0]]) { const r = [b[0] + dx, b[1] + dy, b[2] + dx, b[3] + dy]; if (!inside(r)) continue; const o = over(r); if (!best || o < best.o) best = { dx, dy, o, r }; if (!o) break; }
+    const show = !!best && best.o <= w * h * 0.05; t.classList.toggle('off', !show); if (!show) return; marks.push(best.r);
+    if (best.dx || best.dy) t.setAttribute('transform', 'translate(' + (best.dx * k).toFixed(1) + ' ' + (best.dy * k).toFixed(1) + ')'); }); }
 const draw0 = X.draw; X.draw = function () { draw0.apply(this, arguments); sizeNames(); };
+// every draw (the page's own included) asks for the names to be placed on the next frame, once the marks are in place
+let namesRaf = 0; X.headerExtra.push(() => { cancelAnimationFrame(namesRaf); namesRaf = requestAnimationFrame(placeNames); });
+if (window.CatchmentSheet && window.CatchmentSheet.on) window.CatchmentSheet.on(() => { namesKey = ''; cancelAnimationFrame(namesRaf); namesRaf = requestAnimationFrame(placeNames); }); // the sheet has settled: what it covers has changed
 })();
 </script>
 <script>
@@ -4850,13 +4872,21 @@ function drawMap() { notes = []; if (!pz || !(state.game === 'week' || /^case_/.
   const series = Z.sim(D, pz, result ? result.line : plan(), true).series, k = Math.min(series.length - 1, result ? series.length - 1 : day * SPD + SPD - 1), now = series[k], cap = 24, here = p => p.waits - p.there;
   let stock = 0, stock0 = 0; for (let t = Math.max(0, k - 3); t <= k; t++) { stock += here(series[t]); stock0 += here(none.series[t]); } // people in A&E past 12 hours at the end of the day
   const vb = X.view.target(), box = X.svg.getBoundingClientRect(), u = 6.2 * Math.max(1, Math.min(1.6, Math.min(box.width, box.height) / 420)) * Math.max(vb.width / (box.width || 1), vb.height / (box.height || 1));
-  const P = S.map(s => { const st = D.map.sites.find(q => q.id === s.site), p = X.px(st.lon, st.lat); return { s, st, x: p[0], y: p[1] }; });
-  for (let i = 0; i < P.length; i++) for (let j = i + 1; j < P.length; j++) { const dx = P[j].x - P[i].x, dy = P[j].y - P[i].y, d = Math.hypot(dx, dy) || 1, need = 12 * u; if (d < need) { const q = (need - d) / 2 / d; P[i].x -= dx * q; P[i].y -= dy * q * .3; P[j].x += dx * q; P[j].y += dy * q * .3; } }
-  P.forEach(q => { const share = q.s.att / tot, n = rd(stock * share), level = now.share <= b.p12 * 1.05 ? 'calm' : now.share <= b.p12 * 1.5 ? 'amber' : 'red', x = q.x, y = q.y, shownN = Math.min(n, cap), stepU = .8 * u;
+  const P = S.map(s => { const st = D.map.sites.find(q => q.id === s.site), p = X.px(st.lon, st.lat); return { s, st, x: p[0], y: p[1], x0: p[0], y0: p[1] }; }), stepU = .8 * u;
+  // each hospital's marks are one block: its name above, the ring, the dots and the count below. Blocks that would cover each
+  // other move apart (up and down first, as the words are wide), with a thin line back to the real site (clutter review)
+  P.forEach(q => { const share = q.s.att / tot; q.share = share; q.n = rd(stock * share); q.n0 = rd(stock0 * share); q.shownN = Math.min(q.n, cap); q.count = q.n + ' past 12 hours' + (q.n0 !== q.n ? ' (' + q.n0 + ' if nothing is done)' : '');
+    const half = Math.max(q.count.length * 1.4 * .58, q.st.name.length * 1.7 * .62, 6.4, 5.2) * u / 2 + .4 * u; q.box = [-half, -5.4 * u, half, 3.8 * u + Math.ceil(q.shownN / 8) * stepU + 2 * u]; });
+  const over = (a, b) => [Math.min(a.x + a.box[2], b.x + b.box[2]) - Math.max(a.x + a.box[0], b.x + b.box[0]), Math.min(a.y + a.box[3], b.y + b.box[3]) - Math.max(a.y + a.box[1], b.y + b.box[1])];
+  for (let it = 0; it < 80; it++) { let any = false; for (let i = 0; i < P.length; i++) for (let j = i + 1; j < P.length; j++) { const a = P[i], b = P[j], o = over(a, b); if (o[0] <= 0 || o[1] <= 0) continue; any = true;
+      if (o[1] <= o[0]) { const d = (o[1] / 2 + .2 * u) * (a.y < b.y || (a.y === b.y && i < j) ? 1 : -1); a.y -= d; b.y += d; } else { const d = (o[0] / 2 + .2 * u) * (a.x < b.x ? 1 : -1); a.x -= d; b.x += d; } }
+    if (!any) break; }
+  P.forEach(q => { const level = now.share <= b.p12 * 1.05 ? 'calm' : now.share <= b.p12 * 1.5 ? 'amber' : 'red', x = q.x, y = q.y, shownN = q.shownN;
+    if (Math.hypot(x - q.x0, y - q.y0) > 2.6 * u) { el('path', { d: 'M' + q.x0.toFixed(2) + ',' + q.y0.toFixed(2) + 'L' + x.toFixed(2) + ',' + y.toFixed(2), class: 'leader' }, g); el('circle', { cx: q.x0, cy: q.y0, r: .45 * u, class: 'leader-dot' }, g); }
     el('circle', { cx: x, cy: y, r: 2.4 * u, 'stroke-width': (level === 'calm' ? .45 : level === 'amber' ? .7 : .9) * u, class: 'dly-ring ' + level }, g); el('rect', { x: x - 1.1 * u, y: y - 1.1 * u, width: 2.2 * u, height: 2.2 * u, 'stroke-width': .25 * u, class: 'dly-hosp' }, g);
     const lab = el('text', { x, y: y - 3.4 * u, 'font-size': 1.7 * u, 'stroke-width': .5 * u, class: 'dly-label' }, g); lab.textContent = q.st.name; notes.push({ text: q.st.name, cls: 'hospital', x, z: y - 3.4 * u, rank: 0.5, key: 'cr-' + q.st.id });
     for (let i = 0; i < shownN; i++) { const col = i % 8, row = Math.floor(i / 8); el('circle', { cx: x - 3.5 * stepU + col * stepU, cy: y + 3.8 * u + row * stepU, r: .28 * u, class: 'dly-dot' }, g); }
-    const c = el('text', { x, y: y + 3.8 * u + Math.ceil(shownN / 8) * stepU + 1.4 * u, 'font-size': 1.4 * u, 'stroke-width': .4 * u, class: 'dly-count' }, g), n0 = rd(stock0 * share); c.textContent = n + ' past 12 hours' + (n0 !== n ? ' (' + n0 + ' if nothing is done)' : ''); notes.push({ text: c.textContent, cls: 'hospital', x, z: +c.getAttribute('y'), rank: 0.6, key: 'crc-' + q.st.id }); }); }
+    const c = el('text', { x, y: y + 3.8 * u + Math.ceil(shownN / 8) * stepU + 1.4 * u, 'font-size': 1.4 * u, 'stroke-width': .4 * u, class: 'dly-count' }, g); c.textContent = q.count; const rows = Math.ceil(shownN / 8); notes.push({ text: c.textContent, cls: 'hospital', x, z: y + 3.8 * u + Math.max(0, rows - 1) * stepU + (rows ? .7 * u : 0), rank: 0.6, key: 'crc-' + q.st.id, below: true }); }); } // on the 3D board the count hangs just under the dots
 function begin(p, asCase) { pz = p; cs = Z.case(D, pz.case); isCase = asCase; line = []; picked = null; day = 0; result = null; practice = false; open = {}; none = Z.sim(D, pz, [], true); done = asCase ? null : X.store.get('seven_' + pz.n);
   if (done) result = { line: done.line, value: done.value, stars: done.stars, share: done.share };
   ['btnToday', 'btnClear', 'btnUndo', 'budget', 'wages', 'btnSave'].forEach(k => { $(k).hidden = true; });
@@ -6051,7 +6081,7 @@ B.buildLabels = function (X, S, board) {
     it.fixed = false; next[id] = it; dynamic.push(it); return it; };
   function sync(plan) { lastPlan = plan; nameLandmarks(); dynamic = []; next = {};
     const marks = !plan && state.run ? (X.dayMarks || {}) : {};
-    const T = board.things, done = {}; if (X.boardNotes) X.boardNotes().forEach(n => { want(n.text, n.cls, n.x, n.z, S.heightAt(n.x, n.z) + 1, n.rank, 1e9, n.key); });
+    const T = board.things, done = {}; if (X.boardNotes) X.boardNotes().forEach(n => { want(n.text, n.cls, n.x, n.z, S.heightAt(n.x, n.z) + 1, n.rank, 1e9, n.key).below = !!n.below; });
     Object.keys(state.hospitals).forEach(id => { const st = map.sites.find(s => s.id === id), e = X.siteEls[id]; if (!st || !e || e.style.display === 'none' || !T) return; const G = T.groupOf(id), key = G ? G.lead : id; if (done[key]) return; done[key] = 1;
       const s = T.sites[id], x = G ? G.x : s.x, z = G ? G.z : s.z, top = T.top(key), ids = G ? G.ids : [id], ms = ids.map(k => marks[k]).filter(Boolean), worst = ms.sort((a, b) => b.level - a.level)[0], queue = ms.reduce((a, m) => a + m.queue, 0), vans = ms.reduce((a, m) => a + m.vans, 0);
       // a group: its count on the marker, always; then its pressure words or, close up, a hospital's name
@@ -6065,8 +6095,11 @@ B.buildLabels = function (X, S, board) {
   function measure() { items.forEach(it => { if (!it.w) { it.w = it.el.offsetWidth; it.h = it.el.offsetHeight; } }); }
   // placing depends only on the camera, the size of the stage, the labels and the buildings they keep clear of: a frame
   // in which none of those moved (ambulances driving, a pressure colour pulsing) keeps the placing it has
-  let lastKey = ''; const camKey = () => { const e = board.camera.matrixWorld.elements, T = board.things; let k = stage.clientWidth + 'x' + stage.clientHeight + '|' + state.game + '|' + ver + '|' + window.innerWidth; for (let i = 0; i < 16; i++) k += '|' + e[i].toFixed(4); k += '|' + board.camera.fov + '|' + board.camera.aspect.toFixed(4); if (T && state.game !== 'menu') { let tops = 0, n = 0; const d = T.drawn(); for (const id in d) { tops += T.top(id) * (++n); } k += '|' + n + '|' + tops.toFixed(2) + '|' + T.unit().toFixed(4); } return k; };
-  function place() { const key = camKey(); if (key === lastKey) return; lastKey = key; const u = board.unit(), w = stage.clientWidth, h = stage.clientHeight, taken = []; measure();
+  let lastKey = ''; const camKey = () => { const e = board.camera.matrixWorld.elements, T = board.things; let k = stage.clientWidth + 'x' + stage.clientHeight + '|' + state.game + '|' + ver + '|' + window.innerWidth; for (let i = 0; i < 16; i++) k += '|' + e[i].toFixed(4); k += '|' + board.camera.fov + '|' + board.camera.aspect.toFixed(4) + '|' + board.camera.projectionMatrix.elements[8].toFixed(4) + '|' + board.camera.projectionMatrix.elements[9].toFixed(4) + '|' + (document.body.dataset.sheet || '') + (document.body.dataset.tool || ''); /* the sheet's shift of the view, and what it and the tray cover */ if (T && state.game !== 'menu') { let tops = 0, n = 0; const d = T.drawn(); for (const id in d) { tops += T.top(id) * (++n); } k += '|' + n + '|' + tops.toFixed(2) + '|' + T.unit().toFixed(4); } return k; };
+  // Every label keeps wholly inside the part of the map that can be seen (not under the sheet), and off the floating
+  // controls: a name cut by the edge of the screen is put away instead (clutter review).
+  function place() { const key = camKey(); if (key === lastKey) return; lastKey = key; const u = board.unit(), w = stage.clientWidth, h = stage.clientHeight, F = X.freeArea ? X.freeArea() : { left: 0, top: 0, right: w, bottom: h, blocks: [] }, taken = F.blocks.slice(); measure();
+    const inside = r => r[0] >= F.left + 2 && r[2] <= F.right - 2 && r[1] >= F.top + 2 && r[3] <= F.bottom - 2;
     // every point is projected here with one matrix worked out once, and nothing is read from the page between the
     // writes below (reading the stage's size after moving a label made the browser restyle the page each time)
     const pm = board.camera.projectionMatrix.elements, vm = board.camera.matrixWorldInverse.elements, pv = new Array(16); for (let c = 0; c < 4; c++) for (let r = 0; r < 4; r++) pv[c * 4 + r] = pm[r] * vm[c * 4] + pm[4 + r] * vm[c * 4 + 1] + pm[8 + r] * vm[c * 4 + 2] + pm[12 + r] * vm[c * 4 + 3];
@@ -6080,10 +6113,12 @@ B.buildLabels = function (X, S, board) {
       if (show) { p = project(it.x, it.y, it.z); show = p.front && p.x > -40 && p.x < w + 40 && p.y > -20 && p.y < h + 20; }
       if (show && it.fixed) { move(it, p.x - it.w / 2, p.y - it.h); taken.push([p.x - it.w / 2 - 2, p.y - it.h - 2, p.x + it.w / 2 + 2, p.y + 2]); }
       else if (show) { // a hospital's words move to stay clear (above its marker, then to either side, then below); the marker itself never moves
-        const moves = it.key ? [[-it.w / 2, -it.h], [14, -it.h / 2 + 10], [-it.w - 14, -it.h / 2 + 10], [-it.w / 2, 30]] : it.below ? [[-it.w / 2, 8]] : [[-it.w / 2, -it.h]]; let put = null;
-        for (const mv of moves) { const left = press || it.key ? Math.max(4, Math.min(w - it.w - 4, p.x + mv[0])) : p.x + mv[0], top = p.y + mv[1], r = [left - 3, top - 2, left + it.w + 3, top + it.h + 2]; if (!taken.some(t => r[0] < t[2] && r[2] > t[0] && r[1] < t[3] && r[3] > t[1])) { put = { left, top, r }; break; } }
+        const moves = it.key ? (it.below ? [[-it.w / 2, 2], [14, -it.h / 2], [-it.w - 14, -it.h / 2]] : [[-it.w / 2, -it.h], [14, -it.h / 2 + 10], [-it.w - 14, -it.h / 2 + 10], [-it.w / 2, 30]]) : it.below ? [[-it.w / 2, 8]] : [[-it.w / 2, -it.h]]; let put = null;
+        for (const mv of moves) { const left = press || it.key ? Math.max(F.left + 4, Math.min(F.right - it.w - 4, p.x + mv[0])) : p.x + mv[0], top = p.y + mv[1], r = [left - 3, top - 2, left + it.w + 3, top + it.h + 2]; if (inside(r) && !taken.some(t => r[0] < t[2] && r[2] > t[0] && r[1] < t[3] && r[3] > t[1])) { put = { left, top, r }; break; } }
         if (!put) show = false; else { taken.push(put.r); if (press) pressures++; move(it, put.left, put.top); } }
       if (show !== it.shown) { it.shown = show; it.el.classList.toggle('on', show); } }); }
+  // the sheet and the tray move without the camera: once the sheet has settled, the labels are placed again
+  const Sheet = window.CatchmentSheet; if (Sheet && Sheet.on) Sheet.on(() => { lastKey = ''; if (board.invalidate) board.invalidate(); });
   return { sync, place, items };
 };
 })();

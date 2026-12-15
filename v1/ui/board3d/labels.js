@@ -36,7 +36,7 @@ B.buildLabels = function (X, S, board) {
     it.fixed = false; next[id] = it; dynamic.push(it); return it; };
   function sync(plan) { lastPlan = plan; nameLandmarks(); dynamic = []; next = {};
     const marks = !plan && state.run ? (X.dayMarks || {}) : {};
-    const T = board.things, done = {}; if (X.boardNotes) X.boardNotes().forEach(n => { want(n.text, n.cls, n.x, n.z, S.heightAt(n.x, n.z) + 1, n.rank, 1e9, n.key); });
+    const T = board.things, done = {}; if (X.boardNotes) X.boardNotes().forEach(n => { want(n.text, n.cls, n.x, n.z, S.heightAt(n.x, n.z) + 1, n.rank, 1e9, n.key).below = !!n.below; });
     Object.keys(state.hospitals).forEach(id => { const st = map.sites.find(s => s.id === id), e = X.siteEls[id]; if (!st || !e || e.style.display === 'none' || !T) return; const G = T.groupOf(id), key = G ? G.lead : id; if (done[key]) return; done[key] = 1;
       const s = T.sites[id], x = G ? G.x : s.x, z = G ? G.z : s.z, top = T.top(key), ids = G ? G.ids : [id], ms = ids.map(k => marks[k]).filter(Boolean), worst = ms.sort((a, b) => b.level - a.level)[0], queue = ms.reduce((a, m) => a + m.queue, 0), vans = ms.reduce((a, m) => a + m.vans, 0);
       // a group: its count on the marker, always; then its pressure words or, close up, a hospital's name
@@ -50,8 +50,11 @@ B.buildLabels = function (X, S, board) {
   function measure() { items.forEach(it => { if (!it.w) { it.w = it.el.offsetWidth; it.h = it.el.offsetHeight; } }); }
   // placing depends only on the camera, the size of the stage, the labels and the buildings they keep clear of: a frame
   // in which none of those moved (ambulances driving, a pressure colour pulsing) keeps the placing it has
-  let lastKey = ''; const camKey = () => { const e = board.camera.matrixWorld.elements, T = board.things; let k = stage.clientWidth + 'x' + stage.clientHeight + '|' + state.game + '|' + ver + '|' + window.innerWidth; for (let i = 0; i < 16; i++) k += '|' + e[i].toFixed(4); k += '|' + board.camera.fov + '|' + board.camera.aspect.toFixed(4); if (T && state.game !== 'menu') { let tops = 0, n = 0; const d = T.drawn(); for (const id in d) { tops += T.top(id) * (++n); } k += '|' + n + '|' + tops.toFixed(2) + '|' + T.unit().toFixed(4); } return k; };
-  function place() { const key = camKey(); if (key === lastKey) return; lastKey = key; const u = board.unit(), w = stage.clientWidth, h = stage.clientHeight, taken = []; measure();
+  let lastKey = ''; const camKey = () => { const e = board.camera.matrixWorld.elements, T = board.things; let k = stage.clientWidth + 'x' + stage.clientHeight + '|' + state.game + '|' + ver + '|' + window.innerWidth; for (let i = 0; i < 16; i++) k += '|' + e[i].toFixed(4); k += '|' + board.camera.fov + '|' + board.camera.aspect.toFixed(4) + '|' + board.camera.projectionMatrix.elements[8].toFixed(4) + '|' + board.camera.projectionMatrix.elements[9].toFixed(4) + '|' + (document.body.dataset.sheet || '') + (document.body.dataset.tool || ''); /* the sheet's shift of the view, and what it and the tray cover */ if (T && state.game !== 'menu') { let tops = 0, n = 0; const d = T.drawn(); for (const id in d) { tops += T.top(id) * (++n); } k += '|' + n + '|' + tops.toFixed(2) + '|' + T.unit().toFixed(4); } return k; };
+  // Every label keeps wholly inside the part of the map that can be seen (not under the sheet), and off the floating
+  // controls: a name cut by the edge of the screen is put away instead (clutter review).
+  function place() { const key = camKey(); if (key === lastKey) return; lastKey = key; const u = board.unit(), w = stage.clientWidth, h = stage.clientHeight, F = X.freeArea ? X.freeArea() : { left: 0, top: 0, right: w, bottom: h, blocks: [] }, taken = F.blocks.slice(); measure();
+    const inside = r => r[0] >= F.left + 2 && r[2] <= F.right - 2 && r[1] >= F.top + 2 && r[3] <= F.bottom - 2;
     // every point is projected here with one matrix worked out once, and nothing is read from the page between the
     // writes below (reading the stage's size after moving a label made the browser restyle the page each time)
     const pm = board.camera.projectionMatrix.elements, vm = board.camera.matrixWorldInverse.elements, pv = new Array(16); for (let c = 0; c < 4; c++) for (let r = 0; r < 4; r++) pv[c * 4 + r] = pm[r] * vm[c * 4] + pm[4 + r] * vm[c * 4 + 1] + pm[8 + r] * vm[c * 4 + 2] + pm[12 + r] * vm[c * 4 + 3];
@@ -65,10 +68,12 @@ B.buildLabels = function (X, S, board) {
       if (show) { p = project(it.x, it.y, it.z); show = p.front && p.x > -40 && p.x < w + 40 && p.y > -20 && p.y < h + 20; }
       if (show && it.fixed) { move(it, p.x - it.w / 2, p.y - it.h); taken.push([p.x - it.w / 2 - 2, p.y - it.h - 2, p.x + it.w / 2 + 2, p.y + 2]); }
       else if (show) { // a hospital's words move to stay clear (above its marker, then to either side, then below); the marker itself never moves
-        const moves = it.key ? [[-it.w / 2, -it.h], [14, -it.h / 2 + 10], [-it.w - 14, -it.h / 2 + 10], [-it.w / 2, 30]] : it.below ? [[-it.w / 2, 8]] : [[-it.w / 2, -it.h]]; let put = null;
-        for (const mv of moves) { const left = press || it.key ? Math.max(4, Math.min(w - it.w - 4, p.x + mv[0])) : p.x + mv[0], top = p.y + mv[1], r = [left - 3, top - 2, left + it.w + 3, top + it.h + 2]; if (!taken.some(t => r[0] < t[2] && r[2] > t[0] && r[1] < t[3] && r[3] > t[1])) { put = { left, top, r }; break; } }
+        const moves = it.key ? (it.below ? [[-it.w / 2, 2], [14, -it.h / 2], [-it.w - 14, -it.h / 2]] : [[-it.w / 2, -it.h], [14, -it.h / 2 + 10], [-it.w - 14, -it.h / 2 + 10], [-it.w / 2, 30]]) : it.below ? [[-it.w / 2, 8]] : [[-it.w / 2, -it.h]]; let put = null;
+        for (const mv of moves) { const left = press || it.key ? Math.max(F.left + 4, Math.min(F.right - it.w - 4, p.x + mv[0])) : p.x + mv[0], top = p.y + mv[1], r = [left - 3, top - 2, left + it.w + 3, top + it.h + 2]; if (inside(r) && !taken.some(t => r[0] < t[2] && r[2] > t[0] && r[1] < t[3] && r[3] > t[1])) { put = { left, top, r }; break; } }
         if (!put) show = false; else { taken.push(put.r); if (press) pressures++; move(it, put.left, put.top); } }
       if (show !== it.shown) { it.shown = show; it.el.classList.toggle('on', show); } }); }
+  // the sheet and the tray move without the camera: once the sheet has settled, the labels are placed again
+  const Sheet = window.CatchmentSheet; if (Sheet && Sheet.on) Sheet.on(() => { lastKey = ''; if (board.invalidate) board.invalidate(); });
   return { sync, place, items };
 };
 })();

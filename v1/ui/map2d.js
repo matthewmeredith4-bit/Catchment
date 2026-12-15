@@ -59,5 +59,27 @@ const g = X.el('g', { class: 'places', 'aria-hidden': 'true' }); svg.insertBefor
 NAMES.forEach(n => { const p = X.px(n.lon, n.lat), t = X.el('text', { x: p[0].toFixed(1), y: p[1].toFixed(1), 'text-anchor': 'middle', 'font-size': n.s, 'stroke-width': 2.5, class: 'place ' + n.k }, g); t.textContent = n.t; t.dataset.size = n.s; });
 // names never fall below about 9 px on the screen (any larger and they collide on a phone): they grow in map units as the map gets smaller
 function sizeNames() { const u = X.unit(); g.querySelectorAll('text').forEach(t => { const s = Math.max(+t.dataset.size, 8.5 * u); t.setAttribute('font-size', s.toFixed(1)); t.setAttribute('stroke-width', (s * 0.2).toFixed(1)); }); }
+// A name never runs off the edge of the map that can be seen, nor under the sheet or a floating control; it steps up or down a
+// line to keep clear of a hospital, a station or another name, and is left off if it cannot (clutter review).
+// Worked out again only when the view, the screen or the marks change, never on a replay's clock draw.
+let namesKey = '', namesT = 0;
+function placeNames() { clearTimeout(namesT); if (live() && V.current() !== V.target()) { namesT = setTimeout(placeNames, 120); return; } // while the view glides, wait for it to rest
+  const T = Array.from(g.querySelectorAll('text')), c = V.current(), sh = document.body.dataset.sheet || '';
+  const key = [c.x, c.y, c.width, c.height, X.unit(), sh, state.game, state.mode, state.tab, state.focus, Object.keys(state.hospitals).join(), Object.keys(state.stations).map(z => state.stations[z] ? z : '').join(), !!(X.sitesOpen && X.sitesOpen()), live()].join('|');
+  if (key === namesKey) return; namesKey = key; sizeNames(); T.forEach(t => { t.removeAttribute('transform'); t.classList.remove('off'); }); if (!live()) return;
+  const F = X.freeArea(), st = $('mapstage').getBoundingClientRect(), rel = r => [r.left - st.left, r.top - st.top, r.right - st.left, r.bottom - st.top];
+  const hit = (a, b) => a[0] < b[2] && a[2] > b[0] && a[1] < b[3] && a[3] > b[1], marks = F.blocks.slice(), boxes = T.map(t => rel(t.getBoundingClientRect()));
+  svg.querySelectorAll('.site, .station').forEach(e => { if (e.style.display === 'none') return; const r = e.getBoundingClientRect(); if (r.width) marks.push(rel(r)); });
+  const k = X.unit() || 1, inside = r => r[0] >= F.left + 2 && r[2] <= F.right - 2 && r[1] >= F.top + 2 && r[3] <= F.bottom - 2 && !F.blocks.some(q => hit(q, r)); // k: map units to a screen pixel
+  const over = r => marks.reduce((a, q) => a + Math.max(0, Math.min(r[2], q[2]) - Math.max(r[0], q[0])) * Math.max(0, Math.min(r[3], q[3]) - Math.max(r[1], q[1])), 0);
+  // where it is, a line up or down, a little to either side: the first spot that is clear, else the one least covered; a name
+  // that is mostly covered, or would be cut by an edge or a control wherever it goes, is left off
+  T.forEach((t, i) => { const b = boxes[i], w = b[2] - b[0], h = b[3] - b[1], line = h * 0.95; let best = null;
+    for (const [dx, dy] of [[0, 0], [0, -line], [0, line], [-w * 0.3, 0], [w * 0.3, 0]]) { const r = [b[0] + dx, b[1] + dy, b[2] + dx, b[3] + dy]; if (!inside(r)) continue; const o = over(r); if (!best || o < best.o) best = { dx, dy, o, r }; if (!o) break; }
+    const show = !!best && best.o <= w * h * 0.05; t.classList.toggle('off', !show); if (!show) return; marks.push(best.r);
+    if (best.dx || best.dy) t.setAttribute('transform', 'translate(' + (best.dx * k).toFixed(1) + ' ' + (best.dy * k).toFixed(1) + ')'); }); }
 const draw0 = X.draw; X.draw = function () { draw0.apply(this, arguments); sizeNames(); };
+// every draw (the page's own included) asks for the names to be placed on the next frame, once the marks are in place
+let namesRaf = 0; X.headerExtra.push(() => { cancelAnimationFrame(namesRaf); namesRaf = requestAnimationFrame(placeNames); });
+if (window.CatchmentSheet && window.CatchmentSheet.on) window.CatchmentSheet.on(() => { namesKey = ''; cancelAnimationFrame(namesRaf); namesRaf = requestAnimationFrame(placeNames); }); // the sheet has settled: what it covers has changed
 })();
