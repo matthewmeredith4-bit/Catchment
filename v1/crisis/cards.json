@@ -402,24 +402,25 @@
    "rows": []
   },
   {
-   "id": "consultants",
+   "id": "daycase",
    "kind": "mod",
    "targets": [
-    "strike_planned"
+    "strike_daycase"
    ],
-   "mult": "cr_consultant_mult",
-   "name": "Consultants cover the lists",
+   "mult": "cr_daycase_mult",
+   "name": "Keep day-case lists going",
    "tag": "staff",
-   "short": "Senior doctors keep some operating lists going.",
-   "does": "Consultants take on the work of the striking doctors on some operating lists, so part of the planned operations go ahead.",
-   "cost_text": "Long days for senior staff.",
+   "short": "Consultants run some day-case lists. Patients go home the same day.",
+   "does": "Consultants take on the day-case lists the striking doctors would have run: cataracts, scopes, minor operations. These patients go home the same day, so they do not need a bed the emergencies are waiting for.",
+   "cost_text": "Long days for senior staff, who are also covering the wards.",
    "cost": {
     "staff": "cr_cost_small"
    },
-   "ev": "Consultants covered emergency and some urgent work in the 2024 strikes. How many lists they could keep going is an assumption.",
-   "face": "Brings back {cr_consultant_mult-%} of the planned admissions the strike stands down.",
+   "ev": "Consultants covered emergency and some urgent work in the 2024 strikes. Northern Ireland does several day cases for every planned inpatient admission (Department of Health inpatient activity, 2024/25). How many lists consultants could keep going is an assumption.",
+   "face": "Brings back {cr_daycase_mult-%} of the day-case operations the strike stands down. No beds needed.",
    "keys": [
-    "cr_consultant_mult",
+    "cr_daycase_mult",
+    "cr_daycase_per_inpatient",
     "cr_cost_small"
    ],
    "rows": []

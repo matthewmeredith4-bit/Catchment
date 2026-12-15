@@ -1298,3 +1298,6 @@
 2026-12-16,figures.csv,v1_cr_derogation_mult,,0.5,"New row for Seven Days (Matt, 15 Dec 2026).","Claude (Seven Days, 16 Dec 2026)"
 2026-12-16,figures.csv,v1_cr_consultant_mult,,0.7,"New row for Seven Days (Matt, 15 Dec 2026).","Claude (Seven Days, 16 Dec 2026)"
 2026-12-16,figures.csv,v1_cr_derogation_days,,1,"New row for Seven Days (Matt, 15 Dec 2026).","Claude (Seven Days, 16 Dec 2026)"
+2026-12-16,figures.csv,v1_cr_daycase_mult,v1_cr_consultant_mult 0.7,0.7,"Renamed and re-described: the consultants card now keeps day-case lists going, which need no overnight bed (Matt, 16 Dec 2026).","Claude (Seven Days, 16 Dec 2026)"
+2026-12-16,figures.csv,v1_cr_max_turns,,6,"New row: a week takes at most six decisions (Matt, 16 Dec 2026).","Claude (Seven Days, 16 Dec 2026)"
+2026-12-16,figures.csv,v1_cr_daycase_per_inpatient,,4.75,"New row: day cases stood down by a strike count as operations put off (Matt, 16 Dec 2026).","Claude (Seven Days, 16 Dec 2026)"

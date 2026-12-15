@@ -354,7 +354,8 @@
     "cr_england_strike_resched",
     "cr_england_strike_absent",
     "cr_strike_planned_cut",
-    "dly_strike_discharge_cut"
+    "dly_strike_discharge_cut",
+    "cr_daycase_per_inpatient"
    ],
    "effects": [
     {
@@ -364,7 +365,16 @@
      "from": 2,
      "to": 4,
      "moves": true,
-     "line": "the strike. {cr_strike_planned_cut%} of planned admissions are stood down."
+     "line": "the strike. {cr_strike_planned_cut%} of planned operations are stood down: inpatient lists, which free beds, and day-case lists, about {cr_daycase_per_inpatient} for every inpatient, which use no overnight bed."
+    },
+    {
+     "id": "strike_daycase",
+     "ch": "daycase",
+     "size": "cr_strike_planned_cut",
+     "per": "cr_daycase_per_inpatient",
+     "from": 2,
+     "to": 4,
+     "moves": true
     },
     {
      "id": "strike_cut",
@@ -383,7 +393,7 @@
    ],
    "cards": [
     "derogation",
-    "consultants",
+    "daycase",
     "brief"
    ],
    "pool": [
