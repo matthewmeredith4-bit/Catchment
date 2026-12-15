@@ -35,7 +35,7 @@ function setup() {
   X.replayPanel = box => { if (G && G.res) return null; if (state.sel && !state.report && state.run.log.ward[state.day] && state.run.log.ward[state.day][state.sel]) { X.dayPanel(box); return; }
     const y = Math.min(YEARS - 1, Math.floor(state.day / Y)); box.innerHTML = '<h2>' + label(y) + '</h2><p>Year ' + (y + 1) + ' of ' + YEARS + '. Tap a hospital to see its day. The marks on the line above are this year\'s issues; the year ends with your decisions.</p>' + onTheWay() + decisionsSoFar(); };
   X.saveState = () => G ? { v: 2, seed: G.spec.seed, decisions: G.saved || [] } : null;
-  X.reportTop = () => realLine() + decisionsSoFar();
+  X.reportAfter = () => realLine(); X.reportMoreTop = () => decisionsSoFar(); /* the grades first, then the real figures; the list of decisions folds away with the rest */
   X.onLeave = leave; document.body.classList.add('ni-run');
 }
 function leave() { closeRound(); document.body.classList.remove('ni-run'); const l = $('yearLine'); if (l) l.remove(); X.news.hold(false); G = null; R = null; }

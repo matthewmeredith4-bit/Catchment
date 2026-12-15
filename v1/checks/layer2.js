@@ -51,7 +51,7 @@ const clone = o => JSON.parse(JSON.stringify(o)), n = v => Math.round(v).toLocal
     await page.click('#btnPlay'); await page.waitForSelector('#banner:not([hidden])', { timeout: 60000 });
     const banner = (await page.textContent('#banner')).replace('Carry on', '').trim(); ok(/Too few GPs/.test(banner), 'zero GPs on the page: the replay stops and says "' + banner + '"');
     await page.screenshot({ path: path.join(__dirname, '../out/layer2-no-gps.png') });
-    await page.click('#bannerOk'); await page.click('#btnSkip'); await page.waitForSelector('#gpReport', { timeout: 120000 });
+    await page.click('#bannerOk'); await page.click('#btnSkip'); await page.waitForSelector('#reportMore', { timeout: 120000 }); await page.click('#reportMore > summary'); await page.waitForSelector('#gpReport'); /* the lines below the grades are folded away: open the fold as a player would */
     ok(/went to A&E instead/.test(await page.textContent('#gpReport')), 'and the report shows it: "' + await page.textContent('#gpReport') + '" Waits grade ' + await page.textContent('#grade_waits'));
     ok(errors.length === 0, 'no errors in the browser console' + (errors.length ? ': ' + errors.join(' | ') : '')); await browser.close();
   }

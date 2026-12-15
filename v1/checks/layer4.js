@@ -78,7 +78,7 @@ const sum = (ev, f) => ev.reduce((a, e) => a + f(e), 0);
     const status = await page.textContent('#status'); ok(/on the planned-surgery waiting list/.test(status), 'the replay shows the list: "' + status.split(' · ').find(x => /waiting list/.test(x)) + '"');
     await page.click('#btnPause'); await page.locator('rect[data-site="antrim"]').dispatchEvent('pointerdown'); ok(/waiting here/.test(await page.textContent('#plannedLine')), 'a hospital\'s day shows its planned surgery: "' + (await page.textContent('#plannedLine')).trim() + '"');
     fs.mkdirSync(path.join(__dirname, '../out'), { recursive: true }); await page.screenshot({ path: path.join(__dirname, '../out/layer4-replay.png') });
-    await page.click('#btnPause'); await page.click('#btnSkip'); await page.waitForSelector('#plannedReport', { timeout: 180000 });
+    await page.click('#btnPause'); await page.click('#btnSkip'); await page.waitForSelector('#reportMore', { timeout: 180000 }); await page.click('#reportMore > summary'); await page.waitForSelector('#plannedReport'); /* the lines below the grades are folded away: open the fold as a player would */
     ok(/hospitals with no A&E/.test((await page.textContent('#spillReport').catch(() => '')) || ''), 'the report card shows the spill-over cancellations: "' + ((await page.textContent('#spillReport').catch(() => '')) || '').trim() + '"');
     ok(/the waiting list went from/.test(await page.textContent('#plannedReport')), 'the report: "' + (await page.textContent('#plannedReport')).trim() + '"');
     await page.screenshot({ path: path.join(__dirname, '../out/layer4-report.png') });
