@@ -132,14 +132,14 @@ B.buildDetail = function (THREE, X, S, C, board) {
   // ---- the camera decides what shows
   const smooth = (v, a, b) => Math.max(0, Math.min(1, (v - a) / (b - a)));
   let lastU = -1, lastGame = '', lastX = 1e9, lastZ = 1e9;
-  function camera(u, view) { const game = state.game, old = game === 'plague1348', moved = Math.hypot(view.x - lastX, view.z - lastZ) > CHUNK * 0.2;
+  function camera(u, view) { const game = state.game, moved = Math.hypot(view.x - lastX, view.z - lastZ) > CHUNK * 0.2;
     if (Math.abs(u - lastU) / u < 0.02 && game === lastGame && !moved && !pending) return; lastU = u; lastGame = game;
-    order.concat('border').forEach(k => { const L = lines[k]; if (!L) return; const c = L.c, show = 1 - smooth(u, c[3], c[3] * 1.4), half = Math.max(c[1], c[2] * u * 0.5), on = show > 0.01 && !(old && k !== 'w');
+    order.concat('border').forEach(k => { const L = lines[k]; if (!L) return; const c = L.c, show = 1 - smooth(u, c[3], c[3] * 1.4), half = Math.max(c[1], c[2] * u * 0.5), on = show > 0.01;
       L.fill.visible = on; L.fill.material.opacity = k === 'a' ? 0.6 + 0.4 * (1 - smooth(u, 1.1, 2.2)) : k === 'border' ? 0.75 : show; L.fill.material.userData.u.uW.value = half;
       if (L.edge) { const e = (1 - smooth(u, 0.22, 0.4)) * 0.9; L.edge.visible = on && e > 0.01; L.edge.material.opacity = e; L.edge.material.userData.u.uW.value = half + Math.max(0.012, 0.9 * u); } });
-    S.landUniforms.uFieldAmt.value = 0.45 + 0.55 * (1 - smooth(u, 0.2, 0.6)); S.landUniforms.uTownAmt.value = old ? 0 : 0.85;
+    S.landUniforms.uFieldAmt.value = 0.45 + 0.55 * (1 - smooth(u, 0.2, 0.6)); S.landUniforms.uTownAmt.value = 0.85;
     // from far away a town is a few pale blocks; as the real buildings arrive the blocks go
-    const near = 1 - smooth(u, 0.085, 0.15), woods = 1 - smooth(u, 0.11, 0.2); { const bk = smooth(u, 0.3, 0.55); if (Math.abs(bk - blockK) > 0.01 || (bk === 0) !== (blockK === 0) || (bk === 1) !== (blockK === 1)) { blockK = bk; scaleBlocks(Math.max(0.0001, (lastTownK || 1) * bk)); } S.towns.visible = !old && bk > 0.01; } grow.uGrowB.value = old ? 0 : near; grow.uGrowT.value = woods; root.visible = near > 0.001 || woods > 0.001; lastX = view.x; lastZ = view.z;
+    const near = 1 - smooth(u, 0.085, 0.15), woods = 1 - smooth(u, 0.11, 0.2); { const bk = smooth(u, 0.3, 0.55); if (Math.abs(bk - blockK) > 0.01 || (bk === 0) !== (blockK === 0) || (bk === 1) !== (blockK === 1)) { blockK = bk; scaleBlocks(Math.max(0.0001, (lastTownK || 1) * bk)); } S.towns.visible = bk > 0.01; } grow.uGrowB.value = near; grow.uGrowT.value = woods; root.visible = near > 0.001 || woods > 0.001; lastX = view.x; lastZ = view.z;
     if (root.visible) { const reach = Math.min(170, view.d * 1.05 + 20), i0 = Math.floor((view.x - reach) / CHUNK), i1 = Math.floor((view.x + reach) / CHUNK), j0 = Math.floor((view.z - reach) / CHUNK), j1 = Math.floor((view.z + reach) / CHUNK), want = [];
       for (let i = i0; i <= i1; i++) for (let j = j0; j <= j1; j++) if (!chunks[i + ',' + j]) want.push([i, j, Math.hypot((i + 0.5) * CHUNK - view.x, (j + 0.5) * CHUNK - view.z)]);
       want.sort((a, b) => a[2] - b[2]); const t0 = performance.now(); /* a patch or two a frame, and none while the camera is gliding: the flight stays smooth and the buildings rise as it lands */ while (want.length && !(board.gliding && board.gliding()) && performance.now() - t0 < 6) { const w = want.shift(); const t1 = performance.now(); makeChunk(w[0], w[1]); costs.push(performance.now() - t1); } pending = want.length > 0; if (pending) board.invalidate(); } else pending = false; }

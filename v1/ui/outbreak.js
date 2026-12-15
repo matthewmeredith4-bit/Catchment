@@ -1,4 +1,4 @@
-// Layer 7: Outbreak mode on the page. Choose an outbreak before playing; NI today faces the same one.
+// Layer 7: an outbreak on the page (COVID-19, the long case under Seven Days). NI today faces the same one.
 // COVID-19 is real: one factual line in a strip, the Inquiry is quoted as the Inquiry's own words, real deaths are stated once
 // with their source, and nothing counts deaths on screen (golden rule 4).
 (function () {
@@ -8,13 +8,9 @@ state.outbreak = '';
 X.specExtra.push(spec => { if (state.outbreak) spec.outbreak = state.outbreak; });
 X.loadExtra.push(spec => { state.outbreak = spec.outbreak || ''; const s = $('outbreak'); if (s) s.value = state.outbreak; });
 // One short factual line per outbreak, in a small strip above the map (never over the controls). No dedication (Matt, 3 Dec 2026).
-const NOTE = { covid: 'Replays COVID-19 hospital admissions in Northern Ireland, week by week, February 2020 to May 2022, using published data.',
-  plague: 'A what-if: pneumonic plague arriving in Northern Ireland today. Plague is treatable with antibiotics, and contact tracing stopped nearly every modern outbreak. The game does not count deaths from it.',
-  wnv: 'A what-if under a warming climate: West Nile virus is carried by mosquitoes, not passed between people. Ireland is free of it today; seasons are sized from Greece\'s first outbreak in 2010. The game does not count deaths from it.' };
+const NOTE = { covid: 'Replays COVID-19 hospital admissions in Northern Ireland, week by week, February 2020 to May 2022, using published data.' };
 X.outbreakNote = NOTE;
 X.showStrip = html => { const s = $('strip'); s.innerHTML = html; s.hidden = !html; };
-// the mosquito-borne virus: the Design game with the virus switched on, starting from NI today (unchanged apart from the Beta label)
-X.modes.wnv = { start() { X.load(X.E.par, true); state.history = []; state.outbreak = 'wnv'; X.planIntro = 'This is Northern Ireland\'s real network today. Each summer a new mosquito-borne virus will send patients to hospital, some to intensive care. Change the system so it copes (tap a hospital, or use the tabs), then press <b>Play 10 years</b>.'; X.showStrip('<span id="outbreakNote">' + NOTE.wnv + '</span>'); } };
 // the real facts, stated once with their sources (shared by the Design outbreak report and the COVID measures game)
 X.covidFacts = () => { const q = D.figures.v1_covid_inquiry_quote; return '<p id="covidFacts">The UK COVID-19 Inquiry\'s summary of the pandemic\'s impact on healthcare: "' + q.value + '" (Module 3, ' + q.year_or_period + ').</p>'
     + '<p class="soft">Real NI peaks for comparison: ' + fmt(D.n('covid_peak_inpatients_jan2021')) + ' COVID patients in hospital on 13 January 2021, ' + fmt(D.n('covid_peak_icu_jan2021')) + ' in intensive care on 24 January 2021, when NI had opened ' + fmt(D.n('covid_icu_beds_peak')) + ' intensive care beds against about ' + fmt(D.n('par_icu_beds')) + ' normally. The game keeps your intensive care at the size you built.</p>'; };

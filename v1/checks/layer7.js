@@ -1,6 +1,6 @@
-// Layer 7 check: Outbreak mode (COVID-19 in NI, the Black Death today, a mosquito-borne virus reaching Ireland).
-// COVID-19 replays NI's real admissions and should reproduce its real hospital peaks; the hypothetical outbreaks follow their
-// evidence; a design's capacity changes how the outbreak hits everyone else; and the page handles COVID-19 with respect.
+// Layer 7 check: Outbreak mode (COVID-19 in NI; the Black Death and West Nile virus outbreaks were deleted on 16 Dec 2026).
+// COVID-19 replays NI's real admissions and should reproduce its real hospital peaks; a design's capacity changes how the
+// outbreak hits everyone else; and the page handles COVID-19 with respect.
 'use strict';
 const fs = require('fs'), path = require('path'), C = require('../engine'), D = C.loadDataFromDisk();
 let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS  ' : 'FAIL  ') + m); if (!c) fails++; };
@@ -20,19 +20,12 @@ const peakIn = (r, a, b) => r.ob.filter(e => e.d >= a && e.d < b).reduce((m, e) 
   const yr = y => cv.list.filter(e => e.d >= y * 365 && e.d < (y + 1) * 365).reduce((a, e) => a + e.stays_done + e.day_cases_done, 0), norm = run(clone(D.par), 365 * 2).list.filter(e => e.d >= 365).reduce((a, e) => a + e.stays_done + e.day_cases_done, 0);
   ok(yr(1) < norm * 0.85 && cv.summary.waits.by_year[1] < cv.summary.waits.by_year[0], 'as in 2020/21, planned work fell (' + n(yr(1)) + ' operations in year 2 against ' + n(norm) + ' without the outbreak; real: day cases down by a third) and A&E visits fell, so long waits eased that year (' + pct(cv.summary.waits.by_year[1]) + ' against ' + pct(cv.summary.waits.by_year[0]) + ')');
   ok(cv.summary.planned.list_end > run(clone(D.par), 365 * 4).summary.planned.list_end, 'and the planned-surgery list came out of it longer');
-  // 2. the hypothetical outbreaks follow their evidence
-  const pl = run(Object.assign(clone(D.par), { outbreak: 'plague' }), 365 * 3), po = pl.summary.outbreak;
-  ok(pl.ctl && po.cases >= D.n('plague_detect_cases') && po.cases < 200 && pl.ob.filter(e => e.d > pl.ctl.day + 120).every(e => e.in_hospital === 0), 'the Black Death today: R0 ' + D.n('plague_r0') + ' until ' + D.n('plague_detect_cases') + ' cases, then contact tracing and preventive antibiotics (R ' + D.n('plague_r_controlled') + ') stop it: ' + po.cases + ' cases in all, control from day ' + (pl.ctl || {}).day + ', none left in hospital four months later (the medieval death rate does not apply)');
-  const wn = run(Object.assign(clone(D.par), { outbreak: 'wnv' }), 365 * 3), doys = wn.ob.filter(e => e.in_hospital > 0).map(e => e.d % 365), wo = wn.summary.outbreak;
-  const perSeason = D.n('wnv_neuro_per_100k') / 1e5 * 1.9e6;
-  ok(wn.ob.filter(e => e.d < 365).every(e => e.in_hospital === 0) && Math.min.apply(null, doys) >= D.n('wnv_season_start_doy') && Math.max.apply(null, doys) <= D.n('wnv_season_end_doy') + 90, 'West Nile virus comes with the mosquito season only (cases from day ' + Math.min.apply(null, doys) + ' of the year, peak mid-August), from year 2, and never spreads between people');
-  ok(Math.abs(wo.admissions / 2 / perSeason - 1) < 0.35, 'its size follows Greece\'s first outbreak scaled to NI: ' + n(wo.admissions / 2) + ' patients a season needing hospital (expected about ' + n(perSeason) + '); it hardly moves NI\'s hospitals, which is the lesson: not every outbreak is a pandemic');
-  // 3. capacity changes how hard the outbreak hits: the design and NI today face the same outbreak
+  // 2. capacity changes how hard the outbreak hits: the design and NI today face the same outbreak
   const more = Object.assign(clone(D.par), { outbreak: 'covid' }); more.nodes.forEach(h => { if (h.type === 'hospital' && h.wards.icu) h.wards.icu = Math.round(h.wards.icu * 1.6); });
   const pm = C.play(more, D, { keep: () => false }), pb = C.play(Object.assign(clone(D.par), { outbreak: 'covid' }), D, { keep: () => false });
   ok(pm.par.outbreak && pm.par.outbreak.kind === 'covid' && pm.summary.outbreak.icu_refused < pb.summary.outbreak.icu_refused * 0.8, 'NI today is graded under the same outbreak; with 60% more intensive care, ' + n(pm.summary.outbreak.icu_refused) + ' COVID patients went without an intensive care bed against ' + n(pb.summary.outbreak.icu_refused) + ' (grades: lives ' + pm.score.grades.lives.grade + ', waits ' + pm.score.grades.waits.grade + ', cost ' + pm.score.grades.cost.grade + ')');
   ok(!Object.keys(cv.summary.totals).some(k => /death/.test(k) && /outbreak|covid/.test(k)) && cv.summary.lives.by_stream.outbreak === undefined, 'deaths from the outbreak itself are not modelled or scored (golden rule 4): the grades show its effect on everyone else');
-  // 4. respect: one factual line (no dedication, Matt 3 Dec 2026), the Inquiry quoted as its own words, real deaths stated once with their source
+  // 3. respect: one factual line (no dedication, Matt 3 Dec 2026), the Inquiry quoted as its own words, real deaths stated once with their source
   const q = D.figures.v1_covid_inquiry_quote; ok(q && /Inquiry/.test(q.source_title) && q.grade, 'the Inquiry is quoted from its Module 3 report, attributed: "' + q.value + '"');
   let pw = null; try { pw = require('playwright'); } catch (e) { console.log('SKIP  browser checks (Playwright not installed)'); }
   if (pw) {

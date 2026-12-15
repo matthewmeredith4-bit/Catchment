@@ -3,7 +3,7 @@
 // How it sits with the rest of the page:
 //   - The flat map (the SVG) is still there. In 3D it is laid flat on the model's ground by a CSS transform that
 //     follows the camera, with its land, water and roads made see-through. So every tap target, keyboard focus ring,
-//     screen-reader label and mode overlay (trust areas, Daily's marks, an outbreak's spread) keeps working, and lines
+//     screen-reader label and mode overlay (trust areas, Seven Days' marks, an outbreak's spread) keeps working, and lines
 //     up with the model. The 3D scene draws what the plan asks the model to show: land, towns, hospitals, pressure.
 //   - The game's state is read after each draw (X.board.sync), never changed here.
 //   - Which board a device gets: 3D when WebGL runs on real graphics hardware and frames stay quick; otherwise the 2D
@@ -95,7 +95,7 @@ board.flow = function (plan) { if (!PAPER3D) return; const want = board.wanted()
   if (want && !board.active && !board.starting) board.start().then(ok => { if (!ok || state.game === 'menu') return; const f = fit(HOME(), 0, TILT0); Object.assign(view, fit(HOME(), 0, FLAT)); place(); invalidate(); homeD = f.d; follow = true; fly(f, FLIGHT); });
   else if (!want && board.active && !folding) { folding = true; fly(fit(HOME(), 0, FLAT), 600); setTimeout(() => { folding = false; if (!board.wanted()) board.stop(); }, M.reduced() ? 0 : 620); } };
 let folding = false; const FLAT = 3; /* degrees from straight down: the paper map's own view */
-// a mode that opens on one area (Daily, a trust focus) is framed on it north-up: before 6 Dec 2026 it kept whatever angle the menu's slow turn had reached
+// a mode that opens on one area (Seven Days, a trust focus) is framed on it north-up: before 6 Dec 2026 it kept whatever angle the menu's slow turn had reached
 board.frame = function (b, instant) { if (!b || b === FULL) { home(instant); return; } follow = false; const arriving = turning || state.game === 'menu'; fly(fit({ x: b.x, y: b.y, width: b.width, height: b.height }, arriving ? 0 : view.az, arriving ? TILT0 : view.tilt), arriving ? FLIGHT : 500, instant); };
 board.isHome = () => { const f = fit(HOME(), 0, TILT0); return Math.abs(view.az) < 1 && Math.abs(view.tilt - TILT0) < 1.5 && Math.abs(view.d - f.d) / f.d < 0.04 && Math.hypot(view.x - f.x, view.z - f.z) < f.d * 0.03; };
 // the game remembers the camera between visits

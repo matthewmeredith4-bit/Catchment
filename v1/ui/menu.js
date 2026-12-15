@@ -12,13 +12,10 @@ const CARDS = [
   { id: 'ni', name: 'Northern Ireland', line: 'Run the real system from 2016 to 2026. Each year, choose from the options that were really on the table.', goal: 'Goal: do better than Northern Ireland really did, 2016 to 2026, on lives, waiting times, cost and fairness.' },
   { id: 'seven', name: 'Seven Days', beta: true, line: 'One real crisis from somewhere in the world, set down in one trust here. Seven days, one decision a day, up to three stars.' }
 ];
-// Parked on 15 Dec 2026 (Matt: one crisis mode in place of Daily and Outbreak): the three-day Daily, the mosquito-borne virus and
-// the Black Death keep their links (#daily, #wnv, #plague1348) but have no button. COVID-19 is the long case under Seven Days.
-const PARKED = [{ id: 'daily', name: 'Daily', beta: true, line: 'One crisis, three days, four cards.', goal: '' }];
+// 16 Dec 2026 (Matt): the three-day Daily, the mosquito-borne virus and the Black Death were deleted. COVID-19 is the long
+// case under Seven Days; its entry below is how #covid opens.
 const OUTBREAKS = [
   { id: 'covid', name: 'COVID-19 in 2020', short: 'COVID-19', line: 'Choose the measures; your hospital admissions are compared with what really happened.', goal: 'Goal: fewer COVID-19 hospital admissions than really happened, at a lower cost to schools, planned care and the economy.' },
-  { id: 'wnv', name: 'A new mosquito-borne virus', short: 'New virus', line: 'West Nile virus reaches Ireland in a warming climate: plan the system and run it for 10 years.', goal: 'Goal: change today\'s system so it copes with a new virus each summer, and still beats Northern Ireland today over 10 years.' },
-  { id: 'plague1348', name: 'The Black Death in 1348', short: 'Black Death', line: 'A historical novelty with rough figures: medieval Ulster and the methods of the time.', goal: 'Goal: fewer people falling ill in the town and the countryside by the end of 1349.' }
 ];
 // storage that never breaks the game
 X.store = {
@@ -37,7 +34,7 @@ X.enterMode = function (id) { const was = state.game; if (X.onLeave) X.onLeave()
   state.game = id; state.mode = 'plan'; state.run = null; state.playing = false; state.report = false; state.sel = null; state.tab = 'hospitals'; state.history = []; state.outbreak = ''; state.day0 = 0; state.speed = X.SPEEDS[1]; X.skipLabel();
   ['btnToday', 'btnClear', 'btnUndo', 'btnPlay', 'btnSave', 'budget', 'wages'].forEach(k => { $(k).hidden = false; });
   X.setFocus(null); X.load({ nodes: [] }, true); state.history = [];
-  const card = CARDS.concat(OUTBREAKS, PARKED, X.scenarios || [], X.sevenList ? X.sevenList().map(c => Object.assign({}, c, { name: c.full || c.name, beta: true })) : []).find(c => c.id === id) || {}; $('modeName').innerHTML = card.name ? card.name + (card.beta || OUTBREAKS.includes(card) ? ' <span class="beta">Beta</span>' : '') : '';
+  const card = CARDS.concat(OUTBREAKS, X.scenarios || [], X.sevenList ? X.sevenList().map(c => Object.assign({}, c, { name: c.full || c.name, beta: true })) : []).find(c => c.id === id) || {}; $('modeName').innerHTML = card.name ? card.name + (card.beta || OUTBREAKS.includes(card) ? ' <span class="beta">Beta</span>' : '') : '';
   X.goal = card.goal || ''; $('goalText').textContent = X.goal; $('goalLine').hidden = !X.goal; document.title = 'Catchment' + (card.name ? ' · ' + card.name : '');
   // the browser's Back button returns to the menu: entering a mode from the menu adds one history entry
   try { if ((location.hash || '').slice(1) !== id) { if (was === 'menu' && history.pushState) history.pushState(null, '', '#' + id); else if (history.replaceState) history.replaceState(null, '', '#' + id); } } catch (e) { /* file:// pages may refuse */ }
@@ -77,7 +74,7 @@ X.showMenu = function () { clearTimeout(X._t); clearTimeout(leaveMenu.t); docume
     sub.hidden = !on; cards.hidden = on; $('menuLine').hidden = true; const f = (on ? sub : cards).querySelector(on ? 'button' : '[data-mode=' + from + ']'); if (f && document.activeElement && document.activeElement.closest && document.activeElement.closest('#menuBar')) f.focus(); };
   CARDS.forEach(c => cards.appendChild(modeButton(c, () => { if (c.id === 'seven' || c.id === 'scenario') list(c.id, true); else X.enterMode(c.id); })));
   const saved = X.store.get('save'), r = $('menuResume');
-  r.hidden = !saved; if (saved) { r.innerHTML = '<button id="btnResume" title="Saved ' + saved.when + '">Resume ' + (CARDS.concat(OUTBREAKS, PARKED).find(c => c.id === saved.game) || { name: saved.game }).name + '</button><button id="btnForget" class="quiet small">Forget it</button>';
+  r.hidden = !saved; if (saved) { r.innerHTML = '<button id="btnResume" title="Saved ' + saved.when + '">Resume ' + (CARDS.concat(OUTBREAKS).find(c => c.id === saved.game) || { name: saved.game }).name + '</button><button id="btnForget" class="quiet small">Forget it</button>';
     $('btnResume').onclick = () => X.resume(saved); $('btnForget').onclick = () => { X.store.del('save'); X.showMenu(); }; }
   if (X.draw && X.menuDraw) X.menuDraw();
 };

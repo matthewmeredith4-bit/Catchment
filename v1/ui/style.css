@@ -310,30 +310,29 @@ ul:has(> li > .src-line) { list-style: none; padding: 0; margin: var(--s1) 0; }
 .not-modelled { color: var(--soft); }
 .stars { font-size: var(--t28); letter-spacing: 2px; } .share { font-family: var(--font); background: var(--paper); padding: 6px var(--s2); border-radius: var(--r-small); display: inline-block; }
 .piece { margin: var(--s1) var(--s1) var(--s1) 0; } .measure-row { border-bottom: 1px solid var(--line); padding: 6px 0; } .measure-row label { margin-right: 10px; }
-.site.daily-ae { fill: var(--built); } .site.daily-stroke { stroke: var(--ink); stroke-width: 3; } .zone.daily-amb { fill: var(--ink); stroke: var(--paper); stroke-width: 2; }
 
 /* ---- report headline */
 .report-kicker { margin: 0; color: var(--soft); font-size: var(--t12); font-weight: 550; }
 .report-head { font-size: var(--t28); line-height: 1.15; margin: 0 0 6px; }
 #cardLine { font-size: var(--t16); }
 
-/* ---- Daily crisis puzzle ---- */
+/* ---- Seven Days cards and charts (first written for the three-day Daily, deleted 16 Dec 2026) ---- */
 .dly-threats { margin: var(--s1) 0 var(--s2); padding-left: 18px; } .dly-threats li { margin: 2px 0; }
 .dly-live { font-size: var(--t16); margin: var(--s1) 0; border-left: 4px solid var(--ink); padding-left: var(--s2); } .dly-live.ok { border-left-color: var(--ok); } .dly-live b { font-size: var(--t20); font-weight: 650; }
 .dly-spark { display: block; width: 100%; height: auto; max-height: 110px; margin: var(--s1) 0 6px; }
 .dly-line { fill: none; stroke: var(--ink); stroke-width: 1.8; vector-effect: non-scaling-stroke; } .dly-line.other { stroke: var(--soft); stroke-dasharray: 3 3; stroke-width: 1.2; }
 .dly-threat { fill: var(--amber); opacity: .16; } .dly-turnline { stroke: var(--line); stroke-width: 1; vector-effect: non-scaling-stroke; } .dly-turnline.on { stroke: var(--ink); stroke-width: 1.5; }
-.dly-turntext { font-size: 8px; fill: var(--soft); } .dly-cursor { stroke: var(--red); stroke-width: 1.5; vector-effect: non-scaling-stroke; }
+.dly-turntext { font-size: 8px; fill: var(--soft); }
 .dly-card .option { display: block; width: 100%; text-align: left; border: 0; border-radius: 0; padding: var(--s2) var(--s3) var(--s1); background: transparent; }
 .dly-card.on { box-shadow: inset 4px 0 0 var(--built), inset 0 0 0 1px var(--built); } .dly-card.used { box-shadow: inset 0 0 0 1px var(--line); background: var(--paper); }
 .dly-does { display: block; font-weight: 400; margin-top: 2px; } .dly-played { font-size: var(--t12); color: var(--built); font-weight: 550; margin-left: 6px; }
-.dly-size, .dly-cost { margin: 0; padding: 0 var(--s3) 2px; font-size: var(--t14); } .dly-size { font-weight: 550; }
+.dly-size { margin: 0; padding: 0 var(--s3) 2px; font-size: var(--t14); } .dly-size { font-weight: 550; }
 .dly-stars { font-size: var(--t28); margin: var(--s1) 0 0; letter-spacing: 4px; color: var(--ink); }
 .dly-lines { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s3); margin: var(--s2) 0; } @media (max-width: 520px) { .dly-lines { grid-template-columns: 1fr; } }
 .dly-col h3 { margin: 0 0 var(--s1); font-size: var(--t16); } .dly-turn { border-top: 1px solid var(--line); padding: var(--s1) 0; } .dly-turnname { font-size: var(--t12); color: var(--soft); }
 .dly-move { margin: 2px 0 var(--s1); } .dly-why { display: block; font-size: var(--t12); color: var(--soft); }
 .dly-mark { font-weight: 650; padding: 0 5px; border-radius: 3px; border: 1px solid var(--ink); margin-left: var(--s1); } .dly-mark-good { background: var(--built); color: var(--on-accent); border-color: var(--built); } .dly-mark-bad { background: var(--panel); color: var(--red); border-color: var(--red); }
-.dly-lesson { margin: var(--s1) 0; } .dly-replay { margin: var(--s1) 0; }
+.dly-lesson { margin: var(--s1) 0; }
 .dly-ring { fill: none; stroke: var(--free); transition: stroke var(--quick) var(--ease); } .dly-ring.amber { stroke: var(--amber); } .dly-ring.red { stroke: var(--red); }
 .dly-hosp { fill: var(--built); stroke: var(--ink); } .dly-label { text-anchor: middle; fill: var(--ink); font-weight: 550; paint-order: stroke; stroke: var(--land); }
 .dly-dot { fill: var(--ink); } .dly-dot.van { fill: var(--built); } .dly-count { text-anchor: middle; fill: var(--ink); paint-order: stroke; stroke: var(--land); }
@@ -371,7 +370,7 @@ body.booting #mapwrap, body.booting .sheet, body.booting .tray { opacity: 0; } #
 
 /* ---- after the first fresh-eyes review (5 Dec 2026) */
 /* figures line up in columns; ordinary text keeps its own spacing (tabular figures were widening every hyphen) */
-table, td, th, input, .ledger, .top-run, .status-date, .status-key, .fig, .budget, .row, .grade, .board-label.pressure, .bubble, .daily-score, #topScore, #topDate { font-variant-numeric: tabular-nums; }
+table, td, th, input, .ledger, .top-run, .status-date, .status-key, .fig, .budget, .row, .grade, .board-label.pressure, .bubble, #topScore, #topDate { font-variant-numeric: tabular-nums; }
 /* the one primary button: a long label takes two short lines instead of being cut off; "Edit plan" is not a filled button */
 #btnPlay .btn-label { white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-height: 1.1; text-align: left; }
 #btnPlay.long { font-size: var(--t12); } #btnPlay.long svg { display: none; }

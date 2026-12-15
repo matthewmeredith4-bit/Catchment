@@ -135,7 +135,7 @@ C.registerNode('hospital', {
     // They leave at a rate set by how short social care is (sim.care.mult, rules R15 and R24).
     const wait = D.n('care_delay_mean_days') * (sim.care ? sim.care.mult : 1), went = rng.binomial(node.delayed, 1 / wait); node.delayed -= went; g.occ -= went;
     const done = rng.binomial(Math.max(0, g.occ - node.delayed - node.dz.g), 1 / g.los), stuck = rng.binomial(done, Math.min(1, D.n('care_delay_share') * node.prof.wait)); g.occ -= done - stuck; node.delayed += stuck;
-    // outbreak patients keep their own stays (bank: covid_*, plague_*, wnv_*)
+    // outbreak patients keep their own stays (bank: covid_*)
     const ob = sim.ob && sim.ob.kind ? C.outbreakCare(D, sim.ob.kind) : null;
     if (ob) { const og = rng.binomial(node.dz.g, 1 / ob.los), oi = rng.binomial(node.dz.i, 1 / ob.losIcu), ow = rng.binomial(node.dz.wait, 1 / ob.los); node.dz.g -= og; g.occ -= og; node.dz.i -= oi; node.icu.occ -= oi; node.dz.wait -= ow; } // those cared for in A&E recover too
     const icuOut = rng.binomial(node.icu.occ - node.dz.i, 1 / node.icu.los); node.icu.occ -= icuOut; C.bucketDischarge(node.maternity, rng); C.bucketDischarge(node.surgical, rng); },

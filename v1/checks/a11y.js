@@ -59,7 +59,7 @@ const tabbable = page => page.evaluate(() => Array.from(document.querySelectorAl
     await page.click('#btnSkip'); await page.waitForSelector('#cardLine'); await page.waitForTimeout(600); await test('the report', page); if (shot) await cvd(page, theme + '-' + vp.name + '-report');
     await page.context().close();
     page = await open(vp, '#ni', theme); await page.waitForSelector('#btnPlay'); await page.click('#btnPlay'); await page.waitForFunction(() => window.catchmentState.mode === 'replay', null, { timeout: 120000 }); while (await page.isHidden('#decision')) { if (await page.isVisible('#bannerOk')) await page.click('#bannerOk'); else await page.click('#btnSkip'); await page.waitForTimeout(150); } await test('a decision round', page); if (shot) await cvd(page, theme + '-' + vp.name + '-decision'); await page.context().close();
-    for (const m of ['week', 'case_ward', 'daily', 'covid', 'plague1348']) { page = await open(vp, '#' + m, theme); await page.waitForTimeout(600); await test(m + ' planning', page); if (m === 'plague1348' && shot) await cvd(page, theme + '-' + vp.name + '-1348'); await page.context().close(); }
+    for (const m of ['week', 'case_ward', 'covid']) { page = await open(vp, '#' + m, theme); await page.waitForTimeout(600); await test(m + ' planning', page); await page.context().close(); }
   }
 
   // keyboard: Tab reaches every control on screen (planning with a hospital open; then a run)

@@ -1,6 +1,5 @@
 // Screens: the small display touches the design plan asks of each screen that are not part of any one mode.
-// - the page knows which game is on (body[data-game]) so a mode can tint the board: Outbreak is cooler, 1348 is
-//   drawn like a manuscript;
+// - the page knows which game is on (body[data-game]) so a mode can tint the board: Outbreak is cooler;
 // - the report's grades are inked stamps that land one after another.
 (function () {
 'use strict';

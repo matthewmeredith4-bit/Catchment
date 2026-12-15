@@ -1,13 +1,8 @@
 /* Screens (design build, Phase 6). Display only. */
 
-/* Outbreak: the board is a little cooler; 1348 is drawn like an old manuscript, in sepia with italic lettering */
-body[data-game=covid] #board canvas, body[data-game=wnv] #board canvas { filter: saturate(.8) hue-rotate(-8deg); }
-body[data-game=covid][data-board='2d'] #map, body[data-game=wnv][data-board='2d'] #map { filter: saturate(.85) hue-rotate(-8deg); }
-body[data-game=plague1348] #board canvas { filter: sepia(.6) saturate(.75) contrast(.95); }
-body[data-game=plague1348][data-board='2d'] #map { filter: sepia(.5) saturate(.8); }
-body[data-game=plague1348] .board-label { font-family: var(--serif); font-style: italic; letter-spacing: 0.02em; }
-body[data-game=plague1348] .board-label.county { font-style: normal; }
-body[data-game=plague1348] #map .map-road { display: none; }
+/* Outbreak (COVID-19): the board is a little cooler */
+body[data-game=covid] #board canvas { filter: saturate(.8) hue-rotate(-8deg); }
+body[data-game=covid][data-board='2d'] #map { filter: saturate(.85) hue-rotate(-8deg); }
 
 /* the report reads as a letter: a ruled head, and each grade an inked stamp */
 .report-kicker { border-bottom: 3px double var(--ink); padding-bottom: 6px; margin-bottom: var(--s3); }
@@ -34,7 +29,7 @@ td.grade.tappable .stamp { outline: 1px dotted var(--soft); outline-offset: 3px;
 .news-item.stamp .news-paper { flex: none; font-family: var(--serif); font-weight: 700; font-size: var(--t14); letter-spacing: 0.08em; font-variant-caps: all-small-caps; color: var(--accent); border: 2px solid var(--accent); border-radius: 3px; padding: 1px 6px; transform: rotate(-4deg); margin: 0; }
 .news-item.stamp .news-paper::before { content: none; }
 
-/* ---- Daily (14 Dec 2026 redesign): the goal as one line and a track, compact cards, what a chosen card does, drawn stars ---- */
+/* ---- Seven Days, first drawn for the Daily (14 Dec 2026): the goal as one line and a track, compact cards, what a chosen card does, drawn stars ---- */
 .dly-goal { font-size: var(--t16); margin: var(--s2) 0 2px; }
 .dly-track { position: relative; height: 10px; margin: var(--s2) 0 4px; border-radius: 5px; background: var(--line); }
 .dly-track-goal { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 5px 0 0 5px; background: var(--ok); opacity: .45; border-right: 2px solid var(--ink); }
@@ -50,7 +45,6 @@ span.dly-fx-good { color: var(--built); font-weight: 550; } span.dly-fx-worse { 
 .dly-star-row { display: inline-flex; gap: 6px; vertical-align: middle; }
 .dly-star { display: inline-block; width: 1em; height: 1em; background: var(--line); clip-path: polygon(50% 2%, 61% 37%, 98% 37%, 68% 59%, 79% 95%, 50% 73%, 21% 95%, 32% 59%, 2% 37%, 39% 37%); }
 .dly-star.on { background: var(--ink); }
-#dailyPractice .dly-star-row { font-size: var(--t14); }
 /* the strip above the panel: the goal and the area's name never run together (phones clamp the strip to two lines, which drops the gap) */
 .goal-line #goalText:not(:empty) + .focus-name:not([hidden]) { margin-left: var(--s2); }
 .goal-line #goalText:empty { display: none; }

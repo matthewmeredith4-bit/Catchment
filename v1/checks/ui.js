@@ -46,7 +46,7 @@ async function noCover(page, label) {
     await page.click('[data-mode=seven]'); const subs = await page.$$eval('#menuOutbreaks .menu-card:not(.back)', b => b.map(x => x.getAttribute('aria-label')));
     ok(subs.length === 7 && /Today/.test(subs[0]) && /Ransomware/.test(subs[1]) && /COVID-19/.test(subs[6]), vp.name + ': Seven Days opens today\'s week, five cases and COVID-19: ' + subs.map(s => s.split(' (Beta)')[0]).join(' / '));
     await page.screenshot({ path: path.join(OUT, 'ui-menu-' + vp.name + '.png') });
-    for (const m of ['design', 'ni', 'week', 'case_storm', 'daily', 'covid', 'wnv', 'plague1348']) { await page.goto('about:blank'); await page.goto(URL + '#' + m); await page.waitForTimeout(150); const vis = await page.isVisible('#btnMenu'); await page.click('#btnMenu'); const back = await page.isVisible('#menuBar');
+    for (const m of ['design', 'ni', 'week', 'case_storm', 'covid']) { await page.goto('about:blank'); await page.goto(URL + '#' + m); await page.waitForTimeout(150); const vis = await page.isVisible('#btnMenu'); await page.click('#btnMenu'); const back = await page.isVisible('#menuBar');
       ok(vis && back, vp.name + ': ' + m + ' has a way back to the menu'); }
     // A3: clear with confirmation and full refund; undo the last change
     await page.goto(URL + '#design');
