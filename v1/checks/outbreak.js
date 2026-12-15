@@ -1,9 +1,9 @@
-// Outbreak check (brief 3 Dec 2026, A6): the COVID-19 measures game and the Black Death 1348 novelty.
+// Outbreak check (brief 3 Dec 2026, A6): the COVID-19 measures game.
 // COVID-19: "as happened" reproduces the real weekly admissions exactly; each measure moves admissions in the direction the
 // evidence says; every measure shows its sources and grades; locking everything down is not the best score; deaths are never
-// part of it. 1348: every figure grade D, separate from the calibration, and the methods do what the notes say.
+// part of it.
 'use strict';
-const C = require('../engine'), D = C.loadDataFromDisk(), M = C.CovidMeasures, B = C.BlackDeath;
+const C = require('../engine'), D = C.loadDataFromDisk(), M = C.CovidMeasures;
 let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS  ' : 'FAIL  ') + m); if (!c) fails++; };
 const n = v => Math.round(v).toLocaleString('en-GB'), real = M.REAL(), w = c => Object.assign(M.REAL(), c);
 const P0 = M.project(D, real);
@@ -36,9 +36,4 @@ ok(Object.keys(sc['as happened'].parts).every(p => !/death/i.test(p)) && !Object
   ok(none[0] < none[1] && always[0] > always[1] && early[0] > early[1], 'immunity: more infection early leaves fewer to infect later (no lockdowns ' + n(none[1]) + ' -> ' + n(none[0]) + '), less infection early leaves more (always locked down ' + n(always[1]) + ' -> ' + n(always[0]) + '; a week earlier ' + n(early[1]) + ' -> ' + n(early[0]) + ')');
   const moves = [none, always, early].map(x => Math.abs(x[0] / x[1] - 1)); ok(Math.max(...moves) < 0.25, 'immunity: the term is modest (it moves these totals by ' + moves.map(v => (v * 100).toFixed(1) + '%').join(', ') + '; under 25%)');
   ok(['cv_seroprev_1', 'cv_seroprev_2', 'cv_seroprev_3'].every(k => D.source(k).grade === 'A') && D.source('cv_reinfection_protection').grade === 'B' && D.n('cv_seroprev_3') < 15, 'immunity: three published NI seroprevalence rounds (grade A, at most ' + D.n('cv_seroprev_3') + '% infected by mid-2021) and a UK protection figure (grade B)'); }
-// the Black Death 1348
-const ids = Object.keys(C.FIGMAP).filter(k => /^bd_/.test(k)); ok(ids.every(k => D.source(k).grade === 'D' && /SPECULATIVE/.test(D.source(k).notes)), 'the 1348 novelty: all ' + ids.length + ' figures are grade D and marked speculative');
-const b0 = B.run(D, {}), bi = B.run(D, { isolate: true }), bp = B.run(D, { pilgrim: true }), bf = B.run(D, { fires: true }), bport = B.run(D, { port: true });
-ok(bi.town < b0.town && bp.town > b0.town && Math.abs(bf.town - b0.town) < 1e-9 && bport.arrive > 0 && Math.abs(bport.town - b0.town) < 0.01, '1348: shutting the sick away cuts the share who fell ill (' + Math.round(bi.town * 100) + '% against ' + Math.round(b0.town * 100) + '%), the pilgrimage raises it (' + Math.round(bp.town * 100) + '%), bonfires do nothing, closing the port only delays it');
-ok(!/death/i.test(JSON.stringify(Object.keys(b0))), '1348 counts people who fell ill, not deaths');
 console.log(fails ? '\nOutbreak check FAILED' : '\nOutbreak check passed'); process.exit(fails ? 1 : 0);

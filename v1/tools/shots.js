@@ -51,14 +51,9 @@ const URL = 'file://' + path.join(__dirname, '../index.html') + (process.env.BOA
       await tap('#decision .option-src-btn'); await page.evaluate(() => document.getElementById('decision').scrollTo(0, 500)); await shot('ni-decision-options-sources'); });
     await step('ni-plan', async () => { if (await page.isVisible('#callHold')) await tap('#callHold'); await tap('#decision [data-option=plan]'); await shot('ni-back-to-planning'); await tap('#btnPlay'); await page.waitForSelector('#btnSkip:not([hidden])', { timeout: 120000 }); });
     await step('ni-report', async () => { await skipToReport(); await shot('ni-final-report'); });
-    // ---- Daily
-    await step('daily', async () => { await menu(); await tap('[data-mode=daily]'); await page.waitForTimeout(600); await shot('daily-start'); });
-    await step('daily-play', async () => { await page.evaluate(() => { const b = document.querySelector('[data-pick]'); if (b) b.click(); }); await page.waitForTimeout(200); await shot('daily-card'); for (let t = 0; t < 4; t++) { await page.click('#btnPlay'); await page.waitForTimeout(150); } await page.waitForTimeout(400); await shot('daily-result'); });
     // ---- Outbreak
     await step('covid', async () => { await menu(); await tap('[data-mode=outbreak]'); await tap('[data-mode=covid]'); await page.waitForSelector('#covidPreview'); await shot('covid-measures'); await tap('.measure-ev'); await shot('covid-evidence');
       await tap('#btnPlay'); await page.waitForSelector('#replay:not([hidden])', { timeout: 120000 }); await page.waitForTimeout(3000); await shot('covid-replay'); await tap('#btnSkip'); await page.waitForSelector('#covidScore', { timeout: 30000 }); await shot('covid-report'); await tap('#btnCovidParts'); await shot('covid-report-parts'); });
-    await step('wnv', async () => { await menu(); await tap('[data-mode=outbreak]'); await tap('[data-mode=wnv]'); await page.waitForTimeout(500); await shot('mosquito-virus-start'); });
-    await step('plague', async () => { await menu(); await tap('[data-mode=outbreak]'); await tap('[data-mode=plague1348]'); await page.waitForTimeout(400); await shot('plague-1348-start'); await tap('.bd-method'); await tap('#btnPlay'); await page.waitForTimeout(500); await shot('plague-1348-result'); });
     await ctx.close(); console.log(vp.name + ': ' + n + ' screens, ' + A.errors.length + ' console errors, ' + A.unreached.length + ' steps not reached' + (A.unreached.length ? '\n  ' + A.unreached.join('\n  ') : ''));
   }
   fs.writeFileSync(path.join(OUT, 'audit.json'), JSON.stringify(audit, null, 1)); await browser.close();

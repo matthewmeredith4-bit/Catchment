@@ -18,7 +18,7 @@ B.buildLabels = function (X, S, board) {
   // more names as you come down: every place OpenStreetMap names that the game's own towns have not already lettered
   if (board.geo) { const have = items.filter(it => /\btown\b/.test(it.el.className)).map(it => ({ t: it.el.textContent.toLowerCase(), x: it.x, z: it.z })), FAR = [1.1, 0.42, 0.14, 0.055], CLS = ['town big', 'town', 'town small', 'town small district'];
     board.geo.places.forEach((p, i) => { const n = p.name.toLowerCase(), d = h => Math.hypot(h.x - p.x, h.z - p.z); if (have.some(h => h.t === n && d(h) < 60 || d(h) < 12 && (h.t.indexOf(n) >= 0 || n.indexOf(h.t) >= 0) || p.rank <= 1 && d(h) < 5)) return; have.push({ t: n, x: p.x, z: p.z });
-      add(p.name, CLS[p.rank], p.x, p.z, S.heightAt(p.x, p.z), 6.2 + p.rank * 0.5 + i * 0.0005, FAR[p.rank]).modern = true; }); }
+      add(p.name, CLS[p.rank], p.x, p.z, S.heightAt(p.x, p.z), 6.2 + p.rank * 0.5 + i * 0.0005, FAR[p.rank]); }); }
   let dynamic = [];
   // on a narrow screen the pressure words are shortened; the full sentence is in the hospital's own sheet
   const narrow = () => window.innerWidth < 700, brief = m => [m.queue ? m.queue + ' waiting' : '', m.vans ? m.vans + ' held' : ''].filter(Boolean).join(' · ');
@@ -60,7 +60,7 @@ B.buildLabels = function (X, S, board) {
     // buildings come first: no name is set across a hospital
     if (board.things && state.game !== 'menu') { const T = board.things, d = T.drawn(); Object.keys(d).forEach(id => { const s = T.sites[id], a = project(s.x, s.y, s.z), b = project(s.x, T.top(id), s.z), half = s.f / u * 0.62; if (a.front) taken.push([a.x - half, b.y + 6, a.x + half, a.y + half * 0.6]); }); }
     // only the names this zoom calls for are sorted and placed (there are several hundred in all); the rest are put away
-    const game = state.game, due = []; for (let i = 0; i < items.length; i++) { const it = items[i]; if (u <= it.far && game !== 'menu' && !(it.modern && game === 'plague1348')) due.push(it); /* today's villages and districts are not lettered on the map of 1348 */ else if (it.shown) { it.shown = false; it.el.classList.remove('on'); } }
+    const game = state.game, due = []; for (let i = 0; i < items.length; i++) { const it = items[i]; if (u <= it.far && game !== 'menu') due.push(it); else if (it.shown) { it.shown = false; it.el.classList.remove('on'); } }
     due.sort((a, b) => a.rank - b.rank).forEach(it => { let show = true, p = null; const press = it.press; if (press && pressures >= cap) show = false;
       if (show) { p = project(it.x, it.y, it.z); show = p.front && p.x > -40 && p.x < w + 40 && p.y > -20 && p.y < h + 20; }
       if (show && it.fixed) { move(it, p.x - it.w / 2, p.y - it.h); taken.push([p.x - it.w / 2 - 2, p.y - it.h - 2, p.x + it.w / 2 + 2, p.y + 2]); }

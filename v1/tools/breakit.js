@@ -6,7 +6,7 @@
 const fs = require('fs'), path = require('path'), pw = require('playwright');
 const OUT = path.resolve(process.argv[2] || path.join(__dirname, '../out/breakit')), ONLY = (process.argv[3] || '').split(',').filter(Boolean), ACTIONS = +(process.argv[4] || 2000);
 fs.mkdirSync(OUT, { recursive: true });
-const URL = 'file://' + path.join(__dirname, '../index.html'), MODES = ['design', 'ni', 'daily', 'covid', 'wnv', 'plague1348'];
+const URL = 'file://' + path.join(__dirname, '../index.html'), MODES = ['design', 'ni', 'week', 'covid'];
 const PHONE = { viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, hasTouch: true, isMobile: true }, DESK = { viewport: { width: 1440, height: 900 } };
 const rngOf = seed => { let s = seed >>> 0; return () => { s = (s + 0x6D2B79F5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; };
 const R = {}, want = n => !ONLY.length || ONLY.includes(n);
@@ -41,9 +41,7 @@ const watch = (page, errs) => { page.on('pageerror', e => errs.push(String(e.mes
     await fresh('ni'); await page.dblclick('#btnPlay'); await page.waitForSelector('#btnSkip:not([hidden])', { timeout: 90000 }); await page.dblclick('#btnSkip'); await page.waitForSelector('#decision:not([hidden])', { timeout: 120000 });
     if (await page.isVisible('#callHold')) await page.click('#callHold'); await page.dblclick('#decision [data-option=nothing]').catch(e => errs.push('double option: ' + String(e.message).split('\n')[0])); await page.waitForTimeout(8000);
     R.double.niOption = await page.evaluate(() => ({ decisionHidden: document.getElementById('decision').hidden, day: window.catchmentState.day, mode: window.catchmentState.mode }));
-    await fresh('daily'); await page.dblclick('#btnPlay'); R.double.dailyHoldTwice = await page.textContent('#msg').catch(() => '');
     await fresh('covid'); await page.dblclick('#btnPlay'); await page.waitForSelector('#replay:not([hidden])', { timeout: 120000 }).catch(() => errs.push('covid double play: no replay')); R.double.covid = await page.evaluate(() => window.catchmentState.mode);
-    await fresh('plague1348'); await page.dblclick('#btnPlay'); R.double.plague = await page.isVisible('#bdReport');
     R.double.errors = errs; await ctx.close(); console.log('double taps: ' + errs.length + ' errors'); }
   // ---- 3. resize and rotate mid-run; 4. back button; 5. reload mid-run
   if (want('window')) { R.window = {}; const ctx = await browser.newContext(PHONE), page = await ctx.newPage(), errs = []; watch(page, errs);
@@ -65,7 +63,7 @@ const watch = (page, errs) => { page.on('pageerror', e => errs.push(String(e.mes
   // ---- 6. storage blocked, every mode
   if (want('storage')) { R.storage = {}; const ctx = await browser.newContext(DESK); await ctx.addInitScript(() => { Object.defineProperty(window, 'localStorage', { get() { throw new Error('storage blocked'); } }); });
     for (const mode of MODES) { const page = await ctx.newPage(), errs = []; watch(page, errs); await page.goto(URL + '#' + mode); await page.waitForTimeout(400); let note = '';
-      try { await page.click('#btnSave'); note = await page.textContent('#msg').catch(() => ''); if (mode === 'daily') { await page.evaluate(() => { const U = window.CatchmentV1UI; if (U.daily) { const d = U.daily(); if (d.best && d.best.place && d.place.ae) Object.assign(d.place, JSON.parse(JSON.stringify(d.best.place))); U.draw(); } }); } await page.click('#btnPlay'); await page.waitForTimeout(mode === 'plague1348' || mode === 'daily' ? 500 : 9000); } catch (e) { errs.push(String(e.message).split('\n')[0]); }
+      try { await page.click('#btnSave'); note = await page.textContent('#msg').catch(() => ''); await page.click('#btnPlay'); await page.waitForTimeout(mode === 'week' ? 500 : 9000); } catch (e) { errs.push(String(e.message).split('\n')[0]); }
       R.storage[mode] = { saveMessage: (note || '').slice(0, 120), errors: errs }; await page.close(); } await ctx.close(); console.log('storage blocked: ' + Object.values(R.storage).reduce((a, b) => a + b.errors.length, 0) + ' errors'); }
   // ---- 7/8. frame rate in the busiest replay (phone, then CPU x4), ten years at top speed, load time
   if (want('perf')) { R.perf = {};

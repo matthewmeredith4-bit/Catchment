@@ -3,7 +3,7 @@
 // Run: node scripts/verify_v1.js [--no-links]     Writes docs/verification.md and exits 1 if anything needs fixing.
 'use strict';
 const fs = require('fs'), path = require('path'), https = require('https'), http = require('http'), C = require('../v1/engine'), D = C.loadDataFromDisk();
-const TEXT = ['v1_covid_inquiry_quote', 'v1_plague_black_death_mortality', 'v1_wnv_ukhsa_detection'];
+const TEXT = ['v1_covid_inquiry_quote'];
 const ids = Array.from(new Set(D.bankIds().concat(TEXT))).sort(), rows = ids.map(id => D.figures[id]);
 const problems = [], notes = [], flag = (id, why) => problems.push([id, why]);
 // "Same note as row X" points at another row's notes: follow it
