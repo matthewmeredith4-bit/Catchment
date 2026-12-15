@@ -1,5 +1,25 @@
 # Catchment notes
 
+## 16 Dec 2026: Seven Days follow-up (weeks as long as their cards, the strike, parked modes deleted)
+
+From Matt's message of 16 Dec (`docs/briefs/2026-12-16-seven-days-followup.md`). Detail in `PROGRESS.md` (session 13).
+
+**What changed.**
+- **Each week takes as many decisions as its cards need.** The solver's best line sets it: the day of its last card, plus one, and never fewer than three (`v1_cr_min_turns`, grade D). After the last decision, the rest of the week plays out on its own. The board says "You have N decisions, one a day" and marks the last one. "Hold to the end of the week" is gone. Across the 200 published weeks: 3 decisions in 11 weeks, 4 in 32, 5 in 69, 6 in 88 and 7 in 6. No best line holds more than one day now (`v1_cr_max_holds` = 1).
+- **Postponed operations count**, as before. Matt confirmed this on 16 Dec, and the bank row says so.
+- **A sixth crisis: strike days**, modelled on resident doctors' strikes in Northern Ireland and England. Planned operations are cut on the strike days and discharges slow. Two new cards: ask for cover for emergencies (a derogation, which costs standing with staff) and ask consultants to keep lists going. The second is a trap: the operations fill beds the emergencies need. Belfast's strike figures (790 outpatient and 64 inpatient appointments put off) are grade A. England's figures (61,989 rescheduled, 23,001 absent) are grade B.
+- **The ransomware week now uses the Synnovis attack too** (London, 2024): 10,152 outpatient and 1,710 planned procedures put off, and labs at 10% then 30% of normal. All grade B, read in a browser because NHS England's pages refuse automated checks. This clears the blocker from 15 Dec.
+- **Parked modes deleted**: the three-day Daily, the mosquito-borne virus and the Black Death, with their pages, checks, tools and data. The trust model the Daily used stays in `v1/engine/trust.js` because Seven Days runs on it. Seven Days and COVID-19 are untouched.
+
+**Known weaknesses.**
+- The number of decisions comes from the solver's best line. A player who takes another route may still have cards to play when the week stops taking decisions. That is the point: the week rewards timing.
+- The strike sizes (how much of the planned list stops, how much cover a derogation buys, how far consultants keep lists going) are assumptions (grade D).
+- The ransomware and heat weeks still hit one trust only.
+
+**Questions for Matt.**
+1. Is three decisions the right floor, or should every week offer at least four?
+2. The consultant card makes the week worse on purpose. Fair, or too cruel without a hint?
+
 ## 15 Dec 2026: Seven Days (one crisis mode in place of Daily and Outbreak)
 
 Built from Matt's two messages of 15 Dec (`docs/briefs/2026-12-15-seven-days.md`). Detail in `PROGRESS.md` (session 12).
