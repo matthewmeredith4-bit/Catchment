@@ -50,6 +50,7 @@ C.loadDataFromDisk = function () {
   // Northern Ireland mode: the April 2016 network with its real path, budgets and events (v1/tools/make_2016.js), and the options catalogue
   const has = f => fs.existsSync(path.join(__dirname, f)); if (has('../systems/ni_2016.json')) D.ni2016 = JSON.parse(p('../systems/ni_2016.json')); D.options = has('../../bank/ni_options.csv') ? Object.values(C.parseCSV(p('../../bank/ni_options.csv'))) : [];
   D.daily = { measures: JSON.parse(p('../daily/measures.json')), crises: JSON.parse(p('../daily/crises.json')), puzzles: require('fs').existsSync(require('path').join(__dirname, '../daily/puzzles.json')) ? JSON.parse(p('../daily/puzzles.json')) : { puzzles: [] } };
+  D.crisis = { cases: JSON.parse(p('../crisis/cases.json')), cards: JSON.parse(p('../crisis/cards.json')), puzzles: has('../crisis/puzzles.json') ? JSON.parse(p('../crisis/puzzles.json')) : { puzzles: [], cases: [] } }; // Seven Days (engine/crisis.js)
   const miss = D.check(); if (miss.length) throw new Error('bank/figures.csv is missing rows the engine needs: ' + miss.join(', '));
   return D;
 };

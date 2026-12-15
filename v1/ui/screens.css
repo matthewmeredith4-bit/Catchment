@@ -55,3 +55,14 @@ span.dly-fx-good { color: var(--built); font-weight: 550; } span.dly-fx-worse { 
 .goal-line #goalText:not(:empty) + .focus-name:not([hidden]) { margin-left: var(--s2); }
 .goal-line #goalText:empty { display: none; }
 .dly-sub { font-size: var(--t16); margin: var(--s3) 0 0; } .dly-sparkkey { font-size: var(--t12); margin: 0; }
+
+/* Seven Days (15 Dec 2026): standing as three short rows of pips, a card's cost, and why a card cannot be played */
+.cr-stand { display: flex; flex-wrap: wrap; gap: 4px var(--s3); margin: var(--s2) 0; font-size: var(--t14); }
+.cr-aud { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+.cr-pips { display: inline-flex; gap: 3px; }
+.cr-pip { width: 9px; height: 9px; border-radius: 50%; border: 1.5px solid var(--ink); background: transparent; }
+.cr-pip.on { background: var(--ink); }
+.cr-cost { margin: 0 var(--s3) 2px; font-size: var(--t12); color: var(--soft); }
+.cr-blocked { margin: 0 var(--s3) 4px; font-size: var(--t14); color: var(--ink); font-weight: 550; }
+.dly-card.blocked .dly-pick { opacity: .55; }
+.cr-setting { margin: var(--s1) 0; padding: 4px var(--s2); font-size: var(--t14); border-left: 3px solid var(--soft); background: var(--paper); }

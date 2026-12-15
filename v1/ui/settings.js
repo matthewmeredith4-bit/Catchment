@@ -31,6 +31,7 @@ const V = (inner) => '<svg viewBox="0 0 48 48" fill="none" stroke="currentColor"
 const VIG = {
   design: V('<path d="M6 34 24 43 42 34 24 25Z"/><path d="M15 31V19l9-4.500 9 4.500v12"/><path d="M15 19l9 4.500 9-4.500M24 23.500V36"/><path d="M24 8v6M21 11h6"/>'), // a hospital block on its tile
   ni: V('<path d="M9 22c2-5 6-9 12-9l3-4 7 2 5-3 3 5-2 6 2 5-4 7-6 1-3 5-7-2-6 1-3-6Z"/><path d="M22 23a3.500 2.500 0 1 0 6 2 3.500 2.500 0 0 0-6-2Z"/><path d="M33 19h.01M17 30h.01M30 31h.01"/>'), // the outline of NI with Lough Neagh
+  seven: V('<rect x="7" y="11" width="34" height="28" rx="3"/><path d="M7 19h34M15 7v8M33 7v8"/><path d="M13 25h3M22.500 25h3M32 25h3M13 32h3M22.500 32h3"/><path d="m30 31 3 3 5-6"/>'), // a week on a calendar, one day ticked
   daily: V('<path d="M6 33c3-2.500 6-2.500 9 0s6 2.500 9 0 6-2.500 9 0 6 2.500 9 0"/><path d="M6 40c3-2.500 6-2.500 9 0s6 2.500 9 0 6-2.500 9 0 6 2.500 9 0"/><path d="M14 27 20 9h8l6 18"/><path d="M24 12v3M24 19v3"/>'), // a road running into flood water
   scenario: V('<circle cx="24" cy="27" r="13"/><path d="M24 27v-7M19 8h10M24 8v6M35 15l2.500-2.500"/>'), // a stopwatch: a short challenge
   outbreak: V('<circle cx="24" cy="24" r="9"/><path d="M24 15V8M24 40v-7M15 24H8M40 24h-7M17.600 17.600l-5-5M35.400 35.400l-5-5M30.400 17.600l5-5M12.600 35.400l5-5"/><path d="M21 22h.01M27 26h.01"/>') // a virus-shaped marker

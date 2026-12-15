@@ -23,3 +23,6 @@ Done from the list above: 6 (town houses), 7 (Care, Mental health and Staff show
 12. **Hosting**: `v1/detail.js` must be published beside `v1/index.html`.
 13. Ideas not yet chosen: `docs/FEATURES.md`, section 8.
 14. **3D frame time**: `perf.js` fails its 3D script-time line at the 95th percentile (28 to 30 ms against 22 ms) since the map detail. Profile `v1/ui/board3d/detail.js` and `labels.js` (611 place names) and bring it back under budget.
+
+15. **Seven Days** (built 15 Dec 2026): play it and say whether one card a day over seven days is the right length, and whether standing reads as fair. More crises are listed in `docs/FEATURES.md`, section 10.
+16. **Sources a person should open**: NHS England's pages refuse automated checks, so the Synnovis and strike figures were left out of the bank. If wanted, confirm them in a browser and they can be added.

@@ -321,7 +321,9 @@ Raised by Matt after the go-live. Nothing here is built; build an item only when
 | **Ambulances on the real roads** | Route moving ambulances along the drawn roads (`board.geo.lines`) | Display only |
 | **Twenty-year opening** | NISRA projections to the 2040s | New rows |
 
-## 9. One crisis mode in place of Daily and Outbreak (Matt's idea, 15 Dec 2026): Idea, designed, not built
+## 9. One crisis mode in place of Daily and Outbreak (Matt's idea, 15 Dec 2026): Built 15 Dec 2026
+
+**Built as Seven Days** (brief `docs/briefs/2026-12-15-seven-days.md`), with Matt's changes to the design below: one crisis a week, not three threads at once; one card a day, not two; the crises are modelled on real events around the world; no buy-information play except the outbreak's rapid test. See `NOTES.md` and `PROGRESS.md` (session 12). The design as first written follows, for the record.
 
 Matt: combine Daily and Outbreak into one game of unusual outbreaks and infrastructure failures, with political challenges to navigate, where real puzzles have to be thought through to reach a score. Working name **Seven Days**.
 
@@ -365,3 +367,9 @@ West Nile virus becomes the "new virus" thread. The Black Death novelty is parke
 **Build notes.** Extend `v1/engine/daily.js` (hourly stock of patients, neighbours' pool, solver) from 72 hours to seven days; add the outbreak thread from the outbreak node's own spread rule at ward scale, and standing as three counters. New bank rows needed, each with a source: ward-closure lengths for norovirus (present), legionella and isolation-room figures, the military aid approval time, the trust's delegated spending limit, the consultation duty. Rows with no published figure are grade D. Size: one overnight run. It would replace the Daily remade on 14 Dec, so that engine work carries over.
 
 **Risks.** Evidence for the standing effects is thin, which is why standing only gates permission and timing. Seven days with three threads is a larger search for the solver than 72 hours with one. It is a new mode while `perf.js` still fails and the fundamentals in section 8 are untouched (golden rule 6).
+
+## 10. Seven Days: what could come next (15 Dec 2026): Ideas, none chosen
+- **More crises from the evidence already gathered** (sources checked, not built): a faulty software update that takes GP systems offline (two thirds of NI practices, 19 July 2024); contaminated tap water (Brixham, 2024: 143 cases, 17,000 properties told to boil water); a strike week (Belfast Trust's own counts for 2024); a blood shortage (amber alerts of 2022 and 2024).
+- **A forecast drawn as a band**: the storm may land a day early or late. Left out so that every week has one provable best line.
+- **Ambulance crew hours** as a second score on some weeks, as the three-day Daily had.
+- **A week's ladder**: Monday easy to Sunday hard, by hand size and by whether an Executive is sitting.

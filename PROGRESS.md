@@ -880,6 +880,23 @@ With no action, long waits rise from 19% to 28% by year 10 (the population ages 
 - A&E first overflows at the Mater on day 0 in NI today ("too small"), because the Belfast simplification sends it twice its real attendances.
 - Cutting social care saves far more money than it costs in hospital beds, because the evidence says care's effect on hospital delays is modest. The real cost of a cut falls on the people who go without care, and that is reported but not graded (see question 3 below).
 
+## Session 12 (15 Dec 2026): Seven Days
+
+Brief: `docs/briefs/2026-12-15-seven-days.md`. Display and a new headless model only; the main engine's results are unchanged (guard).
+
+**Built.**
+- `v1/engine/crisis.js` (`C.Crisis`): the trust model of `engine/daily.js` stepped every three hours for seven days; effects on seven channels; the outbreak and supply rules; cards (modify an effect, cancel it if in time, test, contain, the Daily's measures); standing as three counters that only gate play; a solver that tries every order of one card a day; the day-by-day (greedy) line; marks and reasons for each move; the release rules; the generator.
+- `v1/crisis/cases.json` (five crises and their real events), `cards.json` (24 cards), `puzzles.json` (200 daily weeks from #15 and one week per case, from `v1/tools/make_crisis.js`).
+- `v1/ui/crisis.js`: the board (what is coming, goal and track, standing pips, the hand with size, cost, landing day and why a card is refused, evidence on tap, the week as a line, result with both lines and reasons, what really happened, share line). Modes `week` and `case_<id>`.
+- Menu: four buttons; Seven Days opens today, the five cases and COVID-19. On a phone its list is two rows of four.
+- 63 bank rows `v1_cr_*` with changelog entries; figmap keys `cr_*`.
+- `v1/checks/crisis.js`; `ui.js` and `a11y.js` updated for the new menu.
+- 3D board (separate worker): ambulances routed along the drawn roads; per-frame work cut to bring the frame time under budget.
+
+**Release rules for a week** (sizes are bank rows): the best line beats the day-by-day line by 3 or more; the first two days each offer two cards that help; the best line holds at most 3 days; no card delivers more than 75% of the saving; one card cannot reach the target; the best line spends standing; the crisis adds at least 10% to a calm week.
+
+**Assumptions to verify.** Every grade D row `v1_cr_*`; the one-for-one weight of a postponed operation; that a ransomware attack stays inside one trust.
+
 ## Things for Matt to decide
 Earlier questions are answered (30 Nov and 1 Dec 2026). New, from session 3:
 1. **The waits grade now counts the planned-surgery list** as well as A&E long waits, weighed equally. Without that, theatres would cost money and change no grade. Cut-offs and weights are untouched, but what the grade measures has changed. Keep, re-weigh, or give the list its own grade?

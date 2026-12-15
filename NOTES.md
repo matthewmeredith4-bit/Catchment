@@ -1,5 +1,43 @@
 # Catchment notes
 
+## 15 Dec 2026: Seven Days (one crisis mode in place of Daily and Outbreak)
+
+Built from Matt's two messages of 15 Dec (`docs/briefs/2026-12-15-seven-days.md`). Detail in `PROGRESS.md` (session 12).
+
+**What changed.**
+- **Seven Days** is a new mode and the menu's fourth button. Daily and Outbreak have no button any more. You run one real trust through one crisis for seven days, one decision a day, about five minutes.
+- **Five crises, each modelled on a real event** and named as such on the board, with its sources: ransomware (Ireland's health service, 2021), a heatwave that takes out the data centres (a London trust, 2022), a red-warning storm (Storm Eowyn and the Spanish blackout, 2025), an unnamed infection spreading on a ward (South Korea, 2015), and a shortage of IV fluid (United States, 2024).
+- **Three ways in under the one button**: today's week (the same for everyone, the first answer counts), the five named cases (replayable, stars kept on the menu), and COVID-19 in 2020 as the long case, unchanged.
+- **Politics as process.** Each card may cost standing with the Department, staff or the public. A card cannot be played once that standing is spent, and an open briefing rebuilds it. In one week in three no Executive is sitting, and anything needing the Department lands a day later. No parties, no named people, no verdicts.
+- **One score: people delayed.** 12-hour A&E waits (here, and next door if patients are sent there) plus planned operations put off, against a goal, with stars and "you reached N% of the best possible".
+- **A solver proves every week.** 200 daily weeks are published (#15 to #214), plus one week for each case. In every one, playing each day by the forecast falls short of the best line.
+- **Parked, not deleted:** the three-day Daily (`#daily`), the mosquito-borne virus (`#wnv`) and the Black Death (`#plague1348`) still open by link.
+
+**The model in plain English.**
+- The trust is the Daily's model: patients needing a bed against beds, with each trust's real share of 12-hour waits moved by rule R13 as beds fill. With no crisis and no cards, each trust's week gives its real 12-hour waits (checked).
+- A crisis is a short list of effects: extra admissions, extra A&E visits, beds without staff, beds closed, discharges lost, planned admissions that cannot go ahead, roads closed. Two crises have a rule of their own: the outbreak grows each day until contained; the supply runs down until it is gone.
+- A card changes one of those from the day it lands. Some have deadlines (cut the network links before the attack spreads; protect the server rooms the day before the peak). One needs another first (cases cannot be nursed together until the test result is back).
+- Standing never changes a health number. A briefing treats nobody.
+
+**Where the numbers come from.** 63 new bank rows (`v1_cr_*`), all logged.
+- Published figures (grade A or B): the Irish attack (31 of 54 hospitals cancelled services; 48% of hospital applications back after a month), the London trust on paper (71% of planned operations, 68% of tests), the 40.3 degree record, Storm Eowyn's 283,000 customers off, South Korea's 186 cases in 16 hospitals, ward closures of up to 5 days, the IV plant's 60% share and the 40% allocation.
+- Assumptions (grade D, tagged, shown as such on each card): how much a rehearsed paper plan saves, how far the attack spreads, the heat surge (5% more admissions), how fast the outbreak grows (50% a day), the trust's stock of IV fluid, and every standing number. These are the weakest part of the mode.
+
+**Known weaknesses.**
+- Most card sizes specific to a crisis are assumptions, because the published reviews give what happened, not what a countermeasure would have saved.
+- One postponed operation counts the same as one 12-hour wait. That is a value judgement, stated on the board.
+- The ransomware and heat weeks treat the attack as hitting one trust. Northern Ireland's record system is shared, so a real attack would probably reach all five.
+- The outbreak week has no staff quarantine, which was a large part of the South Korean outbreak.
+- The share of the last days with nothing left to play is real: most best lines use four to six cards. "Hold to the end of the week" skips them.
+- Not played by a person yet.
+
+**Questions for Matt.**
+1. Is seven days with one card a day the right length, or would five days be tighter?
+2. Should one postponed operation count the same as one 12-hour wait?
+3. Standing starts at 1 with each audience, so a briefing is needed most weeks. Too tight, or right?
+4. Which crisis next: the faulty software update (two thirds of NI's GP practices, July 2024), contaminated water, a strike week or a blood shortage? The evidence for each is gathered.
+5. The old three-day Daily, the mosquito virus and the Black Death are parked behind links. Delete them, or keep them?
+
 ## 14 Dec 2026: the opening, play during the years, scenarios, the map on zoom, hospital buildings, the Daily
 
 Built from Matt's two messages of 14 Dec (`docs/briefs/2026-12-14-tycoon-and-opening.md`). Detail in `PROGRESS.md` (session 11).

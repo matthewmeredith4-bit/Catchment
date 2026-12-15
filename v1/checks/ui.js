@@ -27,7 +27,7 @@ async function noCover(page, label) {
     // A2: the menu, one card per mode, Outbreak opens a sub-menu
     await page.goto(URL); await page.waitForSelector('#menuBar:not([hidden])');
     const cards = await page.$$eval('#menuCards .menu-card', b => b.map(x => x.getAttribute('aria-label')));
-    ok(cards.length === 5 && /^Design\. \S/.test(cards[0]) && /^Scenarios\. \S/.test(cards[1]) && /^Northern Ireland\. \S/.test(cards[2]) && /^Daily \(Beta\)\. \S/.test(cards[3]) && /^Outbreak \(Beta\)\. \S/.test(cards[4]), vp.name + ': the game opens on a menu with five mode buttons (Scenarios added 14 Dec 2026), each a name and one line');
+    ok(cards.length === 4 && /^Design\. \S/.test(cards[0]) && /^Scenarios\. \S/.test(cards[1]) && /^Northern Ireland\. \S/.test(cards[2]) && /^Seven Days \(Beta\)\. \S/.test(cards[3]), vp.name + ': the game opens on a menu with four mode buttons (Seven Days took the place of Daily and Outbreak on 15 Dec 2026), each a name and one line');
     ok(!(await page.$('#menuBar .tutorial')), vp.name + ': no tutorial screen');
     // 6 Dec 2026: no card. The buttons sit on the live map (bottom on a phone, left on a wide screen), Settings is an icon, and the title carries the one line about the game
     const lay = await page.evaluate(() => { const r = e => e.getBoundingClientRect(), bar = r(document.getElementById('menuCards')), sheet = document.getElementById('side'), gear = r(document.getElementById('menuSettings')), map = r(document.getElementById('mapstage'));
@@ -38,15 +38,15 @@ async function noCover(page, label) {
     await page.click('#menuTitleBtn'); await page.waitForTimeout(350); const about = await page.evaluate(() => { const a = document.getElementById('menuAbout'); return { o: getComputedStyle(a).opacity, t: a.textContent }; });
     ok(about.o === '1' && about.t === 'Run Northern Ireland\'s health system on its real map, and see what your choices change.', vp.name + ': tapping the title shows the one line: "' + about.t + '"'); await page.click('#menuTitleBtn');
     if (vp.width >= 700) { await page.hover('[data-mode=ni]'); await page.waitForTimeout(150); const line = await page.evaluate(() => { const l = document.getElementById('menuLine'); return l.hidden ? '' : l.textContent; }); ok(/2016 to 2026/.test(line), vp.name + ': hovering a mode shows its one line: "' + line + '"'); await page.mouse.move(vp.width - 200, vp.height - 100); }
-    else { await page.dispatchEvent('[data-mode=daily]', 'pointerdown', { pointerType: 'touch', bubbles: true }); await page.waitForTimeout(650); const line = await page.evaluate(() => { const l = document.getElementById('menuLine'); return l.hidden ? '' : l.textContent; }); await page.dispatchEvent('[data-mode=daily]', 'pointerup', { pointerType: 'touch', bubbles: true }); await page.dispatchEvent('[data-mode=daily]', 'click'); await page.waitForTimeout(150);
+    else { await page.dispatchEvent('[data-mode=seven]', 'pointerdown', { pointerType: 'touch', bubbles: true }); await page.waitForTimeout(650); const line = await page.evaluate(() => { const l = document.getElementById('menuLine'); return l.hidden ? '' : l.textContent; }); await page.dispatchEvent('[data-mode=seven]', 'pointerup', { pointerType: 'touch', bubbles: true }); await page.dispatchEvent('[data-mode=seven]', 'click'); await page.waitForTimeout(150);
       ok(/crisis/.test(line) && await page.evaluate(() => window.CatchmentV1UI.state.game === 'menu'), vp.name + ': a long press on a mode shows its one line and does not start it: "' + line + '"'); }
     // 6 Dec 2026: nothing from a game is shown over the menu
     const slips = await page.evaluate(() => { const X = window.CatchmentV1UI; X.slip({ kind: 'bad', paper: 'Test', text: 'A headline that must not show' }); if (X.cardSlip) X.cardSlip('stroke'); return document.querySelectorAll('.news-item').length; });
     ok(slips === 0, vp.name + ': no headline or card slip can appear while the menu is open');
-    await page.click('[data-mode=outbreak]'); const subs = await page.$$eval('#menuOutbreaks .menu-card:not(.back)', b => b.map(x => x.getAttribute('aria-label')));
-    ok(subs.length === 3 && /COVID-19/.test(subs[0]) && /mosquito/.test(subs[1]) && /1348/.test(subs[2]), vp.name + ': Outbreak opens its three scenarios: ' + subs.map(s => s.split(' (Beta)')[0]).join(' / '));
+    await page.click('[data-mode=seven]'); const subs = await page.$$eval('#menuOutbreaks .menu-card:not(.back)', b => b.map(x => x.getAttribute('aria-label')));
+    ok(subs.length === 7 && /Today/.test(subs[0]) && /Ransomware/.test(subs[1]) && /COVID-19/.test(subs[6]), vp.name + ': Seven Days opens today\'s week, five cases and COVID-19: ' + subs.map(s => s.split(' (Beta)')[0]).join(' / '));
     await page.screenshot({ path: path.join(OUT, 'ui-menu-' + vp.name + '.png') });
-    for (const m of ['design', 'ni', 'daily', 'covid', 'wnv', 'plague1348']) { await page.goto('about:blank'); await page.goto(URL + '#' + m); await page.waitForTimeout(150); const vis = await page.isVisible('#btnMenu'); await page.click('#btnMenu'); const back = await page.isVisible('#menuBar');
+    for (const m of ['design', 'ni', 'week', 'case_storm', 'daily', 'covid', 'wnv', 'plague1348']) { await page.goto('about:blank'); await page.goto(URL + '#' + m); await page.waitForTimeout(150); const vis = await page.isVisible('#btnMenu'); await page.click('#btnMenu'); const back = await page.isVisible('#menuBar');
       ok(vis && back, vp.name + ': ' + m + ' has a way back to the menu'); }
     // A3: clear with confirmation and full refund; undo the last change
     await page.goto(URL + '#design');

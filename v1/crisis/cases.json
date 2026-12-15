@@ -1,0 +1,338 @@
+{
+ "note": "Seven Days: the crisis library. One crisis a week, each modelled on a real event somewhere in the world ('real', with its bank rows in 'keys') and set down in a Northern Ireland trust. Effects act on channels of the trust model (v1/engine/crisis.js); every size is a bank row named by its engine key; 'from' and 'to' are days from the start of the week, and an effect marked 'moves' starts later by the week's shift. Nothing here says a real hospital or its staff failed.",
+ "cases": [
+  {
+   "id": "calm",
+   "hidden": true,
+   "name": "No crisis",
+   "effects": [],
+   "cards": [],
+   "pool": []
+  },
+  {
+   "id": "ransom",
+   "name": "Ransomware",
+   "short": "Ransomware",
+   "open": "The trust's computer systems have been encrypted.",
+   "where": "Modelled on the attack on Ireland's health service in May 2021.",
+   "menu": "A ransomware attack takes the trust back to pen and paper. Modelled on Ireland, 2021.",
+   "real": "On 14 May 2021 a criminal group encrypted {dly_cyber_share_encrypted%} of the Irish health service's computer systems. That morning {cr_hse_hospitals_cancel} of its 54 acute hospitals cancelled services and staff went back to pen and paper. A month later {cr_hse_month1_apps%} of hospital applications were back. When a London trust lost its systems in 2022 it managed {cr_paper_elective_share%} of its usual planned operations and {cr_paper_diag_share%} of its usual tests on paper.",
+   "note": "Northern Ireland's hospitals were not attacked. This week asks what the same attack would do to one trust here.",
+   "keys": [
+    "dly_cyber_share_encrypted",
+    "cr_hse_hospitals_cancel",
+    "cr_hse_month1_apps",
+    "cr_paper_elective_share",
+    "cr_paper_diag_share",
+    "dly_cyber_discharge_cut",
+    "cr_it_spread_cut"
+   ],
+   "effects": [
+    {
+     "id": "it_cut",
+     "ch": "cut",
+     "size": "dly_cyber_discharge_cut",
+     "from": 0,
+     "to": 7,
+     "line": "wards work on paper, and {dly_cyber_discharge_cut%} of discharges are lost."
+    },
+    {
+     "id": "it_planned",
+     "ch": "planned",
+     "size": "cr_paper_elective_share",
+     "inverse": true,
+     "from": 0,
+     "to": 7,
+     "line": "without booking and theatre systems, only {cr_paper_elective_share%} of planned admissions go ahead."
+    },
+    {
+     "id": "it_spread",
+     "ch": "cut",
+     "size": "cr_it_spread_cut",
+     "from": 2,
+     "to": 7,
+     "moves": true,
+     "line": "unless the network links are cut first, the attack reaches the systems still working: a further {cr_it_spread_cut%} of discharges lost."
+    }
+   ],
+   "shifts": [
+    0,
+    1
+   ],
+   "cards": [
+    "paper",
+    "isolate",
+    "brief"
+   ],
+   "pool": [
+    "labs_first",
+    "book_first",
+    "escalation",
+    "agency",
+    "military",
+    "pause",
+    "d2a",
+    "divert",
+    "mutual",
+    "appeal"
+   ],
+   "home": "belfast"
+  },
+  {
+   "id": "heat",
+   "name": "The hottest day",
+   "short": "Heatwave",
+   "open": "A record heatwave is forecast.",
+   "regional": true,
+   "where": "Modelled on England's heatwave of July 2022, when a London trust's data centres failed.",
+   "menu": "A record heatwave fills A&E and threatens the server rooms. Modelled on England, 2022.",
+   "real": "On 19 July 2022 the United Kingdom recorded {cr_heat_record} degrees for the first time. Ambulance services saw a large spike in heat calls. At one London trust both data centres overheated and {cr_gstt_systems} computer systems went down; it worked on paper for weeks, managing {cr_paper_elective_share%} of its usual planned operations. Northern Ireland's record is {cr_ni_heat_record} degrees.",
+   "note": "No Northern Ireland data centre failed. This week asks what such a heatwave would do to one trust here.",
+   "keys": [
+    "cr_heat_record",
+    "cr_ni_heat_record",
+    "cr_gstt_systems",
+    "cr_paper_elective_share",
+    "cr_heat_adm_rise",
+    "cr_heat_att_rise",
+    "dly_cyber_discharge_cut"
+   ],
+   "effects": [
+    {
+     "id": "heat_adm",
+     "ch": "adm",
+     "size": "cr_heat_adm_rise",
+     "from": 1,
+     "to": 4,
+     "moves": true,
+     "line": "the heat brings {cr_heat_adm_rise%} more emergency admissions, here and next door."
+    },
+    {
+     "id": "heat_att",
+     "ch": "att",
+     "size": "cr_heat_att_rise",
+     "from": 1,
+     "to": 4,
+     "moves": true
+    },
+    {
+     "id": "dc_cut",
+     "ch": "cut",
+     "size": "dly_cyber_discharge_cut",
+     "from": 2,
+     "to": 7,
+     "moves": true,
+     "regional": false,
+     "line": "the hottest day. Unless the server rooms are protected first, the systems fail: wards on paper and {dly_cyber_discharge_cut%} of discharges lost."
+    },
+    {
+     "id": "dc_planned",
+     "ch": "planned",
+     "size": "cr_paper_elective_share",
+     "inverse": true,
+     "from": 2,
+     "to": 7,
+     "moves": true
+    }
+   ],
+   "shifts": [
+    0,
+    1,
+    2
+   ],
+   "cards": [
+    "cool",
+    "heatplan",
+    "paper",
+    "brief"
+   ],
+   "pool": [
+    "escalation",
+    "agency",
+    "military",
+    "pause",
+    "d2a",
+    "divert",
+    "mutual",
+    "appeal"
+   ],
+   "home": "south_eastern"
+  },
+  {
+   "id": "storm",
+   "name": "Red warning",
+   "short": "Storm",
+   "open": "A red wind warning has been issued.",
+   "regional": true,
+   "where": "Modelled on Storm Eowyn in Northern Ireland, January 2025, and the blackout in Spain and Portugal that April.",
+   "menu": "A red-warning storm closes roads and cuts power. Modelled on Storm Eowyn, 2025.",
+   "real": "On 24 January 2025 Storm Eowyn left {cr_eowyn_customers} customers in Northern Ireland without power; {cr_eowyn_sunday} were still off two days later. Most outpatient appointments and non-emergency operations were postponed for the day, and staff stayed on site to keep services running. In April 2025 a blackout cut power across Spain and Portugal for {cr_iberia_hours} hours or more and hospitals ran on generators.",
+   "keys": [
+    "cr_eowyn_customers",
+    "cr_eowyn_sunday",
+    "cr_iberia_hours",
+    "dly_storm_discharge_cut",
+    "cr_storm_planned_cut",
+    "cr_storm_staff_share"
+   ],
+   "effects": [
+    {
+     "id": "roads",
+     "ch": "roads",
+     "from": 2,
+     "to": 3,
+     "moves": true,
+     "line": "the storm. Roads are closed: no diverts or transfers."
+    },
+    {
+     "id": "storm_cut",
+     "ch": "cut",
+     "size": "dly_storm_discharge_cut",
+     "from": 2,
+     "to": 3.5,
+     "moves": true,
+     "line": "{dly_storm_discharge_cut%} of discharges stop, here and next door: nobody can get home, and care workers cannot reach them."
+    },
+    {
+     "id": "storm_staff",
+     "ch": "staff",
+     "size": "cr_storm_staff_share",
+     "from": 2,
+     "to": 3,
+     "moves": true,
+     "line": "the morning shift cannot get in: [n] beds without staff, unless they stayed on site."
+    },
+    {
+     "id": "storm_planned",
+     "ch": "planned",
+     "size": "cr_storm_planned_cut",
+     "from": 2,
+     "to": 3,
+     "moves": true,
+     "line": "{cr_storm_planned_cut%} of planned admissions are postponed for the day."
+    }
+   ],
+   "shifts": [
+    0,
+    1,
+    2
+   ],
+   "cards": [
+    "sleepover",
+    "fourbyfour",
+    "brief"
+   ],
+   "pool": [
+    "escalation",
+    "agency",
+    "military",
+    "pause",
+    "d2a",
+    "divert",
+    "mutual",
+    "appeal"
+   ],
+   "home": "western"
+  },
+  {
+   "id": "ward",
+   "name": "The ward outbreak",
+   "short": "Outbreak",
+   "open": "An unknown infection is spreading on a ward.",
+   "where": "Modelled on the hospital outbreak in South Korea in 2015, with ward-closure lengths from English hospitals.",
+   "menu": "An unidentified infection spreads from one bay. Modelled on South Korea, 2015.",
+   "real": "In 2015 one returning traveller led to {cr_mers_cases} confirmed cases of a new respiratory virus across {cr_mers_hospitals} South Korean hospitals. {cr_mers_patient_share%} of the cases were patients who caught it in hospital, and {cr_mers_quarantined} people were quarantined. In English hospitals, a closure for an infection outbreak typically lasts up to {cr_ob_clear_days} days.",
+   "note": "The game counts people delayed and nothing else. How fast this outbreak spreads is an assumption.",
+   "keys": [
+    "cr_mers_cases",
+    "cr_mers_hospitals",
+    "cr_mers_patient_share",
+    "cr_mers_quarantined",
+    "cr_ob_clear_days",
+    "cr_ob_growth",
+    "cr_ob_bay_beds",
+    "ev_noro_ward_beds",
+    "cr_ob_max_wards"
+   ],
+   "effects": [],
+   "outbreak": {
+    "from": 0,
+    "bay": "cr_ob_bay_beds",
+    "ward": "ev_noro_ward_beds",
+    "max_wards": "cr_ob_max_wards",
+    "growth": "cr_ob_growth",
+    "known_days": "cr_ob_known_days",
+    "clear_days": "cr_ob_clear_days",
+    "line": "one bay of {cr_ob_bay_beds} beds is closed by an infection nobody has named yet. Until it is contained, the beds closed grow by {cr_ob_growth%} a day, up to {cr_ob_max_wards} wards. The laboratory will name it in {cr_ob_known_days} days."
+   },
+   "shifts": [
+    0
+   ],
+   "cards": [
+    "test",
+    "cohort",
+    "closeward",
+    "brief"
+   ],
+   "pool": [
+    "visiting",
+    "escalation",
+    "agency",
+    "pause",
+    "d2a",
+    "divert",
+    "mutual",
+    "appeal"
+   ],
+   "home": "southern"
+  },
+  {
+   "id": "supply",
+   "name": "Empty shelves",
+   "short": "Shortage",
+   "open": "The main supplier of IV fluid has stopped deliveries.",
+   "regional": true,
+   "where": "Modelled on the United States in autumn 2024, when a hurricane flooded the country's largest IV fluid plant.",
+   "menu": "The IV fluid runs short and has to be rationed. Modelled on the United States, 2024.",
+   "real": "In September 2024 Hurricane Helene flooded a plant that made {cr_baxter_share%} of the IV fluid used in the United States each day. Hospitals were first allowed {cr_su_inflow%} of their normal orders, and some postponed planned operations to keep fluid for emergencies. In a 2021 shortage of blood tubes, the NHS in England was told to cut its use by a quarter at once.",
+   "note": "Northern Ireland's supply did not fail. This week asks what such a shortage would do to one trust here.",
+   "keys": [
+    "cr_baxter_share",
+    "cr_su_inflow",
+    "cr_su_conserve_mult",
+    "cr_su_stock_days",
+    "cr_su_em_share",
+    "cr_su_em_cut"
+   ],
+   "effects": [],
+   "supply": {
+    "from": 0,
+    "stock_days": "cr_su_stock_days",
+    "inflow": "cr_su_inflow",
+    "em_share": "cr_su_em_share",
+    "em_cut": "cr_su_em_cut",
+    "line": "deliveries fall to {cr_su_inflow%} of normal and the trust holds {cr_su_stock_days} days' stock. When it runs out, planned operations stop first; then emergency care slows and up to {cr_su_em_cut%} of discharges are lost."
+   },
+   "shifts": [
+    0
+   ],
+   "cards": [
+    "conserve",
+    "triage",
+    "request",
+    "brief"
+   ],
+   "pool": [
+    "escalation",
+    "agency",
+    "pause",
+    "d2a",
+    "divert",
+    "mutual",
+    "appeal",
+    "military"
+   ],
+   "home": "northern"
+  }
+ ]
+}

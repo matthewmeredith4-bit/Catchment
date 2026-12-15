@@ -1,0 +1,524 @@
+{
+ "note": "Seven Days: the cards. Every number is a bank row, named by its engine key (v1/engine/figmap.js); sizes are worked out by v1/engine/crisis.js. {key} in a text is filled from the bank. 'cost' and 'gain' are standing with the Department, staff and the public (design rows, grade D): standing decides what may be played, never a health outcome. 'signoff' cards need the Department and land a day later when no Executive is sitting.",
+ "cards": [
+  {
+   "id": "brief",
+   "kind": "stand",
+   "name": "Say what is known, early",
+   "tag": "standing",
+   "short": "An open briefing for staff, the public and the Department.",
+   "does": "Tells staff, the public and the Department what has happened, what is not yet known and what the trust is doing. It treats nobody and frees no bed: it buys the standing that harder decisions spend.",
+   "cost_text": "A day's decision spent on talking.",
+   "ev": "The World Health Organization's outbreak communication guidelines put announcing early and being open first, because trust decides whether people follow what comes next. How much standing a briefing buys is the game's assumption.",
+   "gain": {
+    "dept": "cr_brief_gain",
+    "staff": "cr_brief_gain",
+    "public": "cr_brief_gain"
+   },
+   "keys": [
+    "cr_brief_gain",
+    "cr_stand_start"
+   ],
+   "rows": [],
+   "face": "Adds {cr_brief_gain} to each kind of standing."
+  },
+  {
+   "id": "escalation",
+   "kind": "daily",
+   "daily": "escalation",
+   "name": "Open escalation beds",
+   "tag": "beds",
+   "short": "More beds, staffed on overtime for a day.",
+   "does": "Opens extra beds in day rooms and closed bays. The trust's own staff cover them on overtime for {dly_overtime_hours} hours; after that they stay open only while agency nurses or medics cover them.",
+   "cost_text": "Stretches the same nurses over more beds.",
+   "cost": {
+    "staff": "cr_cost_small"
+   },
+   "ev": "This trust already had escalation beds open in the Department of Health's published snapshot. How many more it could open is an assumption: half as many again.",
+   "keys": [
+    "dly_escalation_share",
+    "dly_escalation_lead_h",
+    "dly_overtime_hours",
+    "cr_cost_small"
+   ],
+   "rows": [
+    "ni_service_pressures_dashboard_snapshot_escalation_beds_above_funded_{trust}"
+   ]
+  },
+  {
+   "id": "agency",
+   "kind": "daily",
+   "daily": "agency",
+   "signoff": true,
+   "name": "Call in agency nurses",
+   "tag": "staff",
+   "short": "A day of nurses for beds shut for lack of staff, or for escalation beds.",
+   "does": "Books agency nurses for {dly_agency_hours} hours. They reopen beds closed for lack of staff first, then cover escalation beds. A bed closed by infection is not reopened by more nurses.",
+   "cost_text": "Agency shifts cost more than the trust's own, and the bill needs the Department's sign-off.",
+   "cost": {
+    "dept": "cr_cost_small"
+   },
+   "ev": "Agency shifts fill part of Northern Ireland's nursing gap; the headroom here is the share of nursing posts agencies already cover.",
+   "keys": [
+    "ni_agency_nurse_headroom",
+    "dly_agency_lead_h",
+    "dly_agency_hours",
+    "cr_cost_small"
+   ],
+   "rows": []
+  },
+  {
+   "id": "military",
+   "kind": "daily",
+   "daily": "military",
+   "signoff": true,
+   "name": "Ask for military medics",
+   "tag": "staff",
+   "short": "Medics for the rest of the week. Slow to arrive, and a large favour.",
+   "does": "A request for military aid to the civil authorities. Medics cover beds shut for lack of staff, or escalation beds, from when they arrive to the end of the week.",
+   "cost_text": "It is asked for through the Department and uses up a lot of its confidence.",
+   "cost": {
+    "dept": "cr_cost_big"
+   },
+   "ev": "{dly_medics} defence medics were sent to Northern Ireland's hospitals in January 2022. The two days from asking to arriving is an assumption.",
+   "keys": [
+    "dly_medics",
+    "dly_medics_lead_h",
+    "nurses_per_bed",
+    "cr_cost_big"
+   ],
+   "rows": []
+  },
+  {
+   "id": "pause",
+   "kind": "daily",
+   "daily": "pause",
+   "name": "Pause planned operations",
+   "tag": "beds",
+   "short": "Frees beds tomorrow. Every operation put off counts as a person delayed.",
+   "does": "Stands down tomorrow's non-urgent operating lists. Cancer and urgent operations go ahead. Each admission put off frees about {dly_pause_bed_days} bed-days, and each is one more person delayed in the week's score.",
+   "cost_text": "People who have waited months wait longer.",
+   "cost": {
+    "public": "cr_cost_small"
+   },
+   "ev": "England put off {dly_pause_adm_england} planned admissions in January 2018 and estimated it freed {dly_pause_beds_england} beds.",
+   "keys": [
+    "ev_strike_planned_cut",
+    "dly_pause_days",
+    "dly_pause_bed_days",
+    "dly_pause_adm_england",
+    "dly_pause_beds_england",
+    "cr_cost_small"
+   ],
+   "rows": []
+  },
+  {
+   "id": "d2a",
+   "kind": "daily",
+   "daily": "d2a",
+   "name": "Discharge push",
+   "tag": "discharge",
+   "short": "Speeds up discharges to care homes for the rest of the week.",
+   "does": "Discharge to assess: people fit to leave are assessed at home or in a care home, not on the ward.",
+   "cost_text": "Needs care places and staff outside hospital.",
+   "ev": "One English study cut the average stay before a care-home discharge from {dly_d2a_days_before} days to {dly_d2a_days_after}. The gain is small each day, so it pays only if started early.",
+   "keys": [
+    "dly_d2a_days_before",
+    "dly_d2a_days_after",
+    "dly_d2a_lead_h"
+   ],
+   "rows": [
+    "ni_service_pressures_dashboard_snapshot_medically_optimised_complex_discharge_patients_{trust}"
+   ]
+  },
+  {
+   "id": "divert",
+   "kind": "daily",
+   "daily": "divert",
+   "name": "Ambulance divert",
+   "tag": "ambulances",
+   "short": "Sends 999 ambulances to neighbouring trusts for {dly_divert_hours} hours.",
+   "does": "For {dly_divert_hours} hours, 999 ambulances take patients to the neighbouring trusts. Those patients fill beds there, and long waits there count in the score.",
+   "cost_text": "Longer journeys, and the local A&E is seen to turn people away.",
+   "cost": {
+    "public": "cr_cost_small"
+   },
+   "ev": "A study of California hospitals found no measured harm to heart-attack patients from diverts of up to {dly_divert_hours} hours. It helps only as far as the neighbours have more room than this trust, and not at all when the roads are closed.",
+   "keys": [
+    "dly_divert_hours",
+    "dly_amb_admission_share",
+    "dly_amb_arrival_admitted",
+    "cr_cost_small"
+   ],
+   "rows": []
+  },
+  {
+   "id": "mutual",
+   "kind": "daily",
+   "daily": "mutual",
+   "name": "Mutual aid",
+   "tag": "beds",
+   "short": "Moves a group of inpatients to neighbouring trusts.",
+   "does": "Neighbouring trusts take {dly_mutual_patients} inpatients. They fill beds there, and long waits there count in the score.",
+   "cost_text": "The neighbours' beds are not free.",
+   "ev": "Northern Ireland's regional escalation guidance provides for transfers between trusts. The size and the time taken are assumptions.",
+   "keys": [
+    "dly_mutual_patients",
+    "dly_mutual_lead_h"
+   ],
+   "rows": []
+  },
+  {
+   "id": "appeal",
+   "kind": "none",
+   "name": "Public appeal",
+   "tag": "demand",
+   "short": "Asks people to keep A&E for emergencies.",
+   "does": "A message on radio and social media asking people to use A&E only in an emergency.",
+   "cost_text": "None measured.",
+   "why_not": "No study has measured a fall in visits after an appeal, and the long waits come from full beds, not from more people arriving.",
+   "ev": "A&E visits in Northern Ireland were {dly_att_2016} in 2016 and {dly_att_2025} in 2025, through years of appeals.",
+   "keys": [
+    "dly_att_2016",
+    "dly_att_2025"
+   ],
+   "rows": [],
+   "face": ""
+  },
+  {
+   "id": "paper",
+   "kind": "mod",
+   "targets": [
+    "it_cut",
+    "dc_cut"
+   ],
+   "mult": "cr_paper_mult",
+   "name": "Rehearsed paper working",
+   "tag": "systems",
+   "short": "Downtime packs, runners and a paper bed board on every ward.",
+   "does": "Switches every ward to its rehearsed downtime plan: printed packs, runners for results and a paper bed board. Discharges still slow while systems are down, but by less.",
+   "cost_text": "More work for every member of staff on every shift.",
+   "cost": {
+    "staff": "cr_cost_small"
+   },
+   "ev": "When a London trust lost its systems in 2022 it ran a 'paper hospital' and still managed {cr_paper_diag_share%} of its usual tests. How much a rehearsed plan saves on discharges is an assumption.",
+   "keys": [
+    "cr_paper_mult",
+    "cr_cost_small",
+    "cr_paper_diag_share"
+   ],
+   "rows": [],
+   "face": "Takes {cr_paper_mult-%} off the slowdown in discharges, from today."
+  },
+  {
+   "id": "labs_first",
+   "kind": "mod",
+   "group": "restore",
+   "targets": [
+    "it_cut",
+    "it_spread"
+   ],
+   "mult": "cr_restore_mult",
+   "lead": "cr_restore_days",
+   "name": "Restore labs and imaging first",
+   "tag": "systems",
+   "short": "Technicians bring back test results and scans first. Booking systems wait.",
+   "does": "Sends the recovery team to the laboratory, imaging and patient-record systems first. Wards can discharge again once results flow. The restore order can be set only once.",
+   "cost_text": "Clinics and operating lists stay on paper for longer.",
+   "ev": "At the London trust the A&E system began to return on day {cr_restore_days}; outpatient and prescribing systems followed days later. Which systems come back first is a choice. The size of the gain is an assumption.",
+   "keys": [
+    "cr_restore_mult",
+    "cr_restore_days"
+   ],
+   "rows": [],
+   "face": "Takes {cr_restore_mult-%} off the slowdown in discharges, {cr_restore_days} days after you play it."
+  },
+  {
+   "id": "book_first",
+   "kind": "mod",
+   "group": "restore",
+   "targets": [
+    "it_planned"
+   ],
+   "mult": "cr_restore_mult",
+   "lead": "cr_restore_days",
+   "name": "Restore booking and theatres first",
+   "tag": "systems",
+   "short": "Technicians bring back clinics and operating lists first. Wards wait.",
+   "does": "Sends the recovery team to the booking, theatre and outpatient systems first, so planned operations can go ahead again. The restore order can be set only once.",
+   "cost_text": "Wards wait longer for results, so discharges stay slow.",
+   "ev": "At the London trust the A&E system began to return on day {cr_restore_days}; outpatient and prescribing systems followed days later. Which systems come back first is a choice. The size of the gain is an assumption.",
+   "keys": [
+    "cr_restore_mult",
+    "cr_restore_days"
+   ],
+   "rows": [],
+   "face": "Brings back {cr_restore_mult-%} of the planned admissions lost, {cr_restore_days} days after you play it."
+  },
+  {
+   "id": "isolate",
+   "kind": "cancel",
+   "signoff": false,
+   "targets": [
+    "it_spread"
+   ],
+   "notice": "cr_isolate_notice_days",
+   "name": "Cut the network links",
+   "tag": "systems",
+   "short": "Disconnects the trust from shared networks before the attack spreads.",
+   "does": "Disconnects the trust's sites from each other and from regional systems. It stops the attack reaching the systems that still work, if it is done in time.",
+   "cost_text": "Other trusts and GPs lose their links to this one; the Department has to agree.",
+   "cost": {
+    "dept": "cr_cost_small"
+   },
+   "ev": "WannaCry reached {cr_wannacry_trusts} of England's 236 NHS trusts in 2017 by moving between connected systems. How far this attack would spread is an assumption.",
+   "keys": [
+    "cr_isolate_notice_days",
+    "cr_it_spread_cut",
+    "cr_cost_small",
+    "cr_wannacry_trusts"
+   ],
+   "rows": [],
+   "face": "Stops the spread, if played at least {cr_isolate_notice_days} day before it."
+  },
+  {
+   "id": "cool",
+   "kind": "cancel",
+   "signoff": true,
+   "targets": [
+    "dc_cut",
+    "dc_planned"
+   ],
+   "notice": "cr_cool_notice_days",
+   "name": "Protect the server rooms",
+   "tag": "systems",
+   "short": "Hired cooling and a planned shutdown of non-essential systems before the peak.",
+   "does": "Brings in temporary cooling for the data centres and switches off non-essential systems before the hottest day. It has to be in place the day before the peak.",
+   "cost_text": "An unplanned bill the Department has to sign off.",
+   "cost": {
+    "dept": "cr_cost_small"
+   },
+   "ev": "In July 2022 a London trust's data centres overheated and {cr_gstt_systems} systems went down for weeks. The timing here is an assumption.",
+   "keys": [
+    "cr_cool_notice_days",
+    "cr_cost_small",
+    "cr_gstt_systems"
+   ],
+   "rows": [],
+   "face": "Prevents the systems failure, if played at least {cr_cool_notice_days} day before the hottest day."
+  },
+  {
+   "id": "heatplan",
+   "kind": "mod",
+   "targets": [
+    "heat_adm",
+    "heat_att"
+   ],
+   "mult": "cr_heatplan_mult",
+   "lead": "cr_heatplan_days",
+   "name": "Heat plan in the community",
+   "tag": "demand",
+   "short": "Calls and visits to the people most at risk, and cool rooms.",
+   "does": "District nurses, GPs and care homes check on the people most at risk from heat, and cool rooms open. Fewer people become ill enough to need hospital.",
+   "cost_text": "Community staff are pulled from routine visits.",
+   "cost": {
+    "staff": "cr_cost_small"
+   },
+   "ev": "Ambulance services saw a large spike in heat calls on England's hottest days in 2022. No trial has measured how far a heat plan cuts admissions: the size here is an assumption.",
+   "keys": [
+    "cr_heatplan_mult",
+    "cr_heatplan_days",
+    "cr_cost_small"
+   ],
+   "rows": [],
+   "face": "Takes {cr_heatplan_mult-%} off the heat surge."
+  },
+  {
+   "id": "sleepover",
+   "kind": "cancel",
+   "targets": [
+    "storm_staff"
+   ],
+   "notice": "cr_sleepover_notice_days",
+   "name": "Staff stay on site",
+   "tag": "staff",
+   "short": "Beds and meals for staff the night before, so the shift is there in the morning.",
+   "does": "Asks the next day's shift to stay on site overnight, with beds and meals. It has to be arranged the day before the storm.",
+   "cost_text": "A night away from home at short notice.",
+   "cost": {
+    "staff": "cr_cost_small"
+   },
+   "ev": "Staff stayed on site in Storm Eowyn to keep services running. The share of beds a missing shift would close is an assumption.",
+   "keys": [
+    "cr_sleepover_notice_days",
+    "cr_storm_staff_share",
+    "cr_cost_small"
+   ],
+   "rows": [],
+   "face": "Keeps the beds staffed, if played at least {cr_sleepover_notice_days} day before the storm."
+  },
+  {
+   "id": "fourbyfour",
+   "kind": "mod",
+   "targets": [
+    "storm_cut"
+   ],
+   "mult": "cr_4x4_mult",
+   "name": "Volunteer 4x4 drivers",
+   "tag": "discharge",
+   "short": "Volunteer drivers get care workers and patients through.",
+   "does": "Calls out volunteer 4x4 drivers to carry care workers to home visits and patients home, so some discharges go ahead through the storm.",
+   "cost_text": "Volunteers are few and cannot cover every road.",
+   "ev": "Northern Ireland's trusts call on volunteer 4x4 drivers in snow and storms. No figure is published for the discharges they save: the size is an assumption.",
+   "keys": [
+    "cr_4x4_mult"
+   ],
+   "rows": [],
+   "face": "Takes {cr_4x4_mult-%} off the storm's slowdown in discharges."
+  },
+  {
+   "id": "test",
+   "kind": "test",
+   "lead": "cr_test_lead_days",
+   "name": "Rapid testing",
+   "tag": "infection",
+   "short": "Finds out what the infection is a day or two sooner.",
+   "does": "Sends samples from the ward for rapid testing. Until the result is back, the trust does not know which patients to nurse together.",
+   "cost_text": "It treats nobody: it buys knowledge.",
+   "ev": "In South Korea in 2015 the first patient visited several hospitals before the virus was named. Here routine testing takes {cr_ob_known_days} days and rapid testing {cr_test_lead_days}: both are assumptions.",
+   "keys": [
+    "cr_test_lead_days",
+    "cr_ob_known_days"
+   ],
+   "rows": [],
+   "face": "The result is back {cr_test_lead_days} day after you play it."
+  },
+  {
+   "id": "cohort",
+   "kind": "contain",
+   "needs": "known",
+   "name": "Nurse the cases together",
+   "tag": "infection",
+   "short": "Needs the test result. Stops the spread without closing the ward.",
+   "does": "Moves the confirmed cases into one bay with their own staff. The outbreak stops spreading and only the beds already closed stay closed.",
+   "cost_text": "The same nurses cannot work anywhere else.",
+   "cost": {
+    "staff": "cr_cost_small"
+   },
+   "ev": "Nursing confirmed cases together, with their own staff, is the standard way to stop hospital spread without closing a ward. It needs to be known who the cases are.",
+   "keys": [
+    "cr_cost_small"
+   ],
+   "rows": [],
+   "face": "Stops the spread today."
+  },
+  {
+   "id": "closeward",
+   "kind": "closeward",
+   "name": "Close the whole ward",
+   "tag": "infection",
+   "short": "Stops the spread today, at the cost of a ward's beds.",
+   "does": "Closes the ward to admissions and transfers at once. The outbreak cannot spread, but every bed on the ward is lost until it is clear.",
+   "cost_text": "A ward of beds gone in the middle of a crisis, and relatives turned away.",
+   "cost": {
+    "public": "cr_cost_small"
+   },
+   "ev": "A closure for infection in English hospitals lasts up to {cr_ob_clear_days} days as a typical figure, and a ward here is {ev_noro_ward_beds} beds.",
+   "keys": [
+    "ev_noro_ward_beds",
+    "cr_ob_clear_days",
+    "cr_cost_small"
+   ],
+   "rows": [],
+   "face": "Closes {ev_noro_ward_beds} beds for {cr_ob_clear_days} days and stops the spread today."
+  },
+  {
+   "id": "visiting",
+   "kind": "slow",
+   "mult": "cr_visit_mult",
+   "name": "Restrict visiting",
+   "tag": "infection",
+   "short": "Slows the spread. It does not stop it.",
+   "does": "Stops routine visiting on the affected wards. The outbreak spreads more slowly until it is contained.",
+   "cost_text": "Patients go without visitors.",
+   "cost": {
+    "public": "cr_cost_small"
+   },
+   "ev": "A third of South Korea's 2015 cases were relatives and carers who caught the virus on the wards. How far restricting visits slows spread is an assumption.",
+   "keys": [
+    "cr_visit_mult",
+    "cr_cost_small"
+   ],
+   "rows": [],
+   "face": "Takes {cr_visit_mult-%} off the daily spread."
+  },
+  {
+   "id": "conserve",
+   "kind": "conserve",
+   "mult": "cr_su_conserve_mult",
+   "lead": "cr_su_conserve_days",
+   "name": "Conservation protocol",
+   "tag": "supply",
+   "short": "Uses less of what is short, from tomorrow.",
+   "does": "Every ward switches to the conservation protocol: drinks by mouth where safe, smaller bags, no routine top-ups. Stock lasts longer.",
+   "cost_text": "Every prescription is checked twice.",
+   "cost": {
+    "staff": "cr_cost_small"
+   },
+   "ev": "In the 2021 blood tube shortage the NHS in England was told to cut its use by a quarter at once. That is what was asked for, not a measured result.",
+   "keys": [
+    "cr_su_conserve_mult",
+    "cr_su_conserve_days",
+    "cr_cost_small"
+   ],
+   "rows": [],
+   "face": "Takes {cr_su_conserve_mult-%} off the use of fluid."
+  },
+  {
+   "id": "triage",
+   "kind": "triage",
+   "share": "cr_su_triage_share",
+   "use": "cr_su_triage_use",
+   "name": "Postpone the heaviest users",
+   "tag": "supply",
+   "short": "Puts off the operations that use most of what is short.",
+   "does": "From tomorrow, puts off the planned operations that use the most fluid. Each one counts as a person delayed, and what they would have used is kept for emergencies.",
+   "cost_text": "People who have waited months wait longer.",
+   "cost": {
+    "public": "cr_cost_small"
+   },
+   "ev": "In the 2024 shortage some hospitals in the United States postponed planned operations to keep fluid for emergencies. The shares here are assumptions.",
+   "keys": [
+    "cr_su_triage_share",
+    "cr_su_triage_use",
+    "cr_cost_small"
+   ],
+   "rows": [],
+   "face": "Puts off {cr_su_triage_share%} of planned admissions from tomorrow."
+  },
+  {
+   "id": "request",
+   "kind": "request",
+   "signoff": true,
+   "add": "cr_su_request_add",
+   "lead": "cr_su_request_days",
+   "name": "Ask for emergency supply",
+   "tag": "supply",
+   "short": "Extra deliveries through the Department. Slow to arrive.",
+   "does": "Asks the Department to release emergency stock or buy from abroad. Deliveries rise when it arrives.",
+   "cost_text": "Other trusts are asking too, and it spends the Department's confidence.",
+   "cost": {
+    "dept": "cr_cost_small"
+   },
+   "ev": "In the United States, allowed orders rose from {cr_su_inflow%} of normal to 60% once imports and other plants were brought in. That took about two weeks; the {cr_su_request_days} days here is an assumption.",
+   "keys": [
+    "cr_su_request_add",
+    "cr_su_request_days",
+    "cr_cost_small",
+    "cr_su_inflow"
+   ],
+   "rows": [],
+   "face": "Adds {cr_su_request_add%} of normal deliveries."
+  }
+ ]
+}

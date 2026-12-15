@@ -3,7 +3,7 @@
 // Styling lives in style.css as classes and variables (Matt restyles later); this file sets classes, never inline styles.
 (function () {
 'use strict';
-const C = window.CatchmentV1, E = window.CATCHMENT_V1_EMBED, D = C.loadData(E.figures, E.map, E.rules); D.par = E.par; D.ni2016 = E.ni2016; D.options = E.options || []; D.templates = E.templates; D.daily = E.daily;
+const C = window.CatchmentV1, E = window.CATCHMENT_V1_EMBED, D = C.loadData(E.figures, E.map, E.rules); D.par = E.par; D.ni2016 = E.ni2016; D.options = E.options || []; D.templates = E.templates; D.daily = E.daily; D.crisis = E.crisis;
 const $ = id => document.getElementById(id), svg = $('map'), NS = 'http://www.w3.org/2000/svg';
 const M = window.CatchmentMotion, I = window.CatchmentIcons, Feel = window.CatchmentFeel, Sheet = window.CatchmentSheet;
 const el = (tag, attrs, parent) => { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); (parent || svg).appendChild(e); return e; };
