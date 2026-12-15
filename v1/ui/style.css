@@ -83,7 +83,7 @@ main { position: relative; flex: 1; min-height: 0; }
 #mapwrap { position: absolute; inset: 0; overflow: hidden; }
 #mapstage { position: absolute; inset: 0; }
 .board { position: absolute; inset: 0; } .board canvas { display: block; width: 100%; height: 100%; touch-action: none; }
-#map { position: absolute; left: 0; top: 0; width: 100%; height: calc(100% - var(--map-b, var(--half, 45%))); display: block; touch-action: none; padding: var(--s2); transition: height var(--standard) var(--ease); }
+#map { position: absolute; left: 0; top: 0; width: 100%; height: calc(100% - var(--map-b, var(--half, 45%))); display: block; touch-action: none; padding: var(--s2); transition: height var(--standard) var(--ease); overflow: visible; } /* zoomed in, the map runs on to the edges of the stage (under the sheet and the bar), as the 3D board does: no hard frame inside the screen */
 body[data-sheet-mode=side] #map { width: calc(100% - var(--sheet-w, var(--side))); height: 100%; padding: var(--s4) var(--s4) 88px; }
 body[data-sheet-mode=side] .alerts { right: var(--sheet-w, var(--side)); } body[data-sheet-mode=side] .alerts { bottom: 84px; }
 .compass { position: absolute; right: var(--s2); top: var(--s2); background: var(--panel); box-shadow: var(--shadow-card); border-radius: var(--r-pill); z-index: 4; }
@@ -367,7 +367,7 @@ body.booting #mapwrap, body.booting .sheet, body.booting .tray { opacity: 0; } b
 .coach { pointer-events: none; position: fixed; z-index: 55; max-width: min(280px, calc(100vw - 16px)); background: var(--ink); color: var(--paper); border-radius: var(--r-card); padding: var(--s2) var(--s2) var(--s2) var(--s3); font-size: var(--t14); font-weight: 500; display: flex; align-items: center; gap: var(--s1); box-shadow: var(--shadow-lift); }
 .coach.on { animation: tip-in var(--standard) var(--ease); }
   .coach button.quiet { pointer-events: auto; color: var(--paper); text-decoration-color: currentColor; min-height: var(--tap); flex: none; }
-.places { transition: opacity var(--standard) var(--ease); } body.replaying .places { opacity: .45; }
+.places { transition: opacity var(--standard) var(--ease); } body.replaying .places { opacity: .45; } .places .off { display: none; }
 
 /* ---- after the first fresh-eyes review (5 Dec 2026) */
 /* figures line up in columns; ordinary text keeps its own spacing (tabular figures were widening every hyphen) */
@@ -385,6 +385,12 @@ table, td, th, input, .ledger, .top-run, .status-date, .status-key, .fig, .budge
   body.replaying .top-run { display: flex; flex-direction: column; gap: 0; line-height: 1.15; margin-left: 0; min-width: 0; flex: 1 1 0; overflow: hidden; } .top-score { font-size: var(--t12); white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; } /* two short lines, never under the settings button */ body.replaying #top .spacer { display: none; }
   .ledger { font-size: var(--t12); gap: 0 var(--s3); } .goal-line { font-size: var(--t12); display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
 }
+/* the tool tray on a phone: the highlight is a rounded square, so a long label ("Ambulance", "Mental health") sits inside it
+   rather than across its curve; on the narrowest phones a two-word label takes two lines, so all six tools fit without
+   scrolling the tray (clutter review) */
+@media (max-width: 480px) { .tray .tabs button, .tool-pill { border-radius: 16px; } }
+@media (max-width: 374px) { .tray .tabs button { padding: 2px 3px 0; } .tray .tabs button, .tool-pill { border-radius: 12px; } }
+@media (max-width: 350px) { .tray .tabs .btn-label { white-space: normal; width: min-content; line-height: 1.05; text-align: center; font-size: 11px; } }
 /* the date is in the top bar during a run; the sheet keeps the tappable summary */
 body.replaying .status-date { display: none; }
 /* the tray rides on the sheet's edge */
@@ -444,6 +450,22 @@ body.ni-run #replay .scrub-wrap { display: none; }
 /* ---- Run 2 (6 Dec 2026): controls and panels */
 .staff-table th[scope=col] { font-weight: 550; color: var(--soft); font-size: var(--t12); vertical-align: bottom; white-space: normal; } .staff-table th[scope=row] { font-weight: 500; }
 .staff-table td.gap { color: var(--bad); font-weight: 600; } .staff-table td, .staff-table th { padding-right: var(--s2); } #side .staff-table input[type=number] { width: 58px; min-width: 0; padding-left: 4px; padding-right: 4px; } .staff-table { width: 100%; } .staff-table td, .staff-table th { padding-right: 6px; }
+/* where the staffing table is narrow (a phone, or the side panel), each group is stacked: its name, then its figures as label
+   and value pairs, then the two boxes with their own labels; six columns no longer squeeze together (clutter review).
+   The header row is kept for screen readers; each cell carries its column's name (data-label, staff.js). */
+.staff-wrap { container-type: inline-size; }
+@container (max-width: 560px) {
+  .staff-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .staff-table tbody { display: block; }
+  .staff-table tr { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); column-gap: var(--s3); row-gap: 2px; padding: var(--s2) 0 var(--s3); border-bottom: 1px solid var(--line); }
+  .staff-table th[scope=row], .staff-table td { display: block; padding: 0; border: 0; }
+  .staff-table th[scope=row] { grid-column: 1 / -1; font-size: var(--t16); font-weight: 600; color: var(--ink); margin-bottom: 2px; }
+  .staff-table td { grid-column: span 2; white-space: nowrap; }
+  .staff-table td[data-label]::before { content: attr(data-label); color: var(--soft); font-size: var(--t12); margin-right: 6px; }
+  .staff-table td:nth-of-type(n+4) { grid-column: span 3; display: flex; flex-direction: column; justify-content: flex-end; gap: 4px; margin-top: var(--s2); white-space: normal; }
+  .staff-table td:nth-of-type(n+4)::before { margin: 0; line-height: 1.3; }
+  #side .staff-table input[type=number] { width: 100%; max-width: 128px; }
+}
 #paidFold { margin: var(--s2) 0; } #paidFold summary { cursor: pointer; font-size: var(--t14); color: var(--soft); min-height: var(--tap); display: flex; align-items: center; } #paidFold .row input { width: 84px; text-align: right; }
 /* steppers: a number changed in place, held to go faster, tapped to type */
 .row.stepper .step { gap: 2px; } .step-btn { touch-action: none; -webkit-user-select: none; user-select: none; min-width: var(--tap); min-height: var(--tap); transition: transform var(--instant) var(--ease), background var(--instant) var(--ease); }
@@ -454,7 +476,9 @@ body.ni-run #replay .scrub-wrap { display: none; }
 /* the tools on the map: station counts, what has changed since the last run, and the ambulance reach ring */
 .tool-marks { position: absolute; inset: 0; pointer-events: none; overflow: hidden; z-index: 4; }
 .amb-mark, .change-mark { position: absolute; left: 0; top: 0; display: inline-flex; align-items: center; gap: 2px; white-space: nowrap; font-size: var(--t12); font-weight: 600; font-variant-numeric: tabular-nums; border-radius: var(--r-pill); will-change: transform; }
-.amb-mark { padding: 0 6px 0 3px; height: 18px; background: var(--panel); color: var(--ink); box-shadow: inset 0 0 0 1px var(--edge); } .amb-mark .ic { width: 14px; height: 14px; } .amb-mark.quiet { padding: 0 4px; height: 14px; min-width: 14px; justify-content: center; opacity: .9; } .amb-mark.dim { opacity: .25; }
+.amb-mark { padding: 0 6px 0 3px; height: 18px; background: var(--panel); color: var(--ink); box-shadow: inset 0 0 0 1px var(--edge); } .amb-mark .ic { width: 14px; height: 14px; } .amb-mark.dim { opacity: .25; }
+/* stations close together on screen share one count (tools.js): a second edge behind it says it is a stack */
+.amb-mark.many { box-shadow: inset 0 0 0 1px var(--edge), 3px -3px 0 0 var(--panel), 3px -3px 0 1px var(--edge); }
 .change-mark { padding: 2px 8px; background: var(--accent); color: var(--on-accent); box-shadow: var(--shadow-card); animation: mark-in var(--standard) var(--ease); } .change-mark.less { background: var(--ink); color: var(--paper); }
 @keyframes mark-in { from { opacity: 0; scale: .6; } to { opacity: 1; scale: 1; } }
 @media (prefers-reduced-motion: reduce) { .change-mark { animation: none; } }
@@ -491,6 +515,8 @@ body.opening #trayRun, body.opening #btnPlay, body.opening #topRun { display: no
 @media (max-width: 699px) { .nothing { width: calc(100% - 2 * var(--s3)); top: 60px; } .nothing.done { top: var(--s3); transform: translateX(-50%); } }
 .mid-line { background: var(--raised); border-radius: var(--r-card); padding: var(--s3); box-shadow: inset 0 0 0 1px var(--line); }
 details.more { margin: 0 0 var(--s3); } details.more > summary { cursor: pointer; color: var(--soft); font-size: var(--t14); padding: 6px 0; min-height: 32px; } details.more[open] > summary { color: var(--ink); }
+/* the report's second half folds away under one line (app.js): a full-size target, in ink, set off by a rule */
+details.report-more { margin: var(--s3) 0 0; border-top: 1px solid var(--line); } details.report-more > summary { color: var(--ink); font-weight: 550; padding: 12px 0; min-height: var(--tap); box-sizing: border-box; }
 .score-line { margin: 0 0 var(--s3); font-size: var(--t16, 16px); font-variant-numeric: tabular-nums; } .score-line b { font-family: var(--serif); font-size: var(--t20); }
 .share-row { margin: var(--s4) 0 var(--s2); }
 .stars { display: inline-flex; gap: 3px; vertical-align: middle; } .star { width: 14px; height: 14px; display: inline-block; background: var(--line); clip-path: polygon(50% 2%, 62% 36%, 98% 36%, 69% 58%, 80% 94%, 50% 72%, 20% 94%, 31% 58%, 2% 36%, 38% 36%); } .star.on { background: var(--accent); }

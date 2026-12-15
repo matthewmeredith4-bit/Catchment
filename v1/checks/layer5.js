@@ -61,7 +61,7 @@ const teams = (f, only) => { const s = clone(D.par); s.nodes.forEach(x => { if (
     await page.waitForFunction(() => /mental health crisis waiting in A&E/.test(document.getElementById('status').textContent), null, { timeout: 120000 });
     ok(true, 'the replay shows them: "' + (await page.textContent('#status')).split(' · ').find(x => /mental health/.test(x)) + '"');
     fs.mkdirSync(path.join(__dirname, '../out'), { recursive: true }); await page.screenshot({ path: path.join(__dirname, '../out/layer5-replay.png') });
-    await page.click('#btnSkip'); await page.waitForSelector('#mhReport', { timeout: 240000 });
+    await page.click('#btnSkip'); await page.waitForSelector('#reportMore', { timeout: 240000 }); await page.click('#reportMore > summary'); await page.waitForSelector('#mhReport'); /* the lines below the grades are folded away: open the fold as a player would */
     ok(/waiting in A&E for one/.test(await page.textContent('#mhReport')) && /Pharmacy First was off/.test(await page.textContent('#mhReport')), 'the report: "' + (await page.textContent('#mhReport')).trim() + '"');
     ok(await page.isHidden('#waitsParts'), 'the three parts of the waiting times grade are tucked away'); await page.click('#grade_waits');
     const parts = await page.textContent('#waitsParts'); ok(await page.isVisible('#waitsParts') && /A&E patients over 12 hours/.test(parts) && /Planned-surgery waiting list/.test(parts) && /psychiatric bed/.test(parts) && /assumptions \(grade D/.test(parts), 'tapping the grade shows the A&E and list parts separately, with their weights: "' + parts.replace(/\s+/g, ' ').trim().slice(0, 330) + '"');

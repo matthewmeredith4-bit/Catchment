@@ -185,7 +185,7 @@ main { position: relative; flex: 1; min-height: 0; }
 #mapwrap { position: absolute; inset: 0; overflow: hidden; }
 #mapstage { position: absolute; inset: 0; }
 .board { position: absolute; inset: 0; } .board canvas { display: block; width: 100%; height: 100%; touch-action: none; }
-#map { position: absolute; left: 0; top: 0; width: 100%; height: calc(100% - var(--map-b, var(--half, 45%))); display: block; touch-action: none; padding: var(--s2); transition: height var(--standard) var(--ease); }
+#map { position: absolute; left: 0; top: 0; width: 100%; height: calc(100% - var(--map-b, var(--half, 45%))); display: block; touch-action: none; padding: var(--s2); transition: height var(--standard) var(--ease); overflow: visible; } /* zoomed in, the map runs on to the edges of the stage (under the sheet and the bar), as the 3D board does: no hard frame inside the screen */
 body[data-sheet-mode=side] #map { width: calc(100% - var(--sheet-w, var(--side))); height: 100%; padding: var(--s4) var(--s4) 88px; }
 body[data-sheet-mode=side] .alerts { right: var(--sheet-w, var(--side)); } body[data-sheet-mode=side] .alerts { bottom: 84px; }
 .compass { position: absolute; right: var(--s2); top: var(--s2); background: var(--panel); box-shadow: var(--shadow-card); border-radius: var(--r-pill); z-index: 4; }
@@ -469,7 +469,7 @@ body.booting #mapwrap, body.booting .sheet, body.booting .tray { opacity: 0; } b
 .coach { pointer-events: none; position: fixed; z-index: 55; max-width: min(280px, calc(100vw - 16px)); background: var(--ink); color: var(--paper); border-radius: var(--r-card); padding: var(--s2) var(--s2) var(--s2) var(--s3); font-size: var(--t14); font-weight: 500; display: flex; align-items: center; gap: var(--s1); box-shadow: var(--shadow-lift); }
 .coach.on { animation: tip-in var(--standard) var(--ease); }
   .coach button.quiet { pointer-events: auto; color: var(--paper); text-decoration-color: currentColor; min-height: var(--tap); flex: none; }
-.places { transition: opacity var(--standard) var(--ease); } body.replaying .places { opacity: .45; }
+.places { transition: opacity var(--standard) var(--ease); } body.replaying .places { opacity: .45; } .places .off { display: none; }
 
 /* ---- after the first fresh-eyes review (5 Dec 2026) */
 /* figures line up in columns; ordinary text keeps its own spacing (tabular figures were widening every hyphen) */
@@ -487,6 +487,12 @@ table, td, th, input, .ledger, .top-run, .status-date, .status-key, .fig, .budge
   body.replaying .top-run { display: flex; flex-direction: column; gap: 0; line-height: 1.15; margin-left: 0; min-width: 0; flex: 1 1 0; overflow: hidden; } .top-score { font-size: var(--t12); white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; } /* two short lines, never under the settings button */ body.replaying #top .spacer { display: none; }
   .ledger { font-size: var(--t12); gap: 0 var(--s3); } .goal-line { font-size: var(--t12); display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
 }
+/* the tool tray on a phone: the highlight is a rounded square, so a long label ("Ambulance", "Mental health") sits inside it
+   rather than across its curve; on the narrowest phones a two-word label takes two lines, so all six tools fit without
+   scrolling the tray (clutter review) */
+@media (max-width: 480px) { .tray .tabs button, .tool-pill { border-radius: 16px; } }
+@media (max-width: 374px) { .tray .tabs button { padding: 2px 3px 0; } .tray .tabs button, .tool-pill { border-radius: 12px; } }
+@media (max-width: 350px) { .tray .tabs .btn-label { white-space: normal; width: min-content; line-height: 1.05; text-align: center; font-size: 11px; } }
 /* the date is in the top bar during a run; the sheet keeps the tappable summary */
 body.replaying .status-date { display: none; }
 /* the tray rides on the sheet's edge */
@@ -546,6 +552,22 @@ body.ni-run #replay .scrub-wrap { display: none; }
 /* ---- Run 2 (6 Dec 2026): controls and panels */
 .staff-table th[scope=col] { font-weight: 550; color: var(--soft); font-size: var(--t12); vertical-align: bottom; white-space: normal; } .staff-table th[scope=row] { font-weight: 500; }
 .staff-table td.gap { color: var(--bad); font-weight: 600; } .staff-table td, .staff-table th { padding-right: var(--s2); } #side .staff-table input[type=number] { width: 58px; min-width: 0; padding-left: 4px; padding-right: 4px; } .staff-table { width: 100%; } .staff-table td, .staff-table th { padding-right: 6px; }
+/* where the staffing table is narrow (a phone, or the side panel), each group is stacked: its name, then its figures as label
+   and value pairs, then the two boxes with their own labels; six columns no longer squeeze together (clutter review).
+   The header row is kept for screen readers; each cell carries its column's name (data-label, staff.js). */
+.staff-wrap { container-type: inline-size; }
+@container (max-width: 560px) {
+  .staff-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .staff-table tbody { display: block; }
+  .staff-table tr { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); column-gap: var(--s3); row-gap: 2px; padding: var(--s2) 0 var(--s3); border-bottom: 1px solid var(--line); }
+  .staff-table th[scope=row], .staff-table td { display: block; padding: 0; border: 0; }
+  .staff-table th[scope=row] { grid-column: 1 / -1; font-size: var(--t16); font-weight: 600; color: var(--ink); margin-bottom: 2px; }
+  .staff-table td { grid-column: span 2; white-space: nowrap; }
+  .staff-table td[data-label]::before { content: attr(data-label); color: var(--soft); font-size: var(--t12); margin-right: 6px; }
+  .staff-table td:nth-of-type(n+4) { grid-column: span 3; display: flex; flex-direction: column; justify-content: flex-end; gap: 4px; margin-top: var(--s2); white-space: normal; }
+  .staff-table td:nth-of-type(n+4)::before { margin: 0; line-height: 1.3; }
+  #side .staff-table input[type=number] { width: 100%; max-width: 128px; }
+}
 #paidFold { margin: var(--s2) 0; } #paidFold summary { cursor: pointer; font-size: var(--t14); color: var(--soft); min-height: var(--tap); display: flex; align-items: center; } #paidFold .row input { width: 84px; text-align: right; }
 /* steppers: a number changed in place, held to go faster, tapped to type */
 .row.stepper .step { gap: 2px; } .step-btn { touch-action: none; -webkit-user-select: none; user-select: none; min-width: var(--tap); min-height: var(--tap); transition: transform var(--instant) var(--ease), background var(--instant) var(--ease); }
@@ -556,7 +578,9 @@ body.ni-run #replay .scrub-wrap { display: none; }
 /* the tools on the map: station counts, what has changed since the last run, and the ambulance reach ring */
 .tool-marks { position: absolute; inset: 0; pointer-events: none; overflow: hidden; z-index: 4; }
 .amb-mark, .change-mark { position: absolute; left: 0; top: 0; display: inline-flex; align-items: center; gap: 2px; white-space: nowrap; font-size: var(--t12); font-weight: 600; font-variant-numeric: tabular-nums; border-radius: var(--r-pill); will-change: transform; }
-.amb-mark { padding: 0 6px 0 3px; height: 18px; background: var(--panel); color: var(--ink); box-shadow: inset 0 0 0 1px var(--edge); } .amb-mark .ic { width: 14px; height: 14px; } .amb-mark.quiet { padding: 0 4px; height: 14px; min-width: 14px; justify-content: center; opacity: .9; } .amb-mark.dim { opacity: .25; }
+.amb-mark { padding: 0 6px 0 3px; height: 18px; background: var(--panel); color: var(--ink); box-shadow: inset 0 0 0 1px var(--edge); } .amb-mark .ic { width: 14px; height: 14px; } .amb-mark.dim { opacity: .25; }
+/* stations close together on screen share one count (tools.js): a second edge behind it says it is a stack */
+.amb-mark.many { box-shadow: inset 0 0 0 1px var(--edge), 3px -3px 0 0 var(--panel), 3px -3px 0 1px var(--edge); }
 .change-mark { padding: 2px 8px; background: var(--accent); color: var(--on-accent); box-shadow: var(--shadow-card); animation: mark-in var(--standard) var(--ease); } .change-mark.less { background: var(--ink); color: var(--paper); }
 @keyframes mark-in { from { opacity: 0; scale: .6; } to { opacity: 1; scale: 1; } }
 @media (prefers-reduced-motion: reduce) { .change-mark { animation: none; } }
@@ -593,6 +617,8 @@ body.opening #trayRun, body.opening #btnPlay, body.opening #topRun { display: no
 @media (max-width: 699px) { .nothing { width: calc(100% - 2 * var(--s3)); top: 60px; } .nothing.done { top: var(--s3); transform: translateX(-50%); } }
 .mid-line { background: var(--raised); border-radius: var(--r-card); padding: var(--s3); box-shadow: inset 0 0 0 1px var(--line); }
 details.more { margin: 0 0 var(--s3); } details.more > summary { cursor: pointer; color: var(--soft); font-size: var(--t14); padding: 6px 0; min-height: 32px; } details.more[open] > summary { color: var(--ink); }
+/* the report's second half folds away under one line (app.js): a full-size target, in ink, set off by a rule */
+details.report-more { margin: var(--s3) 0 0; border-top: 1px solid var(--line); } details.report-more > summary { color: var(--ink); font-weight: 550; padding: 12px 0; min-height: var(--tap); box-sizing: border-box; }
 .score-line { margin: 0 0 var(--s3); font-size: var(--t16, 16px); font-variant-numeric: tabular-nums; } .score-line b { font-family: var(--serif); font-size: var(--t20); }
 .share-row { margin: var(--s4) 0 var(--s2); }
 .stars { display: inline-flex; gap: 3px; vertical-align: middle; } .star { width: 14px; height: 14px; display: inline-block; background: var(--line); clip-path: polygon(50% 2%, 62% 36%, 98% 36%, 69% 58%, 80% 94%, 50% 72%, 20% 94%, 31% 58%, 2% 36%, 38% 36%); } .star.on { background: var(--accent); }
@@ -4009,11 +4035,15 @@ X.areaReport = function (trust) { const L = state.run.log; let long = 0, load = 
 X.scoreOf = sc => Math.round(sc.points / 4 * 100);
 X.scoreLine = sc => 'Score <b>' + X.scoreOf(sc) + '</b> of 100 · ' + (X.parLabel || 'NI today') + ' scores 50';
 function replayPanel(box) { const R = state.run, s = R.res.summary, sc = R.res.score, f = s.firsts.ae_overflow;
-  if (state.report || !state.sel) { box.innerHTML = (state.focus ? X.areaReport(state.focus) : '') + '<p class="report-kicker">Report after ' + X.count(s.years, 'year') + '</p><h2 class="report-head" id="reportHead">' + (X.reportHead ? X.reportHead(R) : sc.rank) + '</h2>' + (X.reportHead ? '' : '<p class="score-line" id="scoreLine">' + X.scoreLine(sc) + '</p>') + (R.res.card ? '<p id="cardLine">' + R.res.card.line + '</p>' : '') + (X.reportTop ? X.reportTop(R) : '') + '<table><tr><th></th><th>Grade</th><th>You</th><th>' + (X.parLabel || 'NI today') + '</th></tr>' + Object.keys(sc.grades).map(k => { const g = sc.grades[k], sh = v => k === 'waits' ? (v * 100).toFixed(1) + '%' : k === 'cost' ? '£' + fmt(v) : k === 'fairness' ? v.toFixed(2) : fmt(v); return '<tr><td>' + g.label + '<br><span class="soft">' + g.unit + '</span></td><td class="grade' + (k === 'waits' ? ' tappable' : '') + '" id="grade_' + k + '">' + g.grade + '</td><td>' + sh(g.you) + '</td><td>' + X.figRule('R13,R14,R21', sh(g.ni_today), 'Northern Ireland\'s real network run through the same model and the same ten years. The model is checked against real figures on the Sources and method sheet.') + '</td></tr>'; }).join('') + '</table><p class="soft">In every row a lower number is better. Grades run from A (much better than ' + (X.parLabel || 'NI today') + ') to E.</p>' + partsHtml(sc.grades.waits)
-      + '<p id="firstOverflow">' + (f ? '<b>A&E first overflowed on ' + dateOf(f.d) + ' at ' + siteName(f.at) + '.</b> ' + C.whyText(f) : 'A&E never overflowed.') + '</p>'
+  if (state.report || !state.sel) { box.innerHTML = (state.focus ? X.areaReport(state.focus) : '') + '<p class="report-kicker">Report after ' + X.count(s.years, 'year') + '</p><h2 class="report-head" id="reportHead">' + (X.reportHead ? X.reportHead(R) : sc.rank) + '</h2>' + (X.reportHead ? '' : '<p class="score-line" id="scoreLine">' + X.scoreLine(sc) + '</p>') + (R.res.card ? '<p id="cardLine">' + R.res.card.line + '</p>' : '') + (X.reportTop ? X.reportTop(R) : '') + '<table><tr><th></th><th>Grade</th><th>You</th><th>' + (X.parLabel || 'NI today') + '</th></tr>' + Object.keys(sc.grades).map(k => { const g = sc.grades[k], sh = v => k === 'waits' ? (v * 100).toFixed(1) + '%' : k === 'cost' ? '£' + fmt(v) : k === 'fairness' ? v.toFixed(2) : fmt(v); return '<tr><td>' + g.label + '<br><span class="soft">' + g.unit + '</span></td><td class="grade' + (k === 'waits' ? ' tappable' : '') + '" id="grade_' + k + '">' + g.grade + '</td><td>' + sh(g.you) + '</td><td>' + X.figRule('R13,R14,R21', sh(g.ni_today), 'Northern Ireland\'s real network run through the same model and the same ten years. The model is checked against real figures on the Sources and method sheet.') + '</td></tr>'; }).join('') + '</table><p class="soft">In every row a lower number is better. Grades run from A (much better than ' + (X.parLabel || 'NI today') + ') to E.</p>' + partsHtml(sc.grades.waits) + (X.reportAfter ? X.reportAfter(R) : '');
+    // The first screen tells the story: the result, the score, the four grades and Share. The rest (what happened, year by
+    // year and service by service) folds away under one line, open on a tap (clutter review).
+    const more = (X.reportMoreTop ? X.reportMoreTop(R) : '') + '<p id="firstOverflow">' + (f ? '<b>A&E first overflowed on ' + dateOf(f.d) + ' at ' + siteName(f.at) + '.</b> ' + C.whyText(f) : 'A&E never overflowed.') + '</p>'
       + (R.res.card ? '<p id="legacyLine"><b>' + R.res.card.legacy.replace(/^Legacy: /, 'Legacy: </b>') + '</p>' : '')
       + (X.reportExtra ? X.reportExtra(R) : '') + '<p class="soft">Key moments: ' + (R.log.firsts.map(e => (FIRST_TEXT[e.what] || e.what) + ' (' + dateOf(e.d) + (e.at ? ', ' + siteTag(e.at) : '') + ')').join('; ') || 'none') + '.</p><p class="soft">Tap a hospital to see its day. Tap the waiting times grade to see its three parts. Tap a trust area on the map to see its own report. Grades compare your system with Northern Ireland\'s real network run through the same 10 years.</p>';
-    const gw = $('grade_waits'); if (gw) { gw.title = 'Tap to see the three waits'; gw.onclick = () => { state.showParts = !state.showParts; $('waitsParts').hidden = !state.showParts; }; } if (X.reportFoot) X.reportFoot(box, R); return; }
+    const gw = $('grade_waits'); if (gw) { gw.title = 'Tap to see the three waits'; gw.onclick = () => { state.showParts = !state.showParts; $('waitsParts').hidden = !state.showParts; }; } if (X.reportFoot) X.reportFoot(box, R);
+    const fold = document.createElement('details'); fold.className = 'more report-more'; fold.id = 'reportMore'; fold.open = !!state.reportMore; fold.innerHTML = '<summary>What happened over the ' + (s.years === 1 ? 'year' : X.count(s.years, 'year')) + '</summary>' + more;
+    fold.addEventListener('toggle', () => { state.reportMore = fold.open; }); box.appendChild(fold); return; } /* the fold stays open across redraws once opened */
   X.dayPanel(box); const b = document.createElement('button'); b.textContent = 'Show report'; b.onclick = () => { state.sel = null; state.report = true; draw(); }; box.appendChild(b);
 }
 // one hospital on the day being replayed
@@ -4131,7 +4161,29 @@ const g = X.el('g', { class: 'places', 'aria-hidden': 'true' }); svg.insertBefor
 NAMES.forEach(n => { const p = X.px(n.lon, n.lat), t = X.el('text', { x: p[0].toFixed(1), y: p[1].toFixed(1), 'text-anchor': 'middle', 'font-size': n.s, 'stroke-width': 2.5, class: 'place ' + n.k }, g); t.textContent = n.t; t.dataset.size = n.s; });
 // names never fall below about 9 px on the screen (any larger and they collide on a phone): they grow in map units as the map gets smaller
 function sizeNames() { const u = X.unit(); g.querySelectorAll('text').forEach(t => { const s = Math.max(+t.dataset.size, 8.5 * u); t.setAttribute('font-size', s.toFixed(1)); t.setAttribute('stroke-width', (s * 0.2).toFixed(1)); }); }
+// A name never runs off the edge of the map that can be seen, nor under the sheet or a floating control; it steps up or down a
+// line to keep clear of a hospital, a station or another name, and is left off if it cannot (clutter review).
+// Worked out again only when the view, the screen or the marks change, never on a replay's clock draw.
+let namesKey = '', namesT = 0;
+function placeNames() { clearTimeout(namesT); if (live() && V.current() !== V.target()) { namesT = setTimeout(placeNames, 120); return; } // while the view glides, wait for it to rest
+  const T = Array.from(g.querySelectorAll('text')), c = V.current(), sh = document.body.dataset.sheet || '';
+  const key = [c.x, c.y, c.width, c.height, X.unit(), sh, state.game, state.mode, state.tab, state.focus, Object.keys(state.hospitals).join(), Object.keys(state.stations).map(z => state.stations[z] ? z : '').join(), !!(X.sitesOpen && X.sitesOpen()), live()].join('|');
+  if (key === namesKey) return; namesKey = key; sizeNames(); T.forEach(t => { t.removeAttribute('transform'); t.classList.remove('off'); }); if (!live()) return;
+  const F = X.freeArea(), st = $('mapstage').getBoundingClientRect(), rel = r => [r.left - st.left, r.top - st.top, r.right - st.left, r.bottom - st.top];
+  const hit = (a, b) => a[0] < b[2] && a[2] > b[0] && a[1] < b[3] && a[3] > b[1], marks = F.blocks.slice(), boxes = T.map(t => rel(t.getBoundingClientRect()));
+  svg.querySelectorAll('.site, .station').forEach(e => { if (e.style.display === 'none') return; const r = e.getBoundingClientRect(); if (r.width) marks.push(rel(r)); });
+  const k = X.unit() || 1, inside = r => r[0] >= F.left + 2 && r[2] <= F.right - 2 && r[1] >= F.top + 2 && r[3] <= F.bottom - 2 && !F.blocks.some(q => hit(q, r)); // k: map units to a screen pixel
+  const over = r => marks.reduce((a, q) => a + Math.max(0, Math.min(r[2], q[2]) - Math.max(r[0], q[0])) * Math.max(0, Math.min(r[3], q[3]) - Math.max(r[1], q[1])), 0);
+  // where it is, a line up or down, a little to either side: the first spot that is clear, else the one least covered; a name
+  // that is mostly covered, or would be cut by an edge or a control wherever it goes, is left off
+  T.forEach((t, i) => { const b = boxes[i], w = b[2] - b[0], h = b[3] - b[1], line = h * 0.95; let best = null;
+    for (const [dx, dy] of [[0, 0], [0, -line], [0, line], [-w * 0.3, 0], [w * 0.3, 0]]) { const r = [b[0] + dx, b[1] + dy, b[2] + dx, b[3] + dy]; if (!inside(r)) continue; const o = over(r); if (!best || o < best.o) best = { dx, dy, o, r }; if (!o) break; }
+    const show = !!best && best.o <= w * h * 0.05; t.classList.toggle('off', !show); if (!show) return; marks.push(best.r);
+    if (best.dx || best.dy) t.setAttribute('transform', 'translate(' + (best.dx * k).toFixed(1) + ' ' + (best.dy * k).toFixed(1) + ')'); }); }
 const draw0 = X.draw; X.draw = function () { draw0.apply(this, arguments); sizeNames(); };
+// every draw (the page's own included) asks for the names to be placed on the next frame, once the marks are in place
+let namesRaf = 0; X.headerExtra.push(() => { cancelAnimationFrame(namesRaf); namesRaf = requestAnimationFrame(placeNames); });
+if (window.CatchmentSheet && window.CatchmentSheet.on) window.CatchmentSheet.on(() => { namesKey = ''; cancelAnimationFrame(namesRaf); namesRaf = requestAnimationFrame(placeNames); }); // the sheet has settled: what it covers has changed
 })();
 </script>
 <script>
@@ -4204,7 +4256,7 @@ X.store = {
   del(k) { try { window.localStorage.removeItem('catchment_' + k); } catch (e) { /* storage unavailable */ } }
 };
 // Clears what one mode set up, so the next starts clean.
-const HOOKS = ['playMode', 'onEnd', 'onReplay', 'backHandler', 'replayPanel', 'reportTop', 'parLabel', 'playLabel', 'budgetLabel', 'buildBudget', 'refuse', 'siteClick', 'siteHidden', 'siteClass', 'planTop', 'noFirstStop', 'noMoving', 'removeLabel', 'planIntro', 'budgetText', 'trayTall', 'budgetWhy', 'backLabel', 'dateLabel', 'statusKey', 'zoneClick', 'afterDraw', 'saveState', 'planPanel', 'speeds', 'onSkip', 'ownStops', 'lastDayOf', 'tabFilter', 'onLeave', 'planFoot', 'reportHead', 'topPar'];
+const HOOKS = ['playMode', 'onEnd', 'onReplay', 'backHandler', 'replayPanel', 'reportTop', 'parLabel', 'playLabel', 'budgetLabel', 'buildBudget', 'refuse', 'siteClick', 'siteHidden', 'siteClass', 'planTop', 'noFirstStop', 'noMoving', 'removeLabel', 'planIntro', 'budgetText', 'trayTall', 'budgetWhy', 'backLabel', 'dateLabel', 'statusKey', 'zoneClick', 'afterDraw', 'saveState', 'planPanel', 'speeds', 'onSkip', 'ownStops', 'lastDayOf', 'tabFilter', 'onLeave', 'planFoot', 'reportHead', 'topPar', 'reportAfter', 'reportMoreTop'];
 X.enterMode = function (id) { const was = state.game; if (X.onLeave) X.onLeave();
   HOOKS.forEach(h => { delete X[h]; }); X.dayHooks.length = 0;
   document.body.classList.remove('at-menu');
@@ -4528,10 +4580,10 @@ X.panels.staff = function (box) {
   const P = plan(), S = state.staff, num = (v, on) => { const i = document.createElement('input'); i.type = 'number'; i.min = 0; i.value = Math.round(v); i.onchange = () => on(Math.max(0, Math.round(+i.value || 0))); return i; };
   const R = C.runningPlan(X.spec(), D); box.innerHTML = '<h2>Staff</h2><p>Staff costs: <b>' + money(P.cost) + '</b> a year. With social care (' + money(R.care) + ') and theatres (' + money(R.theatres) + ') that is ' + money(R.cost) + ' of the ' + money(R.budget) + ' running budget; the ' + money(R.left_for_escalation) + ' left over pays for escalation beds when hospitals run over 100%. Only the staff Northern Ireland has today exist at normal pay.</p>';
   // a real table (6 Dec 2026): what there is, what the design needs, the gap, and the two ways to close it over time
-  const wrap = document.createElement('div'); wrap.className = 'table-scroll'; const t = document.createElement('table'); t.id = 'staffTable'; t.className = 'staff-table';
+  const wrap = document.createElement('div'); wrap.className = 'table-scroll staff-wrap'; const t = document.createElement('table'); t.id = 'staffTable'; t.className = 'staff-table';
   t.innerHTML = '<thead><tr><th scope="col">Staff group</th><th scope="col">Have</th><th scope="col">Need</th><th scope="col">Gap</th><th scope="col">From abroad (a year)</th><th scope="col">Extra training places (a year)</th></tr></thead>'; const tb = document.createElement('tbody'); t.appendChild(tb); wrap.appendChild(t); box.appendChild(wrap);
   const set = (obj, key, v) => { const old = obj[key]; X.tryChange(() => { obj[key] = v; }, () => { obj[key] = old; }); };
-  C.GROUPS.forEach(g => { const tr = document.createElement('tr'), gap = Math.max(0, P.need[g] - P.existing[g]); tr.innerHTML = '<th scope="row">' + C.GROUP_LABEL[g] + '</th><td>' + fmt(P.existing[g]) + '</td><td>' + fmt(P.need[g]) + '</td><td' + (gap >= 0.5 ? ' class="gap"' : '') + '>' + (gap >= 0.5 ? fmt(gap) : '–') + '</td><td></td><td></td>';
+  C.GROUPS.forEach(g => { const tr = document.createElement('tr'), gap = Math.max(0, P.need[g] - P.existing[g]); tr.innerHTML = '<th scope="row">' + C.GROUP_LABEL[g] + '</th><td data-label="Have">' + fmt(P.existing[g]) + '</td><td data-label="Need">' + fmt(P.need[g]) + '</td><td data-label="Gap"' + (gap >= 0.5 ? ' class="gap"' : '') + '>' + (gap >= 0.5 ? fmt(gap) : '–') + '</td><td data-label="From abroad (a year)"></td><td data-label="Extra training places (a year)"></td>'; /* each cell names itself, for the stacked layout on a narrow screen */
     const a = num(P.intl[g], v => set(S.international, g, Math.min(v, D.n('intl_max_' + g)))), b = num(P.train[g], v => set(S.training, g, Math.min(v, D.n('train_max_' + g)))); a.setAttribute('aria-label', C.GROUP_LABEL[g] + ': recruited from abroad a year'); b.setAttribute('aria-label', C.GROUP_LABEL[g] + ': extra training places a year');
     tr.children[4].appendChild(a); tr.children[5].appendChild(b); tb.appendChild(tr); });
   const payRow = document.createElement('div'); payRow.className = 'control-row'; const auto = document.createElement('button'); auto.id = 'btnPayAll'; auto.textContent = 'Pay for every post the design needs'; auto.onclick = () => { const old = S.funded; X.tryChange(() => { S.funded = Object.assign({}, P.need); }, () => { S.funded = old; }); };
@@ -4913,13 +4965,21 @@ function drawMap() { notes = []; if (!pz || !(state.game === 'week' || /^case_/.
   const series = Z.sim(D, pz, result ? result.line : plan(), true).series, k = Math.min(series.length - 1, result ? series.length - 1 : day * SPD + SPD - 1), now = series[k], cap = 24, here = p => p.waits - p.there;
   let stock = 0, stock0 = 0; for (let t = Math.max(0, k - 3); t <= k; t++) { stock += here(series[t]); stock0 += here(none.series[t]); } // people in A&E past 12 hours at the end of the day
   const vb = X.view.target(), box = X.svg.getBoundingClientRect(), u = 6.2 * Math.max(1, Math.min(1.6, Math.min(box.width, box.height) / 420)) * Math.max(vb.width / (box.width || 1), vb.height / (box.height || 1));
-  const P = S.map(s => { const st = D.map.sites.find(q => q.id === s.site), p = X.px(st.lon, st.lat); return { s, st, x: p[0], y: p[1] }; });
-  for (let i = 0; i < P.length; i++) for (let j = i + 1; j < P.length; j++) { const dx = P[j].x - P[i].x, dy = P[j].y - P[i].y, d = Math.hypot(dx, dy) || 1, need = 12 * u; if (d < need) { const q = (need - d) / 2 / d; P[i].x -= dx * q; P[i].y -= dy * q * .3; P[j].x += dx * q; P[j].y += dy * q * .3; } }
-  P.forEach(q => { const share = q.s.att / tot, n = rd(stock * share), level = now.share <= b.p12 * 1.05 ? 'calm' : now.share <= b.p12 * 1.5 ? 'amber' : 'red', x = q.x, y = q.y, shownN = Math.min(n, cap), stepU = .8 * u;
+  const P = S.map(s => { const st = D.map.sites.find(q => q.id === s.site), p = X.px(st.lon, st.lat); return { s, st, x: p[0], y: p[1], x0: p[0], y0: p[1] }; }), stepU = .8 * u;
+  // each hospital's marks are one block: its name above, the ring, the dots and the count below. Blocks that would cover each
+  // other move apart (up and down first, as the words are wide), with a thin line back to the real site (clutter review)
+  P.forEach(q => { const share = q.s.att / tot; q.share = share; q.n = rd(stock * share); q.n0 = rd(stock0 * share); q.shownN = Math.min(q.n, cap); q.count = q.n + ' past 12 hours' + (q.n0 !== q.n ? ' (' + q.n0 + ' if nothing is done)' : '');
+    const half = Math.max(q.count.length * 1.4 * .58, q.st.name.length * 1.7 * .62, 6.4, 5.2) * u / 2 + .4 * u; q.box = [-half, -5.4 * u, half, 3.8 * u + Math.ceil(q.shownN / 8) * stepU + 2 * u]; });
+  const over = (a, b) => [Math.min(a.x + a.box[2], b.x + b.box[2]) - Math.max(a.x + a.box[0], b.x + b.box[0]), Math.min(a.y + a.box[3], b.y + b.box[3]) - Math.max(a.y + a.box[1], b.y + b.box[1])];
+  for (let it = 0; it < 80; it++) { let any = false; for (let i = 0; i < P.length; i++) for (let j = i + 1; j < P.length; j++) { const a = P[i], b = P[j], o = over(a, b); if (o[0] <= 0 || o[1] <= 0) continue; any = true;
+      if (o[1] <= o[0]) { const d = (o[1] / 2 + .2 * u) * (a.y < b.y || (a.y === b.y && i < j) ? 1 : -1); a.y -= d; b.y += d; } else { const d = (o[0] / 2 + .2 * u) * (a.x < b.x ? 1 : -1); a.x -= d; b.x += d; } }
+    if (!any) break; }
+  P.forEach(q => { const level = now.share <= b.p12 * 1.05 ? 'calm' : now.share <= b.p12 * 1.5 ? 'amber' : 'red', x = q.x, y = q.y, shownN = q.shownN;
+    if (Math.hypot(x - q.x0, y - q.y0) > 2.6 * u) { el('path', { d: 'M' + q.x0.toFixed(2) + ',' + q.y0.toFixed(2) + 'L' + x.toFixed(2) + ',' + y.toFixed(2), class: 'leader' }, g); el('circle', { cx: q.x0, cy: q.y0, r: .45 * u, class: 'leader-dot' }, g); }
     el('circle', { cx: x, cy: y, r: 2.4 * u, 'stroke-width': (level === 'calm' ? .45 : level === 'amber' ? .7 : .9) * u, class: 'dly-ring ' + level }, g); el('rect', { x: x - 1.1 * u, y: y - 1.1 * u, width: 2.2 * u, height: 2.2 * u, 'stroke-width': .25 * u, class: 'dly-hosp' }, g);
     const lab = el('text', { x, y: y - 3.4 * u, 'font-size': 1.7 * u, 'stroke-width': .5 * u, class: 'dly-label' }, g); lab.textContent = q.st.name; notes.push({ text: q.st.name, cls: 'hospital', x, z: y - 3.4 * u, rank: 0.5, key: 'cr-' + q.st.id });
     for (let i = 0; i < shownN; i++) { const col = i % 8, row = Math.floor(i / 8); el('circle', { cx: x - 3.5 * stepU + col * stepU, cy: y + 3.8 * u + row * stepU, r: .28 * u, class: 'dly-dot' }, g); }
-    const c = el('text', { x, y: y + 3.8 * u + Math.ceil(shownN / 8) * stepU + 1.4 * u, 'font-size': 1.4 * u, 'stroke-width': .4 * u, class: 'dly-count' }, g), n0 = rd(stock0 * share); c.textContent = n + ' past 12 hours' + (n0 !== n ? ' (' + n0 + ' if nothing is done)' : ''); notes.push({ text: c.textContent, cls: 'hospital', x, z: +c.getAttribute('y'), rank: 0.6, key: 'crc-' + q.st.id }); }); }
+    const c = el('text', { x, y: y + 3.8 * u + Math.ceil(shownN / 8) * stepU + 1.4 * u, 'font-size': 1.4 * u, 'stroke-width': .4 * u, class: 'dly-count' }, g); c.textContent = q.count; const rows = Math.ceil(shownN / 8); notes.push({ text: c.textContent, cls: 'hospital', x, z: y + 3.8 * u + Math.max(0, rows - 1) * stepU + (rows ? .7 * u : 0), rank: 0.6, key: 'crc-' + q.st.id, below: true }); }); } // on the 3D board the count hangs just under the dots
 function begin(p, asCase) { pz = p; cs = Z.case(D, pz.case); isCase = asCase; line = []; picked = null; day = 0; result = null; practice = false; open = {}; none = Z.sim(D, pz, [], true); done = asCase ? null : X.store.get('seven_' + pz.n);
   if (done) result = { line: done.line, value: done.value, stars: done.stars, share: done.share };
   ['btnToday', 'btnClear', 'btnUndo', 'budget', 'wages', 'btnSave'].forEach(k => { $(k).hidden = true; });
@@ -5059,7 +5119,7 @@ function setup() {
   X.replayPanel = box => { if (G && G.res) return null; if (state.sel && !state.report && state.run.log.ward[state.day] && state.run.log.ward[state.day][state.sel]) { X.dayPanel(box); return; }
     const y = Math.min(YEARS - 1, Math.floor(state.day / Y)); box.innerHTML = '<h2>' + label(y) + '</h2><p>Year ' + (y + 1) + ' of ' + YEARS + '. Tap a hospital to see its day. The marks on the line above are this year\'s issues; the year ends with your decisions.</p>' + onTheWay() + decisionsSoFar(); };
   X.saveState = () => G ? { v: 2, seed: G.spec.seed, decisions: G.saved || [] } : null;
-  X.reportTop = () => realLine() + decisionsSoFar();
+  X.reportAfter = () => realLine(); X.reportMoreTop = () => decisionsSoFar(); /* the grades first, then the real figures; the list of decisions folds away with the rest */
   X.onLeave = leave; document.body.classList.add('ni-run');
 }
 function leave() { closeRound(); document.body.classList.remove('ni-run'); const l = $('yearLine'); if (l) l.remove(); X.news.hold(false); G = null; R = null; }
@@ -5277,28 +5337,69 @@ X.markBase = () => { base = snap(); };
 let undoing = false; const undoWas = X.undo; X.undo = function () { undoing = true; try { undoWas(); } finally { undoing = false; } };
 const loadWas = X.load; X.load = function (spec, keepHistory) { const fresh = !undoing; if (fresh) base = null; /* a whole new board is not a list of changes */ loadWas(spec, keepHistory); if (fresh) X.markBase(); };
 const beds = w => w ? (w.general || 0) + (w.surgical || 0) + (w.icu || 0) + (w.maternity || 0) : 0, signed = (n, one, many) => (n > 0 ? '+' : '−') + plural(n, one, many);
+// what changed, place by place; d holds the same changes as numbers, so changes close together can be added up into one marker
 function changes() { if (!base) return []; const out = [];
-  E.map.sites.forEach(s => { const a = base.h[s.id], b = state.hospitals[s.id]; if (!a && !b) return; const parts = [];
-    if (!a) parts.push('New' + (beds(b) ? ' · ' + plural(beds(b), 'bed', 'beds') : '')); else if (!b) parts.push('Removed');
-    else { const db = beds(b) - beds(a), de = (b.ed || 0) - (a.ed || 0), dt = (b.theatres || 0) - (a.theatres || 0); if (db) parts.push(signed(db, 'bed', 'beds')); if (de) parts.push(signed(de, 'A&E space', 'A&E spaces')); if (dt) parts.push(signed(dt, 'theatre', 'theatres')); }
-    if (parts.length) out.push({ at: 'site', id: s.id, text: parts.slice(0, 2).join(', '), less: !b || (a && beds(b) < beds(a)) }); });
-  E.map.zones.forEach(z => { const ds = (state.stations[z.id] || 0) - (base.s[z.id] || 0), dg = Math.round(((state.gps || {})[z.id] || 0) - (base.g[z.id] || 0)), parts = [];
-    if (ds) parts.push(signed(ds, 'ambulance', 'ambulances')); if (dg && state.tab === 'gps') parts.push(signed(dg, 'GP', 'GPs'));
-    if (parts.length) out.push({ at: 'zone', id: z.id, text: parts.join(', '), less: ds < 0 || (!ds && dg < 0) }); });
+  E.map.sites.forEach(s => { const a = base.h[s.id], b = state.hospitals[s.id]; if (!a && !b) return; const parts = [], d = {};
+    if (!a) { parts.push('New' + (beds(b) ? ' · ' + plural(beds(b), 'bed', 'beds') : '')); d.add = 1; d.beds = beds(b); } else if (!b) { parts.push('Removed'); d.gone = 1; d.beds = -beds(a); }
+    else { const db = beds(b) - beds(a), de = (b.ed || 0) - (a.ed || 0), dt = (b.theatres || 0) - (a.theatres || 0); if (db) parts.push(signed(db, 'bed', 'beds')); if (de) parts.push(signed(de, 'A&E space', 'A&E spaces')); if (dt) parts.push(signed(dt, 'theatre', 'theatres')); d.beds = db; d.ed = de; d.th = dt; }
+    if (parts.length) out.push({ at: 'site', id: s.id, text: parts.slice(0, 2).join(', '), less: !b || (a && beds(b) < beds(a)), d }); });
+  E.map.zones.forEach(z => { const ds = (state.stations[z.id] || 0) - (base.s[z.id] || 0), dg = Math.round(((state.gps || {})[z.id] || 0) - (base.g[z.id] || 0)), parts = [], d = { amb: ds };
+    if (ds) parts.push(signed(ds, 'ambulance', 'ambulances')); if (dg && state.tab === 'gps') { parts.push(signed(dg, 'GP', 'GPs')); d.gp = dg; }
+    if (parts.length) out.push({ at: 'zone', id: z.id, text: parts.join(', '), less: ds < 0 || (!ds && dg < 0), d }); });
   return out; }
 X.changes = changes;
+// several changes as one marker: added up when they are all one kind ("+5 ambulances"), else counted ("4 changes"); zoom in for each
+const KINDS = { add: n => plural(n, 'new hospital', 'new hospitals'), beds: n => signed(n, 'bed', 'beds'), amb: n => signed(n, 'ambulance', 'ambulances'), ed: n => signed(n, 'A&E space', 'A&E spaces'), th: n => signed(n, 'theatre', 'theatres'), gp: n => signed(n, 'GP', 'GPs') };
+function sumText(list) { const t = {}; list.forEach(c => { Object.keys(c.d).forEach(k => { if (c.d[k]) t[k] = (t[k] || 0) + c.d[k]; }); }); const k = Object.keys(t);
+  return k.length === 1 && KINDS[k[0]] ? KINDS[k[0]](t[k[0]]) : plural(list.length, 'change', 'changes'); }
+// The part of the map that can be seen, in the stage's own pixels: not under the sheet (a side panel on wide screens, a
+// bottom sheet on phones), with the floating controls on it as boxes to keep clear of. Markers and names keep inside it.
+X.freeArea = function () { const s = $('mapstage').getBoundingClientRect(), sh = $('side'), a = { left: 0, top: 0, right: s.width, bottom: s.height, blocks: [] };
+  if (sh && sh.dataset.state !== 'gone') { const r = sh.getBoundingClientRect(); if (r.width && r.height) { if (document.body.dataset.sheetMode === 'side') a.right = Math.max(0, Math.min(a.right, r.left - s.left)); else a.bottom = Math.max(0, Math.min(a.bottom, r.top - s.top)); } }
+  ['turnTools', 'trayTools', 'trayRun'].forEach(id => { const e = $(id); if (!e || e.hidden) return; const r = e.getBoundingClientRect(); if (r.width && r.height) a.blocks.push([r.left - s.left, r.top - s.top, r.right - s.left, r.bottom - s.top]); });
+  return a; };
+// Markers never cover each other (clutter review). Station counts that would touch on screen become one count,
+// the stations' sum, as close hospitals do on the 3D board; changes that would touch become one marker that adds them up.
+// Both are worked out from where things are on the screen, so they come apart again as the map is zoomed in.
+let marks = [], chg = [];
 function render() { if (!layer) { layer = document.createElement('div'); layer.id = 'toolMarks'; layer.className = 'tool-marks'; layer.setAttribute('aria-hidden', 'true'); $('mapstage').appendChild(layer); }
   const on = plan(), ch = on ? changes() : [], st = on && state.tab === 'ambulances' /* counts only with the Ambulance tool on (7 Dec 2026, Matt): the map stays quiet under every other tool */ ? Object.keys(state.stations).filter(z => state.stations[z] > 0 && zoneOf(z)) : [];
   const s2 = on ? ch.map(c => c.id + c.text).join('|') + '#' + st.map(z => z + state.stations[z]).join() + '#' + state.tab + (state.focus || '') : '';
-  if (s2 !== sig) { sig = s2; const full = state.tab === 'ambulances'; /* the count alone until the Ambulance tool is on, so the map stays quiet */
-    layer.innerHTML = st.map(z => '<span class="amb-mark' + (full ? '' : ' quiet') + (X.inFocus(zoneOf(z).trust) ? '' : ' dim') + '" data-zone="' + z + '">' + (full ? I.icon('ambulance') : '') + '<b>' + state.stations[z] + '</b></span>').join('')
-    + ch.map(c => '<span class="change-mark' + (c.less ? ' less' : '') + '" data-' + c.at + '="' + c.id + '">' + X.esc(c.text) + '</span>').join(''); }
+  if (s2 !== sig) { sig = s2; chg = ch;
+    // every station keeps its own element (a count that joins a group is put away, not removed), biggest first so a group is led by its biggest station
+    layer.innerHTML = st.map(z => '<span class="amb-mark' + (X.inFocus(zoneOf(z).trust) ? '' : ' dim') + '" data-zone="' + z + '">' + I.icon('ambulance') + '<b>' + state.stations[z] + '</b></span>').join('')
+      + ch.map((c, i) => '<span class="change-mark' + (c.less ? ' less' : '') + '" data-' + c.at + '="' + c.id + '" data-i="' + i + '">' + X.esc(c.text) + '</span>').join('');
+    marks = Array.from(layer.childNodes).map((n, i) => { const amb = n.classList.contains('amb-mark'), z = n.dataset.zone;
+      return { n, amb, i, at: amb ? X.zoneEls[z] : n.dataset.zone ? X.zoneEls[n.dataset.zone] : X.siteEls[n.dataset.site], count: amb ? state.stations[z] : 0, c: amb ? null : ch[+n.dataset.i], dim: n.classList.contains('dim'), tf: '', vis: true, text: n.textContent }; }); }
   cancelAnimationFrame(raf); raf = 0; if (on && layer.firstChild) place(); }
-function place() { raf = 0; if (!plan() || !layer) return; const s = $('mapstage').getBoundingClientRect(), used = [];
-  layer.childNodes.forEach(n => { const z = n.dataset.zone, e = z ? X.zoneEls[z] : X.siteEls[n.dataset.site]; if (!e || e.style.display === 'none') { n.style.display = 'none'; return; } const r = e.getBoundingClientRect(); if (!r.width && !r.height) { n.style.display = 'none'; return; } n.style.display = '';
-    const amb = n.classList.contains('amb-mark'), x = r.left + r.width / 2 - s.left, y = amb ? r.bottom - s.top + 2 : r.top - s.top - (n.dataset.site ? 26 : 8);
-    if (!amb) { let yy = y; while (used.some(u => Math.abs(u[0] - x) < 70 && Math.abs(u[1] - yy) < 20)) yy -= 22; /* two changes close together stack, they do not cover each other */ used.push([x, yy]); n.style.transform = 'translate(' + x.toFixed(1) + 'px,' + yy.toFixed(1) + 'px) translate(-50%,-100%)'; return; }
-    n.style.transform = 'translate(' + x.toFixed(1) + 'px,' + y.toFixed(1) + 'px) translate(-50%,' + (amb ? '0' : '-100%') + ')'; });
+const AMB_H = 18, CHG_H = 21, GAP = 3; // marker heights in pixels (style.css), and the room kept between two markers
+const ambW = n => 25 + 7.2 * String(n).length, chgW = t => 16 + 6.7 * t.length; // widths in pixels, near enough (12 px figures are tabular)
+const hit = (a, b) => a[0] < b[2] + GAP && a[2] + GAP > b[0] && a[1] < b[3] + GAP && a[3] + GAP > b[1];
+// one pass of grouping: each marker joins the first group it would touch, else starts one; then groups that have grown into each other join
+function groups(list, box) { const G = []; list.forEach(m => { const g = G.find(q => hit(q.box, box(m, null))); if (g) { g.ms.push(m); g.box = box(g.ms[0], g.ms); } else G.push({ ms: [m], box: box(m, null) }); });
+  for (let again = true; again;) { again = false; for (let i = 0; i < G.length && !again; i++) for (let j = i + 1; j < G.length; j++) if (hit(G[i].box, G[j].box)) { G[i].ms = G[i].ms.concat(G[j].ms); G[i].box = box(G[i].ms[0], G[i].ms); G.splice(j, 1); again = true; break; } }
+  return G; }
+function place() { raf = 0; if (!plan() || !layer) return; const s = $('mapstage').getBoundingClientRect(), live = [], F = X.freeArea();
+  // every read first, then every write: reading a position after moving a marker makes the browser lay the page out again
+  marks.forEach(m => { const e = m.at; m.ok = false; if (!e || e.style.display === 'none') return; const r = e.getBoundingClientRect(); if (!r.width && !r.height) return;
+    m.ok = true; m.x = r.left + r.width / 2 - s.left; m.y = m.amb ? r.bottom - s.top + 2 : r.top - s.top - (m.n.dataset.site ? 26 : 8); live.push(m); });
+  const amb = live.filter(m => m.amb).sort((a, b) => b.count - a.count || a.i - b.i), ch = live.filter(m => !m.amb);
+  const sum = ms => ms.reduce((a, m) => a + m.count, 0), ambBox = (m, ms) => { const w = ambW(ms ? sum(ms) : m.count); return [m.x - w / 2, m.y, m.x + w / 2, m.y + AMB_H]; };
+  // a change marker sits above its place, kept inside the part of the map that can be seen
+  const textOf = ms => ms.length > 1 ? sumText(ms.map(m => m.c)) : ms[0].c.text, chBox = (m, ms) => { const w = chgW(ms ? textOf(ms) : m.c.text), x = Math.max(F.left + w / 2 + 4, Math.min(F.right - w / 2 - 4, m.x)), y = Math.max(F.top + CHG_H + 2, m.y); return [x - w / 2, y - CHG_H, x + w / 2, y]; };
+  const A = groups(amb, ambBox), Ch = groups(ch, chBox), taken = A.map(g => g.box), placed = [], out = [];
+  A.forEach(g => { const L = g.ms[0]; out.push([L, L.x, L.y, String(sum(g.ms)), g.ms.length > 1, g.ms.every(m => m.dim), false]); g.ms.slice(1).forEach(m => out.push([m])); });
+  // if a station count or another marker is in the way it moves up or aside a step; failing that it joins the marker it would cover
+  Ch.forEach(g => { let at = null; const st = CHG_H + GAP, sw = (g.box[2] - g.box[0]) * 0.55;
+    for (const t of [[0, 0], [0, -st], [sw, 0], [-sw, 0], [0, -2 * st]]) { const b = [g.box[0] + t[0], g.box[1] + t[1], g.box[2] + t[0], g.box[3] + t[1]]; if (b[1] >= F.top && b[0] >= F.left && b[2] <= F.right && !taken.some(q => hit(q, b))) { at = b; break; } }
+    if (!at) { const p = placed.find(q => hit(q.box, g.box)); if (p) { p.ms = p.ms.concat(g.ms); p.box = chBox(p.ms[0], p.ms); return; } at = g.box; }
+    g.box = at; taken.push(at); placed.push(g); });
+  placed.forEach(g => { const L = g.ms[0], b = chBox(L, g.ms), dx = g.box[0] - b[0], dy = g.box[3] - b[3]; out.push([L, (b[0] + b[2]) / 2 + dx, b[3] + dy, textOf(g.ms), g.ms.length > 1, false, g.ms.every(m => m.c.less)]); g.ms.slice(1).forEach(m => out.push([m])); });
+  marks.forEach(m => { if (!m.ok) out.push([m]); });
+  out.forEach(([m, x, y, text, many, dim, less]) => { const vis = x != null; if (vis !== m.vis) { m.vis = vis; m.n.style.display = vis ? '' : 'none'; } if (!vis) return;
+    if (text !== m.text) { m.text = text; if (m.amb) m.n.lastChild.textContent = text; else m.n.textContent = text; }
+    m.n.classList.toggle('many', many); if (m.amb) m.n.classList.toggle('dim', dim); else m.n.classList.toggle('less', less);
+    const tf = 'translate(' + x.toFixed(1) + 'px,' + y.toFixed(1) + 'px) translate(-50%,' + (m.amb ? '0' : '-100%') + ')'; if (tf !== m.tf) { m.tf = tf; m.n.style.transform = tf; } });
   raf = requestAnimationFrame(place); }
 // after every draw: the tool on the page (for the styles), a fresh baseline when a run starts, and the markers
 X.headerExtra.push(() => { const p = plan(); const tl = p ? state.tab : ''; if (document.body.dataset.tool !== tl) document.body.dataset.tool = tl; if (wasPlan && !p && state.mode !== 'plan') base = null; if (p && !base) X.markBase(); wasPlan = p; render(); });
@@ -6074,7 +6175,7 @@ B.buildLabels = function (X, S, board) {
     it.fixed = false; next[id] = it; dynamic.push(it); return it; };
   function sync(plan) { lastPlan = plan; nameLandmarks(); dynamic = []; next = {};
     const marks = !plan && state.run ? (X.dayMarks || {}) : {};
-    const T = board.things, done = {}; if (X.boardNotes) X.boardNotes().forEach(n => { want(n.text, n.cls, n.x, n.z, S.heightAt(n.x, n.z) + 1, n.rank, 1e9, n.key); });
+    const T = board.things, done = {}; if (X.boardNotes) X.boardNotes().forEach(n => { want(n.text, n.cls, n.x, n.z, S.heightAt(n.x, n.z) + 1, n.rank, 1e9, n.key).below = !!n.below; });
     Object.keys(state.hospitals).forEach(id => { const st = map.sites.find(s => s.id === id), e = X.siteEls[id]; if (!st || !e || e.style.display === 'none' || !T) return; const G = T.groupOf(id), key = G ? G.lead : id; if (done[key]) return; done[key] = 1;
       const s = T.sites[id], x = G ? G.x : s.x, z = G ? G.z : s.z, top = T.top(key), ids = G ? G.ids : [id], ms = ids.map(k => marks[k]).filter(Boolean), worst = ms.sort((a, b) => b.level - a.level)[0], queue = ms.reduce((a, m) => a + m.queue, 0), vans = ms.reduce((a, m) => a + m.vans, 0);
       // a group: its count on the marker, always; then its pressure words or, close up, a hospital's name
@@ -6088,8 +6189,11 @@ B.buildLabels = function (X, S, board) {
   function measure() { items.forEach(it => { if (!it.w) { it.w = it.el.offsetWidth; it.h = it.el.offsetHeight; } }); }
   // placing depends only on the camera, the size of the stage, the labels and the buildings they keep clear of: a frame
   // in which none of those moved (ambulances driving, a pressure colour pulsing) keeps the placing it has
-  let lastKey = ''; const camKey = () => { const e = board.camera.matrixWorld.elements, T = board.things; let k = stage.clientWidth + 'x' + stage.clientHeight + '|' + state.game + '|' + ver + '|' + window.innerWidth; for (let i = 0; i < 16; i++) k += '|' + e[i].toFixed(4); k += '|' + board.camera.fov + '|' + board.camera.aspect.toFixed(4); if (T && state.game !== 'menu') { let tops = 0, n = 0; const d = T.drawn(); for (const id in d) { tops += T.top(id) * (++n); } k += '|' + n + '|' + tops.toFixed(2) + '|' + T.unit().toFixed(4); } return k; };
-  function place() { const key = camKey(); if (key === lastKey) return; lastKey = key; const u = board.unit(), w = stage.clientWidth, h = stage.clientHeight, taken = []; measure();
+  let lastKey = ''; const camKey = () => { const e = board.camera.matrixWorld.elements, T = board.things; let k = stage.clientWidth + 'x' + stage.clientHeight + '|' + state.game + '|' + ver + '|' + window.innerWidth; for (let i = 0; i < 16; i++) k += '|' + e[i].toFixed(4); k += '|' + board.camera.fov + '|' + board.camera.aspect.toFixed(4) + '|' + board.camera.projectionMatrix.elements[8].toFixed(4) + '|' + board.camera.projectionMatrix.elements[9].toFixed(4) + '|' + (document.body.dataset.sheet || '') + (document.body.dataset.tool || ''); /* the sheet's shift of the view, and what it and the tray cover */ if (T && state.game !== 'menu') { let tops = 0, n = 0; const d = T.drawn(); for (const id in d) { tops += T.top(id) * (++n); } k += '|' + n + '|' + tops.toFixed(2) + '|' + T.unit().toFixed(4); } return k; };
+  // Every label keeps wholly inside the part of the map that can be seen (not under the sheet), and off the floating
+  // controls: a name cut by the edge of the screen is put away instead (clutter review).
+  function place() { const key = camKey(); if (key === lastKey) return; lastKey = key; const u = board.unit(), w = stage.clientWidth, h = stage.clientHeight, F = X.freeArea ? X.freeArea() : { left: 0, top: 0, right: w, bottom: h, blocks: [] }, taken = F.blocks.slice(); measure();
+    const inside = r => r[0] >= F.left + 2 && r[2] <= F.right - 2 && r[1] >= F.top + 2 && r[3] <= F.bottom - 2;
     // every point is projected here with one matrix worked out once, and nothing is read from the page between the
     // writes below (reading the stage's size after moving a label made the browser restyle the page each time)
     const pm = board.camera.projectionMatrix.elements, vm = board.camera.matrixWorldInverse.elements, pv = new Array(16); for (let c = 0; c < 4; c++) for (let r = 0; r < 4; r++) pv[c * 4 + r] = pm[r] * vm[c * 4] + pm[4 + r] * vm[c * 4 + 1] + pm[8 + r] * vm[c * 4 + 2] + pm[12 + r] * vm[c * 4 + 3];
@@ -6103,10 +6207,12 @@ B.buildLabels = function (X, S, board) {
       if (show) { p = project(it.x, it.y, it.z); show = p.front && p.x > -40 && p.x < w + 40 && p.y > -20 && p.y < h + 20; }
       if (show && it.fixed) { move(it, p.x - it.w / 2, p.y - it.h); taken.push([p.x - it.w / 2 - 2, p.y - it.h - 2, p.x + it.w / 2 + 2, p.y + 2]); }
       else if (show) { // a hospital's words move to stay clear (above its marker, then to either side, then below); the marker itself never moves
-        const moves = it.key ? [[-it.w / 2, -it.h], [14, -it.h / 2 + 10], [-it.w - 14, -it.h / 2 + 10], [-it.w / 2, 30]] : it.below ? [[-it.w / 2, 8]] : [[-it.w / 2, -it.h]]; let put = null;
-        for (const mv of moves) { const left = press || it.key ? Math.max(4, Math.min(w - it.w - 4, p.x + mv[0])) : p.x + mv[0], top = p.y + mv[1], r = [left - 3, top - 2, left + it.w + 3, top + it.h + 2]; if (!taken.some(t => r[0] < t[2] && r[2] > t[0] && r[1] < t[3] && r[3] > t[1])) { put = { left, top, r }; break; } }
+        const moves = it.key ? (it.below ? [[-it.w / 2, 2], [14, -it.h / 2], [-it.w - 14, -it.h / 2]] : [[-it.w / 2, -it.h], [14, -it.h / 2 + 10], [-it.w - 14, -it.h / 2 + 10], [-it.w / 2, 30]]) : it.below ? [[-it.w / 2, 8]] : [[-it.w / 2, -it.h]]; let put = null;
+        for (const mv of moves) { const left = press || it.key ? Math.max(F.left + 4, Math.min(F.right - it.w - 4, p.x + mv[0])) : p.x + mv[0], top = p.y + mv[1], r = [left - 3, top - 2, left + it.w + 3, top + it.h + 2]; if (inside(r) && !taken.some(t => r[0] < t[2] && r[2] > t[0] && r[1] < t[3] && r[3] > t[1])) { put = { left, top, r }; break; } }
         if (!put) show = false; else { taken.push(put.r); if (press) pressures++; move(it, put.left, put.top); } }
       if (show !== it.shown) { it.shown = show; it.el.classList.toggle('on', show); } }); }
+  // the sheet and the tray move without the camera: once the sheet has settled, the labels are placed again
+  const Sheet = window.CatchmentSheet; if (Sheet && Sheet.on) Sheet.on(() => { lastKey = ''; if (board.invalidate) board.invalidate(); });
   return { sync, place, items };
 };
 })();
