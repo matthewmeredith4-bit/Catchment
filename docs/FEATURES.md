@@ -320,3 +320,48 @@ Raised by Matt after the go-live. Nothing here is built; build an item only when
 | **Two plans side by side** | Compare A and B on the same seed | Existing |
 | **Ambulances on the real roads** | Route moving ambulances along the drawn roads (`board.geo.lines`) | Display only |
 | **Twenty-year opening** | NISRA projections to the 2040s | New rows |
+
+## 9. One crisis mode in place of Daily and Outbreak (Matt's idea, 15 Dec 2026): Idea, designed, not built
+
+Matt: combine Daily and Outbreak into one game of unusual outbreaks and infrastructure failures, with political challenges to navigate, where real puzzles have to be thought through to reach a score. Working name **Seven Days**.
+
+**The seat.** The player is the duty lead of one real health trust for one week: seven turns, one a day, about five minutes. The map opens zoomed in on that trust.
+
+**Three threads, dealt together, that get in each other's way.** The puzzle is where they cross.
+| Thread | Examples | What it takes away | Already in the game |
+|---|---|---|---|
+| An outbreak | Norovirus on the wards, a flu peak, a measles cluster, legionella in a hospital's water, one patient with a rare infection who needs an isolation room, a new virus | Beds (closed wards), staff (sickness), and it grows if left | Flu, norovirus, staff sickness (Daily); the outbreak node; West Nile virus |
+| Something breaks | Cyber attack, red-warning storm, flooded roads, power or water failure, a ward closed as unsafe, a strike day | A named resource, on a timetable: records, a road to the next hospital, theatres, crews | Cyber, storm, flood, strike, major incident (Daily and Layer 6 events) |
+| Permission and pressure | A decision above the trust's limit when no Executive is sitting; a duty to consult before a temporary closure; a request for military aid that takes a day to approve; an overspend that needs the Department | Time and freedom of action, never health directly | The no-Executive periods and budget shocks (Northern Ireland mode) |
+
+**How "political" stays inside golden rule 4.** No parties, no named people, no verdict. Politics is modelled as process and as standing with three audiences: the Department (money and sign-off), staff, and the public served. Standing never changes a health outcome by itself. It only changes what the player is allowed to do and how fast: a sign-off that takes a day when standing is low and arrives the same day when it is high. That keeps "an action improves outcomes only where evidence says so" intact. Sizes that have no published figure are grade D design rows, tagged, and kept small.
+
+**A turn.**
+1. The morning line: what changed overnight, on the map.
+2. The forecast, drawn as a band, not a line: the storm may land Thursday or Friday; the outbreak may be norovirus or something worse.
+3. Play up to two cards from a hand of about eight. Some act today. Some are asked for today and arrive tomorrow (agency staff, military medics, a decision from the Department). Some spend standing (diverting ambulances from a local A&E, cancelling planned operations, compulsory overtime).
+4. One card each day can instead buy information: a test result, a site inspection, a call to the neighbouring trust. It narrows the forecast.
+5. The day plays out on the map in a few seconds, and each card says what it did.
+
+**What makes it a puzzle and not a quiz.**
+- Order matters: a card that arrives tomorrow has to be asked for before it is needed.
+- The threads block each other's obvious answers: the flood closes the road, so the divert that solved Monday is gone on Thursday; the closed ward takes the beds the escalation plan relied on.
+- Early cost against late damage: closing a ward on day 1 costs beds now and stops the outbreak taking three wards by day 5.
+- Standing is a budget: spend it on the one unpopular move that matters.
+- The same rules the Daily's generator now enforces: every day has at least two helpful plays, no card does most of the work, the best line is not the obvious one, and a solver proves it.
+
+**Score.** One number: people who waited too long over the week (A&E waits over 12 hours, with cancelled operations and crew hours lost shown on tap), against a target, with one to three stars and "you reached N% of the best possible". If standing with any audience runs out, the week still finishes but the stars are capped.
+
+**Three ways in, one engine.**
+- **Today's week**: the same for everyone, seeded by the date, one attempt counts, share line. This is the Daily.
+- **Cases**: weeks built on real Northern Ireland events from `v1/ni_events.json`, with sources, for the scenario ladder. Never a verdict on a real hospital or its staff.
+- **COVID-19 in 2020** stays as the long case under the same button, unchanged.
+West Nile virus becomes the "new virus" thread. The Black Death novelty is parked.
+
+**The menu** goes back to four buttons: Design, Scenarios, Northern Ireland, Seven Days.
+
+**What it teaches.** Resilience is spare capacity nobody wants to pay for; early action is cheaper than late; a trust cannot do some things on its own authority; the neighbour's beds are not free.
+
+**Build notes.** Extend `v1/engine/daily.js` (hourly stock of patients, neighbours' pool, solver) from 72 hours to seven days; add the outbreak thread from the outbreak node's own spread rule at ward scale, and standing as three counters. New bank rows needed, each with a source: ward-closure lengths for norovirus (present), legionella and isolation-room figures, the military aid approval time, the trust's delegated spending limit, the consultation duty. Rows with no published figure are grade D. Size: one overnight run. It would replace the Daily remade on 14 Dec, so that engine work carries over.
+
+**Risks.** Evidence for the standing effects is thin, which is why standing only gates permission and timing. Seven days with three threads is a larger search for the solver than 72 hours with one. It is a new mode while `perf.js` still fails and the fundamentals in section 8 are untouched (golden rule 6).
