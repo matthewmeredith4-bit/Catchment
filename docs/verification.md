@@ -1,12 +1,12 @@
 # v1 verification run
 
-Run 2026-12-15 by `node scripts/verify_v1.js`. It checks every bank row the game reads (1095 rows: 515 grade A, 124 grade B, 217 grade C, 239 grade D).
+Run 2026-12-15 by `node scripts/verify_v1.js`. It checks every bank row the game reads (1028 rows: 508 grade A, 117 grade B, 216 grade C, 187 grade D).
 
 ## Result: clean
 
 - Every row has a source title, a link and a grade; grade C rows show their working; grade D rows say they are assumptions; no placeholders: yes.
-- Source links: 262 distinct, 234 open, 28 refuse automated access (503, 403, 404; open in a browser to check), 0 broken (links into this project's own repository, 8, are checked against the working tree).
-- Rows whose notes ask for a manual check (secondary sources or pages that refused automated access): 11. These are estimates or figures read through a secondary source; each says so in the bank and none is grade A without a primary source.
+- Source links: 252 distinct, 226 open, 26 refuse automated access (503, 403, 404; open in a browser to check), 0 broken (links into this project's own repository, 9, are checked against the working tree).
+- Rows whose notes ask for a manual check (secondary sources or pages that refused automated access): 10. These are estimates or figures read through a secondary source; each says so in the bank and none is grade A without a primary source.
 
 ## Rows flagged for a manual check
 
@@ -20,7 +20,6 @@ Run 2026-12-15 by `node scripts/verify_v1.js`. It checks every bank row the game
 - `v1_mh_team_nurses` (grade D): Catchment v1 assumption (no published NI figure found)
 - `v1_midwives_per_maternity_bed` (grade C): RCM, Working with Birthrate Plus
 - `v1_stroke_mortality_30d` (grade D): Catchment v1 assumption (no published figure found)
-- `v1_wnv_los_days` (grade B): West Nile virus hospitalisations in California, 2004-2017, Clinical Infectious Diseases 73(3):441
 
 ## Links that refuse automated access
 
@@ -31,7 +30,7 @@ Run 2026-12-15 by `node scripts/verify_v1.js`. It checks every bank row the game
 - 503 https://itv.com/news/utv/story/2017-01-09/martin-mcguinness-resigns-as-deputy-first-minister
 - 503 https://itv.com/news/utv/2022-02-04/stormont-executive-folds-as-first-ministers-resignation-comes-into-effect
 - 404 https://rcn.org.uk/news-and-events/news/rcn-council-approves-dates-for-industrial-action-and-strike-action-in-northern-ireland
-- 503 https://www.ebi.ac.uk/europepmc/webservices/rest/PMC3680424/fullTextXML
+- 503 https://rcem.ac.uk/wp-content/uploads/2024/03/Northern_Ireland_Emergency_Medicine_Workforce_Census_V4.pdf
 - 403 https://www.qub.ac.uk/courses/undergraduate/medicine-mb-a100
 - 403 https://www.ulster.ac.uk/courses/202526/nursing-adult-35865
 - 403 https://doi.org/10.1136/emermed-2021-211572
@@ -44,11 +43,9 @@ Run 2026-12-15 by `node scripts/verify_v1.js`. It checks every bank row the game
 - 403 https://www.bmj.com/content/369/bmj.m1985
 - 503 https://itv.com/news/utv/2020-11-12/stormont-ministers-in-new-talks-to-break-deadlock-on-coronavirus-restrictions
 - 503 https://itv.com/news/utv/2021-03-22/all-primary-pupils-and-years-12-14-return-to-classroom
+- 503 https://rcem.ac.uk/wp-content/uploads/2026/04/RCEM_SoEM_NI_A4_0326-002-Copy-1.pdf
 - 403 https://doi.org/10.1377/hlthaff.2013.1303
 - 403 https://doi.org/10.1093/fampra/cmv003
-- 403 https://www.historytoday.com/archive/black-death-greatest-catastrophe-ever
 - 403 https://doi.org/10.1093/geront/gnae154
 - 403 https://ifs.org.uk/publications/long-term-care-spending-and-hospital-use-among-older-population-england
 - 403 https://doi.org/10.1002/gps.5101
-- 403 https://doi.org/10.1002/ana.27220
-- 403 https://academic.oup.com/cid/article/73/3/441/5859568

@@ -880,6 +880,19 @@ With no action, long waits rise from 19% to 28% by year 10 (the population ages 
 - A&E first overflows at the Mater on day 0 in NI today ("too small"), because the Belfast simplification sends it twice its real attendances.
 - Cutting social care saves far more money than it costs in hospital beds, because the evidence says care's effect on hospital delays is modest. The real cost of a cut falls on the people who go without care, and that is reported but not graded (see question 3 below).
 
+## Session 13 (16 Dec 2026): Seven Days follow-up
+
+Brief: `docs/briefs/2026-12-16-seven-days-followup.md`. The main engine's results are unchanged (guard).
+
+**Built.**
+- Deleted: the three-day Daily (`v1/ui/daily.js`, `v1/daily/`, `v1/tools/make_daily.js`, `v1/checks/daily.js`), the mosquito-borne virus and the Black Death (`v1/engine/plague1348.js`, `v1/ui/plague1348.js`, their outbreak kinds, landmarks and tints). `v1/engine/daily.js` became `v1/engine/trust.js`: the trust model only, still `C.Daily`, which Seven Days uses. Their bank rows stay as evidence.
+- Turns: the puzzle's `turns` is set from the best line's last card, then clamped between `cr_min_turns` (3) and `cr_max_turns` (6). The solver, the forecast line and the release rules all work over `turns`, then run the rest of the week before scoring. The board shows "Decision k of T".
+- The strike case (`strike`): planned lists stood down (`cr_strike_planned_cut`), with day cases on a new channel, `daycase`. Its size is per planned inpatient admission (`per`: `cr_daycase_per_inpatient`, 4.75). It adds to operations put off but takes no bed. Discharges slow, here and next door (`dly_strike_discharge_cut`). Cards: derogation (emergency cover), daycase (consultants keep day-case lists going, `cr_daycase_mult`) and the briefing.
+- Synnovis figures added to the ransomware case. Belfast and England strike figures added to the strike case.
+- 2D replay (`v1/ui/app.js`, `sheet.js`, `staff.js`): a cached number formatter; the map's box read only when it changes; layout skipped when nothing changed; the day's marks reuse their shapes; the panel rebuilt at most four times a second while the clock runs.
+
+**Published weeks.** 200 weeks (#15 to #214) plus one per case, 75% passing at the first candidate. Decisions per week: 3 in 13, 4 in 40, 5 in 73, 6 in 80. The day-case card is in the best line in 19 of the 35 strike weeks; emergency cover is in all 35.
+
 ## Session 12 (15 Dec 2026): Seven Days
 
 Brief: `docs/briefs/2026-12-15-seven-days.md`. Display and a new headless model only; the main engine's results are unchanged (guard).

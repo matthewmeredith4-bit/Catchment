@@ -5,6 +5,7 @@ const fs = require('fs'), path = require('path');
 let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS  ' : 'FAIL  ') + m); if (!c) fails++; };
 const OUT = path.join(__dirname, '../out'); fs.mkdirSync(OUT, { recursive: true });
 const URL = 'file://' + path.join(__dirname, '../index.html');
+const NCASES = JSON.parse(fs.readFileSync(path.join(__dirname, '../crisis/cases.json'), 'utf8')).cases.filter(c => !c.hidden).length; // Seven Days' named cases
 const CONTROLS = ['#btnPause', '#scrub', '.speed[data-speed="1"]', '.speed[data-speed="4"]', '#btnSkip'];
 // every alert box against every control: no overlap, and the control is the element actually under its own centre
 async function noCover(page, label) {
@@ -44,7 +45,7 @@ async function noCover(page, label) {
     const slips = await page.evaluate(() => { const X = window.CatchmentV1UI; X.slip({ kind: 'bad', paper: 'Test', text: 'A headline that must not show' }); if (X.cardSlip) X.cardSlip('stroke'); return document.querySelectorAll('.news-item').length; });
     ok(slips === 0, vp.name + ': no headline or card slip can appear while the menu is open');
     await page.click('[data-mode=seven]'); const subs = await page.$$eval('#menuOutbreaks .menu-card:not(.back)', b => b.map(x => x.getAttribute('aria-label')));
-    ok(subs.length === 7 && /Today/.test(subs[0]) && /Ransomware/.test(subs[1]) && /COVID-19/.test(subs[6]), vp.name + ': Seven Days opens today\'s week, five cases and COVID-19: ' + subs.map(s => s.split(' (Beta)')[0]).join(' / '));
+    ok(subs.length === 2 + NCASES && /Today/.test(subs[0]) && /Ransomware/.test(subs[1]) && /COVID-19/.test(subs[subs.length - 1]), vp.name + ': Seven Days opens today\'s week, ' + NCASES + ' cases and COVID-19: ' + subs.map(s => s.split(' (Beta)')[0]).join(' / '));
     await page.screenshot({ path: path.join(OUT, 'ui-menu-' + vp.name + '.png') });
     for (const m of ['design', 'ni', 'week', 'case_storm', 'covid']) { await page.goto('about:blank'); await page.goto(URL + '#' + m); await page.waitForTimeout(150); const vis = await page.isVisible('#btnMenu'); await page.click('#btnMenu'); const back = await page.isVisible('#menuBar');
       ok(vis && back, vp.name + ': ' + m + ' has a way back to the menu'); }

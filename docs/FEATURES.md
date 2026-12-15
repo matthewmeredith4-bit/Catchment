@@ -369,7 +369,7 @@ West Nile virus becomes the "new virus" thread. The Black Death novelty is parke
 **Risks.** Evidence for the standing effects is thin, which is why standing only gates permission and timing. Seven days with three threads is a larger search for the solver than 72 hours with one. It is a new mode while `perf.js` still fails and the fundamentals in section 8 are untouched (golden rule 6).
 
 ## 10. Seven Days: what could come next (15 Dec 2026): Ideas, none chosen
-- **More crises from the evidence already gathered** (sources checked, not built): a faulty software update that takes GP systems offline (two thirds of NI practices, 19 July 2024); contaminated tap water (Brixham, 2024: 143 cases, 17,000 properties told to boil water); a strike week (Belfast Trust's own counts for 2024); a blood shortage (amber alerts of 2022 and 2024).
+- **More crises from the evidence already gathered** (sources checked, not built): a faulty software update that takes GP systems offline (two thirds of NI practices, 19 July 2024); contaminated tap water (Brixham, 2024: 143 cases, 17,000 properties told to boil water); a strike week (built 16 Dec 2026 as "Strike days"); a blood shortage (amber alerts of 2022 and 2024).
 - **A forecast drawn as a band**: the storm may land a day early or late. Left out so that every week has one provable best line.
 - **Ambulance crew hours** as a second score on some weeks, as the three-day Daily had.
 - **A week's ladder**: Monday easy to Sunday hard, by hand size and by whether an Executive is sitting.

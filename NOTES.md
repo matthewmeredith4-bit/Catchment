@@ -5,20 +5,23 @@
 From Matt's message of 16 Dec (`docs/briefs/2026-12-16-seven-days-followup.md`). Detail in `PROGRESS.md` (session 13).
 
 **What changed.**
-- **Each week takes as many decisions as its cards need.** The solver's best line sets it: the day of its last card, plus one, and never fewer than three (`v1_cr_min_turns`, grade D). After the last decision, the rest of the week plays out on its own. The board says "You have N decisions, one a day" and marks the last one. "Hold to the end of the week" is gone. Across the 200 published weeks: 3 decisions in 11 weeks, 4 in 32, 5 in 69, 6 in 88 and 7 in 6. No best line holds more than one day now (`v1_cr_max_holds` = 1).
+- **Each week takes as many decisions as its cards need.** The solver's best line sets the count: the day of its last card, plus one. A week never has fewer than three decisions (`v1_cr_min_turns`) or more than six (`v1_cr_max_turns`, so every week leaves at least one card unplayed). Both are grade D design choices. After the last decision, the rest of the week plays out on its own. The board says "You have N decisions, one a day" and marks the last one. "Hold to the end of the week" is gone. Across the 200 published weeks and 6 cases: 3 decisions in 13 weeks, 4 in 40, 5 in 73 and 6 in 80. No best line holds more than one day (`v1_cr_max_holds` = 1).
 - **Postponed operations count**, as before. Matt confirmed this on 16 Dec, and the bank row says so.
-- **A sixth crisis: strike days**, modelled on resident doctors' strikes in Northern Ireland and England. Planned operations are cut on the strike days and discharges slow. Two new cards: ask for cover for emergencies (a derogation, which costs standing with staff) and ask consultants to keep lists going. The second is a trap: the operations fill beds the emergencies need. Belfast's strike figures (790 outpatient and 64 inpatient appointments put off) are grade A. England's figures (61,989 rescheduled, 23,001 absent) are grade B.
+- **A sixth crisis: strike days**, modelled on resident doctors' strikes in Northern Ireland and England. On the strike days, planned lists are stood down and discharges slow. The lists include day cases: Northern Ireland does 4.75 day cases for every planned inpatient admission (2024/25, grade C). Stood-down day cases count as operations put off but use no overnight bed. Belfast's strike figures (790 outpatient appointments and 64 operations put off) are grade A. England's figures (61,989 rescheduled, 23,001 absent) are grade B.
+- **Two strike cards that compete for staff goodwill.** "Agree emergency cover" (a derogation) keeps discharges going and cuts 12-hour waits. "Keep day-case lists going" (consultants run some day-case lists) saves operations without filling a bed. Each costs standing with staff, so most weeks need a briefing to play both. The day-case card is in the best line in 19 of the 35 strike weeks, so whether to play it depends on the week. It replaced "Consultants cover the lists", which brought back inpatient operations into full beds and lost in every week.
 - **The ransomware week now uses the Synnovis attack too** (London, 2024): 10,152 outpatient and 1,710 planned procedures put off, and labs at 10% then 30% of normal. All grade B, read in a browser because NHS England's pages refuse automated checks. This clears the blocker from 15 Dec.
-- **Parked modes deleted**: the three-day Daily, the mosquito-borne virus and the Black Death, with their pages, checks, tools and data. The trust model the Daily used stays in `v1/engine/trust.js` because Seven Days runs on it. Seven Days and COVID-19 are untouched.
+- **Parked modes deleted**: the three-day Daily, the mosquito-borne virus and the Black Death, with their pages, checks, tools and data. The trust model the Daily used stays in `v1/engine/trust.js` (still `C.Daily` in code) because Seven Days runs on it. COVID-19 stays as the long case.
+- **The 2D replay does less work each frame**: one number formatter, the map's size read only when it changes, hospital nudging worked out only when something changes, the day's marks reused rather than rebuilt, and the side panel rebuilt a few times a second while the clock runs. Display only; the results guard is unchanged.
 
 **Known weaknesses.**
-- The number of decisions comes from the solver's best line. A player who takes another route may still have cards to play when the week stops taking decisions. That is the point: the week rewards timing.
-- The strike sizes (how much of the planned list stops, how much cover a derogation buys, how far consultants keep lists going) are assumptions (grade D).
+- The number of decisions comes from the solver's best line. A player on another route may still have cards in hand when the decisions run out. That is deliberate: the week rewards timing.
+- The strike sizes are assumptions (grade D): the share of lists stood down, how much cover a derogation buys, and how many day-case lists consultants keep going.
+- Only the strike stands down day cases. Other crises that cut planned care (the storm, ransomware) count inpatient lists only, so they undercount operations put off.
 - The ransomware and heat weeks still hit one trust only.
 
 **Questions for Matt.**
-1. Is three decisions the right floor, or should every week offer at least four?
-2. The consultant card makes the week worse on purpose. Fair, or too cruel without a hint?
+1. Should the storm and ransomware weeks also count the day cases they stand down? That would raise their scores but not change which cards are best.
+2. The Daily's bank rows (`v1_dly_*`, `v1_daily_*`) that Seven Days does not read are still in the bank. Keep them as evidence, or prune them?
 
 ## 15 Dec 2026: Seven Days (one crisis mode in place of Daily and Outbreak)
 

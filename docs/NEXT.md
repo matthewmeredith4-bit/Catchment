@@ -27,4 +27,9 @@ Done from the list above: 6 (town houses), 7 (Care, Mental health and Staff show
 Done 15 Dec 2026: 11 (ambulances on the real roads) and 14 (3D frame time, now 18 to 22 ms at the 95th percentile against 22 ms).
 
 15. **Seven Days** (built 15 Dec 2026): play it and say whether one card a day over seven days is the right length, and whether standing reads as fair. More crises are listed in `docs/FEATURES.md`, section 10.
-16. **Sources a person should open**: NHS England's pages refuse automated checks, so the Synnovis and strike figures were left out of the bank. If wanted, confirm them in a browser and they can be added.
+16. ~~Sources a person should open~~: done 16 Dec 2026 (read in a browser; Synnovis and strike figures are in the bank).
+
+## After the 16 Dec 2026 build (session 13)
+17. **Seven Days**: play a strike week. Is the choice between emergency cover and day-case lists clear from the cards alone?
+18. **Day cases in other crises**: only the strike counts day cases put off; the storm and ransomware weeks count inpatient lists only.
+19. **2D frame rate**: the 2D replay now does less work a frame; see NOTES.md for the performance check's result on the test machine. It still needs measuring on a real phone.
