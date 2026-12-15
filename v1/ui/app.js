@@ -7,7 +7,8 @@ const C = window.CatchmentV1, E = window.CATCHMENT_V1_EMBED, D = C.loadData(E.fi
 const $ = id => document.getElementById(id), svg = $('map'), NS = 'http://www.w3.org/2000/svg';
 const M = window.CatchmentMotion, I = window.CatchmentIcons, Feel = window.CatchmentFeel, Sheet = window.CatchmentSheet;
 const el = (tag, attrs, parent) => { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); (parent || svg).appendChild(e); return e; };
-const fmt = n => Math.round(n).toLocaleString('en-GB'), money = m => '£' + fmt(m) + 'm';
+// one number formatter, made once: toLocaleString makes a new one on every call, and a replay formats hundreds of numbers a day (same text)
+const NUM_GB = new Intl.NumberFormat('en-GB'), fmt = n => NUM_GB.format(Math.round(n)), money = m => '£' + fmt(m) + 'm';
 const esc = t => String(t == null ? '' : t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
 const STEP = { ed: 5, general: 10, icu: 2, maternity: 4, surgical: 10, theatres: 1 }, WARD = { ed: 'A&E spaces', general: 'General beds', icu: 'Intensive care beds', maternity: 'Maternity beds', theatres: 'Operating theatres', surgical: 'Planned-surgery beds (kept free of emergencies)' };
 const EMPTY = () => ({ ed: 0, general: 0, icu: 0, maternity: 0, surgical: 0, theatres: 0 });
@@ -46,9 +47,14 @@ E.map.sites.forEach(s => { const p = px(s.lon, s.lat); const r = siteEls[s.id] =
   r.addEventListener('keydown', ev => { if (ev.key !== 'Enter' && ev.key !== ' ') return; ev.preventDefault(); siteDown(s.id, ev); drag = null; if (armed === s.id) buildAt(s.id); armed = null; const again = siteEls[s.id]; if (again && again.focus) again.focus(); }); });
 // ---- B3: marks are sized for the screen (not the map), and hospitals too close to read are nudged apart with a leader line
 let U = 1;
-const unit = () => { if (X.board && X.board.active) return X.board.unit(); const vb = X.view ? X.view.target() : svg.viewBox.baseVal, r = svg.getBoundingClientRect(); const u = r.width > 1 && r.height > 1 ? Math.max(vb.width / r.width, vb.height / r.height) : 0; return u > 0 && isFinite(u) ? u : (U || 1); };
+// the map's size on screen is read once and again when it changes, not on every draw: reading it after the overlay has been
+// rewritten forces the browser to lay the page out mid-frame
+let svgBox = null; const forgetBox = () => { svgBox = null; }; window.addEventListener('resize', forgetBox); if (window.ResizeObserver) new ResizeObserver(forgetBox).observe(svg);
+const unit = () => { if (X.board && X.board.active) return X.board.unit(); const vb = X.view ? X.view.target() : svg.viewBox.baseVal, r = svgBox || (svgBox = svg.getBoundingClientRect()); const u = r.width > 1 && r.height > 1 ? Math.max(vb.width / r.width, vb.height / r.height) : 0; return u > 0 && isFinite(u) ? u : (U || 1); };
 let POS = {};
-function layout(ids) { U = unit(); POS = {}; HATCH.forEach(h => h.setAttribute('patternTransform', 'rotate(45) scale(' + U.toFixed(3) + ')'));
+// the nudging is worked out again only when the hospitals shown, the scale or the board change (it was redone on every replay draw)
+let layoutKey = '';
+function layout(ids) { U = unit(); const key = ids.join(',') + '|' + U + '|' + !!(X.board && X.board.active); if (key === layoutKey) return; layoutKey = key; POS = {}; HATCH.forEach(h => h.setAttribute('patternTransform', 'rotate(45) scale(' + U.toFixed(3) + ')'));
   const P = ids.map(id => { const s = E.map.sites.find(k => k.id === id), p = px(s.lon, s.lat); return { id, x0: p[0], y0: p[1], x: p[0], y: p[1] }; }), need = 36 * U, max = 64 * U;
   /* on the 3D board every hospital stands at its true position (close ones are grouped there, board3d/things.js); only the flat map nudges */
   for (let it = 0; it < (X.board && X.board.active ? 0 : 200); it++) { let any = false;
@@ -232,23 +238,31 @@ function draw() {
   X.headerExtra.forEach(f => f());
   layout(Object.keys(state.hospitals).filter(id => X.inFocus(siteTrust(id)) && !(X.siteHidden && X.siteHidden(id))));
   E.map.sites.forEach(st => { const e = siteEls[st.id], w = state.hospitals[st.id], size = markSize(w), p = pos(st.id);
-    e.setAttribute('x', p[0] - size / 2); e.setAttribute('y', p[1] - size / 2); e.setAttribute('width', size); e.setAttribute('height', size); e.setAttribute('rx', w ? 0 : size / 2); /* a possible site is a ring, a hospital a square */
+    setA(e, 'x', p[0] - size / 2); setA(e, 'y', p[1] - size / 2); setA(e, 'width', size); setA(e, 'height', size); setA(e, 'rx', w ? 0 : size / 2); /* a possible site is a ring, a hospital a square */
     const hide = X.siteHidden ? X.siteHidden(st.id) : false;
-    e.setAttribute('class', 'site' + (w ? ' built' : '') + (state.sel === st.id ? ' sel' : '') + (X.inFocus(st.trust) ? '' : ' dim') + (X.siteClass ? X.siteClass(st.id) : '')); e.style.display = !hide && (w || X.sitesOpen()) ? '' : 'none'; });
-  Object.keys(zoneEls).forEach(z => { const q = E.map.zones.find(k => k.id === z); zoneEls[z].setAttribute('class', 'zone' + (state.sel === z ? ' sel' : '') + (X.inFocus(q.trust) ? '' : ' dim')); });
-  gOver.innerHTML = '';
-  Object.keys(POS).forEach(id => { const q = POS[id]; if (Math.hypot(q.x - q.x0, q.y - q.y0) < 5 * U) return; el('path', { d: 'M' + q.x0.toFixed(1) + ',' + q.y0.toFixed(1) + 'L' + q.x.toFixed(1) + ',' + q.y.toFixed(1), class: 'leader' }, gOver); el('circle', { cx: q.x0, cy: q.y0, r: 1.6 * U, class: 'leader-dot' }, gOver); });
-  Object.keys(state.stations).forEach(z => { if (!state.stations[z]) return; const q = E.map.zones.find(k => k.id === z), p = px(q.lon, q.lat), r = (3.4 + Math.sqrt(state.stations[z]) * 1.2) * Math.max(1, U); el('path', { d: 'M' + p[0] + ',' + (p[1] - r) + 'l' + r + ',' + r * 1.6 + 'h' + (-2 * r) + 'z', class: 'station' + (X.inFocus(q.trust) ? '' : ' dim') }, gOver); });
-  if (X.drawExtra) X.drawExtra(gOver, px, el);
-  if (!plan && state.run) drawDay();
+    setA(e, 'class', 'site' + (w ? ' built' : '') + (state.sel === st.id ? ' sel' : '') + (X.inFocus(st.trust) ? '' : ' dim') + (X.siteClass ? X.siteClass(st.id) : '')); setD(e, !hide && (w || X.sitesOpen()) ? '' : 'none'); });
+  Object.keys(zoneEls).forEach(z => { const q = E.map.zones.find(k => k.id === z); setA(zoneEls[z], 'class', 'zone' + (state.sel === z ? ' sel' : '') + (X.inFocus(q.trust) ? '' : ' dim')); });
+  // leader lines and stations do not change while the clock runs (only a tap or a zoom changes them), so a clock draw keeps them
+  const baseKeep = clockDraw && gOver.firstChild === gBase && gBase.dataset.u === String(U);
+  [...gOver.childNodes].forEach(n => { if (n !== gBase && n !== gDay) n.remove(); }); if (gOver.firstChild !== gBase) gOver.insertBefore(gBase, gOver.firstChild);
+  if (!baseKeep) { gBase.textContent = ''; gBase.dataset.u = U;
+  Object.keys(POS).forEach(id => { const q = POS[id]; if (Math.hypot(q.x - q.x0, q.y - q.y0) < 5 * U) return; el('path', { d: 'M' + q.x0.toFixed(1) + ',' + q.y0.toFixed(1) + 'L' + q.x.toFixed(1) + ',' + q.y.toFixed(1), class: 'leader' }, gBase); el('circle', { cx: q.x0, cy: q.y0, r: 1.6 * U, class: 'leader-dot' }, gBase); });
+  Object.keys(state.stations).forEach(z => { if (!state.stations[z]) return; const q = E.map.zones.find(k => k.id === z), p = px(q.lon, q.lat), r = (3.4 + Math.sqrt(state.stations[z]) * 1.2) * Math.max(1, U); el('path', { d: 'M' + p[0] + ',' + (p[1] - r) + 'l' + r + ',' + r * 1.6 + 'h' + (-2 * r) + 'z', class: 'station' + (X.inFocus(q.trust) ? '' : ' dim') }, gBase); });
+  if (X.drawExtra) X.drawExtra(gBase, px, el); }
+  if (!plan && state.run) drawDay(); else gDay.remove();
   // the panel: built fresh beside the old one; during a replay (which redraws many times a second) the old one stays
   // if nothing in it changed, so a press, a scroll or a rolling number is never cut short
+  // while the clock runs, the panel is rebuilt a few times a second rather than on every draw: at full speed the days pass
+  // too fast to read, and rebuilding it (a hospital's cut-away is hundreds of shapes) was the largest part of a replay frame.
+  // A pause, a tap or the end of the run draws it at once.
+  const panelLater = !plan && !!state.run && state.playing && clockDraw && $('panel').dataset.mode === 'replay' && performance.now() - panelAt < PANEL_MS;
+  if (!panelLater) { panelAt = performance.now();
   const old = $('panel'), box = document.createElement('div'); old.id = ''; box.id = 'panel'; old.parentNode.insertBefore(box, old);
   if (plan && X.planPanel) { X.planPanel(box); const m = document.createElement('p'); m.id = 'msg'; m.className = 'msg'; m.textContent = state.msg || ''; box.appendChild(m); } // a mode with its own planning panel (COVID measures, 1348)
   else if (plan) { if (X.planTop) X.planTop(box);
     const inner = document.createElement('div'); box.appendChild(inner); X.panels[state.tab](inner); const m = document.createElement('p'); m.id = 'msg'; m.className = 'msg'; m.textContent = state.msg || ''; box.appendChild(m); }
   else if (state.run) (X.replayPanel || replayPanel)(box);
-  if (!plan && old.dataset.mode === 'replay' && box.innerHTML === old.innerHTML) { box.remove(); old.id = 'panel'; } else { old.remove(); box.dataset.mode = plan ? 'plan' : 'replay'; }
+  if (!plan && old.dataset.mode === 'replay' && box.innerHTML === old.innerHTML) { box.remove(); old.id = 'panel'; } else { old.remove(); box.dataset.mode = plan ? 'plan' : 'replay'; } }
   drawTray(plan);
   $('replay').hidden = plan || !state.run; $('trayRun').hidden = plan || !state.run; $('topRun').hidden = plan || !state.run; $('ledger').hidden = !plan && !!state.run;
   setPlay(plan ? (X.playLabel || 'Play 10 years') : (X.backLabel || 'Edit plan'), plan ? 'play' : 'back');
@@ -297,14 +311,14 @@ X.lastDay = () => X.lastDayOf ? X.lastDayOf() : state.run.log.until != null ? st
 // The clock runs on requestAnimationFrame (6 Dec 2026): days advance by real time x speed, the page is redrawn only when
 // the day changes (and at most every DRAW_MS, so a fast speed batches days as before), and state.dayT is how far through
 // the current day the clock is, for anything that glides between days. A hold (a key moment) pauses the clock, not the page.
-let raf = 0, lastT = 0, acc = 0, holdUntil = 0, lastDraw = 0; const DRAW_MS = 40;
+let raf = 0, lastT = 0, acc = 0, holdUntil = 0, lastDraw = 0, clockDraw = false, panelAt = 0; const DRAW_MS = 40, PANEL_MS = 250;
 const speedOf = k => (X.speeds || SPEEDS)[k]; X.SPEEDS = SPEEDS;
 function tick() { cancelAnimationFrame(raf); raf = 0; if (state.mode !== 'replay' || !state.playing) return; lastT = 0; raf = requestAnimationFrame(frame); }
 function frame(t) { raf = 0; if (state.mode !== 'replay' || !state.playing) return; const dt = lastT ? Math.max(0, Math.min(250, t - lastT)) : 16; lastT = t;
   if (t < holdUntil) { raf = requestAnimationFrame(frame); return; }
   acc += state.speed * (state.day < (state.slowUntil || 0) ? 0.3 : 1) * dt / 1000; const steps = Math.floor(acc); state.dayT = acc - steps;
   if (steps < 1 || t - lastDraw < DRAW_MS) { raf = requestAnimationFrame(frame); return; }
-  acc -= steps; lastDraw = t; advance(steps, t); if (state.playing && state.mode === 'replay' && !raf) raf = requestAnimationFrame(frame); }
+  acc -= steps; lastDraw = t; clockDraw = true; try { advance(steps, t); } finally { clockDraw = false; } if (state.playing && state.mode === 'replay' && !raf) raf = requestAnimationFrame(frame); }
 function advance(steps, t) {
   const f = state.run.res.summary && state.run.res.summary.firsts.ae_overflow, last = X.lastDay(), next = Math.min(last, state.day + steps);
   // slow down and stop at the key moment: the first A&E overflow
@@ -325,35 +339,48 @@ function showBanner(f) { const b = $('banner'); b.hidden = false; b.dataset.hosp
 const HEALTH = ['comfortable', 'stretched', 'overflowing'];
 X.HEALTH = HEALTH;
 X.healthOf = w => C.hospitalHealth(D, w);
-function drawDay() { const L = state.run.log, d = Math.min(state.day, L.days - 1);
+// write an attribute or a display only when it changes: most of the map is the same from one day to the next, and every write
+// makes the browser recheck the page's styles (the class is read back, as other code may have toggled one)
+const setA = (e, k, v) => { v = String(v); if (e.getAttribute(k) !== v) e.setAttribute(k, v); }, setD = (e, v) => { if (e.style.display !== v) e.style.display = v; };
+// the day's marks (health bars, held ambulances, people waiting, labels, moved patients) live in one group that is kept
+// between days: each mark reuses the shape drawn in its place the day before and only what changed is written, rather than
+// the whole layer being thrown away and built again on every draw. It sits last in the overlay, where they were drawn before.
+const gBase = document.createElementNS(NS, 'g'), gDay = document.createElementNS(NS, 'g'); let dayN = 0; // gBase: leader lines, stations and extras, redrawn each time
+gDay.addEventListener('pointerdown', ev => { const b = ev.target.closest && ev.target.closest('[data-health]'); if (!b) return; ev.stopPropagation(); state.sel = b.getAttribute('data-health'); state.report = false; state.showHealth = true; draw(); });
+function put(tag, attrs, text, title) { let e = gDay.childNodes[dayN]; if (!e || e.tagName !== tag) { const n = document.createElementNS(NS, tag); if (e) gDay.replaceChild(n, e); else gDay.appendChild(n); e = n; } dayN++;
+  let n = 0; for (const k in attrs) { setA(e, k, attrs[k]); n++; } if (e.attributes.length !== n) [...e.attributes].forEach(a => { if (!(a.name in attrs)) e.removeAttribute(a.name); });
+  if (text != null) { if (e.textContent !== text) e.textContent = text; }
+  else if (title != null) { let t = e.firstChild; if (!t || t.nodeName !== 'title' || e.childNodes.length > 1) { e.textContent = ''; t = e.appendChild(document.createElementNS(NS, 'title')); } if (t.textContent !== title) t.textContent = title; }
+  else if (e.firstChild) e.textContent = '';
+  return e; }
+function drawDay() { dayN = 0; if (gBase.nextSibling !== gDay || gBase.parentNode !== gOver) gOver.insertBefore(gDay, gBase.parentNode === gOver ? gBase.nextSibling : gOver.firstChild); const L = state.run.log, d = Math.min(state.day, L.days - 1);
   $('scrub').value = d; const a = L.amb[d] || {}; let long = 0, load = 0;
   let held = 0, amb = 0, hot = 0, queue = 0, moved = 0;
   const shown = Object.keys(L.ward[d] || {}), labels = [], VAN_CAP = 6, QUEUE_CAP = 30; const marks = X.dayMarks = {}; // what each hospital shows today: the flat map and the 3D board both draw from this
   shown.forEach(id => { const w = L.ward[d][id], e = siteEls[id]; if (!w || !e) return; const tr = siteTrust(id), inF = X.inFocus(tr);
-    const H = X.healthOf(w); e.style.display = '';
-    e.setAttribute('class', 'site built' + (w.hot > 0 ? ' hot' : H.level === 2 ? ' red' : H.level === 1 ? ' amber' : '') + (state.sel === id ? ' sel' : '') + (inF ? '' : ' dim'));
+    const H = X.healthOf(w); setD(e, '');
+    setA(e, 'class', 'site built' + (w.hot > 0 ? ' hot' : H.level === 2 ? ' red' : H.level === 1 ? ' amber' : '') + (state.sel === id ? ' sel' : '') + (inF ? '' : ' dim'));
     if (!inF) return;
     marks[id] = { level: w.hot > 0 ? 3 : H.level, value: H.value, queue: 0, vans: 0, text: '' };
     long += w.long; load += w.ed[0]; held += w.g[2] || 0; amb += (w.amb || [0])[0]; if (w.hot > 0) hot++; queue += H.queue;
     const p = pos(id), half = markSize(state.hospitals[id]) / 2;
     // the health bar: one bar above the hospital, its length the health value (0 comfortable to 1 overflowing), tappable; stretched is hatched, overflowing solid
-    const bw = 28 * U, bh = 5.5 * U, by = p[1] - half - 9 * U, bg = el('rect', { x: p[0] - bw / 2, y: by, width: bw, height: bh, class: 'health-bg', 'data-health': id }, gOver);
-    el('rect', { x: p[0] - bw / 2, y: by, width: Math.max(2 * U, bw * H.value), height: bh, class: 'health-bar health-' + H.level }, gOver);
-    el('title', {}, bg).textContent = siteName(id) + ': ' + HEALTH[H.level] + ' (tap to see what this means)';
-    bg.addEventListener('pointerdown', ev => { ev.stopPropagation(); state.sel = id; state.report = false; state.showHealth = true; draw(); });
+    const bw = 28 * U, bh = 5.5 * U, by = p[1] - half - 9 * U; put('rect', { x: p[0] - bw / 2, y: by, width: bw, height: bh, class: 'health-bg', 'data-health': id }, null, siteName(id) + ': ' + HEALTH[H.level] + ' (tap to see what this means)'); // a tap opens it (on gDay)
+    put('rect', { x: p[0] - bw / 2, y: by, width: Math.max(2 * U, bw * H.value), height: bh, class: 'health-bar health-' + H.level });
     // B1: ambulances held outside as vans (left), people waiting beyond what A&E can see as dots (right); capped, with the count in words
-    const vans = Math.round((w.amb || [0])[0]), vShown = Math.min(VAN_CAP, vans); for (let k = 0; k < vShown; k++) { const vx = p[0] - half - (7.5 + k * 8.5) * U, vy = p[1] - 2.2 * U; el('rect', { x: vx - 3.5 * U, y: vy, width: 7 * U, height: 4.4 * U, rx: U, class: 'van' }, gOver); el('rect', { x: vx + 1.2 * U, y: vy + .9 * U, width: 1.6 * U, height: 1.6 * U, class: 'van-cab' }, gOver); }
-    const people = H.level === 2 ? H.queue : 0, dShown = Math.min(QUEUE_CAP, people); for (let k = 0; k < dShown; k++) el('circle', { cx: p[0] + half + (4.5 + (k % 6) * 3.6) * U, cy: p[1] - half + (2 + Math.floor(k / 6) * 3.6) * U, r: 1.25 * U, class: 'queue-dot' }, gOver);
+    const vans = Math.round((w.amb || [0])[0]), vShown = Math.min(VAN_CAP, vans); for (let k = 0; k < vShown; k++) { const vx = p[0] - half - (7.5 + k * 8.5) * U, vy = p[1] - 2.2 * U; put('rect', { x: vx - 3.5 * U, y: vy, width: 7 * U, height: 4.4 * U, rx: U, class: 'van' }); put('rect', { x: vx + 1.2 * U, y: vy + .9 * U, width: 1.6 * U, height: 1.6 * U, class: 'van-cab' }); }
+    const people = H.level === 2 ? H.queue : 0, dShown = Math.min(QUEUE_CAP, people); for (let k = 0; k < dShown; k++) put('circle', { cx: p[0] + half + (4.5 + (k % 6) * 3.6) * U, cy: p[1] - half + (2 + Math.floor(k / 6) * 3.6) * U, r: 1.25 * U, class: 'queue-dot' });
     marks[id].queue = people; marks[id].vans = vans; if (H.level === 2 && (people || vans)) marks[id].text = (people ? fmt(people) + ' waiting' : '') + (vans ? (people ? ', ' : '') + X.count(vans, 'ambulance') + ' held' : '');
     if (H.level === 2 && (people || vans)) labels.push({ id, x: p[0], y: p[1], half, rows: Math.ceil(dShown / 6), text: (people ? fmt(people) + ' waiting' : '') + (vans ? (people ? ', ' : '') + X.count(vans, 'ambulance') + ' held' : ''), weight: people + vans * 5 }); });
   // labels: the most pressed hospitals first; a label that would cover another label or a hospital is left off (tap the hospital for its numbers)
   const boxes = Object.keys(POS).map(id => { const q = POS[id], h = markSize(state.hospitals[id]) / 2 + 10 * U; return [q.x - h - 8 * U, q.y - h, q.x + h + 8 * U, q.y + h * .6]; }), hit = (a, b) => a[0] < b[2] && a[2] > b[0] && a[1] < b[3] && a[3] > b[1];
   labels.sort((a, b) => b.weight - a.weight).forEach(L => { const wd = L.text.length * 5.4 * U, hh = 11 * U, below = [L.x - wd / 2, L.y + L.half + Math.max(3, L.rows * 3.6 - L.half * 2 + 6) * U, L.x + wd / 2, 0]; below[3] = below[1] + hh; const above = [L.x - wd / 2, L.y - L.half - 22 * U, L.x + wd / 2, L.y - L.half - 11 * U];
     const own = boxes.findIndex((b, i) => Object.keys(POS)[i] === L.id), free = bx => !boxes.some((b, i) => i !== own && hit(bx, b)), spot = free(below) ? below : free(above) ? above : null; if (!spot) return; boxes.push(spot);
-    const t = el('text', { x: (spot[0] + spot[2]) / 2, y: spot[3] - 2.5 * U, 'font-size': 10.5 * U, 'stroke-width': 3 * U, class: 'overflow-count' }, gOver); t.textContent = L.text; });
+    put('text', { x: (spot[0] + spot[2]) / 2, y: spot[3] - 2.5 * U, 'font-size': 10.5 * U, 'stroke-width': 3 * U, class: 'overflow-count' }, L.text); });
   // patients moved to the next hospital today: a dashed arrow from the full hospital to where they went
   (L.moved[d] || []).forEach(m => { const a1 = E.map.sites.find(s => s.id === m.from), b1 = E.map.sites.find(s => s.id === m.to); if (!a1 || !b1 || !(X.inFocus(a1.trust) || X.inFocus(b1.trust))) return; moved += m.n;
-    const p = pos(m.from), q = pos(m.to); el('path', { d: 'M' + p[0].toFixed(1) + ',' + p[1].toFixed(1) + 'L' + q[0].toFixed(1) + ',' + q[1].toFixed(1), class: 'moved' }, gOver); });
+    const p = pos(m.from), q = pos(m.to); put('path', { d: 'M' + p[0].toFixed(1) + ',' + p[1].toFixed(1) + 'L' + q[0].toFixed(1) + ',' + q[1].toFixed(1), class: 'moved' }); });
+  while (gDay.childNodes.length > dayN) gDay.lastChild.remove();
   const area = state.focus ? X.TRUSTS[state.focus] + ' trust area · ' : '';
   $('status').textContent = area + (X.dateLabel ? X.dateLabel(d) : dateOf(d)) + ' · ' + (load ? Math.round(long / load * 100) : 0) + '% of A&E patients waiting over 12 hours · ' + fmt(queue) + ' waiting in A&E beyond what it can see · ' + fmt(moved) + ' moved to another hospital today · ambulances: Category 1 ' + (a.resp1 || '–') + ' min, Category 2 ' + (a.resp2 || '–') + ' min · ' + X.count(amb, 'ambulance') + ' queuing outside A&E (' + fmt(a.lost_hours || 0) + ' crew hours lost today) · ' + (hot ? hot + ' hospital' + (hot > 1 ? 's' : '') + ' running hot (over 100%) · ' : '') + fmt(held) + ' beds held by patients waiting for care' + ((L.ob[d] || {}).in_hospital ? ' · ' + X.count(L.ob[d].in_hospital, 'outbreak patient') + ' in hospital' + (L.ob[d].waiting_for_bed ? ', ' + fmt(L.ob[d].waiting_for_bed) + ' of them waiting in A&E for a bed' : '') : '') + ((L.mh[d] || {}).waiting_in_ae ? ' · ' + X.count(L.mh[d].waiting_in_ae, 'person', 'people') + ' in a mental health crisis waiting in A&E for a psychiatric bed' : '') + (L.list[d] ? ' · ' + fmt(L.list[d].n) + ' on the planned-surgery waiting list' + (L.list[d].cancelled_for_beds ? ' (' + L.list[d].cancelled_for_beds + ' operations cancelled today for lack of a bed)' : '') : '') + ((L.gp[d] || {}).unmet ? ' · ' + fmt(L.gp[d].unmet) + ' people could not see a GP, ' + fmt(L.gp[d].to_ae) + ' went to A&E instead' : '');
   $('statusDate').textContent = X.dateLabel ? X.dateLabel(d) : dateOf(d); $('statusKey').textContent = area + (X.statusKey ? X.statusKey(d) : (load ? Math.round(long / load * 100) : 0) + '% of A&E patients waiting over 12 hours' + (hot ? ' · ' + hot + ' hospital' + (hot > 1 ? 's' : '') + ' over 100% full' : ''));
