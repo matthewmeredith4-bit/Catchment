@@ -385,6 +385,12 @@ table, td, th, input, .ledger, .top-run, .status-date, .status-key, .fig, .budge
   body.replaying .top-run { display: flex; flex-direction: column; gap: 0; line-height: 1.15; margin-left: 0; min-width: 0; flex: 1 1 0; overflow: hidden; } .top-score { font-size: var(--t12); white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; } /* two short lines, never under the settings button */ body.replaying #top .spacer { display: none; }
   .ledger { font-size: var(--t12); gap: 0 var(--s3); } .goal-line { font-size: var(--t12); display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
 }
+/* the tool tray on a phone: the highlight is a rounded square, so a long label ("Ambulance", "Mental health") sits inside it
+   rather than across its curve; on the narrowest phones a two-word label takes two lines, so all six tools fit without
+   scrolling the tray (clutter review) */
+@media (max-width: 480px) { .tray .tabs button, .tool-pill { border-radius: 16px; } }
+@media (max-width: 374px) { .tray .tabs button { padding: 2px 3px 0; } .tray .tabs button, .tool-pill { border-radius: 12px; } }
+@media (max-width: 350px) { .tray .tabs .btn-label { white-space: normal; width: min-content; line-height: 1.05; text-align: center; font-size: 11px; } }
 /* the date is in the top bar during a run; the sheet keeps the tappable summary */
 body.replaying .status-date { display: none; }
 /* the tray rides on the sheet's edge */
