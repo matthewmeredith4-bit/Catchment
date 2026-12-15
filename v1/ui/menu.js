@@ -53,17 +53,17 @@ function modeButton(c, act) { const b = document.createElement('button'); b.clas
   b.addEventListener('contextmenu', ev => ev.preventDefault());
   b.onclick = () => { if (held) { held = false; setTimeout(() => line(false), 2600); return; } line(false); act(); }; return b; }
 // leaving the menu: the buttons and the title ease away while the camera flies down to the play view (ui/board3d/board.js)
-function leaveMenu() { const bar = $('menuBar'), title = $('menuTitle'), gear = $('menuSettings'), M = window.CatchmentMotion; $('landmarkTip').hidden = true; $('menuLine').hidden = true;
+function leaveMenu() { X.store.set('seen_menu', 1); const bar = $('menuBar'), title = $('menuTitle'), gear = $('menuSettings'), M = window.CatchmentMotion; $('landmarkTip').hidden = true; $('menuLine').hidden = true;
   if (!M || M.reduced() || bar.hidden) { [bar, title, gear].forEach(e => { e.hidden = true; e.classList.remove('leaving'); }); return; }
   [bar, title, gear].forEach(e => e.classList.add('leaving')); document.body.classList.add('arriving');
   clearTimeout(leaveMenu.t); leaveMenu.t = setTimeout(() => { if (state.game !== 'menu') [bar, title, gear].forEach(e => { e.hidden = true; }); [bar, title, gear].forEach(e => e.classList.remove('leaving')); }, M.T.standard);
   clearTimeout(leaveMenu.t2); leaveMenu.t2 = setTimeout(() => document.body.classList.remove('arriving'), M.T.flight || 1100); }
 X.leaveMenu = leaveMenu;
-X.showMenu = function () { clearTimeout(X._t); clearTimeout(leaveMenu.t); document.body.classList.add('at-menu'); /* the map takes the whole screen: the game's bar is put away (styles), and the board is told at once (board.menu) */ if (X.onLeave) X.onLeave(); if (X.sheet) X.sheet.resetWant(); document.body.classList.remove('replaying', 'arriving'); document.title = 'Catchment'; state.playing = false; state.game = 'menu'; $('decision').hidden = true;
+X.showMenu = function () { if (state.game !== 'menu') X.autosave(); clearTimeout(X._t); clearTimeout(leaveMenu.t); document.body.classList.add('at-menu'); /* the map takes the whole screen: the game's bar is put away (styles), and the board is told at once (board.menu) */ if (X.onLeave) X.onLeave(); try { if (location.hash && history.replaceState) history.replaceState(null, '', location.pathname + location.search); } catch (e) { /* file:// pages may refuse */ } if (X.sheet) X.sheet.resetWant(); document.body.classList.remove('replaying', 'arriving'); document.title = 'Catchment'; state.playing = false; state.game = 'menu'; $('decision').hidden = true;
   // nothing from the last game follows the player back to the menu: no headline, card slip, banner or flash (6 Dec 2026)
   if (X.news && X.news.clear) X.news.clear(); else $('news').innerHTML = ''; $('banner').hidden = true; $('flash').hidden = true; ['infocard', 'sheet', 'dialog'].forEach(k => { const e = $(k); if (e) e.hidden = true; });
   if (state.focus && X.setFocus) X.setFocus(null); state.sel = null;
-  ['menuBar', 'menuTitle', 'menuSettings'].forEach(k => { $(k).hidden = false; $(k).classList.remove('leaving'); }); $('menuOutbreaks').hidden = true; $('menuCards').hidden = false; $('menuLine').hidden = true; $('menuAbout').classList.remove('on'); $('menuTitleBtn').setAttribute('aria-expanded', 'false'); $('menu').hidden = false;
+  ['menuBar', 'menuTitle', 'menuSettings'].forEach(k => { $(k).hidden = false; $(k).classList.remove('leaving'); }); $('menuOutbreaks').hidden = true; $('menuCards').hidden = false; $('menuLine').hidden = true; $('menuAbout').classList.toggle('on', !navigator.webdriver && !X.store.get('seen_menu')); /* a first visit sees what the game is without tapping the title */ $('menuTitleBtn').setAttribute('aria-expanded', 'false'); $('menu').hidden = false;
   const cards = $('menuCards'), sub = $('menuOutbreaks'); cards.innerHTML = ''; sub.innerHTML = '';
   // a button that opens a short list (the outbreaks, the scenarios): the list takes the buttons' place, with Back
   let from = 'seven';
@@ -71,10 +71,11 @@ X.showMenu = function () { clearTimeout(X._t); clearTimeout(leaveMenu.t); docume
       if (which === 'seven') X.sevenList().forEach(o => { const b = modeButton(o, () => X.enterMode(o.id)), n = o.stars ? o.stars() : 0; if (n && X.starsHtml) b.querySelector('.name').insertAdjacentHTML('beforeend', ' ' + X.starsHtml(n)); sub.appendChild(b); });
       else (X.scenarios || []).forEach(o => { const b = modeButton(Object.assign({}, o, { full: o.name }), () => X.enterMode(o.id)), n = o.stars(); if (n && X.starsHtml) b.querySelector('.name').insertAdjacentHTML('beforeend', ' ' + X.starsHtml(n)); sub.appendChild(b); });
       const back = document.createElement('button'); back.className = 'menu-card mode-btn back'; back.id = 'menuBack'; back.innerHTML = '<span class="vignette" aria-hidden="true">' + window.CatchmentIcons.icon('back') + '</span><span class="name">Back</span>'; back.onclick = () => list(from, false); sub.appendChild(back); }
-    sub.hidden = !on; cards.hidden = on; $('menuLine').hidden = true; const f = (on ? sub : cards).querySelector(on ? 'button' : '[data-mode=' + from + ']'); if (f && document.activeElement && document.activeElement.closest && document.activeElement.closest('#menuBar')) f.focus(); };
+    sub.hidden = !on; cards.hidden = on; $('menuLine').hidden = true; if (on && which === 'seven') { const l = $('menuLine'); l.textContent = 'Each is one crisis in one trust: seven days, one decision a day. Today\'s crisis is new every day; the others are modelled on real events.'; l.hidden = false; l.dataset.for = 'seven-list'; } const f = (on ? sub : cards).querySelector(on ? 'button' : '[data-mode=' + from + ']'); if (f && document.activeElement && document.activeElement.closest && document.activeElement.closest('#menuBar')) f.focus(); };
   CARDS.forEach(c => cards.appendChild(modeButton(c, () => { if (c.id === 'seven' || c.id === 'scenario') list(c.id, true); else X.enterMode(c.id); })));
-  const saved = X.store.get('save'), r = $('menuResume');
-  r.hidden = !saved; if (saved) { r.innerHTML = '<button id="btnResume" title="Saved ' + saved.when + '">Resume ' + (CARDS.concat(OUTBREAKS).find(c => c.id === saved.game) || { name: saved.game }).name + '</button><button id="btnForget" class="quiet small">Forget it</button>';
+  let saved = X.store.get('save'); const r = $('menuResume');
+  if (saved && (!saved.game || !(X.modes[saved.game] || saved.game === 'design') || !saved.spec)) { X.store.del('save'); saved = null; } // a save from a mode that no longer exists, or a broken one
+  r.hidden = !saved; if (saved) { r.innerHTML = '<button id="btnResume" title="Saved ' + saved.when + '">Resume ' + (CARDS.concat(OUTBREAKS, X.scenarios || []).find(c => c.id === saved.game) || { name: 'your last game' }).name + '</button><button id="btnForget" class="quiet small">Forget it</button>';
     $('btnResume').onclick = () => X.resume(saved); $('btnForget').onclick = () => { X.store.del('save'); X.showMenu(); }; }
   if (X.draw && X.menuDraw) X.menuDraw();
 };
@@ -82,12 +83,20 @@ X.showMenu = function () { clearTimeout(X._t); clearTimeout(leaveMenu.t); docume
 (function () { const b = $('menuTitleBtn'), a = $('menuAbout'); b.onclick = () => { const on = !a.classList.contains('on'); a.classList.toggle('on', on); b.setAttribute('aria-expanded', String(on)); }; $('menuSettings').innerHTML = window.CatchmentIcons.label('settings', 'Settings', true); })();
 X.save = function () { const data = { game: state.game, when: new Date().toLocaleString('en-GB'), spec: X.spec(), extra: X.saveState ? X.saveState() : null };
   X.say(X.store.set('save', data) ? 'Saved on this device. Resume it from the menu.' : 'This browser will not let the game save (storage is switched off), but you can carry on playing.'); return data; };
+// Autosave (launch audit, 16 Dec 2026): leaving a game for the menu, or closing or reloading the page, keeps it to resume, so
+// one tap on Menu no longer throws a plan away. Only games with something to keep; never in the automated checks.
+const SAVEABLE = id => id === 'design' || id === 'ni' || id === 'covid' || /^scn_/.test(id || '');
+function worthKeeping() { if (!SAVEABLE(state.game) || navigator.webdriver || state.opening) return false;
+  if (state.game === 'ni') { const e = X.saveState && X.saveState(); return !!(e && e.decisions && e.decisions.length); }
+  return state.history.length > 0 || !!state.run; }
+X.autosave = function () { try { if (!worthKeeping()) return; X.store.set('save', { game: state.game, when: new Date().toLocaleString('en-GB'), spec: X.spec(), extra: X.saveState ? X.saveState() : null, auto: true }); } catch (e) { /* never in the way of leaving */ } };
+window.addEventListener('pagehide', () => X.autosave());
 X.resume = function (saved) { X.enterMode(saved.game); X.load(saved.spec, true); state.history = []; if (X.modes[saved.game] && X.modes[saved.game].resume && saved.extra) X.modes[saved.game].resume(saved.extra); X.draw(); };
-$('btnMenu').onclick = () => { X.showMenu(); try { if (history.replaceState) history.replaceState(null, '', location.pathname + location.search); } catch (e) { /* file:// pages may refuse */ } };
+$('btnMenu').onclick = () => X.showMenu();
 $('btnSave').onclick = () => { X.save(); window.CatchmentFeel.done($('btnSave')); };
 $('menuSettings').onclick = $('btnSettings').onclick = () => X.settings && X.settings.open();
 const route = () => { const h = (location.hash || '').slice(1); if (!h) { if (state.game !== 'menu') X.showMenu(); } else if (h !== state.game && (X.modes[h] || h === 'design')) X.enterMode(h); };
 window.addEventListener('hashchange', route); window.addEventListener('popstate', route);
-X.boot = function () { const h = (location.hash || '').slice(1); if (h && (X.modes[h] || h === 'design')) X.enterMode(h); else X.showMenu(); };
+X.boot = function () { const h = (location.hash || '').slice(1), saved = !navigator.webdriver && X.store.get('save'); if (h && saved && saved.auto && saved.game === h && saved.spec && (X.modes[h] || h === 'design')) { X.resume(saved); X.say('Welcome back: this is where you left off.'); } else if (h && (X.modes[h] || h === 'design')) X.enterMode(h); else X.showMenu(); };
 X.modes.design = { start() {} };
 })();

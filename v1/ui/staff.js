@@ -2,18 +2,23 @@
 (function () {
 'use strict';
 const C = window.CatchmentV1, X = window.CatchmentV1UI, D = X.D, E = X.E, state = X.state, fmt = X.fmt, money = X.money, $ = id => document.getElementById(id);
-state.gps = {}; state.staff = { funded: null, agency: false, international: {}, training: {} };
+state.gps = {}; state.staff = { funded: null, agency: false, fund_need: false, international: {}, training: {} };
 X.tabs.push(['gps', 'GPs'], ['staff', 'Staff']);
 X.specExtra.push(spec => { Object.keys(state.gps).forEach(zone => { if (state.gps[zone] > 0) spec.nodes.push({ type: 'gp_practice', zone, gps: state.gps[zone] }); });
-  spec.staff = { agency: state.staff.agency, international: state.staff.international, training: state.staff.training }; if (state.staff.funded) spec.staff.funded = state.staff.funded; });
+  spec.staff = { agency: state.staff.agency, international: state.staff.international, training: state.staff.training }; if (state.staff.funded) spec.staff.funded = state.staff.funded; else if (state.staff.agency && state.staff.fund_need) spec.staff.fund_need = true; });
 X.loadExtra.push(spec => { state.gps = {}; spec.nodes.forEach(n => { if (n.type === 'gp_practice') state.gps[n.zone] = n.gps; });
-  const s = spec.staff || {}; state.staff = { funded: s.funded || null, agency: !!s.agency, international: Object.assign({}, s.international), training: Object.assign({}, s.training) }; });
+  const s = spec.staff || {}; state.staff = { funded: s.funded || null, agency: !!s.agency, fund_need: !!s.fund_need, international: Object.assign({}, s.international), training: Object.assign({}, s.training) }; });
 const plan = () => C.staffPlan(X.spec(), D);
 X.overBudget = () => { const R = C.runningPlan(X.spec(), D); return R.cost > R.budget + 1e-6 ? 'That would take staff, social care and theatres to ' + money(R.cost) + ' a year, over the running budget of ' + money(R.budget) + '.' : false; };
 // worked out again only when the plan changes (it was redone, and the line rewritten, on every replay draw)
 let wagesKey = '';
-X.headerExtra.push(() => { const spec = X.spec(), key = JSON.stringify(spec); if (key === wagesKey && $('wages').innerHTML) return; wagesKey = key; const R = C.runningPlan(spec, D); $('wages').innerHTML = 'Running budget: ' + X.figRule('', money(R.cost) + ' of ' + money(R.budget), 'The running budget is what today\'s staff and social care cost each year, from published pay and care costs. Staff, care packages and care home places are paid from it every year.') + ' a year'; $('wages').className = R.cost > R.budget ? 'over' : ''; });
+X.headerExtra.push(() => { const spec = X.spec(), key = JSON.stringify(spec); if (key === wagesKey && $('wages').innerHTML) return; wagesKey = key; const R = C.runningPlan(spec, D); $('wages').innerHTML = 'Running budget: ' + X.figRule('', money(R.cost) + ' of ' + money(R.budget), 'The running budget is what today\'s staff and social care cost each year, from published pay and care costs. Staff, care packages and care home places are paid from it every year.') + ' a year'; $('wages').className = R.cost > R.budget ? 'over' : '';
+  // staff gap (launch audit, 16 Dec 2026): new beds and ambulances need people, and only today's staff exist; say so where the money is, not only under Staff
+  const P = C.staffPlan(spec, D), short = C.GROUPS.map(g => ({ g, f: P.need[g] >= 0.5 ? Math.min(1, C.staffSupply(P, D, g, 0).have / P.need[g]) : 1 })).filter(x => x.f < 0.995), w = $('staffWarn');
+  if (w) { w.hidden = !short.length; w.innerHTML = short.length ? 'Short of staff: ' + short.map(x => lower(x.g) + ' ' + Math.floor(x.f * 100) + '%').join(', ') + ' of posts filled. <u>Staff</u>' : ''; } });
+$('staffWarn').onclick = () => { state.tab = 'staff'; state.sel = null; state.moving = false; if (X.sheet && (X.sheet.state === 'hidden' || X.sheet.state === 'peek')) X.sheet.set('half'); X.draw(); };
 X.drawExtra = (g, px, el) => { if (state.mode !== 'plan' || state.tab !== 'gps') return; Object.keys(state.gps).forEach(z => { if (!state.gps[z]) return; const q = E.map.zones.find(k => k.id === z), p = px(q.lon, q.lat); el('circle', { cx: p[0], cy: p[1], r: 2 + Math.sqrt(state.gps[z]) * 1.6, class: 'gp' }, g); }); };
+const lower = g => g === 'gps' ? 'GPs' : C.GROUP_LABEL[g].toLowerCase(); // never "gps"
 const totalGps = () => Object.values(state.gps).reduce((a, b) => a + b, 0);
 // Short sentence on whether each staff group can be found, for the Staff tab and the GP tab.
 function limits(P) { return C.GROUPS.map(g => { const s0 = C.staffSupply(P, D, g, 0), s9 = C.staffSupply(P, D, g, 3649), need = P.need[g]; if (need < 0.5) return null;
@@ -43,11 +48,12 @@ X.panels.staff = function (box) {
   why.onclick = () => { whyLine.hidden = !whyLine.hidden; why.setAttribute('aria-expanded', String(!whyLine.hidden)); }; payRow.appendChild(auto); payRow.appendChild(why); box.appendChild(payRow); box.appendChild(whyLine);
   // the posts paid for, group by group, are still there for anyone who wants them
   const fold = document.createElement('details'); fold.id = 'paidFold'; fold.innerHTML = '<summary>Posts paid for, group by group</summary>'; C.GROUPS.forEach(g => { const r = document.createElement('label'); r.className = 'row'; r.innerHTML = '<span>' + C.GROUP_LABEL[g] + '</span>'; r.appendChild(num(P.funded[g], v => { const old = S.funded; X.tryChange(() => { S.funded = Object.assign({}, P.funded, { [g]: v }); }, () => { S.funded = old; }); })); fold.appendChild(r); }); box.appendChild(fold);
-  const lab = document.createElement('label'); lab.style.display = 'block'; lab.style.margin = '8px 0'; lab.innerHTML = '<input type="checkbox" id="agency"' + (S.agency ? ' checked' : '') + '> Fill gaps with agency staff (costs ' + Math.round(D.n('agency_premium_nurses') * 100) + '% more for nurses, ' + Math.round(D.n('agency_premium_doctors') * 100) + '% more for doctors; at most ' + Math.round(D.n('agency_cap') * 100) + '% of posts)'; box.appendChild(lab);
-  lab.querySelector('input').onchange = e => { const v = e.target.checked; X.tryChange(() => { S.agency = v; }, () => { S.agency = !v; }); };
+  const lab = document.createElement('label'); lab.style.display = 'block'; lab.style.margin = '8px 0'; lab.innerHTML = '<input type="checkbox" id="agency"' + (S.agency ? ' checked' : '') + '> Fill gaps with agency staff: pays for every post the plan needs and hires agency staff where no one else can be found (costs ' + Math.round(D.n('agency_premium_nurses') * 100) + '% more for nurses, ' + Math.round(D.n('agency_premium_doctors') * 100) + '% more for doctors; at most ' + Math.round(D.n('agency_cap') * 100) + '% of posts)'; box.appendChild(lab);
+  lab.querySelector('input').onchange = e => { const v = e.target.checked, fn = S.fund_need; X.tryChange(() => { S.agency = v; S.fund_need = v; }, () => { S.agency = !v; S.fund_need = fn; }); }; /* ticking it alone used to do nothing: agency staff only fill posts that are paid for */
   box.insertAdjacentHTML('beforeend', '<div id="staffLimits">' + limits(P).map(l => '<p>' + l.text + '</p>').join('') + '</div><p class="soft">Recruiting from abroad costs £' + fmt(D.n('intl_cost')) + ' a head and takes about ' + Math.round(D.n('intl_delay_days') / 30) + ' months. An extra training place costs £' + fmt(D.n('train_cost_place_year')) + ' a year; nurses and paramedics arrive after ' + D.n('train_years_nurses') + ' years, doctors and GPs after ' + D.n('train_years_doctors') + '. When a group is short, hospitals with fewer working-age people in reach take more of the gaps.</p>');
 };
 X.reportExtra = R => { const s = R.res.summary, last = {}; R.log.staff.forEach(e => { (last[e.group] = last[e.group] || []).push(e); });
-  return '<p id="gpReport">GPs: ' + fmt(s.gps.could_not_get_appointment_per_year) + ' appointments a year could not be met, and about ' + fmt(s.gps.went_to_ae_instead_per_year) + ' of those people a year went to A&E instead.</p><p id="staffReport">Posts filled (year 1 → year 10): '
-    + C.GROUPS.filter(g => last[g]).map(g => C.GROUP_LABEL[g].toLowerCase() + ' ' + Math.round(last[g][0].fill * 100) + '% → ' + Math.round(last[g][last[g].length - 1].fill * 100) + '%').join(', ') + '.</p>'; };
+  const one = C.GROUPS.every(g => !last[g] || last[g].length < 2), unmet = Math.round(s.gps.could_not_get_appointment_per_year);
+  return '<p id="gpReport">GPs: ' + (unmet ? fmt(unmet) + ' appointment' + (unmet === 1 ? '' : 's') + ' a year could not be met, and about ' + fmt(s.gps.went_to_ae_instead_per_year) + ' of those people a year went to A&E instead.' : 'every GP appointment asked for could be met.') + '</p><p id="staffReport">Posts filled' + (one ? ': ' : ' (year 1 → year ' + Math.max.apply(null, C.GROUPS.map(g => last[g] ? last[g].length : 0)) + '): ')
+    + C.GROUPS.filter(g => last[g]).map(g => lower(g) + ' ' + Math.round(last[g][0].fill * 100) + '%' + (one ? '' : ' → ' + Math.round(last[g][last[g].length - 1].fill * 100) + '%')).join(', ') + '.</p>'; };
 })();

@@ -62,6 +62,7 @@ const URL = 'file://' + path.join(__dirname, '../index.html'), near = (a, b) => 
     const fit = await page.evaluate(() => Array.from(document.querySelectorAll('#menuOutbreaks .mode-btn')).every(b => { const r = b.getBoundingClientRect(); return r.left >= -1 && r.right <= innerWidth + 1 && r.bottom <= innerHeight + 1; })); ok(fit, vp.name + ': the list fits the screen');
     // a week through the board, by the solver's best line
     const P = D.crisis.puzzles.puzzles, pz = P.find(p => p.lines[0].some(m => m[0] === 'brief') && (vp.touch ? p.noexec : !p.noexec)) || P[0], best = pz.lines[0], n = pz.n;
+    await page.clock.setFixedTime(new Date(pz.iso + 'T12:00:00')); // the week's own day: a link can go back to a week, never ahead
     await page.goto(URL + '?board=2d&n=' + n + '#week'); await page.waitForSelector('#crHand');
     ok(await page.isVisible('#btnPlay') && (await page.locator('#crHand .dly-card').count()) === pz.hand.length && (await page.locator('#crThreats li').count()) >= 1 && (await page.locator('#crStand .cr-aud').count()) === 3, vp.name + ': #' + n + ' (' + pz.case + ') opens with its ' + pz.hand.length + ' cards, what is coming, and standing with three audiences');
     ok((await page.textContent('#crTarget')).indexOf(pz.target.toLocaleString('en-GB')) >= 0 && /Modelled on/.test(await page.textContent('#crModel')), vp.name + ': one plain target, and the real event the week is modelled on (' + (await page.textContent('#crModel')).trim().slice(0, 80) + ')');

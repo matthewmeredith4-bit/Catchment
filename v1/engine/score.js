@@ -90,23 +90,27 @@ C.score = function (s, par, D) {
 // The report card's words (Layer 6), built from the run's log against NI today's: the measure that most beat NI today and the one
 // that most fell short fill a template from v1/report_templates.json; the legacy line compares year 10 with NI today's year 10.
 C.REPORT_MEASURES = [
-  { key: 'ae', what: 'A&E patients waiting over 12 hours', get: s => s.waits.long_wait_share },
-  { key: 'cat2', what: 'Category 2 ambulance waits', get: s => s.response.cat2_mean_min },
-  { key: 'list', what: 'the planned-surgery waiting list', get: s => s.planned.list_mean },
-  { key: 'held', what: 'beds held by patients well enough to leave', get: s => s.care.delayed_beds },
-  { key: 'unmet', what: 'people going without the care they need', get: s => s.care.without_care_home_place + s.care.without_home_care },
-  { key: 'mh', what: 'days people in a mental health crisis waited in A&E for a bed', get: s => s.mental_health.days_waited_in_ae_per_year },
-  { key: 'hot', what: 'days hospitals ran over 100% full', get: s => s.hot.hospital_days_per_year },
-  { key: 'cost', what: 'the cost per person', get: s => s.cost.per_head_per_year },
-  { key: 'fair', what: 'the gap between the most deprived areas and the rest', get: s => s.fairness.gap },
-  { key: 'lives', what: 'deaths among people the system was there for', get: s => s.lives.deaths_per_year, serious: true }
+  { key: 'ae', count: true, what: 'A&E patients waiting over 12 hours', get: s => s.waits.long_wait_share },
+  { key: 'cat2', words: ['shorter', 'longer'], what: 'Category 2 ambulance waits', get: s => s.response.cat2_mean_min },
+  { key: 'list', words: ['shorter', 'longer'], what: 'the planned-surgery waiting list', get: s => s.planned.list_mean },
+  { key: 'held', count: true, what: 'beds held by patients well enough to leave', get: s => s.care.delayed_beds },
+  { key: 'unmet', count: true, what: 'people going without the care they need', get: s => s.care.without_care_home_place + s.care.without_home_care },
+  { key: 'mh', count: true, what: 'days people in a mental health crisis waited in A&E for a bed', get: s => s.mental_health.days_waited_in_ae_per_year },
+  { key: 'hot', count: true, what: 'days hospitals ran over 100% full', get: s => s.hot.hospital_days_per_year },
+  { key: 'cost', words: ['lower', 'higher'], what: 'the cost per person', get: s => s.cost.per_head_per_year },
+  { key: 'fair', words: ['narrower', 'wider'], what: 'the gap between the most deprived areas and the rest', get: s => s.fairness.gap },
+  { key: 'lives', count: true, what: 'deaths among people the system was there for', get: s => s.lives.deaths_per_year, serious: true }
 ];
 C.reportCard = function (s, par, D, seed) {
   const T = D.templates, pick = (list, k) => list[((seed || 1) * 2654435761 + k * 40503) % list.length >>> 0], pct = r => Math.round(Math.abs(r - 1) * 100);
   const rows = C.REPORT_MEASURES.map(m => { const you = m.get(s), them = m.get(par); return Object.assign({}, m, { you, them, ratio: them > 0 ? you / them : (you > 0 ? 9 : 1) }); }).filter(r => isFinite(r.ratio));
   const sorted = rows.slice().sort((a, b) => a.ratio - b.ratio), best = sorted[0], worst = sorted[sorted.length - 1];
-  const say = r => Math.abs(r.ratio - 1) < 0.005 ? r.what + ' were the same as with NI today\'s network' : r.what + ' ' + (/^the /.test(r.what) && !/s$/.test(r.what.split(' ').pop()) ? 'was ' : 'were ') + pct(r.ratio) + '% ' + (r.ratio < 1 ? 'lower' : 'higher') + ' than with NI today\'s network';
-  const kind = rows.every(r => Math.abs(r.ratio - 1) < 0.005) ? 'same' : best.ratio >= 1 ? 'none_better' : worst.ratio <= 1 ? (best.serious && T.lives_better_all ? 'lives_better_all' : 'none_worse') : worst.serious ? 'serious' : best.serious && T.lives_better ? 'lives_better' : 'light', line = /* deaths are never the subject of a light line */ pick(T[kind], 1).replace('{best}', say(best)).replace('{worst}', say(worst));
+  // counts read "there were 5% fewer A&E patients waiting over 12 hours"; levels read "the cost per person was 5% lower"
+  const say = r => { const same = Math.abs(r.ratio - 1) < 0.005, vs = ' than with NI today\'s network';
+    if (r.count) return same ? 'there were as many ' + r.what + ' as with NI today\'s network' : 'there were ' + pct(r.ratio) + '% ' + (r.ratio < 1 ? 'fewer ' : 'more ') + r.what + vs;
+    const verb = /^the /.test(r.what) ? ' was ' : ' were ', w = r.words || ['lower', 'higher'];
+    return r.what + verb + (same ? 'the same as with NI today\'s network' : pct(r.ratio) + '% ' + (r.ratio < 1 ? w[0] : w[1]) + vs); };
+  const kind = rows.every(r => Math.abs(r.ratio - 1) < 0.005) ? 'same' : best.ratio >= 0.995 /* an unchanged measure never "shone" */ ? 'none_better' : worst.ratio <= 1.005 ? (best.serious && T.lives_better_all ? 'lives_better_all' : 'none_worse') : worst.serious ? 'serious' : best.serious && T.lives_better ? 'lives_better' : 'light', line = /* deaths are never the subject of a light line */ pick(T[kind], 1).replace('{best}', say(best)).replace('{worst}', say(worst));
   // legacy: year 10 against NI today's year 10
   const y10 = (o, k) => { const a = k === 'ae' ? o.waits.by_year : k === 'list' ? o.planned.list_by_year : k === 'held' ? o.care.delayed_by_year : null; return a && a.length ? a[a.length - 1] : null; };
   const ratios = ['ae', 'list', 'held'].map(k => { const a = y10(s, k), b = y10(par, k); return a != null && b > 0 ? a / b : null; }).filter(v => v != null).concat([s.response.cat2_mean_min / par.response.cat2_mean_min]);

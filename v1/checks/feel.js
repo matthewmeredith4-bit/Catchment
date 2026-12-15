@@ -104,7 +104,7 @@ const settled = async page => { await sleep(50); for (let i = 0; i < 80; i++) { 
       await openIt(); await page.waitForSelector(sel + ':not([hidden])'); await page.waitForTimeout(150); await page.keyboard.press('Escape'); await page.waitForTimeout(100); ok(await page.isHidden(sel), 'Escape closes ' + name); }
     // the guided first minute can be replayed from settings
     await page.click('#btnSettings'); await page.click('#setHow'); await page.waitForSelector('#coach'); const c1 = await page.textContent('#coach'); await page.click('#btnToday'); await page.waitForTimeout(900); const c2 = await page.textContent('#coach');
-    ok(/load Northern Ireland/.test(c1) && /run it for 10 years/.test(c2), '"How to play" replays the guided first minute: one hint at a time ("' + c1.replace('Skip', '').slice(0, 40) + '…" then "' + c2.replace('Skip', '').slice(0, 40) + '…")'); await page.click('#coachSkip');
+    ok(/tap a hospital/.test(c1) && /press Play/.test(c2), '"How to play" replays the guided first minute: one hint at a time ("' + c1.replace('Skip', '').slice(0, 40) + '…" then "' + c2.replace('Skip', '').slice(0, 40) + '…")'); await page.click('#coachSkip');
     await page.context().close(); }
 
   // ---------------------------------------------------------------- the bottom sheet and tap targets (phone, real touch)

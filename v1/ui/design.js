@@ -17,7 +17,8 @@ const auto = !!navigator.webdriver, asked = k => new RegExp('[?&]' + k + '=1').t
 // ---- a run in slices. steps = [{ day, spec }] in day order (the first at day 0): the system changes at each later step.
 X.runAsync = function (steps, opts, done, speed) {
   const o = Object.assign({ keep }, opts || {}), job = { fast: speed !== 'idle', cancelled: false }; let h = null, i = 1;
-  const slice = () => { if (job.cancelled) return; const t0 = performance.now(), ms = job.fast ? 45 : 10;
+  const slice = () => { try { work(); } catch (e) { job.failed = true; if (job.onFail) job.onFail(e); if (X.fault) X.fault(e); } }; // a fault never leaves Play spinning
+  const work = () => { if (job.cancelled) return; const t0 = performance.now(), ms = job.fast ? 45 : 10;
     if (!h) h = C.startSim(steps[0].spec, D, o);
     else while (performance.now() - t0 < ms) { const stop = i < steps.length ? Math.min(steps[i].day, h.sim.days) : h.sim.days;
       if (h.sim.next >= stop) { if (i < steps.length && steps[i].day < h.sim.days) { C.applyChange(h, steps[i].spec); i++; continue; } break; }
@@ -33,7 +34,7 @@ const pars = {};
 const parSpec = spec => Object.assign({}, D.par, { seed: spec.seed || 1, sensitivity: spec.sensitivity, outbreak: spec.outbreak });
 X.parFor = function (spec, years, cb, speed) { const key = [spec.seed || 1, JSON.stringify(spec.sensitivity || null), spec.outbreak || '', years || ''].join('|'); let p = pars[key];
   if (p && p.res) { cb(p); return; }
-  if (!p) { p = pars[key] = { waiting: [] }; p.job = X.runAsync([{ day: 0, spec: parSpec(spec) }], years ? { years } : {}, res => { p.res = res; p.log = logOf(res); p.waiting.forEach(f => f(p)); p.waiting = []; }, speed); }
+  if (!p) { p = pars[key] = { waiting: [] }; p.job = X.runAsync([{ day: 0, spec: parSpec(spec) }], years ? { years } : {}, res => { p.res = res; p.log = logOf(res); p.waiting.forEach(f => f(p)); p.waiting = []; }, speed);  p.job.onFail = () => { delete pars[key]; }; }
   if (speed !== 'idle') p.job.fast = true; if (cb) p.waiting.push(cb); };
 const plainSpec = () => ({ seed: state.seed });
 // the menu is a quiet moment: work the par out there, gently, so the opening and the first Play start at once
@@ -100,6 +101,8 @@ X.headerExtra.push(() => { const b = $('btnChange'), on = !!targets && !state.op
 function fresh() { targets = null; endMid(); X.backToPlan(); }
 
 // ---- "If nothing changes"
+const TODAY_INTRO = 'This is Northern Ireland today. Tap a hospital to change it, or pick a tool below, then press <b>Play 10 years</b>.';
+X.loadExtra.push(spec => { if (X.planIntro === TODAY_INTRO && !spec.nodes.some(n => n.type === 'hospital')) delete X.planIntro; }); // Clear empties the map: the line follows
 const SECONDS = 20, box = $('nothing');
 const wantOpening = () => !scn && (asked('nothing') || (!auto && !X.store.get('seen_nothing')));
 function yearLine(s, y) { return '<span class="nothing-year">Year ' + (y + 1) + '</span><span class="nothing-figure"><b id="nothingPc">' + Math.round(s.waits.by_year[y] * 100) + '%</b> of A&E patients wait over 12 hours this year</span>'; }
@@ -121,10 +124,10 @@ function finish(par) { if (!state.opening || box.classList.contains('done')) ret
   const row = (label, a, b, rule) => '<tr><td>' + label + '</td><td>' + a + '</td><td class="arrow" aria-hidden="true">→</td><td>' + X.figRule(rule, '<b>' + b + '</b>', why) + '</td></tr>';
   box.className = 'nothing done'; box.setAttribute('role', 'dialog'); box.setAttribute('aria-label', 'Ten years on, if nothing changes');
   box.innerHTML = '<p class="nothing-kicker">If nothing changes</p><h2 class="nothing-head">Ten years on</h2><table class="nothing-table"><tr><th></th><th>Year 1</th><th></th><th>Year ' + s.years + '</th></tr>'
-    + row('A&E patients waiting over 12 hours', pc(s.waits.by_year[0]), pc(s.waits.by_year[n]), 'R13,R28')
+    + row('A&E patients waiting over 12 hours, across the year', pc(s.waits.by_year[0]), pc(s.waits.by_year[n]), 'R13,R28')
     + (s.planned ? row('Planned-surgery waiting list', fmt(s.planned.list_start), fmt(s.planned.list_end), 'R28') : '')
     + (s.care && s.care.delayed_by_year.length ? row('Beds held by people waiting for care', fmt(s.care.delayed_by_year[0]), fmt(s.care.delayed_by_year[n]), 'R24,R28') : '')
-    + '</table><p class="soft">Nothing was closed or cut: the population aged and nothing was added. The model has no staff leaving, so the real picture is likely worse.</p>'
+    + '</table><p class="soft">Nothing was closed or cut: the population aged and nothing was added. These are the model\'s figures, not a forecast: it has no staff leaving, which would make things worse, and its waiting list grows faster than the real one has (see Sources and method).</p>'
     + '<div class="nothing-buttons"><button id="nothingFix" class="main">Your turn: fix today\'s system</button><button id="nothingScratch">Build from scratch</button></div>';
   $('nothingFix').onclick = () => leave(true); $('nothingScratch').onclick = () => leave(false); X.draw(); const f = $('nothingFix'); if (f && !auto) f.focus(); }
 function leave(withToday) { if (!state.opening) return; state.opening = false; X.store.set('seen_nothing', 1); document.body.classList.remove('opening'); box.hidden = true; box.innerHTML = '';
@@ -132,14 +135,16 @@ function leave(withToday) { if (!state.opening) return; state.opening = false; X
   ['btnToday', 'btnClear', 'btnUndo', 'btnPlay'].forEach(k => { $(k).hidden = false; });
   state.run = null; state.mode = 'plan'; state.playing = false; state.report = false; state.day = 0; state.speed = X.SPEEDS[1]; $('banner').hidden = true;
   X.load(withToday ? E.par : { nodes: [] }, true); state.history = [];
-  if (withToday) X.planIntro = 'This is Northern Ireland today. Tap a hospital to change it, or pick a tool below, then press <b>Play 10 years</b>.';
+  if (withToday) X.planIntro = TODAY_INTRO; else delete X.planIntro;
   X.draw(); }
 X.nothing = { open: opening, leave, showing: () => !!state.opening };
 X.onLeaveDesign = () => { if (state.opening) { state.opening = false; document.body.classList.remove('opening'); box.hidden = true; } };
 
 // ---- the modes
 function common() { targets = null; state.mid = null; state.opening = false; box.hidden = true; document.body.classList.remove('opening'); X.playMode = play; X.backHandler = fresh; X.playLabel = playWord(); X.onLeave = X.onLeaveDesign; }
-X.modes.design = { start() { scn = null; common(); X.planFoot = b => { if (state.mid) return; const q = document.createElement('button'); q.className = 'quiet small'; q.id = 'btnNothing'; q.textContent = 'See what happens if nothing changes'; q.onclick = opening; b.appendChild(q); }; if (wantOpening()) opening(); } };
+X.modes.design = { start() { scn = null; common(); X.planFoot = b => { if (state.mid) return; const q = document.createElement('button'); q.className = 'quiet small'; q.id = 'btnNothing'; q.textContent = 'See what happens if nothing changes'; q.onclick = opening; b.appendChild(q); };
+  // later visits start where the first one leaves the player, at today's network (the checks start from an empty board)
+  if (wantOpening()) opening(); else if (!auto) { X.load(E.par, true); state.history = []; X.planIntro = TODAY_INTRO; } } };
 
 // ---- short scenarios
 const SC = (E.scenarios && E.scenarios.scenarios) || [];
@@ -148,7 +153,7 @@ X.scenarios = SC.map(s => ({ id: s.id, name: s.name, line: s.line, goal: s.goal,
 function measure(s, res, log) { if (s.measure === 'list_end') return res.summary.planned.list_end; if (s.measure === 'cat2_min') return res.summary.response.cat2_mean_min;
   let long = 0, load = 0; for (let d = 0; d < log.days; d++) { const W = log.ward[d] || {}; Object.keys(W).forEach(id => { if (X.siteTrust(id) !== s.focus) return; long += W[id].long; load += W[id].ed[0]; }); } return load ? long / load : 0; }
 function scenarioResult(res, log, par) { const you = measure(scn, res, log), ni = measure(scn, par.res, par.log), ratio = ni > 0 ? you / ni : 1;
-  return { you, ni, ratio, stars: ratio < 1 ? (ratio <= D.n('grade_a_ratio') ? 3 : ratio <= D.n('grade_b_ratio') ? 2 : 1) : 0 }; }
+  return { you, ni, ratio, stars: ratio < 0.995 /* a rounding difference is not a win */ ? (ratio <= D.n('grade_a_ratio') ? 3 : ratio <= D.n('grade_b_ratio') ? 2 : 1) : 0 }; }
 const showM = (s, v) => s.measure === 'area_long_waits' ? (v * 100).toFixed(1) + '%' : s.measure === 'cat2_min' ? (+v).toFixed(1) : fmt(v);
 const starsHtml = n => '<span class="stars" role="img" aria-label="' + n + ' of 3 stars">' + [0, 1, 2].map(i => '<i class="star' + (i < n ? ' on' : '') + '"></i>').join('') + '</span>';
 X.starsHtml = starsHtml;
@@ -156,5 +161,5 @@ SC.forEach(s => { X.modes[s.id] = { start() { scn = s; common(); X.load(E.par, t
   X.reportHead = R => { const r = R.res.scenario; return !r ? '' : r.stars ? ['', 'One star', 'Two stars', 'Three stars'][r.stars] : 'No star this time'; };
   X.reportTop = R => { const r = R.res.scenario; if (!r) return ''; const pc = Math.round(Math.abs(1 - r.ratio) * 100);
     return '<div id="scenarioResult" class="scenario-result">' + starsHtml(r.stars) + '<p><b>' + showM(s, r.you) + '</b> ' + esc(s.what) + '. Today\'s network left alone: ' + X.figRule('R13,R21', showM(s, r.ni), 'Northern Ireland\'s real network run through the same model, the same months and the same luck, with nothing changed.') + '. '
-      + (r.stars ? 'That is ' + pc + '% better.' : r.ratio > 1 ? 'That is ' + pc + '% worse.' : 'No better than leaving it alone.') + '</p><p class="soft">One star for beating today\'s network, two at ' + X.fig('grade_b_ratio', Math.round((1 - D.n('grade_b_ratio')) * 100) + '% better') + ', three at ' + X.fig('grade_a_ratio', Math.round((1 - D.n('grade_a_ratio')) * 100) + '% better') + '.</p><p class="soft">The four grades below are for the whole of Northern Ireland over the same time.</p></div>'; }; } }; });
+      + (r.stars ? 'That is ' + pc + '% better.' : r.ratio > 1 && pc ? 'That is ' + pc + '% worse.' : 'About the same as leaving it alone.') + '</p><p class="soft">One star for beating today\'s network, two at ' + X.fig('grade_b_ratio', Math.round((1 - D.n('grade_b_ratio')) * 100) + '% better') + ', three at ' + X.fig('grade_a_ratio', Math.round((1 - D.n('grade_a_ratio')) * 100) + '% better') + '.</p><p class="soft">The four grades below are for the whole of Northern Ireland over the same time.</p></div>'; }; } }; });
 })();

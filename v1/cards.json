@@ -2,7 +2,7 @@
  "note": "Info cards (brief 3 Dec 2026, A10). Three layers: in the game, in real life, the evidence (bank keys from engine/figmap.js; values, grades and sources come from bank/). Neutral tone, no numbers in the text: numbers come from the bank. 'first' lists the log's first-time events that open the card.",
  "cards": [
   { "id": "hospitals", "title": "Hospital beds", "first": ["beds_full", "running_hot", "escalation_money_out"],
-    "game": "Each hospital has general beds. When they fill, patients who need admitting wait in A&E for a bed, and the hospital may open escalation beds and run hot, which costs more and raises the risk for patients admitted that day.",
+    "game": "Each hospital has general beds. When they fill, patients who need admitting wait in A&E for a bed, and the hospital may open escalation beds and run over 100% full, which costs more and raises the risk for patients admitted that day.",
     "real": "Northern Ireland's hospitals run close to full most of the year. When beds are full, admitted patients wait in A&E, sometimes on trolleys, and planned operations are cancelled to free beds. Part of the problem is patients who are well enough to leave but are waiting for care elsewhere.",
     "evidence": ["p12_occ0", "real_ed_12h_type1", "cost_general_bed_day", "nurses_per_bed", "real_delayed_beds"] },
   { "id": "ae", "title": "A&E", "first": ["ae_overflow"],

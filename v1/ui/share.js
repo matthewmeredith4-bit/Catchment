@@ -6,9 +6,11 @@
 const X = window.CatchmentV1UI, state = X.state, $ = id => document.getElementById(id);
 const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
 const W = 1200, H = 630;
+// the game's public address, on every shared result (docs/HOSTING.md)
+const SITE = 'https://matthewmeredith4-bit.github.io/Catchment/'; X.SITE = SITE;
 function modeName() { const m = $('modeName'); return m ? m.textContent.replace(/\s*Beta\s*$/, '').trim() : ''; }
 X.shareText = function (R) { const sc = R.res.score, sr = R.res.scenario, g = sc.grades;
-  return 'Catchment · ' + modeName() + ': ' + (sr ? sr.stars + ' of 3 stars' : sc.rank + ', score ' + X.scoreOf(sc) + ' of 100 (Northern Ireland today scores 50)') + '. Lives ' + g.lives.grade + ', waiting times ' + g.waits.grade + ', cost ' + g.cost.grade + ', fairness ' + g.fairness.grade + '.'; };
+  return 'Catchment · ' + modeName() + ': ' + (sr ? sr.stars + ' of 3 stars' : sc.rank + ', score ' + X.scoreOf(sc) + ' of 100 (Northern Ireland today scores 50)') + '. Lives ' + g.lives.grade + ', waiting times ' + g.waits.grade + ', cost ' + g.cost.grade + ', fairness ' + g.fairness.grade + '. ' + SITE; };
 // the map: the 3D board's own canvas, drawn afresh so its pixels can be read; null on the flat map
 function mapImage() { const b = X.board; if (!b || !b.active || !b.renderer) return null; try { b.renderer.render(b.scene.scene, b.camera); return b.renderer.domElement; } catch (e) { return null; } }
 X.shareCard = function (R) { const c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d'), sc = R.res.score, sr = R.res.scenario;
@@ -24,13 +26,14 @@ X.shareCard = function (R) { const c = document.createElement('canvas'); c.width
   x.font = '500 26px ' + sans; x.fillStyle = soft; x.fillText(sr ? 'against today\'s network, left alone' : 'Score ' + X.scoreOf(sc) + ' of 100 · NI today scores 50', 56, 274);
   // the four grades, one a line
   const G = sc.grades; ['lives', 'waits', 'cost', 'fairness'].forEach((k, i) => { const y = 356 + i * 54; x.fillStyle = accent; x.font = '600 40px ' + serif; x.fillText(G[k].grade, 56, y); x.fillStyle = ink; x.font = '500 26px ' + sans; x.fillText(G[k].label, 110, y - 3); });
-  x.fillStyle = soft; x.font = '500 20px ' + sans; x.fillText('Grades against Northern Ireland\'s real network, A to E', 56, H - 40);
+  x.fillStyle = soft; x.font = '500 20px ' + sans; x.fillText('Grades against Northern Ireland\'s real network, A to E', 56, H - 52); x.font = '500 16px ' + sans; x.fillText(SITE.replace(/^https:\/\//, '').replace(/\/$/, '') + (img ? ' · Map © OpenStreetMap contributors' : ''), 56, H - 24);
   return c; };
-function share(R, btn) { const text = X.shareText(R), c = X.shareCard(R), name = 'catchment-result.png';
+function share(R, btn, ready) { const text = X.shareText(R), name = 'catchment-result.png';
   const fallback = blob => { try { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); } catch (e) { /* no download here */ }
     try { navigator.clipboard.writeText(text).then(() => X.say('Picture saved and the result line copied.'), () => X.say('Picture saved.')); } catch (e) { X.say('Picture saved.'); } };
-  c.toBlob(blob => { if (!blob) { X.say('This browser could not make the picture.'); return; } let file = null; try { file = new File([blob], name, { type: 'image/png' }); } catch (e) { file = null; }
-    if (file && navigator.canShare && navigator.canShare({ files: [file] })) navigator.share({ files: [file], text }).catch(() => {}); else fallback(blob);
-    if (window.CatchmentFeel && btn) window.CatchmentFeel.done(btn); }, 'image/png'); }
-X.reportFoot = function (box, R) { if (!R || !R.res || !R.res.score) return; const p = document.createElement('p'); p.className = 'share-row'; p.innerHTML = '<button id="btnShare">Share this result</button>'; box.appendChild(p); p.firstChild.onclick = ev => share(state.run, ev.currentTarget); };
+  const send = blob => { if (!blob) { X.say('This browser could not make the picture.'); return; } let file = null; try { file = new File([blob], name, { type: 'image/png' }); } catch (e) { file = null; }
+    if (file && navigator.canShare && navigator.canShare({ files: [file] })) navigator.share({ files: [file], text }).catch(e => { if (!e || e.name !== 'AbortError') fallback(blob); }); else fallback(blob);
+    if (window.CatchmentFeel && btn) window.CatchmentFeel.done(btn); };
+  if (ready && ready.blob) send(ready.blob); else X.shareCard(R).toBlob(send, 'image/png'); }
+X.reportFoot = function (box, R) { if (!R || !R.res || !R.res.score) return; const p = document.createElement('p'); p.className = 'share-row'; p.innerHTML = '<button id="btnShare">Share this result</button>'; box.appendChild(p); const ready = {}; try { X.shareCard(R).toBlob(b => { ready.blob = b; }, 'image/png'); } catch (e) { /* made on the tap instead */ } p.firstChild.onclick = ev => share(state.run, ev.currentTarget, ready); };
 })();

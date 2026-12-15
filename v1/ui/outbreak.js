@@ -12,8 +12,8 @@ const NOTE = { covid: 'Replays COVID-19 hospital admissions in Northern Ireland,
 X.outbreakNote = NOTE;
 X.showStrip = html => { const s = $('strip'); s.innerHTML = html; s.hidden = !html; };
 // the real facts, stated once with their sources (shared by the Design outbreak report and the COVID measures game)
-X.covidFacts = () => { const q = D.figures.v1_covid_inquiry_quote; return '<p id="covidFacts">The UK COVID-19 Inquiry\'s summary of the pandemic\'s impact on healthcare: "' + q.value + '" (Module 3, ' + q.year_or_period + ').</p>'
-    + '<p class="soft">Real NI peaks for comparison: ' + fmt(D.n('covid_peak_inpatients_jan2021')) + ' COVID patients in hospital on 13 January 2021, ' + fmt(D.n('covid_peak_icu_jan2021')) + ' in intensive care on 24 January 2021, when NI had opened ' + fmt(D.n('covid_icu_beds_peak')) + ' intensive care beds against about ' + fmt(D.n('par_icu_beds')) + ' normally. The game keeps your intensive care at the size you built.</p>'; };
+X.covidFacts = inGame => { const q = D.figures.v1_covid_inquiry_quote; return '<p id="covidFacts">The UK COVID-19 Inquiry\'s summary of the pandemic\'s impact on healthcare: "' + q.value + '" (Module 3, ' + q.year_or_period + ').</p>'
+    + '<p class="soft">Real NI peaks for comparison: ' + fmt(D.n('covid_peak_inpatients_jan2021')) + ' COVID patients in hospital on 13 January 2021, ' + fmt(D.n('covid_peak_icu_jan2021')) + ' in intensive care on 24 January 2021, when NI had opened ' + fmt(D.n('covid_icu_beds_peak')) + ' intensive care beds against about ' + fmt(D.n('par_icu_beds')) + ' normally. ' + (inGame ? 'Here intensive care grows as you choose under Extra intensive care.' : 'The game keeps your intensive care at the size you built.') + '</p>'; };
 const before = X.reportExtra;
 X.reportExtra = R => { const s = R.res.summary, o = s.outbreak, p = R.res.par.outbreak; if (!o) return before ? before(R) : '';
   const q = D.figures.v1_covid_inquiry_quote, real = o.kind === 'covid';

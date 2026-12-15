@@ -30,7 +30,7 @@
       "years_key": "scn_response_years",
       "measure": "cat2_min",
       "what": "minutes, the average Category 2 ambulance response",
-      "intro": "This is Northern Ireland today. Ambulances are slow mostly because crews wait outside full A&Es to hand over. Add ambulances with the Ambulance tool, or free beds so crews can hand over, then press <b>Play</b>."
+      "intro": "This is Northern Ireland today. Ambulances are slow mostly because crews wait outside full A&Es to hand over. Add ambulances with the Ambulance tool, or free beds so crews can hand over, then press <b>Play</b>. Every new ambulance needs paramedics, and Northern Ireland has few to spare: see Staff."
     }
   ]
 }

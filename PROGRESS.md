@@ -887,11 +887,77 @@ Brief: `docs/briefs/2026-12-16-seven-days-followup.md`. The main engine's result
 **Built.**
 - Deleted: the three-day Daily (`v1/ui/daily.js`, `v1/daily/`, `v1/tools/make_daily.js`, `v1/checks/daily.js`), the mosquito-borne virus and the Black Death (`v1/engine/plague1348.js`, `v1/ui/plague1348.js`, their outbreak kinds, landmarks and tints). `v1/engine/daily.js` became `v1/engine/trust.js`: the trust model only, still `C.Daily`, which Seven Days uses. Their bank rows stay as evidence.
 - Turns: the puzzle's `turns` is set from the best line's last card, then clamped between `cr_min_turns` (3) and `cr_max_turns` (6). The solver, the forecast line and the release rules all work over `turns`, then run the rest of the week before scoring. The board shows "Decision k of T".
-- The strike case (`strike`): planned lists stood down (`cr_strike_planned_cut`), with day cases on a new channel, `daycase`. Its size is per planned inpatient admission (`per`: `cr_daycase_per_inpatient`, 4.75). It adds to operations put off but takes no bed. Discharges slow, here and next door (`dly_strike_discharge_cut`). Cards: derogation (emergency cover), daycase (consultants keep day-case lists going, `cr_daycase_mult`) and the briefing.
+- The strike case (`strike`): planned lists stood down (`cr_strike_planned_cut`) and discharges slow, here and next door. Day cases (later the same day, for every crisis): day-case lists stop in the same share as planned lists (`keepC` in `v1/engine/crisis.js`), at `cr_daycase_per_inpatient` (4.75) day cases per planned inpatient admission. They add to operations put off but take no bed. A card with `"only": "daycase"` changes only the day-case share.
 - Synnovis figures added to the ransomware case. Belfast and England strike figures added to the strike case.
 - 2D replay (`v1/ui/app.js`, `sheet.js`, `staff.js`): a cached number formatter; the map's box read only when it changes; layout skipped when nothing changed; the day's marks reuse their shapes; the panel rebuilt at most four times a second while the clock runs.
 
-**Published weeks.** 200 weeks (#15 to #214) plus one per case, 75% passing at the first candidate. Decisions per week: 3 in 13, 4 in 40, 5 in 73, 6 in 80. The day-case card is in the best line in 19 of the 35 strike weeks; emergency cover is in all 35.
+**Published weeks** (regenerated after day cases counted in every crisis). There are 200 weeks (#15 to #214) plus one per case, and 75% pass at the first candidate. Decisions per week: 3 in 10, 4 in 39, 5 in 65, 6 in 92. The day-case card is in the best line in 19 of the 35 strike weeks.
+
+**Later the same day: getting ready to go public** (Matt: "if this was put public tomorrow, what still needs fixing?"). Plain-English summary in `NOTES.md`.
+- **Bank.**
+  - 79 unused Daily, Black Death and mosquito rows deleted. `v1_dly_sick_beds_share` is kept, because another row's notes cite it.
+  - 286 private working links in `source_url` now point to `bank/README.md#where-the-figures-came-from`.
+  - R36 to R39 now link to `docs/MODEL_SPEC.md`.
+  - 32 sources that were Matt's own decisions are relabelled "Catchment design choice (not evidence)".
+  - New rows: `v1_cr_hse_acute_hospitals` (54), `v1_cr_nhs_trusts_2017` (236), `v1_cr_su_inflow_later` (0.6).
+  - The A&E consultant row's label and unit are reworded.
+  - Every change has a changelog row, and `check_bank.py` passes.
+- **Engine.**
+  - `crisis.js`: generic day cases. Fixed my own slip: a comment had swallowed the staff and closed-bed rounding on one line.
+  - `Z.stars` gives no star when the score is no better than doing nothing.
+  - `score.js`: the report card's sentences are now grammatical, counts read "fewer" and "more", and an unchanged best measure uses the `none_better` lines. New templates `lives_better` and `lives_better_all`.
+  - `nimode.js`: the rank reads "the model of what really happened", which is the only guard change (eight text values; baseline updated). Plural fix.
+- **UI**:
+  - `settings.js`: the About sheet. The guided hints are now two steps, start after the opening, and stay hidden while it runs.
+  - `menu.js`:
+    - autosave on the way to the menu and on `pagehide` (not under `navigator.webdriver`);
+    - a reload on a game's address resumes its autosave;
+    - the address is cleared in `showMenu`;
+    - the first visit shows the about line;
+    - the Seven Days list has an explanation line.
+  - `tools.js`: every load except an undo resets the change labels' base.
+  - `staff.js`:
+    - the "Short of staff" ledger item (`#staffWarn`) opens the Staff tab;
+    - ticking agency sets `fund_need`;
+    - the report wording is fixed.
+  - `design.js`:
+    - later visits load NI today;
+    - `TODAY_INTRO` is dropped when the board is cleared;
+    - the opening card's caveat;
+    - "about the same" in place of "0% worse";
+    - stars need at least a 0.5% gain.
+  - `app.js`:
+    - `X.fault` and global error handlers;
+    - the day's 12-hour figure is labelled;
+    - area names in Key moments.
+  - `covid.js`: the replay ends with the data (`X.lastDayOf`), and the hospitals line is corrected.
+  - `fig.js`: plain evidence strength; shares shown as percentages; ED becomes A&E.
+  - `crisis.js` (UI): a tap on a card's face chooses it; "Today's crisis".
+  - `ni.js`: the not-a-verdict line, "across the year", "published no figure", and "at no extra cost".
+  - `share.js`: a pre-made image, the site link, and a cancelled share no longer falls back.
+  - `board3d/board.js`: a frame that throws stops the loop rather than repeating.
+  - CSS:
+    - colour fallbacks before every `color-mix`;
+    - safe areas;
+    - the two-line top bar on phones;
+    - 44 px targets on the map credit and the staff warning;
+    - the run controls hidden during a decision round;
+    - a boot line.
+- **Site.**
+  - `.nojekyll`.
+  - The root redirect keeps `?` and `#`.
+  - Open Graph and icon meta (`v1/build.js`, root `index.html`), `v1/og.jpg`, `v1/icon.svg` and `v1/apple-touch-icon.png`.
+  - `NOTICE.md`, the OFL texts in `v1/fonts/`, and a public `README.md`.
+- **Checks.**
+  - `feel.js`: the hint texts.
+  - `ni_mode.js`: Skip during a round is clicked by script, because it is now put away.
+  - `crisis.js`: a fixed clock for future weeks.
+- **Open:**
+  - merge to `main`;
+  - a real-phone test;
+  - Northern Ireland mode's calibration (doing nothing beats the model's real path);
+  - COVID-19 runs on today's network;
+  - clutter on small screens.
 
 ## Session 12 (15 Dec 2026): Seven Days
 

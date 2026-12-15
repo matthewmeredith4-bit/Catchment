@@ -12,7 +12,7 @@ function render() { const box = $('settings'), canBuzz = !!navigator.vibrate;
     + row('setHaptics', 'Haptics', canBuzz ? 'A light tick for moments that matter.' : 'Not available in this browser (Android phones only).', canBuzz && P.get('haptics') !== false)
     + row('setMotion', 'Reduce motion', 'Glides become cuts; pulses and springs stop.', P.get('reducedMotion') === true || M.reduced())
     + row('setIssues', 'Stop at every issue', 'Northern Ireland mode stops at each issue in the first year, then carries on by itself. Turn this on to be stopped every year.', P.get('issuePause') === true)
-    + '<div class="set-row"><span class="set-name">Theme<span class="set-note">The low-poly model, or the paper map.</span></span><span class="seg" role="group" aria-label="Theme">' + THEMES.map(t => '<button type="button" data-theme-pick="' + t[0] + '" class="' + (theme() === t[0] ? 'on' : '') + '" aria-pressed="' + (theme() === t[0]) + '">' + t[1] + '</button>').join('') + '</span></div>'
+    + '<div class="set-row"><span class="set-name">Theme<span class="set-note">The low-poly model, or the paper map.' + (theme() !== 'paper' && document.body.dataset.board === '2d' && X.board && X.board.why && !/address|theme/.test(X.board.why) ? ' This device shows the model as a flat map (' + X.esc(X.board.why) + ').' : '') + '</span></span><span class="seg" role="group" aria-label="Theme">' + THEMES.map(t => '<button type="button" data-theme-pick="' + t[0] + '" class="' + (theme() === t[0] ? 'on' : '') + '" aria-pressed="' + (theme() === t[0]) + '">' + t[1] + '</button>').join('') + '</span></div>'
     + '<div class="set-foot"><button type="button" id="setHow">' + I.label('help', 'How to play') + '</button><button type="button" id="setAbout">About and credits</button><button type="button" id="setClose" class="main" data-close>Done</button></div>';
   $('setHaptics').disabled = !canBuzz;
   $('setSound').onchange = e => { P.set('sound', e.target.checked); if (e.target.checked) { Snd.play('click'); if (state.mode === 'replay' && state.playing) Snd.ambience(true); } else Snd.ambience(false); };
@@ -55,23 +55,23 @@ X.vignette = id => VIG[id] || '';
 
 // ---- the guided first minute (Design mode, first visit; replayed from Settings): one action, see its effect, a second
 // action, then let go. One short line at a time beside the thing to press; it never blocks anything.
+// Since the "If nothing changes" opening (14 Dec 2026) shows a run first, the hints start at the player's turn and stop
+// once their first change is playing: one action, see its effect, then let go (launch audit, 16 Dec 2026).
 const STEPS = [
-  { at: '#btnToday', text: 'Start here: load Northern Ireland as it is today.', done: () => Object.keys(state.hospitals).length > 0 },
-  { at: '#btnPlay', text: 'Now run it for 10 years and watch what happens.', done: () => state.mode === 'replay' },
-  { at: '#statusKey', text: 'This line is how the system is doing today. Tap a hospital on the map to see inside it.', done: () => !!state.sel || state.report, wait: 2500 },
-  { at: '#btnPlay', text: 'Go back, change the plan (tap a hospital or a square), and run it again. That is the game.', done: () => state.mode === 'plan', wait: 600 }
+  { at: '#trayTools', text: 'Your turn: tap a hospital on the map to change it, or pick a tool here.', done: () => state.history.length > 0 || state.mode !== 'plan' },
+  { at: '#btnPlay', text: 'Now press Play and see what your change does.', done: () => state.mode === 'replay' }
 ];
 let step = -1, coach = null, poll = null;
-function place() { if (step < 0 || !coach) return; const s = STEPS[step], e = document.querySelector(s.at); if (!e || !e.getBoundingClientRect().width) { coach.hidden = true; return; } coach.hidden = false;
+function place() { if (step < 0 || !coach) return; const s = STEPS[step], e = document.querySelector(s.at); if (state.opening || !e || !e.getBoundingClientRect().width) { coach.hidden = true; return; } coach.hidden = false;
   const r = e.getBoundingClientRect(), w = coach.offsetWidth, h = coach.offsetHeight, below = r.bottom + h + 14 < window.innerHeight && r.top < 120;
   // where the hint sits is data (beside the control it points at), not styling
   coach.style.left = Math.max(8, Math.min(window.innerWidth - w - 8, r.left + r.width / 2 - w / 2)) + 'px'; coach.style.top = (below ? r.bottom + 10 : r.top - h - 10) + 'px'; coach.classList.toggle('below', below); }
 function show(i) { step = i; if (i >= STEPS.length) return stop(true); if (!coach) { coach = document.createElement('div'); coach.id = 'coach'; coach.className = 'coach'; coach.setAttribute('role', 'status'); document.body.appendChild(coach); }
   coach.innerHTML = '<span>' + STEPS[i].text + '</span><button type="button" class="quiet" id="coachSkip">Skip</button>'; $('coachSkip').onclick = () => stop(true); coach.classList.remove('on'); void coach.offsetWidth; coach.classList.add('on'); place(); }
 function stop(seen) { step = -1; clearInterval(poll); poll = null; if (coach) { coach.remove(); coach = null; } if (seen) P.set('guided', true); }
-function tickGuide() { if (step < 0) return; if (state.game !== 'design') { stop(false); return; } const s = STEPS[step]; if (s.done()) { const n = step + 1; step = -2; setTimeout(() => { if (step === -2) show(n); }, STEPS[n] && STEPS[n].wait || 350); } else place(); }
+function tickGuide() { if (step < 0) return; if (state.game !== 'design') { stop(false); return; } const s = STEPS[step]; if (state.opening) { place(); return; } if (s.done()) { const n = step + 1; step = -2; setTimeout(() => { if (step === -2) show(n); }, STEPS[n] && STEPS[n].wait || 350); } else place(); }
 // (the automated checks drive the page without the first-visit hints: navigator.webdriver)
-X.guide = { start(force) { if (force) { P.set('guided', false); if (state.game !== 'design') X.enterMode('design'); else if (state.mode !== 'plan') X.backToPlan(); if (Object.keys(state.hospitals).length) X.load({ nodes: [] }); }
+X.guide = { start(force) { if (force) { P.set('guided', false); if (state.game !== 'design') X.enterMode('design'); else if (state.mode !== 'plan') X.backToPlan(); state.history = []; }
     if (!force && (P.get('guided') === true || navigator.webdriver || /[?&]noguide/.test(location.search))) return; if (state.game !== 'design') return; show(0); clearInterval(poll); poll = setInterval(tickGuide, 250); }, stop, get step() { return step; } };
 const enter = X.enterMode; X.enterMode = function (id) { stop(false); enter(id); if (id === 'design') setTimeout(() => X.guide.start(false), 400); };
 const menu = X.showMenu; X.showMenu = function () { stop(false); menu(); };

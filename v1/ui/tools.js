@@ -44,7 +44,10 @@ const drawWas = X.drawExtra; X.drawExtra = (g, px, el) => { if (drawWas) drawWas
 let base = null, wasPlan = false, layer = null, raf = 0, sig = '';
 const snap = () => ({ h: clone(state.hospitals), s: clone(state.stations), g: clone(state.gps) });
 X.markBase = () => { base = snap(); };
-const loadWas = X.load; X.load = function (spec, keepHistory) { if (!keepHistory) base = null; /* a whole new board is not a list of changes: the draw inside sets the new base */ loadWas(spec, keepHistory); if (!keepHistory) X.markBase(); };
+// Every load but an undo starts a new board, so the changes are counted from it (a scenario or Design's opening loads NI today
+// as its starting point: before, its hospitals were each labelled "New" against the empty menu board). An undo keeps the base.
+let undoing = false; const undoWas = X.undo; X.undo = function () { undoing = true; try { undoWas(); } finally { undoing = false; } };
+const loadWas = X.load; X.load = function (spec, keepHistory) { const fresh = !undoing; if (fresh) base = null; /* a whole new board is not a list of changes */ loadWas(spec, keepHistory); if (fresh) X.markBase(); };
 const beds = w => w ? (w.general || 0) + (w.surgical || 0) + (w.icu || 0) + (w.maternity || 0) : 0, signed = (n, one, many) => (n > 0 ? '+' : '−') + plural(n, one, many);
 function changes() { if (!base) return []; const out = [];
   E.map.sites.forEach(s => { const a = base.h[s.id], b = state.hospitals[s.id]; if (!a && !b) return; const parts = [];

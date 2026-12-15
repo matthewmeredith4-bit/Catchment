@@ -127,7 +127,8 @@ board.shadows = () => { if (R) { R.shadowMap.needsUpdate = true; invalidate(); }
 function overlay() { // lay the flat map on the ground: element (x, y) is the model's (x, 0, y)
   const w = stage.clientWidth, h = stage.clientHeight, m = new THREE.Matrix4().set(1, 0, 0, 0, 0, 0, 1, 0, 0, 1, 0, 0, 0, 0, 0, 1), vp = new THREE.Matrix4().set(w / 2, 0, 0, w / 2, 0, -h / 2, 0, h / 2, 0, 0, 1, 0, 0, 0, 0, 1);
   const all = vp.multiply(cam.projectionMatrix).multiply(cam.matrixWorldInverse).multiply(m), e = all.elements; e[2] = 0; e[6] = 0; e[10] = 1; e[14] = 0; svg.style.transform = 'matrix3d(' + Array.from(e).map(v => +v.toFixed(6)).join(',') + ')'; }
-function frame(now) { const dt = Math.min(100, now - (lastT || now)), c0 = performance.now(); lastT = now;
+function frame(now) { try { frameBody(now); } catch (e) { running = false; lastT = 0; throw e; } } // a throw must not stop the model redrawing for good
+function frameBody(now) { const dt = Math.min(100, now - (lastT || now)), c0 = performance.now(); lastT = now;
   if (!board.active) { running = false; lastT = 0; return; }
   if (anims.length) { anims = anims.filter(f => f(now, dt) !== false); dirty = true; }
   if (things && things.tick(now, dt)) dirty = true;

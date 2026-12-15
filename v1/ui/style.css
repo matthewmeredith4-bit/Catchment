@@ -133,6 +133,7 @@ body[data-sheet-mode=side] .sheet-layer { touch-action: pan-y; }
 
 /* ---- inside the sheet: the head (the peek line) and the panel */
 .ledger { display: flex; flex-wrap: wrap; gap: 0 var(--s4); font-size: var(--t14); font-weight: 550; } .ledger-item:empty { display: none; }
+.staff-warn { display: inline-block; border: 0; background: none; box-shadow: none; padding: 12px 0; margin: -12px 0; line-height: 20px; min-height: 44px; font: inherit; color: var(--bad); text-align: left; cursor: pointer; } .staff-warn[hidden] { display: none; }
 #budget.over, #wages.over { color: var(--red); } #budget.over::after, #wages.over::after { content: ' ▲'; font-size: var(--t12); }
 .goal-line { font-size: var(--t14); color: var(--soft); display: flex; gap: var(--s1) var(--s3); flex-wrap: wrap; padding-top: 2px; }
 .focus-name { font-weight: 550; color: var(--ink); }
@@ -189,7 +190,7 @@ body.replaying .ledger, body.replaying .goal-line:not(:has(.focus-name:not([hidd
 .zone { fill: var(--town); stroke: var(--edge); stroke-width: .6; opacity: .8; } .zone.sel { stroke: var(--ink); stroke-width: 2; opacity: 1; } .zone.dim, .site.dim, .station.dim { opacity: .15; }
 .map-land { fill: var(--land); stroke: var(--ink); stroke-width: 1.2; } .map-water { fill: var(--water); } .map-road { fill: none; stroke: var(--road); stroke-width: 1.4; }
 .trust-area { fill: transparent; stroke: none; cursor: zoom-in; } .trust-area.on { stroke: var(--focus); stroke-width: 1.5; stroke-dasharray: 5 3; fill: transparent; }
-.site { fill: transparent; stroke: color-mix(in srgb, var(--ink) 60%, var(--land)); stroke-width: 2; cursor: pointer; } .site.near:not(.built) { stroke: var(--accent); stroke-width: 3.5; } .site.built { fill: var(--built); stroke: var(--ink); } .site.sel { stroke: var(--ink); stroke-width: 3.5; }
+.site { fill: transparent; stroke: var(--soft); stroke: color-mix(in srgb, var(--ink) 60%, var(--land)); stroke-width: 2; cursor: pointer; } .site.near:not(.built) { stroke: var(--accent); stroke-width: 3.5; } .site.built { fill: var(--built); stroke: var(--ink); } .site.sel { stroke: var(--ink); stroke-width: 3.5; }
 .site.amber { fill: var(--amber); } .site.red { fill: var(--red); } .site.hot { fill: var(--hot); stroke: var(--red); stroke-width: 3; stroke-dasharray: 4 2; } .site.closed { fill: var(--line); stroke-dasharray: 2 2; }
 .van { fill: var(--panel); stroke: var(--ink); stroke-width: 1; vector-effect: non-scaling-stroke; pointer-events: none; } .van-cab { fill: var(--ink); pointer-events: none; } .queue-dot { fill: var(--ink); pointer-events: none; }
 .leader { stroke: var(--ink); stroke-width: 1; fill: none; vector-effect: non-scaling-stroke; opacity: .6; pointer-events: none; } .leader-dot { fill: var(--ink); opacity: .6; pointer-events: none; }
@@ -352,7 +353,7 @@ ul:has(> li > .src-line) { list-style: none; padding: 0; margin: var(--s1) 0; }
 .skeleton { border-radius: var(--r-small); background: var(--line); opacity: .6; min-height: 14px; animation: breathe 1400ms var(--ease) infinite alternate; }
 @keyframes breathe { from { opacity: .35; } to { opacity: .7; } }
 .site.hint { animation: site-hint 1600ms var(--ease) infinite; } @keyframes site-hint { 0%, 100% { stroke-width: 1.5; stroke: var(--free); } 50% { stroke-width: 4; stroke: var(--accent); } }
-body.booting #mapwrap, body.booting .sheet, body.booting .tray { opacity: 0; } #mapwrap, .tray { transition: opacity var(--scene) var(--ease); }
+body.booting #mapwrap, body.booting .sheet, body.booting .tray { opacity: 0; } body.booting #top > :not(.title) { visibility: hidden; } body.booting #top .title::after { content: 'loading the map\2026'; margin-left: .6em; font: 400 13px/1 var(--font); color: var(--soft); } #mapwrap, .tray { transition: opacity var(--scene) var(--ease); }
 
 /* ---- small screens and fine pointers */
 @media (max-width: 999px) { #btnJump { display: none; } }
@@ -381,7 +382,7 @@ table, td, th, input, .ledger, .top-run, .status-date, .status-key, .fig, .budge
   #top .title { font-size: var(--t14); white-space: normal; line-height: 1.1; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
   #btnPlay { width: 132px; font-size: var(--t14); } #btnPlay .btn-label { white-space: nowrap; } #btnPlay.long .btn-label { white-space: normal; }
   body.replaying #top .title, body.replaying .budget-bar { display: none; }
-  body.replaying .top-run { display: flex; flex-direction: column; gap: 0; line-height: 1.15; margin-left: 0; min-width: 0; } .top-score { font-size: var(--t12); overflow: hidden; text-overflow: ellipsis; }
+  body.replaying .top-run { display: flex; flex-direction: column; gap: 0; line-height: 1.15; margin-left: 0; min-width: 0; flex: 1 1 0; overflow: hidden; } .top-score { font-size: var(--t12); white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; } /* two short lines, never under the settings button */ body.replaying #top .spacer { display: none; }
   .ledger { font-size: var(--t12); gap: 0 var(--s3); } .goal-line { font-size: var(--t12); display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
 }
 /* the date is in the top bar during a run; the sheet keeps the tappable summary */
@@ -402,7 +403,7 @@ body:not([data-sheet-mode=side]) .sheet-layer { padding-top: 26px; } body:not([d
 /* a tray tab the player has not set up yet (social care starts at nothing in Design) */
 #trayTools button.hint { box-shadow: inset 0 -3px 0 var(--accent); }
 /* ---- Northern Ireland mode, 2016 to 2026 (6 Dec 2026): the year-end panel floats beside the map, which stays live under it */
-.decision { background: color-mix(in srgb, var(--panel) 90%, transparent); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
+.decision { background: var(--panel); background: color-mix(in srgb, var(--panel) 90%, transparent); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
 body.year-end #mapstage::after { content: ''; position: absolute; inset: 0; background: var(--ink); opacity: .14; pointer-events: none; z-index: 3; transition: opacity var(--standard) var(--ease); }
 body.year-end .ni-pins { z-index: 5; }
 .problems { list-style: none; margin: var(--s2) 0; padding: 0; }
@@ -460,7 +461,7 @@ body.ni-run #replay .scrub-wrap { display: none; }
 .reach { fill: var(--accent); fill-opacity: .10; stroke: var(--accent); stroke-opacity: .35; stroke-width: 1; pointer-events: none; }
 body[data-board='3d'] #map .reach { display: none; }
 body[data-tool=ambulances] #map .zone, body[data-tool=gps] #map .zone { stroke: var(--accent); stroke-width: 1.2; opacity: 1; cursor: copy; }
-body[data-board='3d'][data-tool=ambulances] #map .zone, body[data-board='3d'][data-tool=gps] #map .zone { fill: color-mix(in srgb, var(--accent) 12%, transparent); stroke: var(--accent); stroke-width: 1; }
+body[data-board='3d'][data-tool=ambulances] #map .zone, body[data-board='3d'][data-tool=gps] #map .zone { fill: transparent; fill: color-mix(in srgb, var(--accent) 12%, transparent); stroke: var(--accent); stroke-width: 1; }
 body.bed-drag, body.bed-drag * { cursor: ns-resize !important; }
 /* the year-end panel is used at half height with the map above it, so it scrolls by touch at any height (the sheet's grip, or a pull down from its top, moves the sheet) */
 .sheet .sheet-layer.decision, .sheet .sheet-layer.decision * { touch-action: pan-x pan-y; }
@@ -470,7 +471,7 @@ body.bed-drag, body.bed-drag * { cursor: ns-resize !important; }
 /* linked highlighting (ui/link.js): the partners of whatever the pointer is on. One quiet treatment everywhere: an ink edge, no colour of its own (amber and red stay for pressure) */
 [data-lit] { transition: box-shadow var(--quick, 200ms) var(--ease), background-color var(--quick, 200ms) var(--ease); }
 .news-item[data-lit], #banner[data-lit], #flash[data-lit], .problem-btn[data-lit] { box-shadow: inset 3px 0 0 var(--ink); }
-span[data-hosp][data-lit] { background-color: color-mix(in srgb, var(--ink) 12%, transparent); border-radius: 3px; box-shadow: 0 0 0 2px color-mix(in srgb, var(--ink) 12%, transparent); }
+span[data-hosp][data-lit] { background-color: var(--line); background-color: color-mix(in srgb, var(--ink) 12%, transparent); border-radius: 3px; box-shadow: 0 0 0 2px color-mix(in srgb, var(--ink) 12%, transparent); }
 #ticks i[data-lit] { opacity: 1; width: 4px; margin-left: -1px; }
 .year-mark[data-lit], .ni-pin[data-lit] { box-shadow: 0 0 0 2px var(--ink); }
 .board-label[data-lit] { box-shadow: 0 0 0 2px var(--ink); }
@@ -500,8 +501,12 @@ details.more { margin: 0 0 var(--s3); } details.more > summary { cursor: pointer
 @media (max-width: 699px) { #menuOutbreaks.wide { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); row-gap: var(--s1); border-radius: 22px; } #menuOutbreaks.wide[hidden] { display: none; } #menuOutbreaks.wide .mode-btn .name { font-size: var(--t12); } }
 
 /* the map's credit (OpenStreetMap's licence asks for it with the map) and the way to About: small, always there, above the sheet */
-.map-credit { position: absolute; left: var(--s2); bottom: calc(var(--map-b, var(--half, 45%)) + var(--s1)); z-index: 4; margin: 0; padding: 2px var(--s2); font-size: var(--t12); line-height: 1.5; color: var(--soft); background: color-mix(in srgb, var(--panel) 80%, transparent); border-radius: var(--r-pill); }
-.map-credit a, .map-credit button { border: 0; background: none; box-shadow: none; color: var(--soft); font: inherit; padding: 0; min-height: 0; text-decoration: underline; text-underline-offset: 2px; }
+.map-credit { position: absolute; left: var(--s2); bottom: calc(var(--map-b, var(--half, 45%)) + var(--s1)); z-index: 4; margin: 0; padding: 2px var(--s2); font-size: var(--t12); line-height: 1.5; color: var(--soft); background: var(--panel); background: color-mix(in srgb, var(--panel) 80%, transparent); border-radius: var(--r-pill); }
+.map-credit a, .map-credit button { display: inline-block; border: 0; background: none; box-shadow: none; color: var(--soft); font: inherit; line-height: 18px; padding: 13px 4px; margin: -13px -4px; min-height: 44px; text-decoration: underline; text-underline-offset: 2px; } /* a 44 px target around small text */
 body[data-sheet-mode=side] .map-credit, body.at-menu .map-credit { bottom: var(--s2); }
 body[data-sheet-mode=side] .map-credit { left: var(--s2); }
-@media (max-width: 700px) { body.at-menu .map-credit { bottom: auto; top: calc(env(safe-area-inset-top, 0px) + 64px); left: var(--s4); } }
+@media (max-width: 700px) { body.at-menu .map-credit { bottom: auto; top: calc(env(safe-area-inset-top, 0px) + 64px); left: var(--s4); } body.at-menu:has(#menuAbout.on) .map-credit { top: calc(env(safe-area-inset-top, 0px) + 144px); } }
+/* landscape phones: keep controls clear of the notch (the page uses viewport-fit=cover) */
+@supports (padding: env(safe-area-inset-left)) { body { padding-left: env(safe-area-inset-left, 0px); padding-right: env(safe-area-inset-right, 0px); } }
+/* a Northern Ireland decision round has its own buttons: the run's Play and Skip are put away until it is confirmed (launch audit) */
+body.year-end #trayRun { visibility: hidden; }

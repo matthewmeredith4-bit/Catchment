@@ -32,7 +32,7 @@ function face(id) { const k = Z.card(D, id), z = Z.size(D, pz, id), f = (key, t)
   if (k.daily === 'agency') return 'Cover for up to ' + f('ni_agency_nurse_headroom', z.beds + ' beds') + ' for ' + f('dly_agency_hours', z.hours + ' hours') + '.';
   if (k.daily === 'military') return 'Cover for ' + f('dly_medics', z.beds + ' beds') + ' to the end of the week.';
   if (k.daily === 'pause') return 'About ' + f('ev_strike_planned_cut', rd(z.per_day) + ' planned admissions') + ' put off tomorrow.';
-  if (k.daily === 'd2a') return 'About ' + f('dly_d2a_days_after', (+z.per_day.toFixed(1)) + ' more discharges') + ' a day.';
+  if (k.daily === 'd2a') return 'About ' + f('dly_d2a_days_after', (+z.per_day.toFixed(1)) + (+z.per_day.toFixed(1) === 1 ? ' more discharge' : ' more discharges')) + ' a day.';
   if (k.daily === 'divert') return 'About ' + f('dly_amb_admission_share', rd(z.per_day / 24 * z.hours) + ' admissions') + ' go next door today.';
   if (k.daily === 'mutual') return f('dly_mutual_patients', z.patients + ' inpatients') + ' move today.';
   return fill(k.face || ''); }
@@ -100,7 +100,7 @@ function panel(box) { const b = Y.base(D, pz.trust), s = Z.stateAt(D, pz, line, 
       + '<details class="more" id="crHow"><summary>How standing works</summary><p>Each kind of standing starts at ' + X.fig('cr_stand_start', String(D.n('cr_stand_start'))) + '. A card that costs standing cannot be played once it is spent. Standing never changes how patients fare: it decides only what you may do and when. Its sizes are the game\'s assumptions, not evidence.</p></details>'; }
   else { const mine = Z.annotate(D, pz, result.line), bestL = pz.lines[0], best = Z.annotate(D, pz, bestL), ms = Z.sim(D, pz, result.line, true), bs = Z.sim(D, pz, bestL, true), stars = result.stars;
     h += '<div id="crResult"><h3 class="dly-stars">' + starsHtml(stars) + '</h3>'
-      + '<p id="crVerdict">' + (stars === 3 ? 'The best line.' : stars === 2 ? 'On target.' : 'Over the target.') + ' You: <b>' + num(result.value) + '</b> people delayed. Best possible: ' + num(pz.best) + '. You reached <b id="crReach">' + Z.reach(pz, result.value) + '%</b> of the best possible.</p>' + track(result.value)
+      + '<p id="crVerdict">' + (stars === 3 ? 'The best line.' : stars === 2 ? 'On target.' : stars === 1 ? 'Over the target.' : 'No better than doing nothing.') + ' You: <b>' + num(result.value) + '</b> people delayed. Best possible: ' + num(pz.best) + '. You reached <b id="crReach">' + Z.reach(pz, result.value) + '%</b> of the best possible.</p>' + track(result.value)
       + '<p id="crSplit" class="soft">Your week: ' + num(ms.waits - ms.there) + ' waited over 12 hours here' + (ms.there >= 0.5 ? ', ' + num(ms.there) + ' more next door' : '') + ', ' + num(ms.post) + ' planned operations put off' + (ms.forced >= 0.5 ? ' (' + num(ms.forced) + ' of them by the crisis itself)' : '') + '.</p>'
       + (practice && done ? '<p class="soft" id="crPractice">Practice. Your counted answer stays ' + starsHtml(done.stars) + ' (' + num(done.value) + ').</p>' : '')
       + spark(ms.series, bs.series) + '<p class="soft dly-sparkkey">Solid: your week. Dashed: the best line.</p>'
@@ -112,6 +112,8 @@ function panel(box) { const b = Y.base(D, pz.trust), s = Z.stateAt(D, pz, line, 
   { const live = box.querySelector('#crNumber'), tgt = live && (live.querySelector('.fig') || live), now = live && !result ? rd(Z.sim(D, pz, plan()).value) : null, tag = pz.n || pz.case; // the live number rolls to its new value
     if (tgt && shown != null && now != null && shown !== now && shownFor === tag) X.roll(tgt, shown, now, v => num(v)); shown = now; shownFor = tag; }
   box.querySelectorAll('[data-pick]').forEach(e => { e.onclick = () => { picked = picked === e.dataset.pick ? null : e.dataset.pick; X.draw(); }; });
+  // a tap anywhere on a card's face chooses it, not only on its title line (its links and its "more" still work as themselves)
+  box.querySelectorAll('.dly-card[data-card]').forEach(c => { const b = c.querySelector('[data-pick]'); if (b && !b.disabled) c.addEventListener('click', ev => { if (ev.target.closest('button, a, summary, details')) return; b.click(); }); });
   box.querySelectorAll('[data-ev]').forEach(e => { e.onclick = () => { open[e.dataset.ev] = !open[e.dataset.ev]; X.draw(); }; });
   const cp = $('btnCopyShare'); if (cp) cp.onclick = () => { const t = (done || result).share; try { navigator.clipboard.writeText(t).then(() => X.say('Copied.'), () => X.say('Select the line to copy it.')); } catch (e) { X.say('Select the line to copy it.'); } };
   if ($('btnDay')) $('btnDay').onclick = next;
@@ -121,7 +123,7 @@ function next() {
   if (result) { X.sheet.set('half'); practice = !isCase; line = []; picked = null; day = 0; result = null; if (!isCase) X.say('Practice: this does not change today\'s answer.'); X.draw(); return; }
   if (picked) line.push([picked, day]); picked = null;
   if (day < turns() - 1) { day++; X.say(''); X.draw(); const g = $('crTarget'), sb = $('sheetBody'); if (g && sb) sb.scrollTop = Math.max(0, g.offsetTop - sb.offsetTop - 6); return; }
-  const r = Z.sim(D, pz, line), stars = Z.stars(pz, r.value); result = { line: line.slice(), value: r.value, stars, share: Z.share(D, pz, line, stars) };
+  const r = Z.sim(D, pz, line), stars = Z.stars(pz, r.value); result = { line: line.slice(), value: r.value, stars, share: Z.share(D, pz, line, stars) + (X.SITE ? '\n' + X.SITE : '') };
   if (isCase) { const old = X.store.get('sevencase_' + pz.case); if (!old || stars > old.stars || (stars === old.stars && r.value < old.value)) X.store.set('sevencase_' + pz.case, { stars, value: r.value, share: result.share }); done = null; }
   else if (!done) { done = { n: pz.n, line: result.line, value: r.value, stars, share: result.share }; X.store.set('seven_' + pz.n, done); }
   X.draw(); X.sheet.set('full'); $('sheetBody').scrollTop = 0; }
@@ -144,10 +146,10 @@ function begin(p, asCase) { pz = p; cs = Z.case(D, pz.case); isCase = asCase; li
   ['btnToday', 'btnClear', 'btnUndo', 'budget', 'wages', 'btnSave'].forEach(k => { $(k).hidden = true; });
   X.planPanel = panel; X.noMoving = true; X.siteClick = () => true; X.zoneClick = () => {}; X.siteHidden = () => true; X.afterDraw = drawMap; X.playMode = next; X.playLabel = 'Hold';
   X.goal = ''; $('goalText').textContent = ''; X.setFocus(pz.trust); if (result) setTimeout(() => X.sheet.set('full'), 0); }
-X.modes.week = { start() { const m = /[?&]n=(\d+)/.exec(location.search || ''); begin(Z.get(D, m ? +m[1] : Z.number(D, today())), false); }, resume() {} };
+X.modes.week = { start() { const m = /[?&]n=(\d+)/.exec(location.search || ''); begin(Z.get(D, m ? Math.max(D.n('cr_first'), Math.min(+m[1], Z.number(D, today()))) : Z.number(D, today())), false); /* a link to a week can go back, never ahead */ }, resume() {} };
 Z.cases(D).forEach(c => { X.modes['case_' + c.id] = { start() { begin(Z.getCase(D, c.id), true); }, resume() {} }; });
 // the list behind the menu's Seven Days button: today's week, the named cases, and COVID-19 as the long case
-X.sevenList = () => [{ id: 'week', name: 'Today', full: 'Today\'s week', line: 'Today\'s crisis: the same week for everyone, new each day. Your first answer counts.' }]
+X.sevenList = () => [{ id: 'week', name: 'Today\'s crisis', full: 'Today\'s crisis', line: 'Today\'s crisis: the same week for everyone, new each day. Your first answer counts.' }]
   .concat(Z.cases(D).map(c => ({ id: 'case_' + c.id, name: c.short || c.name, full: c.name, line: c.menu, stars: () => (X.store.get('sevencase_' + c.id) || {}).stars || 0 })))
   .concat([{ id: 'covid', name: 'COVID-19', full: 'COVID-19 in 2020', line: 'The long case: choose the measures; your hospital admissions are compared with what really happened.' }]);
 // for the checks: the week, the line so far and helpers to drive the board

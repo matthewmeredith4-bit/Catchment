@@ -1,5 +1,86 @@
 # Catchment notes
 
+## 16 Dec 2026, later: getting ready to go public
+
+From Matt's question: "if this was put public tomorrow, what still needs fixing? Sort that out now." Three reviews: content and licensing, technical, and a first-time player's walkthrough on a phone and a desktop. Their fixes are below; the detail is in `PROGRESS.md` (session 13).
+
+**Day cases, in plain words.** Most planned operations are day cases: the patient goes home the same day and needs no bed overnight. Northern Ireland does about 4.75 of them for every operation that needs a bed (grade C, worked out from published activity). Every Seven Days crisis that stops planned lists now stops day-case lists in the same share, so the score counts them everywhere, not only in the strike. The card "Keep day-case lists going" saves only day cases. The weeks were regenerated.
+
+**The data bank.**
+- 79 unused rows from the deleted modes removed, each logged in `changelog.csv`.
+- Links to private working files replaced with public ones (286 figure links and rules R36 to R39).
+- Sources that were Matt's own decisions now read "Catchment design choice (not evidence)".
+- Three numbers that were typed into the game's text now come from the bank.
+
+**The public face.**
+- An About and credits sheet: what the game is and is not, that it is independent, that the newspapers are invented, what the grades mean, privacy, and credits and licences.
+- An OpenStreetMap credit on the map, `NOTICE.md`, the font licences, an icon, a share preview image and a public `README.md`.
+
+**Neutral, plain wording.**
+- No "a service is failing".
+- The report card's lines are grammatical ("there were 5% fewer A&E patients waiting over 12 hours").
+- No light lines when lives are the best measure.
+- Derry/Londonderry.
+- Rule ids replaced by plain notes on how strong the evidence is.
+- "ED" now reads A&E, and a "0.3 share" reads 30%.
+- R, Type 1 A&Es and "running hot" are explained where they appear.
+
+**Robustness.**
+- A fault no longer leaves the game stuck: it frees the Play button and says so once.
+- Sharing works when the share sheet is cancelled.
+- Old saves from removed modes are cleared.
+- Fallback colours for older browsers, and safe areas on notched phones.
+- A week's link cannot open a future week, and the root address keeps the mode it was given.
+
+**From the first-time player's walkthrough.**
+- **The map was buried under "New · 409 beds" labels** after skipping the opening, and in every scenario. Changes are now counted from the board a game starts with.
+- **Extra beds or ambulances could quietly make things worse**, because only today's staff exist. The budget line now says "Short of staff: … of posts filled", and tapping it opens Staff. "Fill gaps with agency staff" now also pays for the posts; before, ticking it alone did nothing. The ambulance scenario says new ambulances need paramedics.
+- **The hints** now start at the player's turn, after the opening, and stop once the first change is playing.
+- **Later visits to Design** start from today's network, like the first. The plan's opening line follows the board.
+- **One day or the whole year:** the replay's 12-hour figure now says it is for the day shown, and the year tables say "across the year".
+- **Phone top bar:** the figure no longer runs under the settings button.
+- **Autosave:** leaving a game for the menu, or closing or reloading the page, keeps it to resume (Design, scenarios, Northern Ireland and COVID-19). The address is cleared on the way back to the menu.
+- **Northern Ireland mode:** the rank now reads "Better than the model of what really happened". The report says a better score is not a verdict on real decisions. The "If nothing changes" card says its figures are the model's, not a forecast.
+- **The menu:** a first visit shows the one-line description without a tap. The Seven Days list says what its entries are, and "Today" is now "Today's crisis".
+- **COVID-19:**
+  - The replay ends with the real data, in May 2022.
+  - The intensive-care line matches the measure chosen.
+  - It no longer claims the hospitals are as they were in 2020.
+- **Polish:**
+  - Plurals fixed.
+  - "0% worse" fixed, and no star for a rounding difference.
+  - No Seven Days star for doing no better than nothing.
+  - Place names capitalised.
+  - Weeks of work rounded.
+  - "No published figure" said once.
+  - The GP line when nothing was unmet.
+  - A choice with no cost says so.
+  - Play and Skip are put away during a decision round.
+  - The whole face of a Seven Days card chooses it.
+  - Settings says when a device shows the flat map.
+  - The map credit is a full-size tap target.
+  - A "loading the map…" line shows while the page starts.
+
+**Results guard.** Eight values changed, all the Northern Ireland rank's wording (above), so the baseline was updated (`node v1/checks/guard.js --update`). No number moved.
+
+**Still open.**
+1. **The live site is the 12 Dec version.** None of this is public until this branch is merged into `main`.
+2. **Test on a real phone**: the sheet's swipe on an iPhone and the 3D frame rate. The checks use an emulated phone.
+3. **Northern Ireland mode is too easy to "beat".** Even making no decisions ranks "Better than the model of what really happened" (seeds 1 and 2 in the guard). The model's real path overshoots the real waiting list (309,695 against 82,568 by March 2026). This needs a look at the 2016 calibration, not more wording.
+4. **COVID-19 runs on today's network and demand**, so its A&E pressure in 2020 reads about 24%, against 6 to 9% in Northern Ireland mode. It is also a form of choices, not seven days of cards like the rest of Seven Days.
+5. **Clutter on small screens**:
+   - ambulance counts pile up around Belfast;
+   - labels overlap in the ransomware close-up;
+   - the report runs to about three screens on a phone;
+   - the staff table has six columns.
+6. **First load:** about 0.5 MB compressed for the page, plus about 0.4 MB for the 3D model. A slow mobile connection waits several seconds.
+
+**Questions for Matt.**
+1. Shall I merge this branch into `main` so it goes live?
+2. A licence for your own code: MIT (anyone may reuse it with credit), or all rights reserved? The data and map credits are already in `NOTICE.md`.
+3. Do you want your name in About? It says "made independently" at the moment.
+4. Until Northern Ireland mode is recalibrated, should its rank be hidden, keeping only the four grades?
+
 ## 16 Dec 2026: Seven Days follow-up (weeks as long as their cards, the strike, parked modes deleted)
 
 From Matt's message of 16 Dec (`docs/briefs/2026-12-16-seven-days-followup.md`). Detail in `PROGRESS.md` (session 13).
@@ -16,12 +97,10 @@ From Matt's message of 16 Dec (`docs/briefs/2026-12-16-seven-days-followup.md`).
 **Known weaknesses.**
 - The number of decisions comes from the solver's best line. A player on another route may still have cards in hand when the decisions run out. That is deliberate: the week rewards timing.
 - The strike sizes are assumptions (grade D): the share of lists stood down, how much cover a derogation buys, and how many day-case lists consultants keep going.
-- Only the strike stands down day cases. Other crises that cut planned care (the storm, ransomware) count inpatient lists only, so they undercount operations put off.
+- ~~Only the strike stands down day cases.~~ Fixed later the same day: every crisis that stops planned lists now stops day-case lists in the same share (see the section above).
 - The ransomware and heat weeks still hit one trust only.
 
-**Questions for Matt.**
-1. Should the storm and ransomware weeks also count the day cases they stand down? That would raise their scores but not change which cards are best.
-2. The Daily's bank rows (`v1_dly_*`, `v1_daily_*`) that Seven Days does not read are still in the bank. Keep them as evidence, or prune them?
+**Questions for Matt.** Both answered later the same day: day cases now count in every crisis, and the unused Daily rows are deleted.
 
 ## 15 Dec 2026: Seven Days (one crisis mode in place of Daily and Outbreak)
 

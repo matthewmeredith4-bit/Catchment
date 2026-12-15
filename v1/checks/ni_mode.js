@@ -132,7 +132,7 @@ const dayOf = iso => Math.round((Date.UTC(+iso.slice(0, 4), +iso.slice(5, 7) - 1
     let good = true; for (let y = 1; y < 9 && good; y++) { await page.click('#btnSkip'); try { await waitRound(y); } catch (e) { good = false; } const d = await dayNow(); if (d !== (y + 1) * Y - 1) good = false;
       if (y === 1) { const t = await page.textContent('#decisionInner'); ok(/What your earlier choices did/.test(t), vp.name + ': the next year end reports what each choice actually did'); }
       if (y === 4) { await page.waitForTimeout(500); } if (y === 4) await page.screenshot({ path: path.join(OUT, 'ni-round5-' + vp.name + '.png') });
-      await page.click('#btnSkip'); /* ignored while a round is open */ await page.click('#btnConfirm'); await page.waitForFunction(yy => window.catchmentState.playing && window.catchmentState.day >= yy * 365, y + 1, { timeout: 60000 }); }
+      await page.evaluate(() => document.getElementById('btnSkip').click()); /* ignored while a round is open (and put away: the round has its own buttons) */ await page.click('#btnConfirm'); await page.waitForFunction(yy => window.catchmentState.playing && window.catchmentState.day >= yy * 365, y + 1, { timeout: 60000 }); }
     ok(good, vp.name + ': Skip from every year leads to that year\'s round, on the year\'s last day');
     await page.click('#btnSkip'); await page.waitForSelector('#reportHead', { timeout: 120000 });
     const rep = await page.textContent('#panel'); ok(/Compared with what really happened/.test(rep) && /Your decisions/.test(rep) && !/NI today/.test(await page.textContent('#reportHead')), vp.name + ': Skip in the last year leads to the report card ("' + (await page.textContent('#reportHead')) + '")');

@@ -155,7 +155,7 @@ Z.annotate = function (D, pz, line) { const L = sortLine(line), total = Z.sim(D,
     else why = 'Without it, ' + rd(gain) + ' more ' + (rd(gain) === 1 ? 'person' : 'people') + ' would have been delayed.' + (k.gain ? ' It bought the standing a later move needed.' : '');
     if (!best && !sk && gain >= small) why += ' ' + Z.card(D, alt.c).name + ' that day would have saved ' + rd(alt.g) + '.';
     return { card: m[0], day: m[1], mark, gain, alt, why }; }); };
-Z.stars = (pz, value) => Math.round(value) <= Math.round(pz.best) ? 3 : Math.round(value) <= pz.target ? 2 : 1;
+Z.stars = (pz, value) => Math.round(value) <= Math.round(pz.best) ? 3 : Math.round(value) <= pz.target ? 2 : Math.round(value) < Math.round(pz.base) ? 1 : 0; // no star for doing no better than nothing
 Z.reach = (pz, value) => Math.max(0, Math.min(100, Math.round((pz.base - value) / Math.max(1e-9, pz.base - pz.best) * 100)));
 // The share line: spoiler-free (stars, one square a day, no card names). Emoji appear here and nowhere else in the game.
 Z.share = function (D, pz, line, stars) { const ann = Z.annotate(D, pz, line), days = Z.ctx(D, pz).turns, sq = []; // green: the move helped; yellow: it changed nothing, hurt, or a better one was open

@@ -1385,3 +1385,5 @@
 2026-12-16,figures.csv,v1_cr_hse_acute_hospitals,,54,New row: a number that was typed into the game text now comes from the bank (golden rule 1).,"Claude (session 13, 16 Dec 2026)"
 2026-12-16,figures.csv,v1_cr_nhs_trusts_2017,,236,New row: a number that was typed into the game text now comes from the bank (golden rule 1).,"Claude (session 13, 16 Dec 2026)"
 2026-12-16,figures.csv,v1_cr_su_inflow_later,,0.6,New row: a number that was typed into the game text now comes from the bank (golden rule 1).,"Claude (session 13, 16 Dec 2026)"
+2026-12-16,rules.csv,R36 R37 R38 R39,claude.ai artifact link,docs/MODEL_SPEC.md on GitHub,Evidence link only: the game plan was a private working file the public cannot open; the link now goes to the published model spec.,"Claude (session 13, 16 Dec 2026)"
+2026-12-16,figures.csv,staff_ni_em_consultant_wte_attendances_per_wte,(label and unit),(label and unit),"Wording only, value unchanged: the label and unit now read in plain English on the A&E info card.","Claude (session 13, 16 Dec 2026)"
