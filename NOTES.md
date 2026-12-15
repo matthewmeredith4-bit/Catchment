@@ -14,6 +14,14 @@ Matt: "The Northern Ireland health system's in a bad way. Doing nothing cannot f
 
 **COVID-19 on the network it met.** The COVID-19 game ran on today's hospitals and people while it said "as they were in 2020", so its A&E pressure read about 24%. It now runs on Northern Ireland's network as it stood before the pandemic (2019/20, from the 2016 file's real path) with the people of 2019 to 2022 (`C.CovidMeasures.network`; a clock can now start later than 2016 with `era_year`). Its pandemic-years A&E pressure is now 15.7%; the real Type 1 figures were 7.4% (2020/21), 12.4% (2021/22) and 16.3% (2022/23). The score is unchanged in kind: every part is a ratio to the same model run with the real measures. No "hypothetical return" version was needed: the real virus, measures and network are all in the bank.
 
+**Clutter on small screens.**
+- Ambulance station counts that would touch on screen merge into one badge with the total, and split again as you zoom in. Change markers ("+1 ambulance") group the same way and keep off the counts.
+- Place names keep clear of each other, the hospitals, the sheet and the screen's edges; a name that cannot fit is hidden. In the Seven Days close-up, each hospital's name, ring and count stay together and move apart with a thin line back to the site.
+- The 2D map runs on to the edges of the screen instead of stopping at a hard frame.
+- The tool tray's labels ("Hospital", "Mental health") fit inside their highlight on a phone, down to 320 px.
+- The end-of-run report shows the headline, the score and the four grades first; the rest folds under "What happened over the 10 years". On a phone it is about 1.4 screens (was 4).
+- The staff table stacks each group (name, then have, need and gap) where it is narrow.
+
 **Done without changes.** Matt tested on his iPhone: the frame rate and the sheet's swipe were fine. The licence and the About sheet wait until the game goes public (Matt).
 
 **Results guard.** Updated on purpose with `node v1/checks/guard.js --update`: 1,675 of 2,398 values moved, all in NI today's ten-year run (five seeds: more planned stays now take beds, so 12-hour waits in year 1 are 20.1% against 19.6% before, nearer the real 21.6%) and Northern Ireland mode's strategies (two seeds: drift and bought operations). The guard does not cover Seven Days or COVID-19; their own checks pass.
