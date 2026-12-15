@@ -1,11 +1,11 @@
 # v1 verification run
 
-Run 2026-12-15 by `node scripts/verify_v1.js`. It checks every bank row the game reads (1028 rows: 508 grade A, 117 grade B, 216 grade C, 187 grade D).
+Run 2026-12-15 by `node scripts/verify_v1.js`. It checks every bank row the game reads (1032 rows: 508 grade A, 120 grade B, 216 grade C, 188 grade D).
 
 ## Result: clean
 
 - Every row has a source title, a link and a grade; grade C rows show their working; grade D rows say they are assumptions; no placeholders: yes.
-- Source links: 252 distinct, 226 open, 26 refuse automated access (503, 403, 404; open in a browser to check), 0 broken (links into this project's own repository, 9, are checked against the working tree).
+- Source links: 252 distinct, 228 open, 24 refuse automated access (403, 503, 404; open in a browser to check), 0 broken (links into this project's own repository, 10, are checked against the working tree).
 - Rows whose notes ask for a manual check (secondary sources or pages that refused automated access): 10. These are estimates or figures read through a secondary source; each says so in the bank and none is grade A without a primary source.
 
 ## Rows flagged for a manual check
@@ -23,10 +23,8 @@ Run 2026-12-15 by `node scripts/verify_v1.js`. It checks every bank row the game
 
 ## Links that refuse automated access
 
-- 503 https://rcem.ac.uk/wp-content/uploads/2021/11/Rules_of_Thumb_for_Medical_and_Practitioner_Staffing_in_EDs.pdf
 - 403 https://dx.doi.org/10.1136/emermed-2021-211572
 - 403 https://doi.org/10.1136/bmj.319.7203.155
-- 503 https://rcem.ac.uk/wp-content/uploads/2023/03/Medical_Workforce_Guidelines_for_Remote_Rural_and_Smaller_Emergency_Departments_2023.pdf
 - 503 https://itv.com/news/utv/story/2017-01-09/martin-mcguinness-resigns-as-deputy-first-minister
 - 503 https://itv.com/news/utv/2022-02-04/stormont-executive-folds-as-first-ministers-resignation-comes-into-effect
 - 404 https://rcn.org.uk/news-and-events/news/rcn-council-approves-dates-for-industrial-action-and-strike-action-in-northern-ireland

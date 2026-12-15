@@ -27,7 +27,10 @@ const fetch1 = (url, n) => new Promise(res => { let u; try { u = new URL(url); }
   const urls = Array.from(new Set(rows.filter(r => r && /^https?:/.test(r.source_url)).map(r => r.source_url))), results = {};
   // links into this project's own repository (private, so they 404 without a login) are checked against the working tree
   const own = u => { const m = u.match(/^https:\/\/github\.com\/matthewmeredith4-bit\/catchment\/blob\/main\/(.+)$/i); return m ? m[1] : null; };
-  urls.filter(own).forEach(u => { results[u] = fs.existsSync(path.join(__dirname, '..', own(u))) ? 200 : 'missing in repo'; });
+  // a link with #anchor must reach both the file and a heading of that name (GitHub's slug: lower case, punctuation dropped, spaces to hyphens)
+  const slug = h => h.trim().toLowerCase().replace(/[^\w\- ]/g, '').replace(/ /g, '-');
+  urls.filter(own).forEach(u => { const [file, frag] = own(u).split('#'), f = path.join(__dirname, '..', file); if (!fs.existsSync(f)) { results[u] = 'missing in repo'; return; }
+    results[u] = !frag || fs.readFileSync(f, 'utf8').split('\n').some(l => /^#+ /.test(l) && slug(l.replace(/^#+ /, '')) === frag) ? 200 : 'heading missing in repo'; });
   if (!process.argv.includes('--no-links')) { for (let i = 0; i < urls.filter(u => !own(u)).length; i += 8) { const batch = urls.filter(u => !own(u)).slice(i, i + 8), got = await Promise.all(batch.map(u => fetch1(u))); batch.forEach((u, k) => { results[u] = got[k].status; }); } }
   // slow servers: retry anything that timed out or gave a gateway error once, one at a time
   for (const u of urls.filter(u => [502, 504, 'timeout', 'ECONNRESET'].includes(results[u]))) results[u] = (await fetch1(u)).status;

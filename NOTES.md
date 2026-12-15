@@ -63,6 +63,12 @@ From Matt's question: "if this was put public tomorrow, what still needs fixing?
 
 **Results guard.** Eight values changed, all the Northern Ireland rank's wording (above), so the baseline was updated (`node v1/checks/guard.js --update`). No number moved.
 
+**Checks.**
+- All pass: the bank; layers 0 to 7; UI, layout, Northern Ireland mode, COVID-19, controls, Design, Seven Days and the guard (2,311 values); feel, accessibility and the 3D board.
+- Performance: the 2D map at 56 frames a second, and the 3D script time at 7 ms on average (12 ms at the 95th percentile).
+- Verification: 252 links, none broken. The verification script now checks a link's `#heading` in this repository's own files.
+- The stepper number inputs now show the same keyboard focus ring as every other control.
+
 **Still open.**
 1. **The live site is the 12 Dec version.** None of this is public until this branch is merged into `main`.
 2. **Test on a real phone**: the sheet's swipe on an iPhone and the 3D frame rate. The checks use an emulated phone.
