@@ -450,6 +450,22 @@ body.ni-run #replay .scrub-wrap { display: none; }
 /* ---- Run 2 (6 Dec 2026): controls and panels */
 .staff-table th[scope=col] { font-weight: 550; color: var(--soft); font-size: var(--t12); vertical-align: bottom; white-space: normal; } .staff-table th[scope=row] { font-weight: 500; }
 .staff-table td.gap { color: var(--bad); font-weight: 600; } .staff-table td, .staff-table th { padding-right: var(--s2); } #side .staff-table input[type=number] { width: 58px; min-width: 0; padding-left: 4px; padding-right: 4px; } .staff-table { width: 100%; } .staff-table td, .staff-table th { padding-right: 6px; }
+/* where the staffing table is narrow (a phone, or the side panel), each group is stacked: its name, then its figures as label
+   and value pairs, then the two boxes with their own labels; six columns no longer squeeze together (clutter review).
+   The header row is kept for screen readers; each cell carries its column's name (data-label, staff.js). */
+.staff-wrap { container-type: inline-size; }
+@container (max-width: 560px) {
+  .staff-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .staff-table tbody { display: block; }
+  .staff-table tr { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); column-gap: var(--s3); row-gap: 2px; padding: var(--s2) 0 var(--s3); border-bottom: 1px solid var(--line); }
+  .staff-table th[scope=row], .staff-table td { display: block; padding: 0; border: 0; }
+  .staff-table th[scope=row] { grid-column: 1 / -1; font-size: var(--t16); font-weight: 600; color: var(--ink); margin-bottom: 2px; }
+  .staff-table td { grid-column: span 2; white-space: nowrap; }
+  .staff-table td[data-label]::before { content: attr(data-label); color: var(--soft); font-size: var(--t12); margin-right: 6px; }
+  .staff-table td:nth-of-type(n+4) { grid-column: span 3; display: flex; flex-direction: column; justify-content: flex-end; gap: 4px; margin-top: var(--s2); white-space: normal; }
+  .staff-table td:nth-of-type(n+4)::before { margin: 0; line-height: 1.3; }
+  #side .staff-table input[type=number] { width: 100%; max-width: 128px; }
+}
 #paidFold { margin: var(--s2) 0; } #paidFold summary { cursor: pointer; font-size: var(--t14); color: var(--soft); min-height: var(--tap); display: flex; align-items: center; } #paidFold .row input { width: 84px; text-align: right; }
 /* steppers: a number changed in place, held to go faster, tapped to type */
 .row.stepper .step { gap: 2px; } .step-btn { touch-action: none; -webkit-user-select: none; user-select: none; min-width: var(--tap); min-height: var(--tap); transition: transform var(--instant) var(--ease), background var(--instant) var(--ease); }
